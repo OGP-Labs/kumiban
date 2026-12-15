@@ -11,6 +11,7 @@ import { users, slackInstallations, decisions } from "../src/server/db/schema.ts
 import { isActive, DEFAULT_MATRIX } from "../src/server/notify/prefs.ts";
 import { FakeSlack, answerPost, chatReplyPost, commentPost, mentionPost, open, takeoverPost, testPost, questionOne, questionSeveral, reminderPost, seal, verifySlack } from "../src/server/notify/slack.ts";
 import { deliverPending, sendReminders } from "../src/server/notify/deliver.ts";
+import { deliverSlackPosts } from "../src/server/slack-posts.ts";
 import { decisionAnsweredEmail, decisionWaitingEmail, mentionEmail, reminderEmail } from "../src/server/email/notifications.ts";
 import crypto from "node:crypto";
 
@@ -511,25 +512,88 @@ test("an item read before active hours start sends nothing", async () => {
 });
 
 // 1.10.2: opening a decision reads every notification about it for that person, the answer too, so an answer
-// already seen in the app never emails; an unread one still does
+// already seen in the app never emails; an unread one still does. 1.15.7: questions Ana asked herself (an answer to
+// her agent's question never emails, below)
 test("an answer read in the app before the send emails nothing; an unread answer still emails", async () => {
   const w = await world();
-  const inv = await w.ana.post(`/api/workspaces/${w.ws}/invitations`, { email: "marek@example.test", role: "member" });
-  assert.equal(inv.status, 201);
-  const marek = browser(w.h);
-  assert.equal((await marek.post(`/api/invitations/${linkToken(w.h, "marek@example.test", "invite")}/accept`, { name: "Marek Novak", password: "a long passphrase" })).status, 200);
+  const marek = await joinMarek(w);
   const p0 = (await w.ana.get("/api/me/notifications")).json.prefs;
   await w.ana.put("/api/me/notifications", { ...p0, events: { ...p0.events, answer: { email: true, slack: true } } }); // off by default
-  const askMarek = (question: string) => w.m.call("ask_person", { card_id: w.card.ref, question, to: "Marek Novak", options: [{ label: "Yes" }, { label: "No" }], wait_seconds: 0 });
-  const seen = await askMarek("Seen answer?"), unseen = await askMarek("Unseen answer?");
-  assert.equal((await marek.post(`/api/decisions/${seen.decision_id}/answer`, { option: "A" })).status, 200);
-  assert.equal((await marek.post(`/api/decisions/${unseen.decision_id}/answer`, { option: "A" })).status, 200);
+  const seen = await askedBy(w, "user", w.user.id, marek.id, "Seen answer?"), unseen = await askedBy(w, "user", w.user.id, marek.id, "Unseen answer?");
+  assert.equal((await marek.b.post(`/api/decisions/${seen}/answer`, { option: "A" })).status, 200);
+  assert.equal((await marek.b.post(`/api/decisions/${unseen}/answer`, { option: "A" })).status, 200);
   // Ana opens the first decision in the app
-  assert.equal((await w.ana.post(`/api/decisions/${seen.decision_id}/read`, { read: true })).status, 200);
+  assert.equal((await w.ana.post(`/api/decisions/${seen}/read`, { read: true })).status, 200);
   w.h.clock.advance(11 * MIN);
   await w.sweep();
   const toAna = (t: string) => mailsTo(w.h, "ana@example.test").filter((x) => x.text.includes(t)).length;
   assert.equal(toAna("Seen answer?"), 0, "read in the app: no email");
   assert.equal(toAna("Unseen answer?"), 1, "unread: still emails");
+  await w.h.close();
+});
+
+async function joinMarek(w: Awaited<ReturnType<typeof world>>) {
+  const inv = await w.ana.post(`/api/workspaces/${w.ws}/invitations`, { email: "marek@example.test", role: "member" });
+  assert.equal(inv.status, 201);
+  const b = browser(w.h);
+  assert.equal((await b.post(`/api/invitations/${linkToken(w.h, "marek@example.test", "invite")}/accept`, { name: "Marek Novak", password: "a long passphrase" })).status, 200);
+  const [u] = await w.h.db.select({ id: users.id }).from(users).where(eq(users.email, "marek@example.test"));
+  return { b, id: u!.id };
+}
+// a decision asked by a person (people have no ask route; the rows exist, SPEC §5) or by an agent
+async function askedBy(w: Awaited<ReturnType<typeof world>>, fromType: "user" | "agent", fromId: string, toId: string, title: string) {
+  const [d] = await w.h.db.insert(decisions).values({ workspaceId: w.ws, boardId: w.boardId, cardId: w.card.id, fromType, fromId, toId, title, options: [{ key: "A", label: "Yes" }, { key: "B", label: "No" }] }).returning();
+  return d!.id;
+}
+
+// 1.15.7 (KB-73): the answer to a question your agent asked, and comments on that decision, reach you through the bell
+// and the workspace channel, never by email or Slack DM; a question you asked yourself still does both. The unpicked
+// alert (the agent not acting on your answer) still goes out: "unpicked: its own notification type…" above.
+test("your agent's question: its answer and comments email and DM nothing (bell and channel keep them); your own question still does", async () => {
+  const w = await world(true);
+  await connectSlack(w.h, w.ana);
+  // the workspace channel follows Decision answered and Decision commented
+  const inst = await w.ana.get(`/api/workspaces/${w.ws}/slack/install`);
+  assert.equal(inst.status, 200, JSON.stringify(inst.json));
+  const state = new URL(inst.json.url).searchParams.get("state")!;
+  assert.equal((await w.h.app.request(`/api/slack/callback?code=good-code&state=${encodeURIComponent(state)}`, { headers: { cookie: w.ana.cookie } })).status, 302);
+  const mp = await w.ana.post(`/api/workspaces/${w.ws}/slack/mappings`, { boardId: w.boardId, channelId: "C0GENERAL", events: ["decision.answered", "decision.commented"] });
+  assert.equal(mp.status, 201, JSON.stringify(mp.json));
+  const p0 = (await w.ana.get("/api/me/notifications")).json.prefs;
+  const on = { email: true, slack: true };
+  await w.ana.put("/api/me/notifications", { ...p0, activeFrom: 0, activeTo: 0, events: { ...p0.events, answer: on, comment: on } });
+  const marek = await joinMarek(w);
+  // answers: the agent's question to Marek, and Ana's own
+  const mine = await askedBy(w, "user", w.user.id, marek.id, "Own question answered?");
+  const agents = (await w.m.call("ask_person", { card_id: w.card.ref, question: "Agent question answered?", to: "Marek Novak", options: [{ label: "Yes" }, { label: "No" }], wait_seconds: 0 })).decision_id as string;
+  // comments: on the agent's question to Ana, and on her own question to herself
+  const agentToAna = (await w.ask("Agent question discussed?")).decision_id as string;
+  const mineToAna = await askedBy(w, "user", w.user.id, w.user.id, "Own question discussed?");
+  w.h.clock.advance(11 * MIN);
+  await w.sweep();
+  w.fake.dms.length = 0;
+  const before = mailsTo(w.h, "ana@example.test").length;
+  for (const id of [mine, agents]) assert.equal((await marek.b.post(`/api/decisions/${id}/answer`, { option: "A" })).status, 200);
+  for (const id of [agentToAna, mineToAna]) assert.equal((await marek.b.post(`/api/decisions/${id}/messages`, { body: "Dead-letter list checked" })).status, 201);
+  w.h.clock.advance(11 * MIN);
+  await w.sweep();
+  const mails = mailsTo(w.h, "ana@example.test").slice(before), dms = w.fake.dms.map((x) => JSON.stringify(x.msg));
+  const has = (xs: string[], t: string) => xs.filter((x) => x.includes(t)).length;
+  const mailText = mails.map((x) => x.text);
+  assert.equal(has(mailText, "Own question answered?"), 1, "her own question's answer emails");
+  assert.equal(has(dms, "Own question answered?"), 1, "and DMs");
+  assert.equal(has(mailText, "Own question discussed?"), 1, "a comment on her own question emails");
+  assert.equal(has(dms, "Own question discussed?"), 1, "and DMs");
+  assert.equal(has(mailText, "Agent question"), 0, "nothing by email about her agent's questions");
+  assert.equal(has(dms, "Agent question"), 0, "nor by Slack DM");
+  // the bell keeps all four
+  const bell = (await w.ana.get(`/api/workspaces/${w.ws}/notifications`)).json.notifications as { type: string; text: string }[];
+  assert.deepEqual(bell.filter((n) => n.type === "answer").map((n) => n.text).sort(), ["Marek Novak answered: Agent question answered?", "Marek Novak answered: Own question answered?"]);
+  assert.equal(bell.filter((n) => n.type === "comment").length, 2, "both comments in the bell");
+  // the channel still posts the agent's question being answered and discussed
+  await deliverSlackPosts({ db: w.h.db, env: w.h.env, slack: w.fake }, w.h.clock.now());
+  const posts = w.fake.posts.filter((x) => x.channel === "C0GENERAL").map((x) => JSON.stringify(x.msg));
+  assert.equal(has(posts, "Agent question answered?"), 1, "channel: the answer");
+  assert.equal(has(posts, "Agent question discussed?"), 1, "channel: the comment");
   await w.h.close();
 });

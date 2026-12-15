@@ -140,7 +140,9 @@ async function context(db: DB | Tx, appUrl: string, rows: Row[], userId: string)
       const board = bs.find((x) => x.id === boardId && x.workspaceId === r.workspaceId)?.name ?? "";
       return { dec, card, board, ws: slugOf(r.workspaceId), workspace: wss.find((x) => x.id === r.workspaceId)?.name ?? "Kumiban", minimal: minimal.get(r.workspaceId) ?? false, actor: who(r.actorType, r.actorId, r.workspaceId), asker: dec ? who(dec.fromType, dec.fromId, r.workspaceId) : null, answerer: dec?.answeredById ? who("user", dec.answeredById, r.workspaceId) : null,
         // 1.6.3: written by this person's own agent
-        byOwnAgent: r.actorType === "agent" && as.some((a) => a.id === r.actorId && a.workspaceId === r.workspaceId && a.ownerId === userId) };
+        byOwnAgent: r.actorType === "agent" && as.some((a) => a.id === r.actorId && a.workspaceId === r.workspaceId && a.ownerId === userId),
+        // 1.15.7: the decision was asked by this person's own agent
+        askedByOwnAgent: dec?.fromType === "agent" && as.some((a) => a.id === dec.fromId && a.workspaceId === r.workspaceId && a.ownerId === userId) };
     },
   };
 }
@@ -284,7 +286,10 @@ async function deliverFor(d: D, userId: string, now: Date) {
       // bell keeps it). 1.10.2: nor a mention or reply by it (your agent's actions are yours). Two kinds stay: an agent's
       // chat reply (its own Chat replies setting) and the takeover notice (always between one person's agents).
       // 1.12.0: nor a card it made yours or moved (its spending limit, about the agent itself, does go out)
-      const ownAgent = x.byOwnAgent && (r.type === "comment" || r.type === "assign" || r.type === "card_moved" || (ev === "mention" && !isTakeoverRow(r)));
+      // 1.15.7: nor the answer to a question their agent asked, or a comment on it: the agent gets the answer, the
+      // workspace channel posts it, the bell keeps it (unpicked, the agent not acting on it, is handled above and still goes out)
+      const ownAgent = (x.byOwnAgent && (r.type === "comment" || r.type === "assign" || r.type === "card_moved" || (ev === "mention" && !isTakeoverRow(r))))
+        || (x.askedByOwnAgent && (r.type === "answer" || (r.type === "comment" && !!r.decisionId)));
       const stale = !ev || !!r.readAt || x.dec?.kind === "memory" || ownAgent || (r.type === "ask" && (!x.dec || x.dec.status !== "open" || x.dec.toId !== userId)) || ((r.type === "answer") && !x.dec) || !(await sees(r.workspaceId, boardId));
       if (r.emailAt === null) { if (stale || !user.verified || !wants(prefs, ev as NotifyEvent, "email")) skipE.push(r.id); else email.push({ r, x, ev: ev as NotifyEvent }); }
       if (r.slackAt === null) { if (stale || !slack || !wants(prefs, ev as NotifyEvent, "slack")) skipS.push(r.id); else dm.push({ r, x, ev: ev as NotifyEvent }); }

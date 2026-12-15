@@ -36,6 +36,13 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.7 — 2026-12-15
+
+- `Code` Version 1.15.7 (`package.json`, `package-lock.json`).
+- `Code` The answer to a question your agent asked no longer sends you an email or a Slack DM, and neither does a comment on that decision; the bell still shows both, the agent still gets the answer in its inbox, and a workspace channel following "Decision answered" or "Decision commented" still posts them. Before, an agent's question answered by someone else reached its owner twice (DM and channel), and DMs held overnight arrived together when active hours started. Questions you asked yourself email and DM as before. The unpicked alert (no session of your agent has picked up your answer) still goes out. Skipped at delivery next to the 1.6.3 own-agent rule (`askedByOwnAgent` in `context`, `deliverFor` in `src/server/notify/deliver.ts`), so the held summary leaves them out too. No change in the app. Tests: your agent's question's answer and comments send nothing by email or DM while the bell and the channel keep them, your own question's still do; the read-before-send answer test now uses a question Ana asked herself (`test/notify.test.ts`).
+- `Spec` v1 additions › Notifications (per person): the "Someone answers my question" and comments rows cover questions you asked yourself; your agent's questions reach you through the bell and the workspace channel.
+- `Docs` `docs/slack.md` (Personal DMs) says the same; `DECISIONS.md` one line.
+
 ## 1.15.5 — 2026-12-15
 
 - `Code` Version 1.15.5 (`package.json`, `package-lock.json`).
