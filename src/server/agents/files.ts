@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Files and links an agent sends with ask_person or send_message (SPEC §6c, §11d item 21). Files come as base64 with
+// Files and links an agent sends with ask_person or send_message (SPEC §6c). Files come as base64 with
 // the same limits as people's uploads (size per file, at most 10, Windows programs and scripts refused) and are stored
 // like any upload. Links are kept as {title, url} and shown as links: the server never fetches them (no SSRF).
 import crypto from "node:crypto";

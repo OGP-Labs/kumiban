@@ -35,7 +35,7 @@ export function ShareDialog({ data, open, onClose, onVisibility }: { data: Board
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => loadBoardMembers<ShareData>(b.id).then((v) => { setS(v); setFailed(false); }, () => setFailed(true)), [b.id]);
   useEffect(() => { if (open) { setErr(""); setLast(""); void load(); } }, [open, load, b.visibility]);
-  // Remove someone, or Leave yourself; a private board keeps its last member (SPEC §11b)
+  // Remove someone, or Leave yourself; a private board keeps its last member
   const removeOrLeave = async (p: { id: string; name: string }, self: boolean) => {
     setBusy(true); setLast("");
     try {

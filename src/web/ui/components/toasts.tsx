@@ -11,7 +11,7 @@ import { undoRemoval } from "../../integration/undo.ts";
 export interface ToastAction { label: string; run: () => void }
 export const ToastCtx = createContext<(msg: string, action?: ToastAction) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
-// Z and ⌘Z / Ctrl+Z (SPEC §8, §11d item 11) undo the last action: the newest toast that still offers Undo
+// Z and ⌘Z / Ctrl+Z (SPEC §8) undo the last action: the newest toast that still offers Undo
 export let lastUndo: { at: number; run: () => void } | null = null;
 export function runLastUndo(): boolean {
   const u = lastUndo; lastUndo = null;

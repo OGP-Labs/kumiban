@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11f: pure checks for the reconciled helpers. No database.
+// pure checks for the reconciled helpers. No database.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STARTING_LINE, saidHello, sessCount } from "../src/shared/session-status.ts";

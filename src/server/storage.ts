@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// File storage for attachments (SPEC §6c, §11): a private bucket, short-lived signed URLs for upload and download.
+// File storage for attachments (SPEC §6c): a private bucket, short-lived signed URLs for upload and download.
 // Three drivers behind one interface:
 //  - s3: any S3-compatible store (AWS S3, MinIO, Supabase Storage's S3 endpoint), presigned PUT/GET URLs.
 //  - local: a folder on disk (self-hosting without object storage, local development). URLs point at /api/files/<token>,

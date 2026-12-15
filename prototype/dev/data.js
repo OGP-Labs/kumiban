@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Kumiban prototype · dev/data.js · see prototype/README.md
-/* ===================== build 5 · patches folded in + v1 approvals (SPEC §11b) ===================== */
+/* ===================== build 5 · patches folded in + v1 approvals ===================== */
 
 /* ---------- data migration for saved prototype state ---------- */
 (function(){Object.values(S.data||{}).forEach(w=>{if(!w||!w.agents)return;
@@ -11,7 +11,7 @@
  const qa=w.agents.find(a=>a.id==='qa'),s3=qa&&(qa.sessions||[]).find(s=>s.id==='s3');if(s3&&!s3.task)s3.task='PAY-145 · load tests';
  (w.decisions||[]).forEach(d=>{if(d.origin&&d.origin.repo==='northwind/payments'&&d.origin.branch==='mn/webhook-queue'&&!d.origin.sess)d.origin.sess='s1'})})})();
 
-/* ================= Build 8 (2026-12-11, SPEC §11e) ================= */
+/* ================= Build 8 (2026-12-11) ================= */
 /* What the app does since v1.2.0/1.2.1, and the v1.3.0 designs (session chats, memory, links).
    Dev panel › "Build 8 · designs" opens each one. */
 

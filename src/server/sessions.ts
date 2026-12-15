@@ -21,7 +21,7 @@ export function sessionNow(s: ClockIn & { listenEvery?: number | null }, now: Da
   const every = everyOf(s, agentEvery), status = statusRule(s, now, every), state = stateRule(s, now);
   return { status, state, live: state === "live", checks: checksRule(s, now, every), hint: hintRule(status, every), every, clock: clockOf(s, every) };
 }
-// the words and one-line hints (SPEC §11e item 21) live in src/shared/session-status.ts, shared with the web
+// the words and one-line hints live in src/shared/session-status.ts, shared with the web
 export { STATUS_HINT, STATUS_WORD, statusHint } from "../shared/session-status.ts";
 // what an MCP POST stamps on its session: read_messages listens, any other tool call works; initialize, ping, prompts,
 // resources and the GET stream stamp neither

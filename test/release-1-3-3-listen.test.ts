@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.3.3 (SPEC §6.2, §11g items 1-3): one "checks" signal, the inbox on every tool result, listen_required, and
+// 1.3.3 (SPEC §6.2): one "checks" signal, the inbox on every tool result, listen_required, and
 // sessions of one agent on two boards keeping their decisions apart.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11d: undo toasts answer ⌘Z / Ctrl+Z (item 11), Board menu › Move to another workspace (item 7),
+// undo toasts answer ⌘Z / Ctrl+Z (item 11), Board menu › Move to another workspace (item 7),
 // and search › Recent (item 8).
 import { expect, test } from "@playwright/test";
 import { board, card, team, uniq } from "./helpers.ts";

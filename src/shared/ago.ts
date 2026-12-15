@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// One time wording everywhere (SPEC §11e item 3): "just now", "14 min ago", "3 h ago", then a date ("Dec 8").
+// One time wording everywhere: "just now", "14 min ago", "3 h ago", then a date ("Dec 8").
 // Used by the web app (activity-text.ts re-exports it) and the server (emails, Slack, hand-off dialog). Sentences
 // add nothing after it: "last seen 14 min ago", never "last seen 14 min ago ago".
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;

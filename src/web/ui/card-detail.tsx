@@ -142,7 +142,7 @@ export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRest
   );
 }
 
-// files on their way up (SPEC §11c Upload progress): done is 0–1; a failed one keeps its File for Retry; att is set
+// files on their way up (SPEC "Upload progress"): done is 0–1; a failed one keeps its File for Retry; att is set
 // once it is stored (comment chips keep it until the comment is saved)
 type Up = { id: string; name: string; size: number; done: number; failed?: string; att?: Attachment };
 type Uploads = ReturnType<typeof useUploads>;
@@ -207,7 +207,7 @@ type SetCard = (p: Partial<Card>, body?: Record<string, unknown>) => Promise<voi
 type Change = (next: (x: Detail) => Detail, call: () => Promise<unknown>, what?: string) => Promise<void>;
 type SetD = React.Dispatch<React.SetStateAction<Detail | null>>;
 
-// "Move to another board" (SPEC §11c, prototype cm-moveb), from the list button's "Another board…" and the ⋯ menu's
+// "Move to another board" (prototype cm-moveb), from the list button's "Another board…" and the ⋯ menu's
 // "Move to another board…": an anchored popover with the boards you can move it to, each with its colour, name and the
 // id the card will get there (its number if free, else "ONB-…"). It lands in the first list; the server keeps the
 // number if it's free and the old ref keeps working.
@@ -616,7 +616,7 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
 }
 
 /* ---------- attachments ---------- */
-// SPEC §11g item 9: a picture thumbnail only for images; every other file gets its type tile (file-tile.tsx)
+// a picture thumbnail only for images; every other file gets its type tile (file-tile.tsx)
 function FileTile({ a, big }: { a: Attachment; big?: boolean }) {
   return a.previewUrl ? <img className="fthumb" src={a.previewUrl} alt="" loading="lazy" /> : <FtTile name={a.fileName} mime={a.mime} big={big} />;
 }
@@ -889,7 +889,7 @@ function DecisionRowEv({ x, people }: { x: DecisionDetail; people: Person[] }) {
 function Stream({ d, setD, reload, picker }: { d: Detail; setD: SetD; reload: () => Promise<void>; picker: PickRows }) {
   const toast = useToast();
   const [details, setDetails] = useState(true);
-  // resolved decisions on the card (their own rows, kept with the Decisions section as in §11g)
+  // resolved decisions on the card (their own rows, kept with the Decisions section as the SPEC draws it)
   const { data: decs, reload: loadDecs } = useLoad(() => loadCardDecisions<{ decisions: DecisionDetail[] }>(d.card.id).then((r) => r.decisions.filter((x) => x.status === "resolved" && !x.archived)), [d.card.id]);
   useLive((e) => e.type === "board" && e.card === d.card.id, () => { void loadDecs(); }, 800);
   // Reply (SPEC §7 Card detail; prototype replyTo): starts the comment box with "@<first name> " on every comment
@@ -922,7 +922,7 @@ function Stream({ d, setD, reload, picker }: { d: Detail; setD: SetD; reload: ()
       <ul className="stream">
         {rows.map((r) => r.x ? <DecisionRowEv key={r.x.id} x={r.x} people={d.people} /> : r.c
           ? <CommentRow key={r.c.id} c={r.c} d={d} picker={picker} setD={setD} onDelete={() => void remove(r.c as Comment)} onReply={() => replyTo(r.c as Comment)} />
-          // SPEC §11e item 18: an agent's row shows its avatar and name (truncating before the time); others keep the icon
+          // an agent's row shows its avatar and name (truncating before the time); others keep the icon
           : r.e && (r.e.actorType === "agent"
             ? <li key={r.e.id} className="ev log agev"><Who people={d.people} id={r.e.actorId} type="agent" agents={d.agents} /><div className="grow"><div className="evhd"><b>{actorName(r.e, d.people, d.agents)}</b> <span className="meta2">{fullDate(r.e.createdAt)}</span></div><div className="evt">{describe(r.e, d.people)}</div></div></li>
             : <li key={r.e.id} className="ev log"><span className="evico" aria-hidden="true"><PI n="activity" /></span><div className="grow"><div className="evt">{actorName(r.e, d.people, d.agents)} {describe(r.e, d.people)}</div><div className="meta2">{fullDate(r.e.createdAt)}</div></div></li>))}
@@ -958,7 +958,7 @@ function CommentRow({ c, d, picker, setD, onDelete, onReply }: { c: Comment; d: 
   };
   return (
     <li className="ev cmt">
-      {/* SPEC §11c: a Trello author with no match here gets outlined initials and "(from Trello)" */}
+      {/* a Trello author with no match here gets outlined initials and "(from Trello)" */}
       {c.authorName ? <span className="av tav" style={{ width: 24, height: 24 }} aria-hidden="true">{c.authorName.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span> : <Who people={d.people} id={c.authorId} type={c.authorType} agents={d.agents} />}
       <div className="grow">
         <div className="evhd"><b>{c.authorName ? `${c.authorName} (from Trello)` : nameOf(d.people, c.authorId, c.authorType, d.agents)}{c.authorType === "agent" && c.session ? ` · ${c.session}` : ""}</b> <span className="meta2">{fullDate(c.createdAt)}{c.source === "trello" && !c.authorName ? " · from Trello" : ""}</span></div>
@@ -981,7 +981,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
     requestAnimationFrame(() => { const t = ta.current; if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
   }, [insert]);
   // files staged on this comment (the paperclip, or dropped on the box): they upload now and attach when the comment is
-  // saved; Save waits for uploads, and a failed one must be retried or removed first (SPEC §11c)
+  // saved; Save waits for uploads, and a failed one must be retried or removed first
   const ups = useUploads(cardId ?? "", true);
   const staged = ups.list;
   const stage = async (files: File[]) => { if (cardId) await ups.add(files); };
@@ -990,7 +990,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
   const [q, setQ] = useState<{ start: number; text: string } | null>(null);
   const [act, setAct] = useState(0);
   const ta = useRef<HTMLTextAreaElement>(null), pick = useRef<HTMLInputElement>(null);
-  // SPEC §11c @ picker: People first, then Agents, each under a small label; a name matches from the start of a word
+  // @ picker: People first, then Agents, each under a small label; a name matches from the start of a word
   // (prototype menOptions), seven at most
   const ql = q?.text.toLowerCase() ?? "";
   const matches = q ? people.filter((p) => !ql || p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(ql)) || p.name.toLowerCase().startsWith(ql)).slice(0, 7) : [];
@@ -1007,7 +1007,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
   };
   const send = async () => {
     const b = v.trim(); if ((!b && !staged.length) || busy) return;
-    // sending waits until uploads finish (SPEC §6c, §11c)
+    // sending waits until uploads finish (SPEC §6c)
     if (ups.failed) { toast("An upload failed. Retry it or remove it first."); return; }
     if (ups.waiting) { toast("Wait for the upload to finish"); return; }
     setBusy(true);
@@ -1047,7 +1047,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
   );
 }
 
-// SPEC §7 "Card › People" (1.2.1, §11e item 11): people on the card besides its owner, like Trello members; avatar chips
+// SPEC §7 "Card › People" (1.2.1): people on the card besides its owner, like Trello members; avatar chips
 // with × and "+ Add" ("Add people" when there are none). The picker "People on this card": a search box, the people who
 // can see the board (from the server, canSee) with a checkmark when on the card and guests marked, and a footer note.
 // Its button is .addppl with aria-haspopup=dialog; the Agents field's + Add is .addag (e2e agents.spec tells them apart).
@@ -1089,7 +1089,7 @@ function PeopleField({ people, ids, ownerId, board, cardRef, canEdit, onAdd, onR
   );
 }
 
-// SPEC §11c "Card › Owner": one pill (avatar + name) that opens the list of people
+// SPEC "Card › Owner": one pill (avatar + name) that opens the list of people
 function OwnerPill({ people, ownerId, onPick }: { people: Person[]; ownerId: string | null; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const o = people.find((p) => p.id === ownerId) ?? null;

@@ -66,7 +66,7 @@ async function grant(d: Deps, kind: "request" | "code", secret: string) {
   const [g] = await d.db.select().from(oauthGrants).where(and(eq(oauthGrants.id, sha256(secret)), eq(oauthGrants.kind, kind), gt(oauthGrants.expiresAt, d.now())));
   return g ?? null;
 }
-// SPEC §6.1, §11d item 16: access tokens last 1 hour; a refresh token works once and is swapped for a new pair. Every
+// SPEC §6.1: access tokens last 1 hour; a refresh token works once and is swapped for a new pair. Every
 // token from one sign-in shares a family. A used refresh token is kept (used_at) until it expires, so presenting it
 // again is recognised as reuse: someone else has a copy, and the whole sign-in is revoked.
 async function issue(d: Deps, a: { id: string; workspaceId: string }, clientId: string, family: string = crypto.randomUUID()) {
@@ -265,7 +265,7 @@ export const connectApi = new Hono<AppEnv>()
     let agent: { id: string; name: string; workspaceId: string };
     let tokenRevoked = false;
     if (w.existing_agent && !v.new_agent) {
-      // SPEC §11d item 24: a token agent reconnected by sign-in loses its old kbn_ token at once
+      // a token agent reconnected by sign-in loses its old kbn_ token at once
       const gone = await d.db.update(agentTokens).set({ revokedAt: now }).where(and(eq(agentTokens.agentId, w.existing_agent.id), eq(agentTokens.workspaceId, w.id), isNull(agentTokens.revokedAt))).returning({ id: agentTokens.id });
       tokenRevoked = gone.length > 0;
       await d.db.update(agents).set({ auth: "oauth", connectedAt: now, updatedAt: now }).where(and(eq(agents.id, w.existing_agent.id), eq(agents.workspaceId, w.id)));

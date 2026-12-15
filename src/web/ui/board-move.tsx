@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board menu › Move to another workspace… (SPEC §11d item 7; prototype layer p10 moveWsModal). Shown only to people
+// Board menu › Move to another workspace… (prototype layer p10 moveWsModal). Shown only to people
 // who can create boards here and in at least one other workspace; the server checks it again. After the move: the toast
 // "Moved to <workspace>" with Undo (7 s, ⌘Z), and "Moved to <workspace> by <name>" in the board's activity.
 import { useEffect, useState } from "react";

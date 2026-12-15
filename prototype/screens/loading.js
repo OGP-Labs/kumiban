@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Kumiban prototype · screens/loading.js · see prototype/README.md
-/* ================= Build 7 · §11d item 31: loading states ================= */
+/* ================= Build 7 · loading states ================= */
 // ui.skel = {kind, slow?:bool, err?:bool}. Real data never waits in the prototype, so the dev panel shows each state,
 // and "Simulate a slow network" delays every navigation the way the app should behave: nothing for 300 ms, then the
 // skeleton for at least 300 ms, "Still loading…" after 10 s (2 s here), and an error with Try again.
@@ -34,7 +34,7 @@ function slowly(kind,run){if(!SLOW())return run();clearTimeout(slowly.t1);clearT
 [['board','board'],['openCard','card'],['openDec','decisions'],['dm','chat']].forEach(([n,k])=>{const f=act[n];if(!f)return;act[n]=function(){const a=arguments,t=this;return SLOW()?slowly(k,()=>f.apply(t,a)):f.apply(t,a)}});
 {const f=act.go;act.go=function(v){const k={home:'home',decisions:'decisions',agents:'agents',chat:'chat'}[v];return SLOW()&&k?slowly(k,()=>f.call(this,v)):f.call(this,v)}}
 
-/* ---------- Build 10 (SPEC §11g item 17) · Memory: loading and error ---------- */
+/* ---------- Build 10 · Memory: loading and error ---------- */
 skLabel.memory='memory';
 {const _sb=skBody;skBody=function(k){if(k!=='memory')return _sb(k);
  return `<div class="skwrap">${SK('90px')}${SK('80px','skline lg')}<div class="skrow">${SK('150px','sk','height:32px;border-radius:8px')}</div><div class="skrow">${[40,110,90,120].map(w=>SK(w+'px','sk','height:30px;border-radius:8px')).join('')}</div>

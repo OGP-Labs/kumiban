@@ -208,7 +208,7 @@ Object.assign(act,{pplTog(v){const c=card(ui.card);if(!c)return;c.people=c.peopl
   (c.log=c.log||[]).push({t:`${me().name} ${on?'removed':'added'} ${user(v).name} ${on?'from':'to'} this card`,at:Date.now()});commit();toast(on?`${first(user(v).name)} removed from ${c.id}`:`${first(user(v).name)} added. They get this card’s comments and decisions.`)}});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.c==='pplQ'){ui.pplQ=e.target.value;const p=e.target.selectionStart;render();const n=document.querySelector('[data-c=pplQ]');if(n){n.focus();n.setSelectionRange(p,p)}}});
 
-/* ---------- Build 10 (SPEC §11g item 6) · Release a card's hold; what the card shows afterwards ---------- */
+/* ---------- Build 10 · Release a card's hold; what the card shows afterwards ---------- */
 {const _cm=cardModal;cardModal=function(c){let h=_cm(c);if(!c)return h;
  if(canRelease(c))h=h.replace(/(<button type="button" class="ctxlink" data-a="sessChat" data-v="([\w-]+):([\w-]+)">Message<\/button>)(<\/div>)/g,(m0,btn,aid,sid,end)=>`${btn}<button type="button" class="ctxlink" data-a="releaseOne" data-v="${c.id}|${aid}:${sid}" title="Free this card so another session or agent can work on it">Release</button>${end}`);
  const r=c.released,held=allSess().some(x=>sessCards(x.s).includes(c.id)&&sessStatus(x.s)!=='ended');
@@ -219,7 +219,7 @@ document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.c===
 Object.assign(act,{releaseOne(v){const[id,as]=v.split('|'),[aid,sid]=as.split(':'),a=agent(aid),s=a&&findSess(a,sid),c=card(id);if(!s||!canRelease(c))return;
  confirmBox(`Release ${id} from ${sessLabel(a,s)}?`,`It stops working on ${id}. Another session or agent can pick the card up. Its decisions stay on the card.`,'Release',()=>{releaseCard(id,a,s);commit();toast(`${id} released. Another session can pick it up.`)})}});
 
-/* ---------- Build 11 (SPEC §11h item 4) · edit your own comment ---------- */
+/* ---------- Build 11 · edit your own comment ---------- */
 Object.assign(act,{editCmt(v){ui.editCmt=v===''?null:+v;render();if(v!=='')setTimeout(()=>{const a=$('form[data-f=editCmt] textarea');if(a){a.focus();a.setSelectionRange(a.value.length,a.value.length)}},20)}});
 Object.assign(forms,{editCmt(f){const c=card(ui.card),i=+f.dataset.v,m=c&&c.comments[i],v=f.elements.t.value.trim();if(!m||!v)return;if(v!==m.text){m.text=v;m.edited=Date.now()}ui.editCmt=null;commit()}});
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('form[data-f=editCmt]')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();act.editCmt('')}else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();e.target.form.requestSubmit()}}},true);

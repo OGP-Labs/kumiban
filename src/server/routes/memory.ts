@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Shared agent memory for people (v1.3.0; SPEC §3.1 editMemory, §11e item 25): list (all, the workspace, or one
+// Shared agent memory for people (v1.3.0; SPEC §3.1 editMemory): list (all, the workspace, or one
 // board), add, edit, turn on/off, delete. Every route checks membership, scopes by workspace_id and, for board entries,
 // canSee; writes need editMemory. One audit_log row per change (src/server/memory.ts).
 import { Hono } from "hono";

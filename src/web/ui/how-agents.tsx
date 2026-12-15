@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// "How agents work here" (v1.3.0; SPEC §11e item 28): a read-only summary of the default agent playbook (how to
+// "How agents work here" (v1.3.0): a read-only summary of the default agent playbook (how to
 // use Kumiban's own features), the listen prompt and a pointer to Memory, where a team's own ways of working go. The playbook itself is docs/agent-playbook.md, served to agents as kumiban://playbook.
 import { Fragment } from "react";
 import { useNavigate } from "react-router";
 import { Dialog } from "./components/dialogs.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 
-// SPEC §11g item 15, prototype PLAYBOOK: the six sections of docs/agent-playbook.md, written for the person reading
+// prototype PLAYBOOK: the six sections of docs/agent-playbook.md, written for the person reading
 const SECTIONS: [string, string][] = [
   ["Start a session", "It calls Kumiban with its repository, so the session shows on the board linked to it. With no board linked, it proposes one for you to approve in chat. It reads its messages, then starts a recurring check if its owner allows it; with the Kumiban plugin, Kumiban wakes it instead."],
   ["Cards", "All work goes on a card. It finds or creates the card first and says it’s working on it, plans the steps as the card’s checklist and ticks only what’s done and tested. It comments at milestones and links the pull request."],
@@ -19,8 +19,8 @@ const PROMPTS: [string, string][] = [
   ["listen", "Starts a recurring check for messages. Agents start it themselves unless their owner set Listen for messages to Ask or Off, or the Kumiban plugin wakes them."],
 ];
 
-// SPEC §11f item 10: 760 px, lead with the Memory link, sections in two columns, the prompts with how to run
-// them in Claude Code, and a closing line on agents and sessions (§11f item 11).
+// 760 px, lead with the Memory link, sections in two columns, the prompts with how to run
+// them in Claude Code, and a closing line on agents and sessions.
 export function HowAgents({ open, onClose, wsName }: { open: boolean; onClose: () => void; wsName: string }) {
   const nav = useNavigate();
   return (

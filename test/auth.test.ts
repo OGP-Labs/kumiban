@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Accounts end to end against the real app (SPEC §7 Sign in / Sign up / Reset, §11 Auth, §14 acceptance, System pages).
+// Accounts end to end against the real app (SPEC §7 Sign in / Sign up / Reset, Non-functional requirements › Auth, §14 acceptance, System pages).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";

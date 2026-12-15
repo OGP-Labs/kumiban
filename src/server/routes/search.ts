@@ -80,7 +80,7 @@ const waitingOn = (db: DB, userId: string, workspaceId: string, byId: Map<string
   decisionsOnBoards(db, userId, workspaceId, byId, and(eq(decisions.status, "open"), eq(decisions.toId, userId)), [sql`${decisionReads.userId} is not null`, asc(decisions.createdAt)], n);
 
 
-/* ---------- Search palette › Recent (SPEC §11d item 8) ---------- */
+/* ---------- Search palette › Recent ---------- */
 // per person and per workspace (never shared, never across workspaces): 20 kept, 8 shown, newest first, mixed types
 export const RECENT_KEEP = 20, RECENT_SHOW = 8;
 export interface RecentOut { kind: RecentKind; id: string; label: string; hint: string; ref?: string; color?: string; boardId?: string; initials?: string; picture?: string | null; status?: string }
@@ -122,7 +122,7 @@ export async function recentFor(c: C, m: Viewer, byId: Map<string, Board>, skipD
   return (await resolveRecent(c, m, rows.filter((r) => !(r.kind === "decision" && skipDecisions.has(r.itemId))), byId)).slice(0, RECENT_SHOW);
 }
 
-// Home › Cards that need you (SPEC §11g item 14): open cards you own on boards you see, not done and not in their
+// Home › Cards that need you: open cards you own on boards you see, not done and not in their
 // board's last list, soonest due first, then the most recently changed. Up to NEEDS_YOU_MAX rows plus the total;
 // any: whether those boards hold any card at all (the section is hidden in a workspace with no cards yet).
 export const NEEDS_YOU_MAX = 100;
@@ -143,7 +143,7 @@ export async function needsYou(db: DB, userId: string, workspaceId: string, ids:
 
 export const searchRoutes = new Hono<AppEnv>()
 
-  // Home (SPEC §11g item 14): recently opened boards, cards that need you, Get started progress
+  // Home: recently opened boards, cards that need you, Get started progress
   .get("/workspaces/:id/home", async (c) => {
     const m = await membership(c, c.req.param("id"));
     const db = c.get("deps").db;
@@ -198,7 +198,7 @@ export const searchRoutes = new Hono<AppEnv>()
     // an old id of a card that moved boards (card_aliases) finds the card on its new board, if you can see it there
     const moved = ref && refBoards.length ? (await db.select({ id: cardAliases.cardId }).from(cardAliases).where(and(inArray(cardAliases.boardId, refBoards), eq(cardAliases.number, ref.number)))).map((r) => r.id) : [];
     if (moved.length) exact.push(...(await cardsOn(db, m.user.id, m.workspaceId, ids, inArray(cards.id, moved), PER_GROUP)));
-    // a board that moved here and had to change its prefix (SPEC §11d item 7): its old ids still find its cards
+    // a board that moved here and had to change its prefix: its old ids still find its cards
     const renamed = ref ? (await db.select({ b: boardPrefixAliases.boardId }).from(boardPrefixAliases).where(and(eq(boardPrefixAliases.workspaceId, m.workspaceId), eq(boardPrefixAliases.prefix, ref.prefix)))).map((r) => r.b).filter((id) => byId.has(id) && !refBoards.includes(id)) : [];
     if (ref && renamed.length) exact.push(...(await cardsOn(db, m.user.id, m.workspaceId, renamed, eq(cards.number, ref.number), PER_GROUP)));
     const byNumber = /^\d{1,9}$/.test(q) ? eq(cards.number, Number(q)) : undefined;

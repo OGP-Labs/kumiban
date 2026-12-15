@@ -127,7 +127,7 @@ export const webhookRoutes = new Hono<AppEnv>()
   .delete("/workspaces/:id/webhooks/:hook", async (c) => {
     const m = await staff(c);
     const h = await hookOf(c, m.workspaceId);
-    // no confirm dialog (SPEC §11d item 11): it disappears at once and Undo shows for 7 s. Events meanwhile are held, not
+    // no confirm dialog: it disappears at once and Undo shows for 7 s. Events meanwhile are held, not
     // sent (src/server/webhooks.ts deliverWebhooks); Undo sends them, otherwise the job deletes it with its deliveries
     const d = c.get("deps");
     const undo = await d.db.transaction(async (tx) => recordUndo(tx, m.workspaceId, h.id, m.user, { kind: "webhook", active: h.active }, d.now()));

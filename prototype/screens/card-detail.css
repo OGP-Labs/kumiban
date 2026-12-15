@@ -156,7 +156,7 @@
 .ev.agev .evhd .meta2{flex:none}
 .cedit textarea{width:100%;resize:vertical}
 
-/* Build 12 (SPEC §11i item 2) · answered-decision row: a long answer label wraps the date to the next line, never breaks it (as the app since 1.6.2) */
+/* Build 12 · answered-decision row: a long answer label wraps the date to the next line, never breaks it (as the app since 1.6.2) */
 .evdecm{gap:6px;margin-top:4px;flex-wrap:wrap}
 .evdecm .meta2{white-space:nowrap}
 .evdecm .chip{white-space:normal;text-align:left}

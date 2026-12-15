@@ -53,5 +53,5 @@ act.upRetry=v=>{const L=ui.cmFiles&&ui.cmFiles.length?ui.cmFiles:ui.dmFiles||[];
 /* ---------- send waits for uploads; chat files need a board ---------- */
 const upBusy=L=>(L||[]).some(f=>f.failed||(f.pct!=null&&f.pct<100));
 
-/* ---------- Build 10 (SPEC §11g item 9) · thumbnails only for images; every other file gets its type tile ---------- */
+/* ---------- Build 10 · thumbnails only for images; every other file gets its type tile ---------- */
 {const _pv=preview;preview=function(f,big){if(!big&&!f.url&&ftype(f)!=='image')return ftTile(f);return _pv(f,big)}}

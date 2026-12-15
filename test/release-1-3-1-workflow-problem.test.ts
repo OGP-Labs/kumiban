@@ -21,7 +21,7 @@ test("workflowProblem: fine when Agents stop before is right of every agent stag
   assert.equal(workflowProblem(wf({ people_only: "l3", review: null }), L), null); // review unset: nothing to block
 });
 
-test("workflowProblem: Agents stop before at or left of the rightmost agent stage names that stage's list (SPEC §11g item 7)", () => {
+test("workflowProblem: Agents stop before at or left of the rightmost agent stage names that stage's list", () => {
   const N = ["Doing", "AI check", "PR Review", "Merged", "Done"].map((name, i) => ({ id: `l${i + 1}`, name }));
   assert.equal(workflowProblem(wf({ people_only: "l3" }), N), "‘Agents stop before’ has to be a list to the right of the PR Review list. Agents couldn’t move cards to review until it is.");
   assert.equal(workflowProblem(wf({ people_only: "l2" }), N), "‘Agents stop before’ has to be a list to the right of the PR Review list. Agents couldn’t move cards to review until it is.");

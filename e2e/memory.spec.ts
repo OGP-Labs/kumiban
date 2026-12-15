@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1.3.0 (SPEC §6.2d and §11e item 25): Agents › Memory. Add an entry, turn it off, filter by board (and the
+// v1.3.0 (SPEC §6.2d): Agents › Memory. Add an entry, turn it off, filter by board (and the
 // board menu's "Agent memory · N"), and answer a memory proposal from the agent's main chat.
 import { expect, test } from "@playwright/test";
 import { board, mcp, team, tokenAgent } from "./helpers.ts";

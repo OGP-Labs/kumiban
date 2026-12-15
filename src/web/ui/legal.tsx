@@ -7,7 +7,7 @@ import { LAST_UPDATED, LEGAL, SUBPROCESSORS, placeholdersIn, retentionRows } fro
 import type { Block, Keep } from "./lib/legal.ts";
 import { useTitle } from "./system.tsx";
 
-// /privacy and /terms (SPEC §11d item 4): one reading column, a sticky numbered Contents list (above the text on phones).
+// /privacy and /terms: one reading column, a sticky numbered Contents list (above the text on phones).
 // The words are in ../legal.ts; [Legal text] boxes and [brackets] are placeholders until the legal text is supplied.
 export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind: "privacy" | "terms"; keep: Keep; signedIn: boolean; sourceUrl: string; contactEmail: string }) {
   const d = LEGAL[kind];
@@ -19,7 +19,7 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
     history.replaceState(null, "", `#lg-${i}`);
   };
   const repo = sourceUrl.replace(/\/+$/, "");
-  // SPEC §11f item 14: the draft's [bracketed] gaps are highlighted, as text (never HTML)
+  // the draft's [bracketed] gaps are highlighted, as text (never HTML)
   const gaps = (t: string) => t.split(/(\[[^\]]+\])/).map((x, i) => (i % 2 ? <mark key={i} className="lggap">{x}</mark> : x));
   const block = (b: Block, j: number) => {
     switch (b.k) {

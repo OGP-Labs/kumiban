@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Motion and layout (SPEC §11e): which cards play cardIn, and the CSS
+// Motion and layout: which cards play cardIn, and the CSS
 // values taken from the prototype. Pure: no server, no browser. The CSS checks are a deliberate lint gate: they pin the
 // reduced-motion rules and the prototype's motion values in the stylesheets, which no rendered state shows on its own.
 import { test } from "node:test";

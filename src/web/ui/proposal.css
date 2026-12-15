@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: FSL-1.1-MIT */
-/* Board proposals in the chat (SPEC §11d item 30, prototype layer p11): a decision-style card. Tokens only. */
+/* Board proposals in the chat (prototype layer p11): a decision-style card. Tokens only. */
 /* 1.2.0: a message from the agent (avatar column, same row as its messages); one tag style in every state, amber
    only while it waits on you; the header keeps the time it was proposed, the footer the time it was answered */
 .prop{display:flex;flex-direction:column;gap:var(--s-md);margin:var(--s-sm) 0 var(--s-md) 38px;padding:var(--s-lg) var(--s-xl);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn-dot);border-radius:var(--r-card);max-width:520px;box-sizing:border-box}
@@ -31,7 +31,7 @@
 .propprefix{max-width:140px}
 .proplistsed{gap:var(--s-xs)}
 .proplist{gap:var(--s-xs)}
-/* §11e item 8: a list row's grip (the up/down buttons reorder; it marks the row as movable, as the prototype) */
+/* a list row's grip (the up/down buttons reorder; it marks the row as movable, as the prototype) */
 .proplist .grip{flex:none;display:grid;place-items:center;width:20px;color:var(--mut)}
 /* New board › Start from: two template cards with their lists as chips (prototype .tplpick) */
 .tplpick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-sm)}
@@ -58,7 +58,7 @@
 .repolist .dlbl{padding:var(--s-xs) var(--s-sm)}
 .repolist .mi.act{background:var(--hov)}
 .repolist .mi.off{cursor:not-allowed;color:var(--mut)}
-/* SPEC §11g item 16, prototype .modal.tiny:has(.rplist): the list may hang below the small dialog */
+/* prototype .modal.tiny:has(.rplist): the list may hang below the small dialog */
 dialog.dlg.tiny:has(.repolist){overflow:visible}
 /* v1.3.0: a memory proposal, and the memory entry form it shares with Agents › Memory */
 .memtxt{white-space:pre-wrap;overflow-wrap:anywhere}

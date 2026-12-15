@@ -10,7 +10,7 @@ import { fromApp, setOpenWs, splitWsPath, wsBase, wsPath } from "../src/web/inte
 test("short name rules: lowercase letters, digits and dashes, 2–32 characters, no reserved words", () => {
   for (const ok of ["ac", "acme", "acme-design", "a1", "0-9", "x".repeat(32), "api", "app", "login", "mcp", "ws"]) assert.ok(isWsSlug(ok), ok);
   for (const bad of ["", "a", "x".repeat(33), "Acme", "acme_design", "-acme", "acme-", "ac--me", "ac me", "äcme", "acme/x", "acme.io"]) assert.ok(!isWsSlug(bad), bad);
-  // SPEC §11f item 13: the exact error copy
+  // the exact error copy
   assert.equal(wsSlugProblem("a"), "At least 2 characters.");
   assert.equal(wsSlugProblem("x".repeat(33)), "At most 32 characters.");
   for (const bad of ["Acme", "acme_design", "-acme", "acme-", "ac--me", "ac me"]) assert.equal(wsSlugProblem(bad), "Lowercase letters, digits and dashes only.", bad);

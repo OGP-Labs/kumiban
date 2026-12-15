@@ -43,7 +43,7 @@ Object.assign(act,{unsubUndo(){ui.unsub.state='undone';render()}});
 /* ---------- Too many requests (429) ---------- */
 act.rate=()=>toast('You’re going a bit fast. Wait a few seconds and try again.');
 
-/* ---------- §11d item 5 · maintenance page, item 25 · error page contact ---------- */
+/* ---------- maintenance page, item 25 · error page contact ---------- */
 const _sysBody7=sysBody;
 sysBody=function(r){const ico=(k,cls='')=>`<span class="aico ${cls}">${sv(SYS_ICON[k],22)}</span>`;
  if(r==='maintenance'){const m=ui.maint||{until:'14:00 UTC',status:true};
@@ -51,7 +51,7 @@ sysBody=function(r){const ico=(k,cls='')=>`<span class="aico ${cls}">${sv(SYS_IC
  if(r==='error')return `${ico('warn','bad')}<h1>Something went wrong</h1><p class="asub">That’s on us. Try again. If it keeps happening, tell us the code below.</p><button class="btn pri big" data-a="sysReload">Try again</button><a class="btn big" href="#home">Go to Home</a><p class="sample" style="margin:0">Error code <code class="mono">7F3A-21C9</code> · <a href="mailto:hello@kumiban.com">hello@kumiban.com</a></p>`;
  return _sysBody7(r)};
 
-/* ---------- Build 11 (SPEC §11h item 7) · Email verified, This link doesn't work, invite states, Nothing to connect ---------- */
+/* ---------- Build 11 · Email verified, This link doesn't work, invite states, Nothing to connect ---------- */
 ['verified','badlink','invite-wrong','invite-signedin','invite-account','connect-none'].forEach(r=>{if(!AUTH_ROUTES.includes(r))AUTH_ROUTES.push(r)});
 const CHECK_PATH='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 {const _sb=sysBody;sysBody=function(r){const ico=(p,cls='')=>`<span class="aico ${cls}">${sv(p,22)}</span>`;const ws=S.wss[0],inviter=S.data[ws.id].users.find(x=>x.role==='Owner')?.name||'Someone';
@@ -67,7 +67,7 @@ const CHECK_PATH='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
  }return _sb(r)}}
 Object.assign(act,{authSignOutTo(v){location.hash=v},authJoin(){location.hash='home';setTimeout(()=>toast(`Welcome to ${S.wss[0].name}`),50)}});
 
-/* ---------- Build 12 (SPEC §11i item 7) · Kumiban for Slack: the public install page (app path /integrations/slack) ---------- */
+/* ---------- Build 12 · Kumiban for Slack: the public install page (app path /integrations/slack) ---------- */
 // What the Slack Marketplace listing and the landing footer link to. "Add to Slack" signs you in first if needed, then:
 // an owner or admin lands on Settings › Slack and the connect starts; anyone else lands on Notifications to connect their
 // own DMs, told that an owner or admin connects channels. Signed-out visitors see the same page.

@@ -129,7 +129,7 @@ const page = (title: string, inner: string, ok = false) => `<!doctype html><html
 
 export function notifyPages(_deps: Deps) {
   const app = new Hono<AppEnv>();
-  // unsubscribe links work for 60 days (SPEC §11c "Unsubscribe page")
+  // unsubscribe links work for 60 days (SPEC "Unsubscribe page")
   const find = async (d: Deps, token: string) => {
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
     const [t] = await d.db.select().from(unsubscribeTokens).where(eq(unsubscribeTokens.tokenHash, hashToken(token)));

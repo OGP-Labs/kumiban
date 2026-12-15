@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1.3.0 (SPEC §11e items 21–22): Message on a session opens that session's own chat (no To row; the header
+// v1.3.0: Message on a session opens that session's own chat (no To row; the header
 // names the session, its status and cards); once the session ends the chat is read-only with Continue in main chat and
 // Hand to another session; the conversation list shows the session chat under its agent.
 import { expect, test } from "@playwright/test";
@@ -20,7 +20,7 @@ test("session chat: opened from Message, no To row, read-only once the session e
   await page.locator(".agsn", { hasText: /1 session/ }).click();
   const row = page.locator(".agss li").first();
   await expect(row.getByText("Working", { exact: true })).toBeVisible();
-  // SPEC §11g item 2: the second line says how it hears people; it hasn't started its check
+  // the second line says how it hears people; it hasn't started its check
   await expect(row.getByText("Not listening · Not started")).toBeVisible();
   await expect(row.getByText(`PAY-${k.number}`)).toBeVisible();
   await row.getByRole("button", { name: /Message this session/ }).click();

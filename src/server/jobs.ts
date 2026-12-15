@@ -34,11 +34,11 @@ export function defaultJobs(db: DB, storage?: Storage, hooks?: { sender: Webhook
     ...(hooks ? [job("webhooks", 0)] : []),
     // 1.12.0: workspace Slack channel posts (src/server/slack-posts.ts), claimed with SKIP LOCKED like webhooks
     ...(mail && extra.slack ? [job("slack-channels", 0)] : []),
-    // board proposals (SPEC §11d item 30): expire after 7 days; close when the owner can no longer create boards
+    // board proposals: expire after 7 days; close when the owner can no longer create boards
     job("board-proposals", 5 * 60e3),
     // one alert per answer or chat message no agent session picked up within 15 minutes (src/server/pickup.ts)
     job("unpicked", 60e3),
-    // soft delete (SPEC §11): boards, cards and card items deleted more than 30 days ago go for good
+    // soft delete: boards, cards and card items deleted more than 30 days ago go for good
     job("purge-deleted", 86400e3),
     job("purge-audit-ips", 86400e3),
     // files waiting to leave storage (src/server/storage-deletions.ts): retried with backoff until the store confirms

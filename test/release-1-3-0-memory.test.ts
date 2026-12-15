@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1.3.0 (SPEC §3.1 editMemory, §6.2d, §11e item 25): shared agent memory. People write it (editMemory), agents
+// v1.3.0 (SPEC §3.1 editMemory, §6.2d): shared agent memory. People write it (editMemory), agents
 // read it (hello, list_memories, get_memory) and propose entries (propose_memory) that a person adds, edits first or
 // declines in the agent owner's main chat. Proposals never show as decisions; every change is one audit row.
 import { test } from "node:test";

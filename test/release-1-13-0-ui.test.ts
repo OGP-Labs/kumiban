@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.13.0 (SPEC §11i): the app's screens follow the design. Source checks for what has no server behaviour.
+// 1.13.0: the app's screens follow the design. Source checks for what has no server behaviour.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";

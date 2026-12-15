@@ -163,7 +163,7 @@ function ConsentHead({ client }: { client: string }) {
 }
 
 function ResultCard({ r, client, names, onClose }: { r: Result; client: string; names: string[]; onClose: () => void }) {
-  // SPEC §11c "Agent sign-in, Connected": the boards it can see, up to 5 chips then "+N more"
+  // SPEC "Agent sign-in, Connected": the boards it can see, up to 5 chips then "+N more"
   if (r.kind === "connected") return (
     <AuthCard><span className="aico ok"><Icon n="check" size={24} /></span><h1>{r.agent} is connected</h1>
       <p className="asub">It joined <b>{r.ws}</b> and can see {boardsN(r.boards)}.</p>
@@ -172,7 +172,7 @@ function ResultCard({ r, client, names, onClose }: { r: Result; client: string; 
       <a className="btn big" href="/app">Open Kumiban</a>
     </AuthCard>
   );
-  // SPEC §11e item 3: no button, the request is spent; the Claude Code steps only for Claude Code
+  // no button, the request is spent; the Claude Code steps only for Claude Code
   if (r.kind === "cancelled") return <AuthCard><span className="aico"><Icon n="x" size={22} /></span><h1>Not connected</h1><p className="asub">Nothing was shared, and {client} was told you said no. You can close this tab.</p>
     <div className="box azagain"><b className="t2">Changed your mind?</b><p className="t2 muted">This sign-in can’t be reused. Start again from {client}{/claude code/i.test(client) ? <>: type <code>/mcp</code>, pick <b>kumiban</b> and choose <b>Authenticate</b></> : null}.</p></div></AuthCard>;
   if (r.kind === "guest") return (

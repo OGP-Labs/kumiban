@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11d items 27 and 29: Settings › Workspace › Data and privacy. An admin turns on Minimal email content for
+// Settings › Workspace › Data and privacy. An admin turns on Minimal email content for
 // everyone; a member sees the box read-only, and their own switch in Settings › Notifications shows on and locked.
 import { expect, test } from "@playwright/test";
 import { context, invite, team } from "./helpers.ts";

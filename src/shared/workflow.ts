@@ -35,7 +35,7 @@ export function effectiveWorkflow(stored: Workflow | null | undefined, lists: re
   return { on: !!stored.on, working: has(stored.working), self_review: has(stored.self_review), review: has(stored.review), people_only: has(stored.people_only) };
 }
 
-// the Agent workflow dialog's map (SPEC §11e item 7): each list in board order, "wa" when an agent stage moves cards into
+// the Agent workflow dialog's map: each list in board order, "wa" when an agent stage moves cards into
 // it (outlined), "po" when it is the people-only list or right of it (dashed), else "" (plain); title names the stage
 export function flowMap(w: Workflow, lists: readonly { id: string; name: string }[]): { id: string; name: string; kind: "wa" | "po" | ""; title: string }[] {
   const stop = w.people_only ? lists.findIndex((l) => l.id === w.people_only) : -1;
@@ -69,7 +69,7 @@ export const WORKFLOW_BLOCKED = "This board's Agent workflow stops agents at or 
 
 // why this mapping can't work, or null: Agents stop before must sit right of every agent stage's list (lists in board
 // order). Off, or Agents stop before unset, is fine. Saving refuses it; a stored one (lists reordered later) gives the note.
-// SPEC §11g item 7: names the rightmost agent stage's list, as the prototype's flowProblem.
+// names the rightmost agent stage's list, as the prototype's flowProblem.
 export function workflowProblem(w: Workflow, lists: readonly { id: string; name?: string }[]): string | null {
   if (!w.on || !w.people_only) return null;
   const at = (id: string | null) => (id ? lists.findIndex((l) => l.id === id) : -1);

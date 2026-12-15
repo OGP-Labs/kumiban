@@ -246,7 +246,7 @@ test("withdrawing a decision: Undo reopens it, the agent never hears of an undon
   const q = await m.call("ask_person", { card_id: w.card.ref, question: "Refund window?", wait_seconds: 0 });
   assert.equal(q.error, null, q.error ?? "");
   const id = q.out.decision_id as string;
-  // raj owns the asking agent; withdraws: people see it at once, the agent only once the Undo window passes (SPEC §11d item 22)
+  // raj owns the asking agent; withdraws: people see it at once, the agent only once the Undo window passes
   const r = await w.raj.b.post(`/api/decisions/${id}/withdraw`);
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.decision.status, "withdrawn");
@@ -330,7 +330,7 @@ test("deleting a webhook endpoint: hidden at once, Undo turns it back; deleted f
   assert.deepEqual(await list(), []);
   assert.equal((await w.owner.get(`/api/workspaces/${w.ws}/webhooks/${id}/deliveries`)).status, 404);
   const [row] = await w.h.db.select().from(webhooks).where(eq(webhooks.id, id));
-  assert.equal(row?.active, true, "events inside the window are held, not dropped (SPEC §11d item 11; test/move-workspace-undo.test.ts)");
+  assert.equal(row?.active, true, "events inside the window are held, not dropped (test/move-workspace-undo.test.ts)");
   assert.equal((await undo(w.owner, r.json.undo.id)).status, 404);
   assert.equal((await undo(w.raj.b, r.json.undo.id)).status, 200);
   assert.deepEqual((await list()).map((x) => [x.id, x.active]), [[id, true]]);

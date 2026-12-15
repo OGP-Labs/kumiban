@@ -79,9 +79,9 @@ function moveBoardHTML(c){const q=(ui.mbq||'').toLowerCase(),bs=vboards().filter
  return `${vboards().length>6?`<div style="padding:2px 6px 6px"><input class="in sm" data-c="mbq" value="${esc(ui.mbq||'')}" placeholder="Find a board" aria-label="Find a board" style="width:100%"></div>`:''}${bs.map(x=>{const free=!W.cards.some(y=>y.id===x.prefix+'-'+num);return `<button class="it" data-a="cardBoard" data-v="${x.id}"><span class="dot" style="background:${esc(x.color)};border-radius:2px"></span><span class="grow">${esc(x.name)}</span><span class="t1 muted mono">${free?esc(x.prefix+'-'+num):esc(x.prefix)+'-…'}</span></button>`}).join('')||'<div class="lbl" style="padding:8px 10px">No other board you can edit.</div>'}
  <p class="sample" style="margin:6px 10px">It lands in the first list. It keeps its number if that’s free there, and links to ${esc(c.id)} still open it.</p>`}
 
-/* ================= Build 7 (2026-12-10, SPEC §11d) ================= */
+/* ================= Build 7 (2026-12-10) ================= */
 
-/* ---------- §11d item 10 · label colours are palette keys; old hex values map to the key with the same light value ---------- */
+/* ---------- label colours are palette keys; old hex values map to the key with the same light value ---------- */
 const PAL=[['blue','#3343B8'],['teal','#0F766E'],['amber','#B45309'],['violet','#7C3AED'],['red','#BE123C'],['sky','#0369A1'],['green','#4D7C0F'],['slate','#475569'],['rose','#9D174D']];
 const PAL_KEY=Object.fromEntries(PAL.map(([k,h])=>[h,k]));PAL_KEY['#64748B']='slate';
 const LABEL_PAL=PAL.filter(([k])=>k!=='rose');
@@ -94,7 +94,7 @@ labelsModal=function(){let h=_labelsModal7();
 Object.assign(act,{lblPick(v){ui.lblPick=ui.lblPick===+v?null:+v;render()}});
 Object.assign(act,{lblSet(v){const[i,hx]=v.split(':');const b=board(ui.lblBoard);if(!b)return;b.labels[+i].c=hx;ui.lblPick=null;commit()}});
 
-/* ---------- §11d item 7 · board menu › Move to another workspace ---------- */
+/* ---------- board menu › Move to another workspace ---------- */
 const canCreateIn=wsId=>{const w=S.wss.find(x=>x.id===wsId),D=S.data[wsId];if(!w||!D||w.boardsOff)return false;const u=D.users.find(x=>x.id===S.me);return !!u&&u.role!=='Guest'};
 const moveTargets=()=>S.wss.filter(x=>x.id!==S.cur&&canCreateIn(x.id));
 function mvPrefix(b,to){const T=S.data[to];const p=b.prefix||(b.name.match(/\b\w/g)||['B']).join('').slice(0,3).toUpperCase();const taken=new Set((T.boards||[]).map(x=>x.prefix||''));if(!taken.has(p))return{p,changed:false};let n=2;while(taken.has(p+n))n++;return{p:p+n,changed:true}}
@@ -187,7 +187,7 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c
  if(c==='flowOn')m.w.on=t.checked;else if(c==='flowSel')m.w[t.dataset.v]=t.value;else if(c==='adSame')m.same=t.checked;else if(c==='adOthers')m.others=t.checked;else return;render()});
 act.memBoard=function(v){ui.pop=null;ui.memF=v;ui.view='memory';render()};
 
-/* ---------- Build 10 (SPEC §11g item 7) · "Agents stop before" must sit right of every agent stage ---------- */
+/* ---------- Build 10 · "Agents stop before" must sit right of every agent stage ---------- */
 function flowProblem(b,w){if(!b||!w||!w.on||!w.people_only)return'';const ix=id=>b.cols.findIndex(c=>c.id===id),po=ix(w.people_only);
  const set=STG.filter(([k])=>k!=='people_only'&&w[k]).map(([k,n])=>[k,n,ix(w[k])]).sort((x,y)=>y[2]-x[2]);if(!set.length||po<0)return'';
  const last=set[0];if(po>last[2])return'';const col=b.cols[last[2]];
@@ -198,14 +198,14 @@ function flowProblem(b,w){if(!b||!w||!w.on||!w.people_only)return'';const ix=id=
  return h.replace('<button class="btn pri" data-a="flowSave">Save</button>','<button class="btn pri" data-a="flowSave" disabled aria-disabled="true" title="Fix ‘Agents stop before’ first">Save</button>')}}
 {const _fs=act.flowSave;act.flowSave=function(){const m=ui.p10m,b=board(m.b);if(flowProblem(b,m.w))return;return _fs.apply(this,arguments)}}
 
-/* ---------- Build 10 (SPEC §11g item 16) ---------- */
+/* ---------- Build 10 ---------- */
 // the board's repository picker lists the GitHub repositories too
 {const _rf=repoField;repoField=function(id,val,boardId){let h=_rf(id,val,boardId);if(!ghOn()||ui.rpOpen!==id)return h;const q=(val||'').toLowerCase(),seen=new Set(reportedRepos().map(r=>r.repo)),used=r=>W.boards.find(x=>x.repo===r&&x.id!==boardId);
  const L=(W.github.repos||[]).filter(r=>!seen.has(r)&&(!q||r.toLowerCase().includes(q)));if(!L.length)return h;
  const grp=`<div class="dlbl">From GitHub · ${esc(W.github.org)}</div>${L.map(r=>{const u=used(r);return `<button type="button" class="it" role="option" ${u?'aria-disabled="true"':`data-a="rpPick" data-v="${id}|${esc(r)}"`}><b class="mono t2">${esc(r)}</b><span class="t1 muted">${u?`Linked to ${esc(u.name)}`:'Not linked yet'}</span></button>`}).join('')}`;
  return h.replace(/(<div class="rplist"[^>]*>[\s\S]*?)(<\/div><\/div>\s*(?:<span class="ferr"|<span class="t1 muted">Agent sessions))/,`$1${grp}$2`)}}
 
-/* ---------- Build 11 (SPEC §11h item 3) · New board, Edit board, Labels, Share, load errors ---------- */
+/* ---------- Build 11 · New board, Edit board, Labels, Share, load errors ---------- */
 const MAX_LISTS=10;
 // New board: starts on the Code review flow; Colour row; up to 10 lists
 {const _bm=act.boardModal;act.boardModal=function(){const r=_bm.apply(this,arguments);const m=ui.p10m;if(!ui.editBoard&&m&&m.k==='newBoard'){m.tpl='code';m.lists=[...TEMPLATES.code[1]];m.color=COLORS[W.boards.length%COLORS.length];render();setTimeout(()=>$('#nbName')?.focus(),30)}return r}}
@@ -243,7 +243,7 @@ Object.assign(act,{
  return h.replace(/<div class="rplist" id="[^"]*" role="listbox">[\s\S]*?<\/div><\/div>/,`<div class="rplist rpfail" id="${id}-l" role="alert"><span class="t2">Couldn’t load the repositories.</span><button type="button" class="btn sm" data-a="repoRetry">Try again</button></div></div>`)}}
 Object.assign(act,{repoRetry(){ui.repoFail=false;render()}});
 
-/* ---------- Build 12 (SPEC §11i item 4) · Agent workflow: each mapped list's steps, read-only ---------- */
+/* ---------- Build 12 · Agent workflow: each mapped list's steps, read-only ---------- */
 // Since 1.7.0 every mapped list carries two short rule sets an agent gets when a card moves into it: what should be true
 // ("When a card arrives") and what to do next ("Then"). Fixed per template (src/shared/workflow.ts LIST_STEPS) until
 // editing them gets a design. Shown for the mapping on screen (so a changed select shows its list's steps at once), in

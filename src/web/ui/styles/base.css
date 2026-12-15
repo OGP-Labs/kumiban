@@ -46,7 +46,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
 .in[readonly]{background:var(--sunk);color:var(--sub)}
 .in[aria-invalid=true]{border-color:var(--bad-ink)}
 /* workspace short name: /w/ before the input */
-/* §11f item 13: the host and /w/ as a fixed prefix inside the field */
+/* the host and /w/ as a fixed prefix inside the field */
 .slugin{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden}
 .slugin:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
 .slugin:has(.in[aria-invalid="true"]){border-color:var(--bad)}
@@ -82,7 +82,7 @@ label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-
 .xmenu li[aria-selected=true]{background:var(--hov2);color:var(--ink);font-weight:500}.xmenu li.act{background:var(--hov2)}
 
 /* menus / popovers */
-/* prototype .pop / .it: --r-pop (SPEC §11d item 14), 6 px padding, 34 px rows, icons in --mut, popIn .16s */
+/* prototype .pop / .it: --r-pop, 6 px padding, 34 px rows, icons in --mut, popIn .16s */
 .pop{position:absolute;z-index:45;background:var(--card);color:var(--ink);font-weight:400;text-align:left;border-radius:var(--r-pop);box-shadow:var(--sh2);padding:var(--s-xs);min-width:240px;transform-origin:top left;animation:pop .16s var(--ease)}
 .pop .lbl{padding:var(--s-xs) var(--s-md);font-size:var(--fs-11-5);color:var(--mut)}
 .mi{display:flex;align-items:center;gap:var(--s-md);width:100%;min-height:34px;padding:var(--s-sm) var(--s-md);border:0;background:none;border-radius:var(--r-ctl);font-size:var(--fs-sm);color:var(--ink);text-align:left;cursor:pointer;text-decoration:none;font-weight:400}
@@ -144,7 +144,7 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 @keyframes kbtip{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
 .kbtip.up{animation-name:kbtipUp}@keyframes kbtipUp{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kbtip{animation:none}}
-/* one thin scrollbar for every pane (SPEC §11e item 16): chat, decision list and detail, card lists, card dialog panes,
+/* one thin scrollbar for every pane: chat, decision list and detail, card lists, card dialog panes,
    settings. No track, a 2 px clear border round the thumb. The board's sideways .cols keeps its larger bar. */
 .pscroll{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent;scrollbar-gutter:stable}
 .pscroll::-webkit-scrollbar{width:var(--sb-size);height:var(--sb-size)}
@@ -155,7 +155,7 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 .tipi:hover,.tipi:focus-visible{color:var(--ink);outline:none}
 @media (max-width:760px){.tipi{padding:var(--s-md);margin:calc(-1 * var(--s-md))}}
 
-/* Motion and layout as the prototype (SPEC §11e). The prototype's own durations
+/* Motion and layout as the prototype. The prototype's own durations
    that --fast (.14s) and --med (.22s) don't cover, and its phone sheet radius, as tokens */
 :root{--d-press:.12s;--d-pop:.16s;--d-tip:.2s;--d-rise:.26s;--d-cbx:.28s;--d-bump:.3s;--d-glow:.6s;--r-sheet:16px}
 /* small dialogs sit 36 px from the top, not centred (prototype .scrim: align-items:flex-start, padding 36px); the big
@@ -180,7 +180,7 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 @keyframes popBadge{from{transform:scale(.4)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.card.enter,.ring.bump,.cbx.bump,.sbody.enter,.sbody.enter .sboards>li,.nbadge2.popin,.kbtip.up{animation:none}}
 
-/* v1.3.0 session statuses (SPEC §11e item 21): Working = filled --work dot that pulses, Listening = --listen ring,
+/* v1.3.0 session statuses: Working = filled --work dot that pulses, Listening = --listen ring,
    Idle = grey dot, Ended = grey ring. The word beside it carries the meaning; the dot only decorates. */
 .stdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--ended);vertical-align:middle}
 .stdot.st-working{background:var(--work)}
@@ -193,7 +193,7 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 .stline{display:inline-flex;align-items:center;gap:var(--s-xs);min-width:0}
 .stline b{font-weight:600}
 .sthint{color:var(--mut)}
-/* File type tiles (SPEC §11g item 9; design/shared.css .ftile, .ft-*, .ftmini): the type icon and extension, tinted by type */
+/* File type tiles (design/shared.css .ftile, .ft-*, .ftmini): the type icon and extension, tinted by type */
 :root{--ft-image:#0E9F6E;--ft-video:#7C3AED;--ft-audio:#DB2777;--ft-pdf:#DC2626;--ft-archive:#B45309;--ft-doc:#2563EB;--ft-sheet:#15803D;--ft-slides:#EA580C;--ft-design:#9333EA;--ft-code:#0F766E;--ft-text:#475569;--ft-other:#64748B}
 .ftile{--fc:var(--mut);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:40px;height:44px;border-radius:8px;background:color-mix(in srgb,var(--fc) 12%,var(--card));color:var(--fc);flex:none}
 .ftile b{font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.04em}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The import job (SPEC "Import from Trello"): each queued import is claimed with FOR UPDATE SKIP LOCKED, then its boards
-import { boardKey as paletteBoardKey, labelKey } from "../../shared/palette.ts"; // Trello colours map to the nearest palette key (SPEC §11d item 10)
+import { boardKey as paletteBoardKey, labelKey } from "../../shared/palette.ts"; // Trello colours map to the nearest palette key
 // are imported one by one, each in a single transaction, so a board comes over fully or not at all. Files are fetched
 // into storage before the transaction (and removed again if it fails); files that can't be fetched or are over the
 // upload limit stay as links in the card description, next to the link back to the Trello card. When the job ends,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Settings › Workspace › Data and privacy (SPEC §11d item 29, prototype layer p10): one box with Minimal email content
+// Settings › Workspace › Data and privacy (prototype layer p10): one box with Minimal email content
 // (item 27), Export (what's in it; a link by email that works 7 days), "How long we keep things" (item 28, collapsed),
 // "Who handles your data", and a pointer to the Danger zone. Members see it read-only; the server checks every change.
 import { useCallback, useEffect, useState } from "react";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Home's pure rules (SPEC §11g item 14, prototype screens/home.js): the due chip on Cards that need you and when
+// Home's pure rules (prototype screens/home.js): the due chip on Cards that need you and when
 // Recently opened shows. No React here, so test/release-1-3-3-home.test.ts runs it directly.
 
 // "Cards that need you" shows 5, then "Show N more" (DECISIONS.md 2026-12-10)

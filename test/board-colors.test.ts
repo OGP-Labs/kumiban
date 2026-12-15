@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board and label colours always go through the palette (SPEC §11d item 10): a stored key ("blue") or an old hex becomes
+// Board and label colours always go through the palette: a stored key ("blue") or an old hex becomes
 // var(--c-<key>), never the raw value. A raw key would be a CSS colour keyword ("blue" is pure blue, "violet" is pink),
 // which is how the agent sign-in page showed wrong board dots. The second test keeps the web code from doing it again.
 import { test } from "node:test";

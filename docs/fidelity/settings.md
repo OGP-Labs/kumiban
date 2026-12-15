@@ -1,13 +1,13 @@
 # UI fidelity: Settings, Account, search palette, bell, toasts, board dialogs
 
-> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped (SPEC §11d items 12–14). Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
+> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped. Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
 
 Reference: `prototype/index.html`. Prototype values are the **final cascaded** values: the prototype stacks
 many `<style>` blocks, so each value below is the last rule that wins. Its own tokens resolve as `--r1` 5, `--r2` 7,
 `--r3` 10, `--r4` 12, `--t1` 11.5, `--t2` 12.5, `--t4` 16.
 
 App values cite the file and line *after* this change. "Fixed" = yes when the app now matches; "kept" = a difference
-left on purpose (reason in the row and in "Left on purpose" below). Spacing and type are snapped to the §11d scales
+left on purpose (reason in the row and in "Left on purpose" below). Spacing and type are snapped to the design scales
 (`--s-*`, `--fs-*`): a prototype 14 px padding is `--s-lg`/`--s-xl`, 12.5 px text is `--fs-sm` (13), and so on.
 The shell pass already ported the shared primitives (buttons, inputs, menus, dialogs, tooltips, the toast frame, icons
 at stroke 2) and defined `--sh1`, `--sh3`, `--spring`, `--scrim`, `--dec-ic`, `--dec-bg`; this pass reuses them and
@@ -23,7 +23,7 @@ bell, bell-unread, bell-import, bell-empty (prototype only, see below), palette-
 palette-results, palette-none, undo-toast, share, move, import-source, import-boards, import-people, import-preview,
 import-done, import-error. CI uploads `test-results/fidelity/**` as the `fidelity` artifact from
 the `fidelity` CI job (on demand: a manual CI run with fidelity on, or the `fidelity` label on a pull request; docs/testing.md). The prototype is driven
-through its own `data-a` actions (the dev panel's §11c and §11d demos) with Self-hosted on (billing off, as in the app).
+through its own `data-a` actions (the dev panel's design-update demos) with Self-hosted on (billing off, as in the app).
 The app is seeded through the API and MCP with the prototype's sample data: Ana (owner), Priya (admin), Marek
 (member), Lena (guest on Payments v2), a pending invite plus a guest Marek invited, two webhooks (one off), an agent's
 asks, an answer, a reply, a mention, a comment, an assignment, a finished Trello import, Recent items of each kind
@@ -165,7 +165,7 @@ each rule for literal colours (none: the only literals are the 12×12 import swa
 
 ## Left on purpose (summary)
 
-- **Agents tab**: not in Settings (SPEC §11d item 9: the Agents page owns it; `e2e/agents-limits.spec.ts`).
+- **Agents tab**: not in Settings (the Agents page owns it; `e2e/agents-limits.spec.ts`).
 - **Billing tab and the Workspace plan box**: billing is off in the app (`BILLING_ENABLED=false`) and in the e2e
   server, so neither is reachable; the prototype shots run with Self-hosted on to match.
 - **Members › Boards column**: needs per-member board counts the API doesn't return; adding it is new data, not a port.

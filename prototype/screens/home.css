@@ -29,7 +29,7 @@
 .twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--ok-dot);flex:none}
 .tavs>*{margin-left:-5px;box-shadow:0 0 0 2px var(--panel)}
 .tavs>*:first-child{margin-left:0}
-/* ===== Build 10 (SPEC §11g item 14) · Cards that need you ===== */
+/* ===== Build 10 · Cards that need you ===== */
 .nylist{padding:0;overflow:hidden}
 .nyrow{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit;font-size:13.5px;min-height:44px}
 .nyrow:last-of-type{border-bottom:0}

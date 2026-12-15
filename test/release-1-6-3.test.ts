@@ -78,7 +78,7 @@ test("opening a card reads its comment notifications: read before the hours star
   await w.sweep();
   const sent = w.mails();
   assert.equal(sent.length, 1, sent.map((x) => x.subject).join(" | "));
-  // 1.13.0 (SPEC §11i item 3): it waited, so it is the summary's one comment, on the unread card
+  // 1.13.0: it waited, so it is the summary's one comment, on the unread card
   assert.equal(sent[0]!.subject, "While you were away: 1 comment");
   assert.match(sent[0]!.text, new RegExp(w.two.ref));
   assert.doesNotMatch(sent[0]!.text, new RegExp(w.one.ref));

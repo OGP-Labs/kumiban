@@ -3,13 +3,13 @@
 // Plain strings, never HTML; user and agent text stays text. Kept free of React so it can be unit-tested.
 import type { ActivityEvent, Person } from "../../integration/types.ts";
 
-// "just now", "14 min ago", "3 h ago", then the date: the one helper (src/shared/ago.ts, SPEC §11e item 3)
+// "just now", "14 min ago", "3 h ago", then the date: the one helper (src/shared/ago.ts)
 export { ago } from "../../../shared/ago.ts";
 
 const s = (v: unknown) => (typeof v === "string" ? v : "");
 const PRIO: Record<string, string> = { none: "none", low: "Low", high: "High", urgent: "Urgent" };
 
-// an Agent workflow move (SPEC §11e item 7): "moved this from Doing to AI Review (self-review, Agent workflow)";
+// an Agent workflow move: "moved this from Doing to AI Review (self-review, Agent workflow)";
 // events stored before 1.2.3 have no fromName and read "moved this to AI Review (…)"
 const STAGE_WORD: Record<string, string> = { working: "working", self_review: "self-review", review: "review", merged: "merged" };
 function movedText(p: Record<string, unknown>): string {
@@ -75,9 +75,9 @@ export function describe(e: ActivityEvent, people: Person[] = []): string {
     case "comment_edited": return "edited a comment";
     case "comment_deleted": return "deleted a comment";
     case "comment_restored": return "restored a comment";
-    // a board an agent proposed (SPEC §11d item 30): "created this board from <agent>’s proposal"
+    // a board an agent proposed: "created this board from <agent>’s proposal"
     case "board_created": return s(p.fromProposal) ? `created this board from ${s(p.fromProposal)}’s proposal` : "created the board";
-    // SPEC §11d item 7 (the Activity drawer shows it as "Moved to <workspace> by <name>")
+    // (the Activity drawer shows it as "Moved to <workspace> by <name>")
     case "board_moved_workspace": return `moved the board to ${s(p.to) || "another workspace"}`;
     case "board_imported": return "imported the board from Trello";
     case "board_updated": return typeof p.description === "string" ? "changed the board description" : p.workflow !== undefined ? "changed the agent workflow" : "changed the board";
@@ -98,7 +98,7 @@ export function describe(e: ActivityEvent, people: Person[] = []): string {
     case "board_moved": return "moved the board in the board list";
     case "agent_added": return s(p.name) ? `added ${s(p.name)} to the card` : "added an agent to the card";
     case "agent_removed": return "removed an agent from the card";
-    // SPEC §11g item 6: names the session ("Claude Code · Payments"); older events have the agent's name only
+    // names the session ("Claude Code · Payments"); older events have the agent's name only
     case "hold_released": return s(p.session) ? `released the card from ${s(p.session)}` : s(p.name) ? `released the card from ${s(p.name)}` : "released the card from an agent";
     case "person_added": return s(p.name) ? `added ${s(p.name)} to the card` : "added someone to the card";
     case "person_removed": return s(p.name) ? `removed ${s(p.name)} from the card` : "removed someone from the card";

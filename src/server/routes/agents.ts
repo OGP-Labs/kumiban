@@ -44,7 +44,7 @@ const CLIENT_KEYS = ["rest", ...CLIENTS.map((c) => c[0])] as [string, ...string[
 const perms = z.object({ create: z.boolean(), move: z.boolean(), edit: z.boolean(), post: z.boolean(), archive: z.boolean(), lists: z.boolean() }).partial();
 
 // "Claude Code · Payments": the agent and the session's board (else its repository's name), as the prototype's sessLabel;
-// stored in hold_released so the card and its activity can name the session after it has gone (SPEC §11g item 6).
+// stored in hold_released so the card and its activity can name the session after it has gone.
 // The board is named only when it is the card's own board: anyone reading the card can see that one, not maybe others.
 async function sessionLabelOf(db: C["var"]["deps"]["db"], ws: string, agentName: string | null, sessionId: string, cardBoardId: string) {
   const [s] = await db.select({ repo: agentSessions.repo, boardId: agentSessions.boardId, board: boards.name }).from(agentSessions).leftJoin(boards, and(eq(boards.id, agentSessions.boardId), eq(boards.workspaceId, ws))).where(and(eq(agentSessions.id, sessionId), eq(agentSessions.workspaceId, ws)));
@@ -136,7 +136,7 @@ export async function agentsOut(c: C, v: Viewer, list: Agent[]) {
     const st = ss.map((s) => ({ status: sn.get(s.id)!.status, live: sn.get(s.id)!.live, stream: streamOpen(s, now) }));
     return {
       id: a.id, slug: slugOf.get(a.id) ?? a.id, name: a.name, initials: a.initials, picture: pictureUrl(a), client: a.client, clientLabel: clientLabel(a.client), auth: a.auth, status: a.status, paused: a.paused,
-      // capped by its spending limit (SPEC §11d item 6): not online, whatever its stream says
+      // capped by its spending limit: not online, whatever its stream says
       online: agentOnline(st) && !capOf(a, now), capped: capOut(capOf(a, now)),
       // 1.6.0: Live / Idle / Offline and the busiest status, from its sessions (src/shared/session-status.ts)
       presence: agentPresence(st, !!capOf(a, now)), top: agentTop(st),
@@ -266,7 +266,7 @@ export const agentRoutes = new Hono<AppEnv>()
   /* ---------- the agent's callback URL (v1.3.0, SPEC §6.3 "Real-time delivery") ---------- */
   // Its owner only (not admins): the URL receives the agent's own events. Ids only, signed like a workspace webhook
   // (src/server/webhooks.ts: retries, backoff, switched off after 3 days of failed deliveries, public addresses only).
-  // SPEC §11g item 5: its owner gets the full box; other members (not guests) who can see the agent get the
+  // its owner gets the full box; other members (not guests) who can see the agent get the
   // URL and its state read-only, never the secret or its last 4; when it isn't set, nothing (callback null).
   // last: the latest delivery that was tried, with the endpoint's HTTP status ("200 OK", "502 from ci.example.com").
   .get("/agents/:id/callback", async (c) => {
@@ -312,7 +312,7 @@ export const agentRoutes = new Hono<AppEnv>()
     await audit(c, "agent.callback_rotated", { workspaceId: x.workspaceId, target: x.id });
     return c.json({ secret });
   })
-  // Send test: one signed "webhook.test" delivery, tried once, now; the result comes back (SPEC §11g item 5):
+  // Send test: one signed "webhook.test" delivery, tried once, now; the result comes back:
   // {ok: true, status, ms} or {ok: false, status, reason}. The endpoint gets 10 s to answer.
   .post("/agents/:id/callback/test", async (c) => {
     const a = await callbackOwner(c);
@@ -340,16 +340,16 @@ export const agentRoutes = new Hono<AppEnv>()
     const [out] = await agentsOut(c, a, [a.agent]);
     // Manage › "Boards it can see" and "Sees N boards": boards its owner can see, never more than this person can
     const [om] = await db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, a.workspaceId), eq(workspaceMembers.userId, a.agent.ownerId)));
-    const ownerBoards = om ? (await visibleBoards(db, a.workspaceId, { userId: a.agent.ownerId, role: om.role })).filter((b) => vis.includes(b.id)).map((b) => ({ id: b.id, name: b.name, color: boardKey(b.color) })) : []; // color: §11h scope checklist
+    const ownerBoards = om ? (await visibleBoards(db, a.workspaceId, { userId: a.agent.ownerId, role: om.role })).filter((b) => vis.includes(b.id)).map((b) => ({ id: b.id, name: b.name, color: boardKey(b.color) })) : []; // color: for the scope checklist
     const sees = ownerBoards.filter((b) => !a.agent.boardScope?.length || a.agent.boardScope.includes(b.id));
-    // per-agent request metrics (SPEC §11), for whoever can manage the agent: the last 7 days
+    // per-agent request metrics, for whoever can manage the agent: the last 7 days
     let metrics = null;
     if (can(a.role, "manageAgent", { isOwnAgent: a.agent.ownerId === a.user.id })) {
       const since = new Date(c.get("deps").now().getTime() - 6 * 86400e3).toISOString().slice(0, 10);
       const [r] = await db.select({ requests: sql<number>`coalesce(sum(${agentRequestStats.requests}), 0)::int`, errors: sql<number>`coalesce(sum(${agentRequestStats.errors}), 0)::int`, rateLimited: sql<number>`coalesce(sum(${agentRequestStats.rateLimited}), 0)::int`, totalMs: sql<number>`coalesce(sum(${agentRequestStats.totalMs}), 0)::bigint` })
         .from(agentRequestStats).where(and(eq(agentRequestStats.agentId, a.agent.id), eq(agentRequestStats.workspaceId, a.workspaceId), gte(agentRequestStats.day, since)));
       const n = Number(r?.requests ?? 0);
-      // "Calls, last 7 days" chart (SPEC §11c): one bar per day, oldest first, today last; errors include refused calls
+      // "Calls, last 7 days" chart: one bar per day, oldest first, today last; errors include refused calls
       const rows = await db.select({ day: agentRequestStats.day, requests: agentRequestStats.requests, errors: agentRequestStats.errors, rateLimited: agentRequestStats.rateLimited })
         .from(agentRequestStats).where(and(eq(agentRequestStats.agentId, a.agent.id), eq(agentRequestStats.workspaceId, a.workspaceId), gte(agentRequestStats.day, since)));
       const today = c.get("deps").now().getTime();
@@ -517,7 +517,7 @@ export const agentRoutes = new Hono<AppEnv>()
     await emit(d.db, { type: "board", ws, board: k.board.id, card: k.card.id });
     return c.json({ ok: true, released: true });
   })
-  // SPEC §11g item 6: Release on a session row frees every card that session holds. Workspace owners and
+  // Release on a session row frees every card that session holds. Workspace owners and
   // admins only (a card's owner releases their card on the card). One activity per card; the session hears each.
   .delete("/agents/:id/sessions/:sid/holds", async (c) => {
     const a = await agentFor(c, c.req.param("id"));
@@ -552,7 +552,7 @@ export const agentRoutes = new Hono<AppEnv>()
     const [hold] = await db.select({ sessionId: sessionCards.sessionId, agentId: sessionCards.agentId }).from(sessionCards).where(and(eq(sessionCards.cardId, k.card.id), eq(sessionCards.workspaceId, ws)));
     const out = await agentsOut(c, v, all.filter((a) => on.some((x) => x.a === a.id) || a.id === hold?.agentId));
     const ha = hold ? out.find((a) => a.id === hold.agentId) : undefined, hs = ha?.sessions.find((s) => s.id === hold!.sessionId);
-    // SPEC §11g item 6: "Free to pick up · released from <session> by <name> <when>" for 24 h, or until a
+    // "Free to pick up · released from <session> by <name> <when>" for 24 h, or until a
     // session takes the card (any hold, even one whose session has since gone quiet, ends it)
     const [rel] = hold ? [] : await db.select({ at: activityEvents.createdAt, payload: activityEvents.payload, byId: activityEvents.actorId, by: users.name }).from(activityEvents).leftJoin(users, eq(users.id, activityEvents.actorId))
       .where(and(eq(activityEvents.cardId, k.card.id), eq(activityEvents.workspaceId, ws), eq(activityEvents.type, "hold_released"), gt(activityEvents.createdAt, new Date(c.get("deps").now().getTime() - 24 * 3600e3)))).orderBy(desc(activityEvents.createdAt)).limit(1);
@@ -562,7 +562,7 @@ export const agentRoutes = new Hono<AppEnv>()
     // who could be added: agents whose owner can see this board
     const owners = await db.select().from(workspaceMembers).where(eq(workspaceMembers.workspaceId, ws));
     const addable = all.filter((a) => { const om = owners.find((o) => o.userId === a.ownerId); return !!om && agentSees({ visibility: k.board.visibility, memberIds: k.memberIds }, { userId: a.ownerId, role: om.role }, a.boardScope, k.board.id); });
-    // the "Add an agent" picker (SPEC §11c): every agent, grouped by whether it can see this board; guests get none
+    // the "Add an agent" picker: every agent, grouped by whether it can see this board; guests get none
     const visibleIds = new Set(addable.map((a) => a.id));
     const pickOut = k.role === "guest" ? [] : await agentsOut(c, v, all);
     return c.json({

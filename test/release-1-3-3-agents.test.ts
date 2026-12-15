@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Release 1.3.3, SPEC §11g items 5 and 6: Manage › Callback URL (last delivery with its HTTP status, Send
+// Release 1.3.3: Manage › Callback URL (last delivery with its HTTP status, Send
 // test with its result, a read-only view for other members that never carries the secret) and Release (the session
 // label in hold_released, the card's "Free to pick up" line, and a session row's Release for owners and admins).
 import { test } from "node:test";

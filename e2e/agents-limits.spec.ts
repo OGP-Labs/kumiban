@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Agents (SPEC §11d items 6, 9, 21): no Settings › Agents tab and the address box on the Agents page; the
+// Agents: no Settings › Agents tab and the address box on the Agents page; the
 // spending-limit chip on the Agents page and the capped chat header and note; links an agent sends show as links.
 import { expect, test } from "@playwright/test";
 import { board, mcp, team, tokenAgent } from "./helpers.ts";

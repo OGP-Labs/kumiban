@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.8.0 (§11h in the app, SPEC §11h): the endpoint-turned-off email from the webhook sweep, sessions the Kumiban
+// 1.8.0: the endpoint-turned-off email from the webhook sweep, sessions the Kumiban
 // plugin wakes, the grouped tool list against the server's tools, the plugin commands, the owner's boards with their
 // colour, and the copy that changed. No network: webhook HTTP goes through FakeWebhooks.
 import { test } from "node:test";

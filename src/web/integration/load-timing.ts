@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11d item 31 / §11e item 32: when a loading area shows its skeleton. Nothing for the first 300 ms (the old
+// when a loading area shows its skeleton. Nothing for the first 300 ms (the old
 // screen stays), then the skeleton for at least 300 ms so a fast load never flashes, and "Still loading…" at 10 s.
 // Pure, with the clock passed in, so the timing is unit-tested with fake timers (test/loading-states.test.ts).
 export type LoadPhase = "wait" | "skeleton" | "slow" | "done";
