@@ -38,6 +38,15 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.11 — 2026-12-15
+
+The measured design check is clean again: it showed 9 differences between the app and the prototype (board 6, pages 2, settings 1).
+
+- `Code` Version 1.15.11 (`package.json`, `package-lock.json`).
+- `Code` Board list header: padding 4px 4px 8px, from the prototype's `.colm .colh` (was 4px 6px 6px, the plainer `.colh` rule it overrides). The list name is 12.5px, as the prototype draws it: its `board.js` sets `font-size:var(--t2)` inline, over the 13.5px rule (`src/web/ui/board.css`). This closes four board differences (header padding left, right and bottom, header height), the list name's line height and the first card's offset. The CSS parity baseline records the inline override (`test/design-css-baseline.json`).
+- `Code` Design check: the Listen for messages box is measured on the prototype's agent page, as the app draws it, instead of inside the Settings modal (`e2e/design-check-pages.spec.ts`). The modal is narrower, so the chosen option's hint wrapped to two lines there and not in the app.
+- `Code` Design check allow-list (`e2e/design-check-allow.json`): the theme tile height and the agents table row height depend on the font and the sample data, not on styles. The check blocks the prototype's web fonts, so the prototype draws in a fallback font 5-8% wider than the app's Inter and its text wraps sooner. Removed the client tile entry, which no longer matched anything.
+
 ## 1.15.10 — 2026-12-15
 
 Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15 (KB-74). Replaces Dependabot pull requests #9 and #12.

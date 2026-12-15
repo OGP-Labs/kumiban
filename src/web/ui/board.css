@@ -105,7 +105,8 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .colm{flex:0 0 272px;width:272px;max-height:100%;min-height:0;display:flex;flex-direction:column;gap:0;background:var(--sunk);border-radius:var(--r-list);padding:var(--s-sm);box-shadow:none}
 .colm.wipx{box-shadow:inset 0 3px 0 var(--bad-ink)}
 .colh{display:flex;align-items:center;gap:var(--s-xs);padding:var(--s-2xs) var(--s-xs) var(--s-xs);font-size:var(--fs-12-5);font-weight:600;color:var(--sub);cursor:grab}
-.colh .n{flex:1;min-width:0;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-2xs));padding:var(--s-3xs) var(--s-2xs);border-radius:var(--r-chip);font-family:var(--font-head);font-size:var(--fs-13-5);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;touch-action:none}
+.colm .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)} /* prototype design/shared.css .colm .colh */
+.colh .n{flex:1;min-width:0;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-2xs));padding:var(--s-3xs) var(--s-2xs);border-radius:var(--r-chip);font-family:var(--font-head);font-size:var(--fs-12-5);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;touch-action:none}
 .colh .n:hover{background:var(--hov)}.colh .n:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .colh .in{flex:1;min-width:0;height:28px;padding-block:var(--s-2xs);font-weight:600}
 .colh .pop .mi .in{flex:none;height:32px;font-weight:400} /* List actions › WIP limit (prototype colMenu .in.sm, 72px wide) */

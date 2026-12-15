@@ -91,8 +91,8 @@ test("design check: pages", async ({ browser }) => {
       { id: "agent avatar", proto: ".agtbl tbody .s30", app: ".agtbl tbody .s30", props: P("width", "height") },
       { id: "row button", proto: ".agtbl .btn.sm", app: ".agtbl .btn.sm", props: P("height") },
     ] },
-    // SPEC §11g item 1: Manage › Listen for messages, as the agent's owner
-    { name: "agent listen box", files: { ui: "src/web/ui/agents.tsx", proto: "prototype/screens/agents.js" }, proto: async (p) => { await protoGo(p, "agents"); await protoKb(p, "k.ui.asAgentOwner=true;k.ui.modal='settings';k.ui.set='agents';k.ui.editAgent='cc';k.render()"); await p.locator(".lbox").waitFor(); },
+    // SPEC §11g item 1: Manage › Listen for messages, as the agent's owner, on the agent's own page (prototype act.manageAgent, the app's /app/agents/:id)
+    { name: "agent listen box", files: { ui: "src/web/ui/agents.tsx", proto: "prototype/screens/agents.js" }, proto: async (p) => { await protoGo(p, "agents"); await protoKb(p, "k.ui.asAgentOwner=true;k.ui.modal=null;k.ui.view='agentpage';k.ui.editAgent='cc';k.ui.conn=null;k.render()"); await p.locator(".lbox").waitFor(); },
       app: async (p) => { await appGo(p, `/app/agents/${s.agent}`, ".lbox"); await noChat(p); }, probes: [
       { id: "listen box title", proto: ".lbox b.t2", app: ".lbox b.t2" },
       { id: "listen intro", proto: ".lbox > .t2.muted", app: ".lbox > .t2.muted" },
