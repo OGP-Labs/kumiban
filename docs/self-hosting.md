@@ -224,7 +224,7 @@ Every variable in [`.env.example`](../.env.example):
 | `WEBHOOK_SECRET_KEY` | empty | Encrypts webhook signing secrets at rest; needed to add webhooks (see Webhook secrets) |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_TOKEN_KEY` | empty | The GitHub repository picker (see GitHub below). All six are needed together and the private key must parse; with any one missing, GitHub stays off and Settings › GitHub says "GitHub isn’t set up on this server". `GITHUB_TOKEN_KEY` is 32 random bytes (`openssl rand -base64 32`) |
 | `GITHUB_WEBHOOK_SECRET` | empty | Optional, with the six above: the GitHub App's webhook secret. When set, `POST /api/github/webhook` takes signed pull request events that move cards; empty = the endpoint is off (404) |
-| `TRELLO_API_KEY` | empty | "Connect Trello" in Import (read-only sign-in; add `APP_URL` to the key's allowed origins). Without it, people import a board's JSON export instead. |
+| `TRELLO_API_KEY` | empty | "Connect Trello" in Import (read-only sign-in; add `APP_URL` to the key's allowed origins). Without it, people import a board's JSON export instead. Setup and what comes over: `docs/trello.md` |
 | `PWNED_CHECK` | `false` | Check new passwords against Have I Been Pwned |
 | `ALLOW_SIGNUP` | `false` | `true` lets anyone sign up; otherwise invite only |
 | `FIRST_RUN_SETUP` | `true` | `false` removes the **Set up Kumiban** page: the first person signs up like anyone else. For a public service with `ALLOW_SIGNUP=true` |

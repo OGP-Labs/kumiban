@@ -8,6 +8,7 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+- `Docs` New `docs/trello.md`: setting up **Connect Trello** (a Trello app and API key, the allowed origin, no secret needed), importing a JSON export, and what comes over by each route (uploaded files are copied only with Connect Trello; with a JSON export they stay Trello links). Linked from `docs/README.md` and the `TRELLO_API_KEY` row in `docs/self-hosting.md`.
 - `Docs` Plugin install steps say to turn on auto-update for the `kumiban` marketplace (Claude Code auto-updates only Anthropic's own marketplace by default) and, in the README, to use the plugin instead of `claude mcp add` (both at once shows every tool twice) (`README.md`, `bridge/README.md`, `docs/connect-your-agent.md`).
 
 ### Design update 2026-12-14 (2026-12-14)
