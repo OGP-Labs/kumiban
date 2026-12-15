@@ -165,5 +165,4 @@ are empty hide their `{{#…}}` block.
 | `payment-failed` | Payment failed for {{workspace}}: update your card by {{by}} | invoice.payment_failed. We retry for 7 days. Goes to owner, admins and billing email; the in-app banner shows too. | `workspace`, `by`, `card`, `amount`, `reason` |  |
 | `payment-final-notice` | Tomorrow {{workspace}} moves to Free | 1 day before the grace period ends, if the invoice is still unpaid. | `workspace`, `amount`, `by`, `readOnly` |  |
 | `card-expiring` | The card for Kumiban Pro expires soon | 30 days before the saved card expires, if Pro renews after that date. | `workspace`, `card`, `month`, `next` |  |
-| `card-limit` | {{workspace}} reached 100 cards on Free | A Free workspace reaches 100 cards. Once per workspace until it drops under 100 again. Goes to owner and admins. | `workspace` |  |
 

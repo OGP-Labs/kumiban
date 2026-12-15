@@ -10,6 +10,6 @@ Oldest first. Agents that paused a card carry on as soon as you answer.
 
 Open Decisions: https://kb.example.test/decisions
 
-We send this at most once an hour while decisions wait, inside your active hours. You get it because you have email notifications on for reminders in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+We remind you when a decision has waited 1 hour, again at 4 hours, then once a day, inside your active hours. You get it because you have email notifications on for reminders in Acme Product. Notification settings: https://kb.example.test/settings/notifications
 Unsubscribe: https://kb.example.test/unsubscribe/tok
 Kumiban · https://kb.example.test

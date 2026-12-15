@@ -198,7 +198,7 @@ export function reminderPost(list: { id?: string; url: string; title: string; as
   if (n > 10) rows.push(section(`…and ${n - 10} more in Kumiban`));
   return {
     text: head,
-    blocks: [section(`*${link(decisionsUrl, head)}.* Agents paused these cards until you answer.`), ...rows, context(`Reminders come at most once an hour. <${appUrl}/settings/notifications|Change>`)],
+    blocks: [section(`*${link(decisionsUrl, head)}.* Agents paused these cards until you answer.`), ...rows, context(`Reminders come after 1 hour, after 4 hours, then daily. <${appUrl}/settings/notifications|Change>`)],
   };
 }
 // design/slack/test.json: the "Send a test DM" button, and once right after connecting

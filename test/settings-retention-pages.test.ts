@@ -334,7 +334,7 @@ test("legal pages: the placeholder finder sees the brackets left in the draft", 
 
 /* ---------- items 1–3: landing ---------- */
 test("landing, billing off: one pricing section (#pricing-free shown as #pricing), no $10, no Pro", () => {
-  const html = landingHtml(readEnv({ APP_URL }), null);
+  const html = landingHtml(readEnv({ APP_URL, ALLOW_SIGNUP: "true" }), null);
   assert.equal((html.match(/<section id="pricing/g) ?? []).length, 1);
   assert.match(html, /<section id="pricing" style=/);
   assert.ok(!html.includes("pricing-free") && !html.includes('data-billing="off"'));
@@ -345,7 +345,7 @@ test("landing, billing off: one pricing section (#pricing-free shown as #pricing
   assert.match(html, /<\/section>\n\n<!-- FAQ -->/);
 });
 test("landing, billing on: Free and Pro, no #pricing-free", () => {
-  const html = landingHtml(readEnv({ APP_URL, BILLING_ENABLED: "true" }), null);
+  const html = landingHtml(readEnv({ APP_URL, BILLING_ENABLED: "true", ALLOW_SIGNUP: "true" }), null);
   assert.equal((html.match(/<section id="pricing/g) ?? []).length, 1);
   assert.ok(!html.includes("pricing-free") && !html.includes("Kumiban is free"));
   for (const kept of ["Get Pro", "bill-m", "Simple pricing"]) assert.ok(html.includes(kept), kept);
@@ -361,12 +361,11 @@ test("landing contact: CONTACT_EMAIL fills Book a demo and Contact; unset shows 
   assert.match(html, /<a href="https:\/\/git\.test\/kb" target="_blank"[^>]*>See the code on GitHub<\/a>/);
   assert.match(html, /<a href="https:\/\/git\.test\/kb\/issues"[^>]*>Questions on GitHub<\/a>/);
 });
-test("landing footer with SOURCE_URL: repository docs, #about, /privacy, /terms, GitHub; nothing at #how or #faq", () => {
+test("landing footer with SOURCE_URL: repository docs, no About link, /privacy, /terms, GitHub; nothing at #how or #faq", () => {
   const html = landingHtml(readEnv({ APP_URL, SOURCE_URL: "https://git.test/kb" }), null);
   const footer = html.slice(html.indexOf("<!-- FOOTER -->"));
   assert.ok(!footer.includes('href="#how"') && !footer.includes('href="#faq"'));
-  assert.match(footer, /<a href="#about"[^>]*>About<\/a>/);
-  assert.match(footer, /id="about"[^>]*>Made by/);
+  assert.ok(!footer.includes(">About<") && !footer.includes('href="#about"'), "1.17.0: no About destination, so no link");
   assert.match(footer, /href="\/privacy"[^>]*>Privacy<\/a>/);
   assert.match(footer, /href="\/terms"[^>]*>Terms<\/a>/);
   assert.match(footer, /<a href="https:\/\/git\.test\/kb"[^>]*>GitHub<\/a>/);

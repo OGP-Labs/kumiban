@@ -69,7 +69,6 @@ test("every designed email renders: escaped values, no placeholders left, subjec
     mails.switchMonthlyScheduledEmail(app, "a@example.test", bill), mails.proCanceledEmail(app, "a@example.test", { workspace: evil, by: evil, ends: at, keep: ["A", "B", "C"], readOnly: 2 }),
     mails.downgradedFreeEmail(app, "a@example.test", { workspace: evil, ended: at, editable: ["A"], readOnly: ["B"], unpaid: true }), mails.paymentFailedEmail(app, "a@example.test", { ...bill, reason: "insufficient funds", by: at }),
     mails.paymentFinalNoticeEmail(app, "a@example.test", { workspace: evil, amount: "$30.00", by: at, readOnly: 2 }), mails.cardExpiringEmail(app, "a@example.test", { workspace: evil, card: "Visa ending 4242", month: "December 2026", next: at }),
-    mails.cardLimitEmail(app, "a@example.test", { workspace: evil }),
   ];
   for (const m of all) {
     assert.ok(m.subject.length > 5 && m.text.length > 20, m.subject);

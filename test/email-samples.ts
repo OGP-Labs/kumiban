@@ -133,7 +133,6 @@ export function emailSamples(): [string, Email][] {
     ["payment-final-notice", m.paymentFinalNoticeEmail(app, TO, { workspace: ws, amount: "$30.00", by: at, readOnly: 2 })],
     ["payment-final-notice-1", m.paymentFinalNoticeEmail(app, TO, { workspace: ws, amount: "$30.00", by: at, readOnly: 1 })],
     ["card-expiring", m.cardExpiringEmail(app, TO, { workspace: ws, card: "Visa ending 4242", month: "December 2026", next: at })],
-    ["card-limit", m.cardLimitEmail(app, TO, { workspace: evil })],
     // 1.12.0: cards assigned to you, moved, due, and your agent's spending limit; one item, several, minimal
     ["card-assigned", n.noticeEmail(ce, "card-assigned", { headline: "Lena Ito made you the owner of PAY-12", url: `${app}/card/12`, items: [{ text: "Lena Ito made you the owner of PAY-12", title: evil, url: `${app}/card/12` }] })],
     ["card-assigned-several", n.noticeEmail(c, "card-assigned", { headline: "2 cards assigned to you", url: `${app}/w/acme`, items: [{ text: "Lena Ito made you the owner of PAY-12", title: "Refund flow", url: `${app}/card/12` }, { text: "Sam Lee added you to PAY-13", title: "Payout report", url: `${app}/card/13` }] })],

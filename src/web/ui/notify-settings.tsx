@@ -24,6 +24,9 @@ const GROUPS: [string, [Ev, string][]][] = [
   ["Cards", [["assign", "A card is assigned to me"], ["moved", "A card I’m on moves to another list"], ["due", "A card I’m on is due tomorrow or overdue"]]],
   ["Agents", [["limit", "My agent hits its spending limit"]]],
 ];
+// 1.17.0 (design update 2026-12-15): answers and comments on questions your own agent asked never email or DM you
+// (1.15.7); the row says so (prototype NP_HINT)
+const HINT: Partial<Record<Ev, string>> = { answer: "Questions you asked yourself. For your agents’ questions, the agent gets the answer, and answers and comments show in the bell and in any Slack channel that follows them, not by email or DM." };
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 const HOUR_OPTS = HOURS.map((h) => ({ value: String(h), label: hh(h) }));
@@ -101,7 +104,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
       <div className="nptbl-wrap"><table className="nptbl">
         <thead><tr><th scope="col"><span className="sr">Notification</span></th><th scope="col">In Kumiban</th><th scope="col">Email</th>{d.slack.available && <th scope="col">Slack</th>}</tr></thead>
         {GROUPS.map(([g, rows]) => <tbody key={g}><tr className="npgrp"><th scope="rowgroup" colSpan={d.slack.available ? 4 : 3}>{g}</th></tr>
-          {rows.map(([k, l]) => <tr key={k}><td>{l}</td>
+          {rows.map(([k, l]) => <tr key={k}><td>{l}{HINT[k] && <span className="nphint">{HINT[k]}</span>}</td>
             <td><input type="checkbox" checked disabled aria-label={`${l} in Kumiban (always on)`} /></td>
             <td><input type="checkbox" checked={d.prefs.events[k].email} onChange={(e) => setEv(k, "email", e.target.checked)} aria-label={`${l} by email`} /></td>
             {d.slack.available && <td><input type="checkbox" checked={slackOn && d.prefs.events[k].slack} disabled={!slackOn} onChange={(e) => setEv(k, "slack", e.target.checked)} aria-label={`${l} on Slack`} /></td>}

@@ -5,7 +5,7 @@ Acme Product is on Free now
 Pro ended on Dec 10, 2026. Nothing was deleted.
 
 - Editable: A, B.
-- Up to 100 cards and 10 MB per file. Agents stay unlimited.
+- Cards and agents stay unlimited; files up to 10 MB each.
 
 Upgrade to Pro: https://kb.example.test/app?settings=workspace
 Change editable boards: https://kb.example.test/app?settings=workspace#boards

@@ -16,8 +16,7 @@ export function prefixFrom(name: string): string {
 export const PROPOSAL_DAYS = 7; // a board or memory proposal expires after this many days without an answer
 
 // Free plan (SPEC §6b), enforced on the server while billing is on
-export const FREE_BOARDS = 3;
-export const FREE_CARDS = 100;
+export const FREE_BOARDS = 3; // boards only: Free has no card limit (SPEC "Free card limit: removed")
 // the copy for a new board over the limit (New board dialog, a board proposal's Create board)
 export const boardLimitMessage = (workspace: string) => `${workspace} is on the Free plan, which has ${FREE_BOARDS} boards. Upgrade to Pro, or archive a board, then create this one.`;
 

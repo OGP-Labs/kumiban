@@ -173,7 +173,6 @@ export const paymentFinalNoticeEmail = (app: string, to: string, b: { workspace:
   mail("payment-final-notice", app, to, { workspace: b.workspace, amount: b.amount, by: day(b.by), readOnly: plural(b.readOnly, "board") });
 export const cardExpiringEmail = (app: string, to: string, b: { workspace: string; card: string; month: string; next: Date }) =>
   mail("card-expiring", app, to, { workspace: b.workspace, card: b.card, month: b.month, next: day(b.next) });
-export const cardLimitEmail = (app: string, to: string, b: { workspace: string }) => mail("card-limit", app, to, { workspace: b.workspace });
 
 /* ---------- Workspace export ---------- */
 export const exportReadyEmail = (app: string, to: string, v: { workspace: string; url: string; expiresAt: Date; boards: number }): Email =>

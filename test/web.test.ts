@@ -98,7 +98,7 @@ test("SPA routes get the app (noindex), /privacy and /terms stay noindex while p
 });
 
 test("landing, billing off: Kumiban is free; no Pro card, price or toggle", () => {
-  const html = landingHtml(readEnv({ APP_URL }), null);
+  const html = landingHtml(readEnv({ APP_URL, ALLOW_SIGNUP: "true" }), null);
   for (const gone of ["Get Pro", "pro-price", "Priority support", "2 months free", "Billing period", "bill-m", "Up to 3 boards", "Simple pricing", "pricing-free"]) {
     assert.ok(!html.includes(gone), gone);
   }
@@ -111,8 +111,28 @@ test("landing, billing off: Kumiban is free; no Pro card, price or toggle", () =
 });
 
 test("landing, billing on: the pricing section is the design's", () => {
-  const html = landingHtml(readEnv({ APP_URL, BILLING_ENABLED: "true" }), null);
+  const html = landingHtml(readEnv({ APP_URL, BILLING_ENABLED: "true", ALLOW_SIGNUP: "true" }), null);
   for (const kept of ["Get Pro", 'id="pro-price">10<', "Priority support", "2 months free", "Up to 3 boards", "bill-m"]) assert.ok(html.includes(kept), kept);
+});
+
+test("landing, sign-up by invite (ALLOW_SIGNUP off): no Start free, Get Pro or No card needed; the invite stand-ins show", () => {
+  const strip = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, "");
+  for (const billing of ["false", "true"]) {
+    let html = strip(landingHtml(readEnv({ APP_URL, BILLING_ENABLED: billing, CONTACT_EMAIL: "team@kumiban.test" }), null));
+    for (const gone of ['href="/signup"', ">Start free<", ">Get Pro<", "No card needed.", "data-signup", "<!-- SIGN-UP", "Free to start."]) assert.ok(!html.includes(gone), `${billing}: ${gone}`);
+    assert.ok(!html.includes("<span hidden"), "the stand-ins aren't hidden");
+    assert.match(html, /<a href="mailto:team@kumiban\.test\?subject=Kumiban%20invite"[^>]*>Request an invite<\/a>/);
+    assert.match(html, /Invite-only for now\. Have an invite\? <a href="\/signin"[^>]*>Sign in<\/a>\./);
+    // no CONTACT_EMAIL: no mailto at all; the hero and the free plan offer Host it yourself instead
+    html = strip(landingHtml(readEnv({ APP_URL, BILLING_ENABLED: billing, SOURCE_URL: "https://git.test/kb" }), null));
+    assert.ok(!html.includes("mailto:") && !html.includes("Request an invite") && !html.includes("data-no-contact"));
+    assert.match(html, /<a href="https:\/\/git\.test\/kb" target="_blank"[^>]*>Host it yourself<\/a>/);
+  }
+  // open sign-up: the stand-ins and the note go
+  const open = strip(landingHtml(readEnv({ APP_URL, ALLOW_SIGNUP: "true", CONTACT_EMAIL: "team@kumiban.test" }), null));
+  for (const gone of ["Request an invite", "Invite-only", ">Host it yourself</a>", "data-signup", "<!-- SIGN-UP"]) assert.ok(!open.includes(gone), gone);
+  assert.match(open, /<a href="\/signup"[^>]*>Start free<\/a>/);
+  assert.ok(open.includes("Free to start. No card needed."));
 });
 
 test("landing: real app and MCP addresses, no placeholder domains", () => {
@@ -127,7 +147,7 @@ test("landing: CONTACT_EMAIL fills Book a demo and Contact; unset removes them",
   let html = landingHtml(readEnv({ APP_URL, CONTACT_EMAIL: "team@kumiban.test" }), null);
   assert.match(html, /<a href="mailto:team@kumiban\.test\?subject=Kumiban%20demo"[^>]*>Book a demo<\/a>/);
   assert.match(html, /<a href="mailto:team@kumiban\.test"[^>]*>Contact<\/a>/);
-  html = landingHtml(readEnv({ APP_URL }), null);
+  html = landingHtml(readEnv({ APP_URL, ALLOW_SIGNUP: "true" }), null);
   assert.ok(!html.includes("mailto:") && !html.includes("Book a demo") && !html.includes(">Contact<"));
   assert.match(html, /href="\/signup"[^>]*>Start free<\/a>\n<a href="https:\/\/github\.com\/[^"]*"[^>]*>See the code on GitHub<\/a>\n<\/div>/); // the final call to action keeps Start free; the stand-in shows
   html = landingHtml(readEnv({ APP_URL, CONTACT_EMAIL: 'x"><script>@a.b' }), null); // not an address: ignored

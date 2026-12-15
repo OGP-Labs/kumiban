@@ -14,6 +14,8 @@
 .nptbl tbody th{text-align:left;font-weight:400;color:var(--ink)}
 .nptbl tr:last-child th,.nptbl tr:last-child td{border-bottom:0}
 .nptbl input{width:16px;height:16px;accent-color:var(--acc)}
+/* 1.17.0: a row's hint under its label (prototype settings.css) */
+.nptbl .nphint{display:block;font-size:var(--fs-xs,11px);color:var(--mut);line-height:1.45;margin-top:2px;max-width:46ch}
 .nphours{display:flex;flex-direction:column;gap:var(--s2)}
 .npsel{font:inherit;font-size:13.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-ctl);padding:var(--s1) var(--s2);min-height:32px;max-width:100%}
 @media (max-width:600px){.npslack-hint{margin-left:0}.nptbl{font-size:13px}}

@@ -23,7 +23,6 @@ import { TITLE_MAX, WHY_MAX } from "../../shared/memory.ts";
 import { LABEL_KEYS } from "../../shared/palette.ts";
 import { emit } from "../live.ts";
 import { copyCards, moveCardToBoard, nextNumber } from "../routes/boards.ts";
-import { FREE_CARDS, overFreeCardLimit } from "../plan.ts";
 import { BLOCKED, extOf } from "../routes/cards.ts";
 import { replyProgress } from "../chat.ts";
 import { askPerson, getDecision, openDecisionsOf, readMessages, sendMessage, sessionInbox, updateDecision } from "./decisions.ts";
@@ -840,7 +839,6 @@ export async function copyCard(ag: Ag, x: { card_id?: unknown; board_id?: unknow
   const l = named || !same ? await listOn(ag, tb, x.list_id) : null; // null: right after the original
   const title = x.title !== undefined ? s(x.title, 500) : `${k0.title} (copy)`.slice(0, 500);
   need(title, 400, "title can't be empty.");
-  if (await overFreeCardLimit(ag.d, ws, 1)) throw new AgentError(409, `This workspace is on the Free plan, which has ${FREE_CARDS} cards. Ask an owner or admin to upgrade, or a person to delete cards (archived ones count).`);
   // labels go by name onto the other board's labels; the owner stays if they can see it, else your owner owns the copy
   let labelMap: Map<string, string> | undefined;
   let seers: Set<string> | null = null;
