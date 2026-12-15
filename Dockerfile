@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: FSL-1.1-MIT
-# Kumiban v1 image: build the web app, then a slim Node 24 runtime that runs the server as a non-root user.
+# Kumiban v1 image: build the web app, then a slim Node 26 runtime that runs the server as a non-root user.
 # Build: docker build -t kumiban .   Run: see docker-compose.selfhost.yml and docs/self-hosting.md.
 # Migrations run when the server starts.
 
-FROM node:24-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build:web && npm prune --omit=dev --no-audit --no-fund
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
 WORKDIR /app
 COPY --from=build /app/package.json ./

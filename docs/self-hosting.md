@@ -17,7 +17,7 @@ Copy [`.env.example`](../.env.example) to `.env` and fill it in. `APP_URL` must 
 
 ## Run from source
 
-Needs Node 24 and Postgres 15+.
+Needs Node 26 and Postgres 15+.
 
 ```sh
 npm ci
@@ -30,7 +30,7 @@ npm run worker     # node src/server/worker.ts: the background jobs, beside the 
 
 ## Run with Docker
 
-The repository has a `Dockerfile` (Node 24, runs as the unprivileged `node` user, health check on `/health`) and `docker-compose.selfhost.yml`, which runs the app with Postgres, SeaweedFS (an S3-compatible store, Apache-2.0) for attachments and Mailpit to catch email.
+The repository has a `Dockerfile` (Node 26, runs as the unprivileged `node` user, health check on `/health`) and `docker-compose.selfhost.yml`, which runs the app with Postgres, SeaweedFS (an S3-compatible store, Apache-2.0) for attachments and Mailpit to catch email.
 
 1. **Install** Docker with the Compose plugin, and clone the repository (or use the published image, see "Images" below).
 2. **Configure:** create a `.env` next to `docker-compose.selfhost.yml`. Don't reuse the development `.env`: its `localhost` addresses mean something else inside a container.

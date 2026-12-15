@@ -3,7 +3,7 @@
 // Recommendation blocks, all on the safe renderer's output.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markMentions, renderMarkdown } from "../src/web/ui/lib/markdown.ts";
+import { markMentions, renderInline, renderMarkdown } from "../src/web/ui/lib/markdown.ts";
 
 test("@mentions are marked in text only, never inside attributes or code", () => {
   assert.equal(markMentions(renderMarkdown("hi @Ana and @Marek-N")), '<p>hi <span class="men">@Ana</span> and <span class="men">@Marek-N</span></p>\n');
@@ -29,4 +29,12 @@ test("a Recommendation: line becomes its own box in any Markdown", () => {
   assert.ok(out.includes('<div class="mdrec" role="note"><span class="mdrec-h"><svg'), out);
   assert.ok(out.includes("Recommendation</span><div class=\"md\"><p>ship <strong>it</strong></p>"), out);
   assert.ok(out.startsWith("<p>Intro</p>") && out.includes("<p>After</p>"), out);
+});
+
+test("inline Markdown (decision option values) escapes raw HTML too", () => {
+  const out = renderInline("<b onclick=x>hi</b> **bold** [x](javascript:alert(1))");
+  assert.ok(!out.includes("<b "), out);
+  assert.ok(out.includes("&lt;b onclick=x&gt;hi&lt;/b&gt;"), out);
+  assert.ok(out.includes("<strong>bold</strong>"), out);
+  assert.ok(!/href="javascript:/i.test(out), out);
 });

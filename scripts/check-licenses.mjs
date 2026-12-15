@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 export const ALLOWED = new Set([
   "MIT", "MIT-0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD",
   "CC0-1.0", "BlueOak-1.0.0", "Python-2.0", "Unlicense",
+  "PSF-2.0", // the PSF License v2 (argparse 3, under markdown-it 15); argparse 2 shipped the same text as "Python-2.0"
   "OFL-1.1", // self-hosted fonts (SPEC "Source code and self-hosting")
 ]);
 export const LISTED = new Set([
