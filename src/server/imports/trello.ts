@@ -136,13 +136,26 @@ export function httpTrello(fetchImpl: typeof fetch = fetch): TrelloApi {
   };
   return {
     async boards(apiKey, token) {
-      const rows = await call(apiKey, token, "members/me/boards", { filter: "open", fields: "name,prefs", lists: "open", list_fields: "id", cards: "open", card_fields: "id", members: "all", member_fields: "id" });
-      return (Array.isArray(rows) ? rows : []).flatMap((x) => {
-        const b = x as { id?: string; name?: string; prefs?: { backgroundColor?: string; background?: string }; lists?: unknown[]; cards?: unknown[]; members?: unknown[] };
+      // members/{id}/boards documents nested lists but not cards (a nested cards param comes back empty), so open cards
+      // are counted with Trello's batch call, 10 boards a call, 3 calls at a time
+      const rows = await call(apiKey, token, "members/me/boards", { filter: "open", fields: "name,prefs", lists: "open", list_fields: "id", members: "all", member_fields: "id" });
+      const out = (Array.isArray(rows) ? rows : []).flatMap((x) => {
+        const b = x as { id?: string; name?: string; prefs?: { backgroundColor?: string; background?: string }; lists?: unknown[]; members?: unknown[] };
         if (typeof b.id !== "string" || typeof b.name !== "string") return [];
         const bg = b.prefs?.backgroundColor;
-        return [{ id: b.id, name: b.name, color: bg && HEX.test(bg) ? bg.toUpperCase() : BG[b.prefs?.background ?? ""] ?? "#3343B8", lists: b.lists?.length ?? 0, cards: b.cards?.length ?? 0, members: b.members?.length ?? 0 }];
+        return [{ id: b.id, name: b.name, color: bg && HEX.test(bg) ? bg.toUpperCase() : BG[b.prefs?.background ?? ""] ?? "#3343B8", lists: b.lists?.length ?? 0, cards: 0, members: b.members?.length ?? 0 }];
       });
+      const groups = Array.from({ length: Math.ceil(out.length / 10) }, (_, i) => out.slice(i * 10, i * 10 + 10));
+      let stop = false; // after a failed count (busy, down) the rest aren't asked for; those boards show 0 cards
+      const count = async (g: TrelloBoardRef[]) => {
+        if (stop) return;
+        const res = await call(apiKey, token, "batch", { urls: g.map((b) => `/boards/${encodeURIComponent(b.id)}/cards/open?fields=id`).join(",") })
+          .catch((e: unknown) => { if (e instanceof TrelloAuthError) throw e; stop = true; return null; });
+        if (!Array.isArray(res)) return;
+        g.forEach((b, i) => { const ok = (res[i] as Record<string, unknown> | undefined)?.["200"]; if (Array.isArray(ok)) b.cards = ok.length; });
+      };
+      for (let i = 0; i < groups.length; i += 3) await Promise.all(groups.slice(i, i + 3).map(count));
+      return out;
     },
     board(apiKey, token, id) {
       return call(apiKey, token, `boards/${encodeURIComponent(id)}`, {

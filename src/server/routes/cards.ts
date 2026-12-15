@@ -13,7 +13,7 @@ import { body, fail, limit } from "../http.ts";
 import { activityEvents, attachments, boardPrefixAliases, boards, cardAliases, cardLabels, checklistItems, checklists, comments, dmMessages, users } from "../db/schema.ts";
 import { can } from "../access.ts";
 import type { Role } from "../db/schema.ts";
-import { INLINE_IMAGES, TooLarge, readGrant, contentDisposition } from "../storage.ts";
+import { INLINE_IMAGES, MIME_TYPE, TooLarge, readGrant, contentDisposition } from "../storage.ts";
 import type { Blobs } from "../storage.ts";
 import { agentsWhoSee, boardFor, boardPeople, cardFor, cardOut, isUuid, log } from "./boards.ts";
 import { makeThumb } from "../thumbs.ts";
@@ -39,7 +39,7 @@ export const extOf = (name: string) => (/\.([A-Za-z0-9]+)$/.exec(name)?.[1] ?? "
 const fmtMb = (n: number) => `${Math.ceil(n / MB)} MB`;
 const fileIn = z.object({
   fileName: z.string().trim().min(1, "Name the file.").max(255).transform((s) => s.replace(/[\u0000-\u001f/\\]/g, "_")),
-  mime: z.string().max(200).default("").transform((m) => (/^[\w.+-]+\/[\w.+-]+$/.test(m) ? m.toLowerCase() : "application/octet-stream")),
+  mime: z.string().max(200).default("").transform((m) => (MIME_TYPE.test(m) ? m.toLowerCase() : "application/octet-stream")),
   size: z.number().int().min(0),
   forComment: z.boolean().optional(), // staged in the comment box: attached to the comment when it's saved
 });

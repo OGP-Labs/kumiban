@@ -8,8 +8,8 @@ import fs from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { browser, harness, linkToken, setUp } from "./helpers.ts";
 import { attachments, boards, cards, comments, notifications } from "../src/server/db/schema.ts";
-import { runImports } from "../src/server/imports/run.ts";
-import { FakeTrello, parseBoard, summarise, NotTrello, trelloHost } from "../src/server/imports/trello.ts";
+import { copiedType, runImports } from "../src/server/imports/run.ts";
+import { FakeTrello, httpTrello, parseBoard, summarise, NotTrello, TrelloAuthError, trelloHost } from "../src/server/imports/trello.ts";
 
 const FIXTURE = JSON.parse(fs.readFileSync(new URL("./fixtures/trello-northwind.json", import.meta.url), "utf8"));
 const BOARD = FIXTURE.id as string;
@@ -238,4 +238,65 @@ test("Connect Trello is off without a key, and a refused token says so", async (
   const r = await s2.b.post(`/api/workspaces/${s2.workspaceId}/imports/trello/boards`, { token: "t".repeat(64) });
   assert.equal(r.json.error.code, "trello_auth");
   await h2.close();
+});
+
+test("a copied file's type: the download's, else Trello's, else the extension; never a generic byte stream when one is known", () => {
+  assert.equal(copiedType("application/octet-stream", "", "handoff.md"), "text/markdown");
+  assert.equal(copiedType("application/octet-stream", null, "Shot.PNG"), "image/png");
+  assert.equal(copiedType(null, "", "photo.jpeg"), "image/jpeg");
+  assert.equal(copiedType("binary/octet-stream", "application/octet-stream", "data.csv"), "text/csv");
+  assert.equal(copiedType("application/octet-stream", "image/webp", "no-extension"), "image/webp", "Trello's type wins over a generic download");
+  assert.equal(copiedType("application/pdf; charset=binary", "image/png", "x.png"), "application/pdf", "a real download type stands");
+  assert.equal(copiedType("application/octet-stream", "not a type", "logo.svg"), "application/octet-stream", "SVG and unknown stay generic");
+  assert.equal(copiedType("", "Text/Plain", "x"), "text/plain");
+});
+
+test("Connect Trello: files Trello serves as application/octet-stream keep their real type", async () => {
+  const fx = structuredClone(FIXTURE);
+  const att = fx.cards[1].attachments as { id: string; name: string; url: string; bytes: number | null; mimeType: string; isUpload: boolean }[];
+  att[0]!.name = "handoff.md";
+  att[0]!.mimeType = "";
+  att.push({ id: "att00000000000000000009", name: "screen.png", url: att[0]!.url.replace("att00000000000000000001", "att00000000000000000009").replace("hero-brief.pdf", "screen.png"), bytes: 4, mimeType: "", isUpload: true });
+  const fake = new FakeTrello();
+  fake.boardsById.set(BOARD, fx);
+  fake.files.set(att[0]!.url, { bytes: new TextEncoder().encode("# Handoff"), mime: "application/octet-stream" });
+  fake.files.set(att[2]!.url, { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), mime: "application/octet-stream" });
+  const h = await harness({ trelloApiKey: "k".repeat(32) }, undefined, undefined, fake);
+  const { b, workspaceId: ws } = await setUp(h);
+  const token = "t".repeat(64);
+  const draft = (await b.post(`/api/workspaces/${ws}/imports/trello`, { token, boardIds: [BOARD] })).json.import;
+  await b.post(`/api/imports/${draft.id}/start`, { boardIds: [BOARD] });
+  await runImports(deps(h, fake));
+  const rows = await h.db.select().from(attachments).where(eq(attachments.workspaceId, ws));
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.fileName, r.mime])), { "handoff.md": "text/markdown", "screen.png": "image/png" });
+  await h.close();
+});
+
+test("httpTrello.boards counts each board's open cards with Trello's batch call, 10 boards a call", async () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `b${String(i).padStart(23, "0")}`);
+  const seen: URL[] = [];
+  const answer = (batch: (urls: string[]) => Response) => httpTrello((async (u: string | URL | Request) => {
+    const url = new URL(String(u));
+    seen.push(url);
+    if (url.pathname === "/1/members/me/boards") return Response.json(ids.map((id, i) => ({ id, name: `Board ${i}`, prefs: { backgroundColor: "#112233" }, lists: [{ id: "l" }], members: [{ id: "m" }] })));
+    if (url.pathname === "/1/batch") return batch(url.searchParams.get("urls")!.split(","));
+    return new Response("", { status: 404 });
+  }) as typeof fetch);
+  const ok = (urls: string[]) => Response.json(urls.map((p) => { const n = ids.indexOf(/^\/boards\/([^/]+)\/cards\/open\?fields=id$/.exec(p)![1]!); return n === 5 ? { name: "NotFound", statusCode: 404 } : { 200: Array.from({ length: n }, (_, k) => ({ id: `c${k}` })) }; }));
+  const list = await answer(ok).boards("k".repeat(32), "t".repeat(64));
+  assert.deepEqual(list.map((b) => b.cards), [0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 10, 11], "a board Trello couldn't count shows 0");
+  assert.equal(list[3]!.lists, 1);
+  assert.equal(list[3]!.members, 1);
+  const boardsCall = seen.find((u) => u.pathname === "/1/members/me/boards")!;
+  assert.equal(boardsCall.searchParams.get("cards"), null, "no nested cards on the board list");
+  const batches = seen.filter((u) => u.pathname === "/1/batch").map((u) => u.searchParams.get("urls")!.split(",").length);
+  assert.deepEqual(batches.sort(), [10, 2]);
+  assert.ok(seen.every((u) => u.hostname === "api.trello.com"));
+
+  seen.length = 0;
+  const busy = await answer(() => new Response("rate limited", { status: 429 })).boards("k".repeat(32), "t".repeat(64));
+  assert.equal(busy.length, 12, "a busy Trello still lists the boards");
+  assert.ok(busy.every((b) => b.cards === 0));
+  assert.equal(seen.filter((u) => u.pathname === "/1/batch").length, 2, "the calls already under way; none after");
+  await assert.rejects(answer(() => new Response("", { status: 401 })).boards("k".repeat(32), "t".repeat(64)), TrelloAuthError);
 });
