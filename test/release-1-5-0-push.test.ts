@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // 1.5.0 push first (SPEC §6.2 hello, §6.2f, §6.3 "Real-time delivery" and Callback URL): hello's push flag, no
 // listen_required, one wake per 30 s window on MCP streams and agent callbacks (card.changed alone never wakes), 60
-// callback POSTs an hour with nothing dropped, and the instructions within 600 words.
+// callback POSTs an hour with nothing dropped, and the instructions within 650 words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { and, asc, eq } from "drizzle-orm";
@@ -190,10 +190,10 @@ test("callback URL: one POST per 30 s window with every event, card.changed ride
 
 const fake = (x: Partial<InstructionsInput> = {}): InstructionsInput => ({ name: "Robo · Lena", owner: "Lena Park", boards: [{ name: "Payments", prefix: "PAY" }],
   perms: { create: true, move: true, edit: true, post: true, archive: true, lists: true }, paused: true, instructions: null, ...x });
-test("instructions: how you hear things, within 600 words in every mode", () => {
+test("instructions: how you hear things, within 650 words in every mode", () => {
   for (const mode of ["automatic", "ask", "off"] as const) {
     const t = instructionsText(fake({ listen: { mode, every: 30 } }));
-    assert.ok(wordCount(t) <= 600, `${mode}: ${wordCount(t)} words`);
+    assert.ok(wordCount(t) <= 650, `${mode}: ${wordCount(t)} words`);
     assert.match(t, /How you hear things: Kumiban wakes you, your recurring check finds it, or tool results carry inbox; then call read_messages\./);
     assert.match(t, /Wait with read_messages \{wait: 50\} only on a decision\. Acknowledge/);
   }

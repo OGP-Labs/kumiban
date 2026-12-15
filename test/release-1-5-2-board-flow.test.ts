@@ -29,10 +29,10 @@ test("afterMerge: the lists after review, up to and including the stop list", ()
 const ALL = { create: true, move: true, edit: true, post: true, archive: true, lists: true };
 const fake = (x: Partial<InstructionsInput> = {}): InstructionsInput => ({ name: "Robo · Lena", owner: "Lena Park", boards: [{ name: "Payments", prefix: "PAY" }], perms: ALL, paused: true, instructions: null, listen: { mode: "ask", every: 5 }, ...x });
 
-test("the instructions finish a card after the merge (now through the list steps) instead of stopping at review, within 600 words", () => {
+test("the instructions finish a card after the merge (now through the list steps) instead of stopping at review, within 650 words", () => {
   for (const lists of [true, false]) for (const paused of [true, false]) {
     const t = instructionsText(fake({ paused, perms: { ...ALL, lists } }));
-    assert.ok(wordCount(t) <= 600, `${wordCount(t)} words`);
+    assert.ok(wordCount(t) <= 650, `${wordCount(t)} words`);
     assert.doesNotMatch(t, /Stop at review/);
     assert.match(t, /people merge and release/);
     assert.match(t, /after_merge/);
