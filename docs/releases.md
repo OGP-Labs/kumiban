@@ -16,6 +16,10 @@ Pre-releases publish nothing.
 
 Migrations run when the new version starts. They only move forward, so write them so the previous release still runs against the migrated database.
 
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens grouped pull requests every Monday at 06:00 IST: npm minor and patch updates in one, majors in another, and one each for the bridge, GitHub Actions and the Docker base image. Security fixes come as soon as an alert appears, grouped too. A dependency pull request without a version bump ships with the next release.
+
 ## Rolling back
 
 Deploys, and so rollbacks, belong to wherever the release is deployed (for a self-hosted install, run the earlier image tag; see [self-hosting.md](self-hosting.md)). Every release's image stays published under its version. Migrations aren't undone by running an older version.
