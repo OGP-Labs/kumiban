@@ -26,7 +26,8 @@ It needs **Node.js 24 or later** on your `PATH` as `node`. It has no npm package
    ```
    claude mcp remove --scope user kumiban
    ```
-4. Start Claude Code. The first time, your browser opens Kumiban's **Allow** page (the address is also in Claude Code's MCP log if the browser didn't open). Pick the workspace and click **Allow**.
+4. Turn on auto-update: Claude Code doesn't auto-update plugins from marketplaces other than Anthropic's own, so turn it on once. Run `/plugin`, open **Marketplaces → kumiban** and enable auto-update. New plugin versions then arrive when Claude Code starts. Without it, run `/plugin marketplace update kumiban` to update.
+5. Start Claude Code. The first time, your browser opens Kumiban's **Allow** page (the address is also in Claude Code's MCP log if the browser didn't open). Pick the workspace and click **Allow**.
 
 ### Woken by a channel (best)
 

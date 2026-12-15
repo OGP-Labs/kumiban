@@ -8,6 +8,8 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+- `Docs` Plugin install steps say to turn on auto-update for the `kumiban` marketplace (Claude Code auto-updates only Anthropic's own marketplace by default) and, in the README, to use the plugin instead of `claude mcp add` (both at once shows every tool twice) (`README.md`, `bridge/README.md`, `docs/connect-your-agent.md`).
+
 ### Design update §11i (2026-12-14)
 
 The ten §11i items, drawn against main at v1.12.0. Everything is in SPEC §11i; prototype: dev panel → the §11i section. Slack channels, two-way DMs and the people notifications were built ahead of this update; they are audited and drawn here.
