@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { browser, harness, linkToken, setUp } from "./helpers.ts";
 import type { H } from "./helpers.ts";
 import { auditLog, boards, workspaces } from "../src/server/db/schema.ts";
-import { FakeTrello } from "../src/server/imports/trello.ts";
+import { FakeTrello, httpTrello } from "../src/server/imports/trello.ts";
 import { runImports } from "../src/server/imports/run.ts";
 import { trelloKeyFor } from "../src/server/imports/trello-key.ts";
 import { open } from "../src/server/notify/slack.ts";
@@ -148,4 +148,15 @@ test("Trello key: the workspace's key wins over the server's for the sign-in, th
   await b.del(`/api/workspaces/${ws}/trello-key`);
   assert.match((await b.get(`/api/workspaces/${ws}/imports`)).json.trello.authorizeUrl, new RegExp(`key=${SERVER}`));
   await h.close();
+});
+
+test("httpTrello.checkKey: \"invalid key\" is a refusal; a request for a token means a real key; busy or down throws", async () => {
+  const seen: string[] = [];
+  const answer = (status: number, body: string) => httpTrello((async (u: string | URL | Request) => { seen.push(String(u)); return new Response(body, { status }); }) as typeof fetch);
+  assert.equal(await answer(401, "invalid key").checkKey(KEY), false);
+  assert.equal(await answer(401, "unauthorized permission requested").checkKey(KEY), true);
+  assert.equal(await answer(400, "invalid token").checkKey(KEY), true);
+  await assert.rejects(answer(429, "rate limited").checkKey(KEY));
+  await assert.rejects(answer(503, "").checkKey(KEY));
+  assert.ok(seen.every((u) => u.startsWith("https://api.trello.com/1/members/me?") && !u.includes("token=")), "only Trello, with the key and no token");
 });

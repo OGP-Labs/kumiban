@@ -164,7 +164,7 @@ export function httpTrello(fetchImpl: typeof fetch = fetch): TrelloApi {
     // token for a real one
     async checkKey(apiKey) {
       const r = await fetchImpl(`https://api.trello.com/1/members/me?${new URLSearchParams({ key: apiKey })}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15e3) });
-      if (r.status >= 500) throw new Error(`Trello answered ${r.status}`);
+      if (r.status >= 500 || r.status === 429) throw new Error(`Trello answered ${r.status}`); // busy or down: not an answer about the key
       const text = r.ok ? "" : await r.text().catch(() => "");
       return !/invalid key/i.test(text);
     },
