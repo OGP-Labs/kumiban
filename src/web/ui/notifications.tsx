@@ -42,14 +42,14 @@ export function NotificationBell({ ws }: { ws: WorkspaceRef }) {
   const goId = useGoById();
   const go = async (n: Notification) => {
     setOpen(false);
-    // a grouped row (several comments on one card or decision, SPEC §11d item 23) marks all of them read
+    // a grouped row (several comments on one card or decision) marks all of them read
     if (!n.read) void markNotificationsRead(ws.id, { ids: n.ids?.length ? n.ids : [n.id] }).then(load, () => {});
     if (n.type === "limit") nav(agentHref({ slug: n.agentSlug ?? null })); // 1.12.0: opens Manage agent
-    else if (n.proposal && n.agentId) chat.show(n.agentId); // a board proposal opens the chat with that agent (SPEC §11d item 30)
+    else if (n.proposal && n.agentId) chat.show(n.agentId); // a board proposal opens the chat with that agent
     else if (n.decisionId) { if (n.decisionNum) nav(decisionHref({ number: n.decisionNum })); else goId("decision", n.decisionId); }
     else if (n.cardId) { if (n.cardRef) nav(cardHref(n.cardRef)); else goId("card", n.cardId); }
     else if (n.agentId) chat.show(n.agentId);
-    else if (n.type === "import") nav(`${wsBase()}?settings=workspace`); // SPEC §11c: opens Settings › Workspace › Import
+    else if (n.type === "import") nav(`${wsBase()}?settings=workspace`); // opens Settings › Workspace › Import
   };
   // prototype top() › .nfpop: the type mark on the avatar (ask = the decision mark, answer = check, mention = @,
   // reply = chat, assign = people, import = Trello, comment = lines); a board proposal is an ask from the agent

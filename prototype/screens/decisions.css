@@ -136,7 +136,7 @@
 .dprod{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dhd-top .dnum.chip{margin-right:6px}
 .dprod.hd{flex:none;padding:3px 8px;border:1px solid var(--line);border-radius:var(--r-chip,6px);background:var(--panel);max-width:220px}
-/* ===== Build 11 (SPEC §11h item 5) · list search, Withdrawn, Links, no-options hint ===== */
+/* ===== Build 11 · list search, Withdrawn, Links, no-options hint ===== */
 .dsearch{display:flex;align-items:center;gap:var(--s-xs);height:32px;margin:var(--s-sm) 0 0;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--mut)}
 .dsearch:focus-within{box-shadow:var(--ring)}
 .dsearch input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:13.5px;color:var(--ink)}
@@ -153,7 +153,7 @@
 .aglh{flex:none;color:var(--sub);font-size:12px}
 .noopt{margin:var(--s-sm) 0}
 
-/* Build 12 (SPEC §11i item 1) · Pass to someone else */
+/* Build 12 · Pass to someone else */
 .dmeta .passbtn{margin-left:auto;gap:var(--s-3xs);flex:none}
 .passlnk{font-size:var(--fs-sm)}
 .passlist{max-height:320px;overflow:auto}

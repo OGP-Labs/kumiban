@@ -91,7 +91,7 @@ async function messagesFor(c: C, m: Viewer, ms: (typeof dmMessages.$inferSelect)
   const files = ms.length ? await db.select().from(attachments).where(and(inArray(attachments.dmMessageId, ms.map((x) => x.id)), eq(attachments.workspaceId, m.workspaceId), isNull(attachments.deletedAt), eq(attachments.status, "ready"))) : [];
   const bs = [...new Set(ms.map((x) => x.boardId).filter((x): x is string => !!x))];
   const bnames = bs.length ? await db.select({ id: boards.id, name: boards.name }).from(boards).where(and(inArray(boards.id, bs), eq(boards.workspaceId, m.workspaceId))) : [];
-  // board proposals shown as a card (SPEC §11d item 30): only to the person they wait on
+  // board proposals shown as a card: only to the person they wait on
   const props = await proposalsForChat(db, m.workspaceId, m.user.id, ms.map((x) => x.decisionId).filter((x): x is string => !!x));
   // "Picked up by <agent> · <repo · branch>" from the session that took the message
   const sids = [...new Set(ms.map((x) => x.claimedSessionId).filter((x): x is string => !!x))];
@@ -101,7 +101,7 @@ async function messagesFor(c: C, m: Viewer, ms: (typeof dmMessages.$inferSelect)
     const picked = !!x.fetchedAt && !!x.claimedSessionId && x.sender === "user"; // 1.6.3: derived from the one receipt column
     const ps = picked ? sess.find((s) => s.id === x.claimedSessionId) : undefined;
     const b = x.boardId ? await personRef(c, m, { type: "board", id: x.boardId }, cache, seen) : null;
-    // SPEC §11e item 12: "✓ Picked up by <agent> · <board>", the session's board only when this person can see it
+    // "✓ Picked up by <agent> · <board>", the session's board only when this person can see it
     const pb = ps?.boardId ? await personRef(c, m, { type: "board", id: ps.boardId }, cache, seen) : null;
     const pbName = pb && !("hidden" in pb) && "label" in pb ? pb.label : null;
     out.push({
@@ -118,7 +118,7 @@ async function messagesFor(c: C, m: Viewer, ms: (typeof dmMessages.$inferSelect)
   return out;
 }
 
-// capped: the spending limit its owner set where it runs stopped it (SPEC §11d item 6); messages still queue
+// capped: the spending limit its owner set where it runs stopped it; messages still queue
 // 1.3.3 (one status rule): "online" (green) only while a session checks its messages; connected but not checking
 // is "connected" (grey, "Connected · not checking messages")
 const agentState = (a: { status: string; paused: boolean; online: boolean; presence?: string; capped?: unknown }, checks: boolean) => (a.paused ? "paused" : a.status !== "connected" ? "not_connected" : a.capped ? "capped" : checks ? "online" : a.online ? "connected" : a.presence === "idle" ? "idle" : "offline");
@@ -233,7 +233,7 @@ export const chatRoutes = new Hono<AppEnv>()
     return c.json({
       agent: { id: a.id, name: a.name, initials: a.initials, picture: pictureUrl(a), clientLabel: info?.clientLabel ?? a.client, owner: info?.owner?.name ?? null, ownerId: a.ownerId, lastSeenAt: a.lastSeenAt, state: agentState({ status: a.status, paused: a.paused, online: !!info?.online, presence: info?.presence, capped: info?.capped }, !!info?.checks), listen: info?.listen ?? null, mine: info?.mine ?? false, slug: info?.slug ?? null, working: info?.working ?? null, capped: info?.capped ?? null, sessions: info?.sessions ?? [] },
       messages: await messagesFor(c, m, rows.reverse()), more: rows.length === 100,
-      // the typing bubble and the slow-reply lines: server time, so the page only ticks the counter (SPEC §11b)
+      // the typing bubble and the slow-reply lines: server time, so the page only ticks the counter
       busy: await (async () => { const b = (await busyFor(db, m.workspaceId, a, [m.user.id], c.get("deps").now())).get(m.user.id); return b ? { since: b.since.toISOString(), note: b.note } : null; })(),
       serverNow: c.get("deps").now().toISOString(),
       boards: shared.map((b) => ({ id: b.id, name: b.name, prefix: b.prefix })),
@@ -300,7 +300,7 @@ export const chatRoutes = new Hono<AppEnv>()
     return c.json({ ok: true, decisions: out.decisions.length, cards: out.cards.length, messages: out.messages, to: { sessionId: to.id } });
   })
 
-  // the hand-off dialog's rows (SPEC §11e item 12): agents this person sees, minus this one; an agent that can't see a
+  // the hand-off dialog's rows: agents this person sees, minus this one; an agent that can't see a
   // board the waiting messages are about comes back with canSee false (the hand route refuses it)
   .get("/workspaces/:id/chat/:agentId/hand-targets", async (c) => {
     const { m, a } = await agentFor(c, c.req.param("id"), c.req.param("agentId"));

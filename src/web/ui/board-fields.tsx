@@ -46,7 +46,7 @@ export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, rep
               <button type="button" className="btn sm ghost icon" aria-label={`Remove list ${l}`} disabled={d.lists.length < 2} onClick={() => set((x) => ({ ...x, lists: removeList(x.lists, i) }))}><Icon n="x" size={15} /></button>
             </div>
           ))}
-          {/* SPEC §11h item 3: at the limit the Add a list button gives way to a line */}
+          {/* at the limit the Add a list button gives way to a line */}
           {d.lists.length < MAX_LISTS ? <div><button type="button" className="btn sm ghost" onClick={() => { set((x) => ({ ...x, lists: [...x.lists, ""] })); focusList(d.lists.length); }}><Icon n="plus" size={15} /> Add a list</button> <span className="t1 muted">Enter in a list adds the next one</span></div>
             : <span className="t1 muted">Up to {MAX_LISTS} lists. Add more on the board.</span>}
         </div>

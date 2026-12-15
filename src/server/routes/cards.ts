@@ -33,7 +33,7 @@ const edits = (a: Card) => { if (!can(a.role, "editCards")) fail(403, "forbidden
 
 /* ---------- attachments: limits and blocked types (SPEC §6c) ---------- */
 const MB = 1024 * 1024;
-export const BACKGROUND_MAX = 5 * MB; // board background photos (SPEC §11)
+export const BACKGROUND_MAX = 5 * MB; // board background photos
 export const BLOCKED = new Set(["exe", "msi", "msp", "bat", "cmd", "com", "scr", "pif", "vbs", "vbe", "jse", "wsf", "wsh", "hta", "cpl", "lnk", "reg", "ps1", "psm1", "msix", "msixbundle", "appx", "appxbundle", "application"]);
 export const extOf = (name: string) => (/\.([A-Za-z0-9]+)$/.exec(name)?.[1] ?? "").toLowerCase();
 const fmtMb = (n: number) => `${Math.ceil(n / MB)} MB`;
@@ -145,9 +145,9 @@ export const cardRoutes = new Hono<AppEnv>()
     return c.json({
       // peopleIds: the people on the card (1.2.1), only those who can still see the board
       card: { ...cardOut(k, a.board.prefix, lbs.map((l) => l.labelId)), peopleIds: (on.get(k.id) ?? []).filter((u) => people.some((p) => p.id === u)) },
-      // the ids it had before it moved to this board (SPEC §11b "Moving a card to another board"); old links still open it
+      // the ids it had before it moved to this board (SPEC "Moving a card to another board"); old links still open it
       formerly: (await db.select({ prefix: boards.prefix, number: cardAliases.number }).from(cardAliases).innerJoin(boards, eq(boards.id, cardAliases.boardId)).where(and(eq(cardAliases.cardId, k.id), eq(boards.workspaceId, ws)))).filter((x) => x.prefix !== a.board.prefix || x.number !== k.number).map((x) => `${x.prefix}-${x.number}`)
-        // and its id under the board's old prefix, when the board moved here and had to change it (SPEC §11d item 7)
+        // and its id under the board's old prefix, when the board moved here and had to change it
         .concat((await db.select({ p: boardPrefixAliases.prefix }).from(boardPrefixAliases).where(and(eq(boardPrefixAliases.boardId, a.board.id), eq(boardPrefixAliases.workspaceId, ws)))).map((x) => `${x.p}-${k.number}`)),
       board: { id: a.board.id, name: a.board.name, prefix: a.board.prefix },
       checklists: cls.map((l) => ({ id: l.id, title: l.title, hideChecked: l.hideChecked, position: l.position, items: items.filter((i) => i.checklistId === l.id).map(itemOut) })),

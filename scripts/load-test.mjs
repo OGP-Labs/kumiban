@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: FSL-1.1-MIT
-// A simple load test (SPEC §11: API p95 under 300 ms on a 500-card board). Not run in CI.
+// A simple load test (API p95 under 300 ms on a 500-card board). Not run in CI.
 //
 //   node scripts/load-test.mjs http://localhost:3000            # against a server on a fresh, empty database
 //   LOAD_REQUESTS=400 LOAD_CONCURRENCY=8 node scripts/load-test.mjs http://localhost:3000

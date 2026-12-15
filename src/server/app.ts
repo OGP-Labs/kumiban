@@ -78,9 +78,9 @@ export function createApp(deps: Deps) {
     c.set("user", null);
     c.set("sessionId", null);
     // "Down for maintenance": 503 with Retry-After for the API (SPEC "System pages")
-    // the app's maintenance page reads until and statusUrl (SPEC §11d item 5); both empty unless set
+    // the app's maintenance page reads until and statusUrl; both empty unless set
     if (deps.env.maintenance) { c.header("retry-after", "600"); return c.json({ error: { code: "maintenance", message: "Kumiban is down for maintenance. Nothing is lost; try again shortly.", until: deps.env.maintenanceUntil, statusUrl: deps.env.statusUrl } }, 503); }
-    // every API call counts against its IP (SPEC §11); the stricter per-route limits come on top
+    // every API call counts against its IP; the stricter per-route limits come on top
     if (!(await deps.limiter.take(`api:${ip(c)}`, deps.env.rate.apiPerIp, 60e3))) { c.header("retry-after", "60"); return c.json({ error: { code: "rate_limited", message: "Too many requests. Wait a minute and try again." } }, 429); }
     // CSRF: a state-changing request must come from the app's own origin (cookies are also SameSite=Lax)
     if (!SAFE.has(c.req.method)) {

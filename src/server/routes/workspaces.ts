@@ -241,7 +241,7 @@ export const ws = new Hono<AppEnv>()
     const v = await body(c, z.object({ role: z.enum(["admin", "member", "guest"]).optional(), title: z.string().trim().max(60).nullable().optional(), minimalEmail: z.boolean().optional() }));
     const d = c.get("deps");
     if (v.title !== undefined && target.userId !== m.user.id && m.role !== "owner" && m.role !== "admin") forbid();
-    // Settings › Notifications › Minimal email content "Just for you" (SPEC §11d item 27): only ever your own
+    // Settings › Notifications › Minimal email content "Just for you": only ever your own
     if (v.minimalEmail !== undefined && target.userId !== m.user.id) forbid();
     if (v.role && v.role !== target.role) {
       if (!can(m.role, "changeRole", { targetRole: target.role, newRole: v.role })) forbid(target.role === "owner" ? "Transfer ownership to change the owner's role." : undefined);
@@ -255,7 +255,7 @@ export const ws = new Hono<AppEnv>()
     let gone = 0, handedOver = 0;
     if (v.role === "guest" && target.role !== "guest") {
       // §3.1 (2026-12-09): open decisions waiting on them go to the workspace owner
-      // their agents' board proposals close first: a guest can't create boards (SPEC §11d item 30)
+      // their agents' board proposals close first: a guest can't create boards
       await closeProposalsOf(d, m.workspaceId, target.userId);
       const [own] = await d.db.select({ u: workspaceMembers.userId }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, m.workspaceId), eq(workspaceMembers.role, "owner")));
       if (own) handedOver = (await d.db.update(decisions).set({ toId: own.u, updatedAt: d.now() }).where(and(eq(decisions.workspaceId, m.workspaceId), eq(decisions.toId, target.userId), eq(decisions.status, "open"))).returning({ id: decisions.id })).length;

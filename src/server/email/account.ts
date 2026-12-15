@@ -6,7 +6,7 @@ import type { Email } from "./index.ts";
 import { day, dayTime, first, list, plural, render, templateKeys } from "./render.ts";
 
 // a notification email carries one-click unsubscribe headers for its type
-// notification emails that have a minimal version (SPEC §11d item 27): no titles, quotes or answers, only who, ids and a link
+// notification emails that have a minimal version: no titles, quotes or answers, only who, ids and a link
 export const MINIMAL_EMAILS = new Set(["decision-waiting", "decision-answered", "mention", "mentions-grouped", "comment", "comments-grouped", "chat-reply", "chat-replies-grouped", "reminder-hourly", "board-proposed", "unpicked", "card-assigned", "card-moved", "card-due", "agent-limit"]);
 export function mail(name: string, app: string, to: string, values: Record<string, unknown>, unsubscribeUrl?: string): Email {
   // "Minimal email content": the sender works it out from the workspace and the person (src/server/notify/deliver.ts minimalIn)
@@ -79,7 +79,7 @@ export const importFinishedEmail = (app: string, to: string, v: { ok: boolean; b
 /* ---------- Agents (always sent, to the agent's owner) ---------- */
 export const agentConnectedEmail = (app: string, to: string, v: { agent: string; workspace: string; boards: number; allBoards: boolean; at: Date; can: string[]; tokenRevoked?: boolean }): Email =>
   mail("agent-connected", app, to, { agent: v.agent, workspace: v.workspace, boards: v.boards, boardCount: plural(v.boards, "board"), allBoards: v.allBoards, when: dayTime(v.at), can: list(v.can),
-    // §11d item 24: the old token was revoked on reconnect. design/emails/agent-connected.html has no {{#tokenRevoked}}
+    // the old token was revoked on reconnect. design/emails/agent-connected.html has no {{#tokenRevoked}}
     // line yet, so the flag is passed only once the template uses it (every value passed must be used)
     ...(templateKeys("agent-connected").has("tokenRevoked") ? { tokenRevoked: !!v.tokenRevoked } : {}) });
 // why: the agent itself was removed (default), or its access ended because you left, were removed or became a guest
@@ -92,7 +92,7 @@ export const agentRemovedEmail = (app: string, to: string, v: { agent: string; w
 export const agentRestoredEmail = (app: string, to: string, v: { agent: string; workspace: string; by: string; auth: "token" | "oauth" }): Email =>
   mail("agent-restored", app, to, { agent: v.agent, workspace: v.workspace, by: v.by, token: v.auth === "token" });
 
-// a workspace webhook or an agent's callback URL failed for 3 days and Kumiban turned it off (SPEC §11h item 6):
+// a workspace webhook or an agent's callback URL failed for 3 days and Kumiban turned it off:
 // to whoever set it up. agent: the agent's name for a callback URL; leave it out for a workspace webhook.
 export const endpointTurnedOffEmail = (app: string, to: string, v: { url: string; workspace: string; lastAt: string; reason: string; settingsUrl: string; agent?: string }): Email => {
   const endpointHost = (() => { try { return new URL(v.url).host; } catch { return v.url; } })();

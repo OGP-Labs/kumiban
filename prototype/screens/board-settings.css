@@ -45,7 +45,7 @@
 .rpfail{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-md)}
 .rpfail .t2{flex:1}
 
-/* Build 12 (SPEC §11i item 4) · Agent workflow › each list's steps */
+/* Build 12 · Agent workflow › each list's steps */
 .wfstepsbox{border-top:1px solid var(--line);padding-top:var(--s-md)}
 .wfsteps{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-ctl,8px);overflow:hidden}
 .wfsteps>li+li{border-top:1px solid var(--line)}

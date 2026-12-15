@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.4.0: webhooks follow SPEC §6.3 / §11c. Card comments are their own event (comment.created, ids only), Settings
+// 1.4.0: webhooks follow SPEC §6.3c. Card comments are their own event (comment.created, ids only), Settings
 // offers SPEC's event list (card.updated stays only on endpoints that have it), and an endpoint is turned off after
 // 3 days of failed deliveries, not after a number of attempts. No network: FakeWebhooks.
 import { test } from "node:test";

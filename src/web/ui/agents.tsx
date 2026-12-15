@@ -56,22 +56,22 @@ export interface AgentRow {
   checks?: boolean; // 1.3.3: some open session checks its messages
   waiting?: boolean; // 1.4.0: it has an open question this person can see ("Waiting on a person")
 }
-// SPEC §11g item 1: agents that use MCP listen; Custom (REST API) agents don't
+// agents that use MCP listen; Custom (REST API) agents don't
 export const usesListen = (a: Pick<AgentRow, "client">) => a.client !== "rest";
 // "3 sessions · 1 live · 1 listening" (MCP agents), else the 1.3.0 count
 const countOf = (a: AgentRow) => (usesListen(a) ? listenCount(a.sessions) : sessCount(a.sessions));
-// the spending limit its owner set where it runs stopped it (SPEC §11d item 6); until is when it expects to carry on
+// the spending limit its owner set where it runs stopped it; until is when it expects to carry on
 export interface Capped { until: string | null; note: string | null }
 // "18:08": the local time of resets_at
 export const capTime = (c: Capped | null) => { if (!c?.until) return null; const d = new Date(c.until); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const CapChip = ({ c }: { c: Capped }) => { const w = capTime(c); return <span className="capchip"><i aria-hidden="true" />Spending limit{w ? ` · back ${w}` : ""}</span>; };
-// v1.3.0 (SPEC §11g item 4, prototype signEndChip): a c-bad chip "Sign-in ended · <time>" with the warning
+// v1.3.0 (prototype signEndChip): a c-bad chip "Sign-in ended · <time>" with the warning
 // icon, and for its owner a separate Reconnect link that opens the connect guide for its client
 const EndedChip = ({ a }: { a: AgentRow }) => !a.signinEndedAt ? null : (
   <div className="row signend"><span className="chip c-bad" title={`${a.clientLabel} has to sign in again before it can call Kumiban. Its cards and decisions stay put.`}><Icon n="warn" size={13} />Sign-in ended · {agoAt(a.signinEndedAt)}</span>
     {a.mine && <Link className="lnk2" to={`${wsBase()}/agents?connect=${encodeURIComponent(a.client)}`}>Reconnect</Link>}</div>);
 export const PERMS: [keyof Perms, string][] = [["create", "Create cards"], ["move", "Move cards"], ["edit", "Edit cards and checklists"], ["post", "Comment and send messages"], ["archive", "Archive cards"], ["lists", "Edit lists and labels"]];
-// the one time wording (SPEC §11e item 3): "just now", "14 min ago", "3 h ago", then a date
+// the one time wording: "just now", "14 min ago", "3 h ago", then a date
 const ago = (iso: string | null) => (iso ? agoAt(iso) : "never");
 
 /* ---------- the clients the wizard knows (docs/connect-your-agent.md; prototype urlGuide, guide, GUIDE_GROUPS) ---------- */
@@ -148,21 +148,21 @@ export function Status({ a }: { a: Pick<AgentRow, "paused" | "status" | "session
   return <span className={`agst ${cls}`}><i aria-hidden="true" />{txt}</span>;
 }
 
-/* ---------- one session row (SPEC §11e item 20): the Agents page and Manage › Sessions share it ---------- */
+/* ---------- one session row: the Agents page and Manage › Sessions share it ---------- */
 // Live and idle sessions first; ended ones fold into one "N ended" row that opens to show them (closed at first).
-// SPEC §11f item 8: a session that hasn't said hello shows as Starting, "No repository yet · Shows once it says
+// a session that hasn't said hello shows as Starting, "No repository yet · Shows once it says
 // hello", isn't counted, and drops off after about an hour (the server's shownSession).
-// staff: workspace owners and admins, who get Release on an open session that holds cards (SPEC §11g item 6)
+// staff: workspace owners and admins, who get Release on an open session that holds cards
 function SessionRow({ a, s, staff, onChanged }: { a: AgentRow; s: Session; staff?: boolean; onChanged?: () => void }) {
   const { boards } = useBoards();
   const chat = useChat(), toast = useToast();
   const [busy, setBusy] = useState(false);
   const b = (boards ?? []).find((x) => x.id === s.boardId);
-  // v1.3.0 (SPEC §11e item 21): the status dot and word, and what it means for a reply (plus last seen when quiet)
+  // v1.3.0: the status dot and word, and what it means for a reply (plus last seen when quiet)
   const st = statusOf(s), cards = s.cards ?? s.working ?? [];
   // connected (its stream is open) but not checking its inbox: "Connected · not checking messages"
   const conn = connectedIdle(s);
-  // SPEC §11g item 2, prototype listenSub: the second line says how it hears people
+  // prototype listenSub: the second line says how it hears people
   const release = async () => {
     setBusy(true);
     try {
@@ -186,14 +186,14 @@ function SessionRow({ a, s, staff, onChanged }: { a: AgentRow; s: Session; staff
     </span>
   </li>);
 }
-// SPEC §11h item 6, prototype listenSub: a session the Kumiban plugin wakes
+// prototype listenSub: a session the Kumiban plugin wakes
 export const PUSH_TIP = "The Kumiban plugin for Claude Code wakes this session when something arrives";
 const PushMark = () => <span className="pushl" title={PUSH_TIP}><PushIcon />woken by push</span>;
 
 function SessionList({ a, flat, staff, onChanged }: { a: AgentRow; flat?: boolean; staff?: boolean; onChanged?: () => void }) {
   const [showEnded, setShowEnded] = useState(false);
   const [showStart, setShowStart] = useState(false);
-  // SPEC §11g item 2: sessions that haven't said hello fold into "N starting", above "N ended"
+  // sessions that haven't said hello fold into "N starting", above "N ended"
   const { open, ended } = splitSessions(a.sessions.filter(saidHello));
   const starting = a.sessions.filter((s) => !saidHello(s) && isOpen(s));
   return (<>{!flat && <p className="agshelp t1 muted">A session is one running copy of {a.name}: a window, a restart or a subagent. It has no permissions of its own; the agent’s apply.</p>}
@@ -205,7 +205,7 @@ function SessionList({ a, flat, staff, onChanged }: { a: AgentRow; flat?: boolea
     {showEnded && ended.map((s) => <SessionRow key={s.id} a={a} s={s} />)}
   </ul>{flat && <span className="sample">A session is one running copy of {a.name} (a window, a restart or a subagent). It has no permissions of its own. A session that runs subagents can work on several cards at once.</span>}</>);
 }
-// a session that hasn't said hello: Starting, "No repository yet · Shows once it says hello" (SPEC §11f item 8)
+// a session that hasn't said hello: Starting, "No repository yet · Shows once it says hello"
 const StartingRow = ({ s }: { s: Session }) => (<li><span className="agsst"><span className="stline"><StDot st="idle" /><b>Starting</b></span><span className="t1 muted">{statusOf(s) === "idle" ? `last seen ${ago(s.lastSeenAt)}` : "now"}</span></span><span className="grow agssm"><span className="t1 muted">{STARTING_LINE}</span></span></li>);
 
 /* ---------- routes under /app/agents ---------- */
@@ -295,7 +295,7 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
   </>);
 }
 
-/* ---------- Kumiban's address, straight away above the list (SPEC §11b "Connecting agents", §11d item 9) ---------- */
+/* ---------- Kumiban's address, straight away above the list (SPEC "Connecting agents") ---------- */
 // The address comes from the server (APP_URL), never from the page's own location. Prototype layer p10 .addrbox.
 function AddressBox({ ws, onConnect }: { ws: WorkspaceRef; onConnect: () => void }) {
   const { me } = useSession();
@@ -377,7 +377,7 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
   const codeBox = (file: string, code: string, label: string) => (
     <div className="stack wzcode"><span className="t1 muted mono">{file}</span><div className="code"><pre className="diff mono" aria-label={label} tabIndex={0}>{code}</pre><Copy text={code} icon /></div></div>
   );
-  // §11h (prototype pushStep): the last step of the Claude Code steps, sign-in and token alike
+  // (prototype pushStep): the last step of the Claude Code steps, sign-in and token alike
   const pushStep = c.k === "claude_code" && (
     <li className="gpush"><span className="gn" aria-hidden="true"><PushIcon /></span><div className="grow stack wzstep"><span className="t2"><b>Optional · Real-time updates (plugin).</b> Without it, Claude Code checks for messages every few minutes. Install the Kumiban plugin and Kumiban wakes it the moment something arrives. It’s one more install step.</span>
       {codeBox("Claude Code", pluginCode(me?.config.sourceUrl ?? ""), "Kumiban plugin setup")}
@@ -453,7 +453,7 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
   );
 }
 
-// SPEC §11d item 9: what an agent can do, on Manage and in the Connect wizard
+// what an agent can do, on Manage and in the Connect wizard
 const canDo = (name: string) => `Add ${name} to a card under Members. Those are its cards. It can also read, update and comment on any card on the boards it can see.`;
 function LiveBox({ connected, waiting, okText, onMessage, onDone, next }: { connected: AgentRow | null; waiting: string; okText: (a: AgentRow) => ReactNode; onMessage: () => void; onDone: () => void; next?: boolean }) {
   const chat = useChat();
@@ -594,7 +594,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
       title={confirm === "remove" ? `Remove ${a.name}?` : confirm === "rotate" ? `Rotate ${a.name}’s token?` : `Disconnect ${a.name}?`}
       body={confirm === "remove" ? `Its token stops working, it's taken off ${d.cards.length} cards and its open questions are withdrawn.` : confirm === "rotate" ? "The current token stops working right away. You’ll see the new one once, then paste it where the agent keeps its Kumiban token." : "It signs out right away and can’t call Kumiban until someone connects it again. Its cards and decisions stay."}
       okLabel={confirm === "remove" ? "Remove agent" : confirm === "rotate" ? "Rotate token" : "Disconnect"} />
-    {/* SPEC §11c "Rotate token": shown once; closing before copying is blocked with a toast */}
+    {/* SPEC "Rotate token": shown once; closing before copying is blocked with a toast */}
     <Dialog open={!!token} onClose={() => { if (token && !token.copied) { toast("Copy the token first, or choose “I’ve saved it”"); return; } setToken(null); }} label={`New token for ${a.name}`} className="tiny">
       {token && <div className="dlgb stack tokm">
         <div className="row tokhd"><AgentAv a={a} size={30} /><b className="t4 grow">New token for {a.name}</b></div>
@@ -614,7 +614,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
   </>);
 }
 
-// "Listen for messages" (SPEC §11g item 1, prototype listenBox; 1.5.3 copy): automatically, a session starts a
+// "Listen for messages" (prototype listenBox; 1.5.3 copy): automatically, a session starts a
 // recurring check by itself unless the Kumiban plugin wakes it; ask, each asks its user once before starting one; off.
 // Sent to the agent in hello. Everyone else sees it read-only, from the agent row's `listen`.
 const LISTEN_OPTS: [ListenMode, string, string][] = [
@@ -657,7 +657,7 @@ function ConfirmBox({ open, title, body, ok, busy, onOk, onClose }: { open: bool
   return <ConfirmDialog open={open} title={title} body={body} okLabel={ok} busy={busy} onOk={onOk} onCancel={onClose} />;
 }
 
-// v1.3.0, SPEC §11g item 5, prototype callbackBox: the agent's callback URL, for agents that don't
+// v1.3.0, prototype callbackBox: the agent's callback URL, for agents that don't
 // stay connected (CI jobs, scripts). Kumiban POSTs each event for the agent there, ids only and signed; the agent reads
 // its inbox with its own token. Its owner sets it; other people see the URL and its state read-only (never the secret),
 // and nothing when it isn't set.
@@ -743,7 +743,7 @@ function CallbackBox({ a }: { a: AgentRow }) {
   );
 }
 
-// SPEC §11h item 6, prototype scopeField: "Every board its owner can see" or "Only some boards…", which shows
+// prototype scopeField: "Every board its owner can see" or "Only some boards…", which shows
 // a checklist of the owner's boards (several allowed). Nothing ticked saves as every board, like the prototype.
 function ScopeField({ boards, scope, onChange, disabled, note }: { boards: { id: string; name: string; color: string }[]; scope: string[]; onChange: (s: string[]) => void; disabled?: boolean; note?: string }) {
   const [pick, setPick] = useState(false);
@@ -763,7 +763,7 @@ export function PermsBox({ perms, onChange, disabled }: { perms: Perms; onChange
   return (
     <fieldset className="perms"><legend>Can do without asking</legend>
       {PERMS.map(([k, l]) => <label key={k}><input type="checkbox" checked={!!perms[k]} disabled={disabled} onChange={(e) => onChange({ ...perms, [k]: e.target.checked })} /> {l}</label>)}
-      {/* SPEC §11e item 26 */}
+      {/* */}
       <span className="sample" style={{ flexBasis: "100%" }}>“Edit lists and labels” lets it add, rename, move and archive lists, add and rename labels, and edit the board description. Always allowed: read cards on boards it can see, and ask a person. Never allowed: delete anything, or change who can see a board, people or settings.</span>
     </fieldset>
   );
@@ -774,12 +774,12 @@ interface PickRow { id: string; name: string; initials: string; picture: string 
 interface CardAgentsData {
   board?: { id: string; name: string }; canEdit?: boolean; picker?: PickRow[];
   agents: { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; online: boolean; working?: unknown }[]; working: { id: string; name: string; initials: string; note: string | null; status?: SessionStatus; clock?: SessionClock | null }[]; addable: { id: string; name: string }[];
-  // v1.3.0: the open session holding the card (SPEC §11e item 22)
+  // v1.3.0: the open session holding the card
   now?: string;
   holder?: { agentId: string; name: string; sessionId: string; status: SessionStatus; hint: string; clock?: SessionClock | null; boardId: string | null; repo: string | null; branch: string | null; also: string[] } | null;
   // workspace owners and admins, and the card's owner, may release the hold (v1.3.0)
   canRelease?: boolean;
-  // SPEC §11g item 6: the last Release in 24 h, while no session holds the card
+  // the last Release in 24 h, while no session holds the card
   released?: { at: string; by: { id: string; name: string | null } | null; session: string | null } | null;
 }
 export function useCardAgents(cardId: string) {
@@ -805,7 +805,7 @@ export function CardWorking({ cardId, cardRef, d, reload }: { cardId: string; ca
     try { await releaseCardHold(cardId); setAsk(false); toast(`${ref} released. Another session can pick it up.`); await reload(); } catch (e) { toast(errMsg(e, "Couldn't release the card.")); } finally { setBusy(false); }
   };
   // "Being worked on by <agent · board> · ● Working · also PAY-9" with Message, which opens that session's chat, and
-  // Release (card owner, workspace owners and admins), which confirms first (SPEC §11g item 6)
+  // Release (card owner, workspace owners and admins), which confirms first
   if (h) {
     return (<>
       <p className="wkline" title={h.hint}>
@@ -828,7 +828,7 @@ export function CardWorking({ cardId, cardRef, d, reload }: { cardId: string; ca
   return <div className="stack" style={{ gap: 4 }}>{d.working.map((w0) => { const w = restatus(w0, now), on = w.status === "working" || w.status === "listening"; return <p key={w.id} className={on ? "agwork small" : "small muted"} style={{ margin: 0 }}>{on && <i aria-hidden="true" />}<b>{w.name}</b>&nbsp;{on ? `is working on this${w.note ? ` · ${w.note}` : ""}` : "is idle on this"}&nbsp;·&nbsp;<button type="button" className="linkbtn" onClick={() => chat.show(w.id)}>Chat</button></p>; })}</div>;
 }
 const firstName = (s: string | null) => (s ?? "").split(/\s+/)[0] || null;
-// SPEC §11c "Card › Owner and Agents": removable chips (click = message it, × = remove with Undo) and the
+// SPEC "Card › Owner and Agents": removable chips (click = message it, × = remove with Undo) and the
 // "Add an agent" picker grouped by whether the agent can see the board. Guests see the chips only.
 export function CardAgentsField({ cardId, cardRef, d, reload, canEdit }: { cardId: string; cardRef?: string; d: CardAgentsData | null; reload: () => Promise<void>; canEdit: boolean }) {
   const toast = useToast(), chat = useChat(), nav = useNavigate();
@@ -921,7 +921,7 @@ function usePicture(a: AgentRow | null, onDone: () => Promise<unknown>) {
   };
 }
 
-// SPEC §11c "Agent picture": crop to a square in the browser (200 px view, previews at 36 and 22 px), saved at 128 × 128
+// SPEC "Agent picture": crop to a square in the browser (200 px view, previews at 36 and 22 px), saved at 128 × 128
 export const CROP_OUT = 128;
 export function cropRect(w: number, h: number, z: number, x: number, y: number) {
   const s = Math.min(w, h) / z;
@@ -961,7 +961,7 @@ function CropDialog({ name, url, onCancel, onSave }: { name: string; url: string
   );
 }
 
-// SPEC §11c "Calls, last 7 days": one bar per day with its value above, errors as a thin red cap; a table for screen readers
+// SPEC "Calls, last 7 days": one bar per day with its value above, errors as a thin red cap; a table for screen readers
 function CallsChart({ m, lastSeenAt }: { m: Metrics; lastSeenAt: string | null }) {
   const ds = m.daily ?? [], max = Math.max(1, ...ds.map((x) => x.calls));
   const calls = ds.reduce((n, x) => n + x.calls, 0), errs = ds.reduce((n, x) => n + x.errors, 0);

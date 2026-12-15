@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Shared agent memory (v1.3.0; SPEC §6.2d, §11e item 25): short entries (a type, a title and a why) for the whole
+// Shared agent memory (v1.3.0; SPEC §6.2d): short entries (a type, a title and a why) for the whole
 // workspace or one board, handed to every agent in hello. Agents read them (list_memories, get_memory) and propose new
 // ones (propose_memory); only people write them: directly with editMemory (§3.1), or by approving a proposal. Nothing
 // here ever copies card, comment or chat text into memory. Every change is one audit_log row; board entries also
@@ -26,7 +26,7 @@ export const MEMORY_BUDGET = 4000; // characters of memory in hello (decided 202
 export { TITLE_MAX, WHY_MAX };
 export const PENDING_MAX = 5; // open memory proposals per agent
 export const TYPE_LABEL: Record<MemoryType, string> = { rule: "Rule", convention: "Convention", lesson: "Lesson", feedback: "Feedback", fact: "Fact", preference: "Preference" };
-// SPEC §11g item 10: Rule, Convention, Lesson, Feedback, Fact, Preference
+// Rule, Convention, Lesson, Feedback, Fact, Preference
 const ORDER = Object.fromEntries(MEMORY_TYPES.map((t, i) => [t, i])) as Record<MemoryType, number>;
 
 // input: the type is stored lower-case; "Rule" and "rule" both work

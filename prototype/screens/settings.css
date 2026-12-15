@@ -47,14 +47,14 @@
 .slugin .in{border:0!important;box-shadow:none!important;border-radius:0;flex:1;min-width:0;padding-left:var(--s-sm)}
 .slugline{display:block;margin-top:2px}
 .slugf>span{display:block}
-/* ===== Build 10 (SPEC §11g item 16) · Settings › GitHub ===== */
+/* ===== Build 10 · Settings › GitHub ===== */
 .ghbox{padding:var(--s-lg)}
 .ghrefused{display:flex;gap:var(--s-xs);align-items:flex-start;color:var(--bad-ink);font-size:var(--t2);line-height:1.45}
 .ghrefused svg{flex:none;margin-top:3px}
 .ghrepo{display:flex;align-items:center;gap:var(--s-md);padding:10px var(--s-lg);border-top:1px solid var(--line)}
 .ghrepo:first-child{border-top:0}
 
-/* Build 12 (SPEC §11i item 6) · Settings nav: "Your account", then the workspace's group */
+/* Build 12 · Settings nav: "Your account", then the workspace's group */
 .setgrp{display:flex;align-items:center;gap:var(--s-xs);font-size:var(--fs-xs,11px);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:var(--s-md) 10px var(--s-3xs);min-width:0}
 .setgrp:first-child{padding-top:var(--s-3xs)}
 .setgrp .wsq{width:14px;height:14px;border-radius:4px}

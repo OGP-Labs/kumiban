@@ -47,7 +47,7 @@ label.imrow{cursor:pointer}label.imrow:hover{background:var(--hov)}
 .imfoot{display:flex;align-items:center;gap:var(--s-sm);padding:14px var(--s-22);border-top:1px solid var(--line);background:var(--panel);position:sticky;bottom:0}
 @media (max-width:760px){dialog.dlg.imp{width:100vw;max-width:100vw}.imsrc,.imcols{grid-template-columns:1fr}.imrow.mem{flex-wrap:wrap}.imrow.mem .xsel{max-width:none;flex-basis:100%}.imfoot{padding:var(--s-lg) var(--s-xl)}}
 @media (prefers-reduced-motion:reduce){.improg .bar i,.imtile{transition:none}}
-/* SPEC §11c: Already imported note, Invite by email field, Recent imports (prototype .imrecent-l / .imrecent) */
+/* Already imported note, Invite by email field, Recent imports (prototype .imrecent-l / .imrecent) */
 .imwarn.soft{background:var(--soft);border-color:var(--line);color:var(--sub)}
 .imwarn.soft b{color:var(--ink)}
 .imemail{margin-left:8px;width:180px}

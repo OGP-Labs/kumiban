@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Short, readable addresses (1.2.0; under /w/<workspace> since 1.3.0). UUIDs stay the internal ids; the
 // address bar shows:
-//   board     /w/<ws>/b/<PREFIX>               (1.3.3, SPEC §11g item 12; /b/<PREFIX>/<name-slug> still opens)
+//   board     /w/<ws>/b/<PREFIX>               (1.3.3; /b/<PREFIX>/<name-slug> still opens)
 //   decision  /w/<ws>/decisions/D-12           (a number per workspace)
 //   agent     /w/<ws>/agents/<name-slug>, also its chat link (1.3.3; /w/<ws>/chat/<name-slug> still opens the chat)
 //             (numbered on a clash: claude-code-ana-2)
@@ -21,7 +21,7 @@ export const decisionHref = (d: { number?: number | null }, q = "") => `${wsBase
 export const agentHref = (a: { slug?: string | null }) => `${wsBase()}/agents${a.slug && !isUuid(a.slug) ? `/${a.slug}` : ""}`;
 export const chatHref = (a: { slug?: string | null }) => (a.slug && !isUuid(a.slug) ? agentHref(a) : `${wsBase()}/chat`);
 export const cardHref = (ref: string) => `${wsBase()}/card/${encodeURIComponent(ref)}`;
-// a file on a card: the card's link with ?file=<name>; the card opens that file's viewer (SPEC §11g item 12)
+// a file on a card: the card's link with ?file=<name>; the card opens that file's viewer
 export const fileHref = (ref: string, fileName: string) => `${cardHref(ref)}?file=${encodeURIComponent(fileName)}`;
 // Copy link: the full address to copy, and the toast that shows it without the scheme ("Link copied · host/w/…")
 export const absHref = (path: string) => `${globalThis.location?.origin ?? ""}${path}`;

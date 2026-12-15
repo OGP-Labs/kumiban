@@ -233,7 +233,7 @@ Object.assign(act,{hookResend(){toast('Delivery sent again')}});
 Object.assign(act,{hookDel(){const h=W.hooks.find(x=>x.id===ui.hookSel);if(!h)return;const s=snap();W.hooks=W.hooks.filter(x=>x!==h);ui.hookSel=null;commit();let host=h.url;try{host=new URL(h.url).host}catch(_){}toast(`Webhook to ${host} deleted`,s)}});
 {const _d=act.delUser;act.delUser=function(v){const u=user(v);_d.call(this,v);if(u&&u.invited&&/^Invite to /.test(ui.toast||'')){ui.toast=`Invite for ${u.email||u.name} revoked`;renderToast()}}}
 
-/* ---------- §11d items 27–29 · minimal email content (workspace + per person) and Data and privacy ---------- */
+/* ---------- minimal email content (workspace + per person) and Data and privacy ---------- */
 const RETENTION=[
  ['Boards, lists, cards, comments, decisions and files','While the workspace exists','It’s your work. Delete it, or the workspace, whenever you like.'],
  ['Things you delete (boards, lists, cards, comments, files)','30 days, then gone for good','So Undo and Archived items can bring them back.'],
@@ -265,7 +265,7 @@ accountExtra=function(){const h=_accountExtra7();const row=`<div class="dprow" s
 document.addEventListener('change',e=>{const c=e.target.dataset?.c;if(c==='minWs'){curWs().minimal=e.target.checked;commit();toast(e.target.checked?'Minimal email content is on for everyone':'Emails carry full content again')}
  else if(c==='minMe'){const m=S.prefs.minimalMe=S.prefs.minimalMe||{};m[S.cur]=e.target.checked;save();render();toast(e.target.checked?'Minimal email content is on for you':'Emails carry full content again')}});
 
-/* item 5 · bell empty state: the prototype's existing “No notifications yet” is the design (SPEC §11e item 5) */
+/* item 5 · bell empty state: the prototype's existing “No notifications yet” is the design */
 
 /* ---------- item 4 · Account fields keep Save buttons ---------- */
 {const _sm=settingsModal;settingsModal=function(){let h=_sm();if(ui.set!=='account')return h;const m=me();
@@ -311,7 +311,7 @@ function slugUnder(id){return ui.slug[id+'Open']?slugField(id,ui.slug[id]||'',nu
 // seed short names
 S.wss.forEach(w=>{if(!w.short)w.short=slugify(w.name)});
 
-/* ---------- Build 10 (SPEC §11g item 16) · Settings › GitHub, its own tab (owners and admins) ---------- */
+/* ---------- Build 10 · Settings › GitHub, its own tab (owners and admins) ---------- */
 if(!SETS0.some(([k])=>k==='github'))SETS0.splice(SETS0.findIndex(([k])=>k==='webhooks')+1,0,['github','GitHub']);
 function ghPane(){const g=W.github||{},srv=ui.ghServer!==false;
  const head=`<h2>GitHub</h2><p class="t2 muted" style="margin:0">Connect a GitHub organisation or account to pick a board’s repository from a list, and to show the pull request behind a card or decision with its status and checks.</p>`;
@@ -334,7 +334,7 @@ Object.assign(act,{
  ghChoose(){toast('Opens GitHub’s page for the Kumiban app, where you pick repositories (demo)')}});
 
 
-/* ---------- Build 11 (SPEC §11h item 7) · Account: Time zone is its own section; Notifications point to it and say when email waits for verification ---------- */
+/* ---------- Build 11 · Account: Time zone is its own section; Notifications point to it and say when email waits for verification ---------- */
 const TZS=['Europe/Prague','Asia/Bangkok','Asia/Kolkata','Europe/London','Europe/Berlin','America/New_York','America/Los_Angeles','UTC'];
 {const _sm=settingsModal;settingsModal=function(){let h=_sm();if(ui.set!=='account')return h;const np=notifPrefs(),z=np.tz||'UTC',zs=[...new Set([z,...TZS])];
  const tz=`<div class="stack" id="time-zone" style="gap:8px"><label class="t2 sub" style="font-weight:500" for="tzSel">Time zone</label><select class="in" id="tzSel" data-c="tzSet" style="max-width:320px">${zs.map(x=>`<option ${x===z?'selected':''}>${esc(x)}</option>`).join('')}</select><span class="t1 muted">Agents write times for you in this zone, and your active hours and the times in emails and Slack use it. Set from your browser; change it here if it’s wrong.</span></div>`;
@@ -346,7 +346,7 @@ const TZS=['Europe/Prague','Asia/Bangkok','Asia/Kolkata','Europe/London','Europe
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.c==='tzSet'){const np=notifPrefs();np.tz=e.target.value;save();render();toast(`Time zone set to ${np.tz}`)}});
 Object.assign(act,{tzGo(){const n=$('#time-zone');if(n){n.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('#tzSel')?.focus()}}});
 
-/* ---------- Build 11 (SPEC §11h item 7) · Members › invite a guest straight to a board (with grouped boards); webhook events; no "approximate place" ---------- */
+/* ---------- Build 11 · Members › invite a guest straight to a board (with grouped boards); webhook events; no "approximate place" ---------- */
 {const _sm=settingsModal;settingsModal=function(){let h=_sm();
  if(ui.set==='members'&&isAdmin()&&ui.invRole==='Guest'){const ws=vboards().filter(b=>b.visibility!=='private'),pv=vboards().filter(b=>b.visibility==='private');
   h=h.replace(/(<select class="in" name="role")>([\s\S]*?)<option>Guest<\/option>/,'$1 data-c="invRole">$2<option selected>Guest</option>')
@@ -359,7 +359,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.c==
 {const _iv=forms.invite;forms.invite=function(f){const e=f.elements;if(e.role.value!=='Guest')return _iv.call(this,f);const em=e.email.value.trim(),b=board(e.gboard?.value);if(!em)return;if(!b){toast('Pick the board to share with this guest.');e.gboard?.focus();return}
  const name=em.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,x=>x.toUpperCase()),id=uid('u');W.users.push({id,name,ini:initials(name),role:'Guest',email:em,invited:true});b.members=b.members||[];b.members.push(id);ui.invRole=null;commit();toast(`Invited ${em} to ${b.name}.`)}}
 
-/* ---------- Build 12 (SPEC §11i items 6–10) · Settings: yours vs the workspace's; Notifications tab; Slack tab; webhook events ---------- */
+/* ---------- Build 12 · Settings: yours vs the workspace's; Notifications tab; Slack tab; webhook events ---------- */
 // item 6: the nav has two labelled groups. "Your account" (Account, Notifications) is the same in every workspace you're
 // in; the second group is headed by the workspace (its colour square and name) and holds what owners and admins set for
 // it. The dialog title is "Settings". Notifications moved out of Account into its own tab (Account was the longest pane).

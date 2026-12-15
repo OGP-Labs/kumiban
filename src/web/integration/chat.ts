@@ -10,7 +10,7 @@ export const handOffSession = <T = unknown>(ws: string | number, agent: string |
 export const loadChatHandTargets = <T = unknown>(ws: string | number, agent: string | number) => get<T>(`/workspaces/${ws}/chat/${agent}/hand-targets`);
 export const loadChats = <T = unknown>(ws: string | number) => get<T>(`/workspaces/${ws}/chat`);
 export const loadConversation = <T = unknown>(ws: string | number, agent: string | number) => get<T>(`/workspaces/${ws}/chat/${agent}`);
-// older messages of the main chat: the page before a message id (SPEC §11 item 31, paging)
+// older messages of the main chat: the page before a message id (paging)
 export const loadOlderMessages = <T = unknown>(ws: string | number, agent: string | number, before: string) => get<T>(`/workspaces/${ws}/chat/${agent}?before=${encodeURIComponent(before)}`);
 export const loadDecisionHandTargets = <T = unknown>(decision: string | number) => get<T>(`/decisions/${decision}/hand-targets`);
 export const loadSessionConversation = <T = unknown>(ws: string | number, agent: string | number, session: string | number) => get<T>(`/workspaces/${ws}/chat/${agent}/sessions/${session}`);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// The daily spending limit (SPEC §11d item 6): an agent calls report_limit when the spending cap its owner set where it
+// The daily spending limit: an agent calls report_limit when the spending cap its owner set where it
 // runs (not in Kumiban) stops it. Kumiban marks it capped: the chat header and the Agents page say so, and messages
 // queue as usual. It clears at resets_at, as soon as the agent makes any other call, or 24 h after it was reported
 // when no resets_at was given. Nothing is deleted or paused: it's not a problem in Kumiban.

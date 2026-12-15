@@ -53,7 +53,7 @@ export function ActivityDrawer({ boardId, people, agents, onClose, onOpenCard }:
   const rows = useMemo<Row[]>(() => {
     if (!data) return [];
     const changes: Row[] = data.events.filter((e) => !QUIET.has(e.type)).map((e) => e.type === "board_moved_workspace"
-      // SPEC §11d item 7: "Moved to <workspace> by <name>"
+      // "Moved to <workspace> by <name>"
       ? { id: e.id, at: e.createdAt, actorId: e.actorId, text: `Moved to ${String(e.payload.to ?? "another workspace")} by ${nameOf(people, e.actorId)}`, cardId: null, kind: "changes" as const, whole: true }
       : { id: e.id, at: e.createdAt, actorId: e.actorId, text: e.type.startsWith("decision_") ? decisionText(e, people) : describe(e, people), cardId: e.cardId, kind: e.type.startsWith("decision_") ? "decisions" : "changes", agent: e.actorType === "agent" });
     const cms: Row[] = data.comments.map((c) => ({ id: c.id, at: c.createdAt, actorId: c.actorId, text: `commented: “${c.excerpt}”`, cardId: c.cardId, kind: "comments" }));
@@ -87,7 +87,7 @@ export function ActivityDrawer({ boardId, people, agents, onClose, onOpenCard }:
             );
           })}
         </ul>
-        {/* the end of what is kept: older activity is deleted (SPEC §11d item 28) */}
+        {/* the end of what is kept: older activity is deleted */}
         {data && shown.length > 0 && <p className="gone">{activityGoneLine(keepDays)}</p>}
       </div>
     </aside>

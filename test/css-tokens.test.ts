@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Tokens in the app's CSS (SPEC §11e items 1, 15, 16, 17 and 19): static checks on src/web/ui, no server.
+// Tokens in the app's CSS: static checks on src/web/ui, no server.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,7 +13,7 @@ const rule = (src: string, sel: string) => {
   return src.slice(i, src.indexOf("}", i) + 1);
 };
 
-test("titles use the §11e sizes", () => {
+test("titles use the design sizes", () => {
   assert.match(rule(css("card-detail.css"), ".ttlrow .cdt"), /font-size:var\(--fs-title\)/);
   assert.match(rule(css("legal.css"), ".lgart h1"), /font-size:var\(--fs-3xl\)/);
 });

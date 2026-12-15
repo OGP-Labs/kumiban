@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Passwords: argon2id (SPEC §11), at least 8 characters, not a known breached password.
+// Passwords: argon2id, at least 8 characters, not a known breached password.
 import crypto from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 

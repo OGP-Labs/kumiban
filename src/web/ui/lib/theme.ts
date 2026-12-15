@@ -5,7 +5,7 @@ import type { Theme } from "../../integration/types.ts";
 
 const CLASSES: Record<Theme, string[]> = { system: [], light: ["t-light"], dark: ["t-dark"], crisp: ["t-light", "th-crisp"], warm: ["t-light", "th-warm"] };
 export const THEMES: { id: Theme; label: string; hint: string }[] = [
-  // SPEC §11c theme descriptions
+  // theme descriptions
   { id: "system", label: "System", hint: "Matches your device: Light by day, Dark at night" }, { id: "light", label: "Light", hint: "Soft warm gray, easy on the eyes all day" },
   { id: "dark", label: "Dark", hint: "Low glare for late nights and dim rooms" }, { id: "crisp", label: "Crisp", hint: "Dark sidebar and sharp hairline cards" }, { id: "warm", label: "Warm", hint: "Sand tones and softer, rounder corners" },
 ];

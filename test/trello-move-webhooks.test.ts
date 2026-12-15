@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Screens, second half (SPEC §11c): Trello import ("Already imported" on Connect Trello's board list, Invite by
+// Screens, second half: Trello import ("Already imported" on Connect Trello's board list, Invite by
 // email for members Trello didn't share an email for, Stopped imports say how far they got), the Move to another board
 // popover's targets, Settings › Webhooks (configured flag, last delivery, https only, Roll secret with a 24 h overlap,
 // Send a test event, Resend) and pasted links to things the viewer can't see. No network: FakeWebhooks, FakeTrello.

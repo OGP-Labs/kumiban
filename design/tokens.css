@@ -42,7 +42,7 @@
 /* Selection is neutral, never accent-tinted (SPEC §10 accent rule) */
 :root,:root[class]{--sel:var(--hov)}
 
-/* ===== Build 7 (SPEC §11d items 12–15): type scale, spacing scale, menu radius, colour palette, board backgrounds ===== */
+/* ===== Build 7: type scale, spacing scale, menu radius, colour palette, board backgrounds ===== */
 /* Type scale. Use the prototype's size as it is: the step that equals it, or one of the in-between sizes below
    (--fs-11-5, --fs-12-5, --fs-13-5, --fs-14-5, --fs-17, --fs-21). Don't round a prototype size to a nearby step. Avatar initials follow the
    prototype's avatar classes (22 → 9, 26 → 10, 30 → 11, 36 → 12, 56 → 17 px), else 40% of the avatar size. */
@@ -134,14 +134,14 @@
 /* Text on a preset: white on ocean, forest, plum, night, slate and the gradients in both modes; ink on peach, mint and
    sand in light mode, white on their dark versions. */
 
-/* Loading (SPEC §11d item 31, carried into Build 8: it missed the Build 7 intake). The shimmer runs only without reduced motion. */
+/* Loading (carried into Build 8: it missed the Build 7 intake). The shimmer runs only without reduced motion. */
 :root{--sk:light-dark(#ECEBE7,#24262B);--sk-hi:light-dark(#F6F5F2,#2E3137);--sk-r:6px;--sk-delay:300ms;--sk-min:300ms;--sk-slow:10s}
 
-/* ===== Build 8 (SPEC §11e) ===== */
+/* ===== Build 8 ===== */
 :root{
   --fs-title:24px;   /* card detail title (was --fs-h1 22px). Warm: 26px */
   --fs-3xl:34px;     /* legal page heading (/privacy, /terms); 26px on phones */
-  /* agent status dots (§11e item 21): Working fills, Listening is a ring, Idle and Ended are grey */
+  /* agent status dots: Working fills, Listening is a ring, Idle and Ended are grey */
   --work:light-dark(#16A34A,#3CCB75);      /* Working: busy on a card; also the "agent working here" dot */
   --listen:light-dark(#2563EB,#7AA2FF);    /* Listening: checks messages every ~2 minutes */
   --idle:var(--mut);                        /* Idle: open, quiet */
@@ -149,9 +149,9 @@
   /* white text on a saturated fill in both modes: avatar initials, label bars (light), board colour squares.
      Accent buttons keep --acc-ink (white in light, ink in dark), because white on the dark-mode accent #FF6369 is 2.9:1. */
   --on-fill:#FFFFFF;
-  /* tooltips: one style everywhere (§11e item 15) */
+  /* tooltips: one style everywhere */
   --tip-bg:var(--ink);--tip-ink:var(--bg);--tip-max:240px;
-  /* scrollbars in panes (§11e item 16): thin, in a stable gutter, never against the content */
+  /* scrollbars in panes: thin, in a stable gutter, never against the content */
   --sb-size:8px;--sb-gap:var(--s-lg);
   --sb-thumb:color-mix(in srgb,var(--ink) 22%,transparent);--sb-thumb-hover:color-mix(in srgb,var(--ink) 34%,transparent);
 }

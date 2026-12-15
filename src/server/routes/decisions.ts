@@ -108,7 +108,7 @@ async function detailOut(c: C, a: Access) {
       return { id: m.id, kind: m.kind, authorType: m.authorType, authorId: m.authorId, name: m.kind === "system" ? "Kumiban" : w?.name ?? "Someone", owner, initials: w?.initials ?? "?", avatarColor: w?.avatarColor ?? null, body: m.body, createdAt: m.createdAt.toISOString(), files: msgFiles.filter((f) => f.commentId === m.id) };
     }),
     attachments: await Promise.all(own.map(async (f) => ({ id: f.id, fileName: f.fileName, mime: f.mime, size: f.size, url: await d.storage.downloadUrl(f.storageKey, { fileName: f.fileName, mime: f.mime, inline: f.mime.startsWith("image/"), expiresSec: 3600 }) }))),
-    people: people.map((p) => ({ id: p.id, name: p.name, initials: p.initials, avatarColor: p.avatarColor, guest: p.role === "guest", title: p.title ?? null })), // title: §11i Pass to someone else
+    people: people.map((p) => ({ id: p.id, name: p.name, initials: p.initials, avatarColor: p.avatarColor, guest: p.role === "guest", title: p.title ?? null })), // title: for Pass to someone else
     can: { answer: dec.status === "open" && !row!.archived && dec.toId === a.user.id, reassign: dec.status === "open" && !row!.archived, withdraw: dec.status === "open" && (ownAgent || a.role === "owner" || a.role === "admin"), reopen: dec.status !== "open", archive: true },
   };
 }
@@ -344,7 +344,7 @@ export const decisionRoutes = new Hono<AppEnv>()
     if (!own && a.role !== "owner" && a.role !== "admin") forbid("Only the agent's owner or an admin can withdraw this question.");
     if (dec.status !== "open") return fail(409, "not_open", "This decision isn't open.");
     // people see it withdrawn at once, with a 7 s Undo (src/server/removals.ts). The asking agent hears 'withdrawn'
-    // (get_decision, ask_person's wait, read_messages) only once that window passes without Undo (SPEC §11d item 22)
+    // (get_decision, ask_person's wait, read_messages) only once that window passes without Undo
     const undo = await d.db.transaction(async (tx) => {
       await touch(c, tx, dec, { status: "withdrawn" });
       await logDecision(tx, dec, { type: "user", id: a.user.id }, "decision_withdrawn", {}, now);
@@ -431,7 +431,7 @@ export const decisionRoutes = new Hono<AppEnv>()
       .where(and(eq(notifications.workspaceId, m.workspaceId), eq(notifications.userId, m.user.id), isNull(notifications.readAt))).orderBy(desc(notifications.createdAt)).limit(1000);
     const u = { n: groupComments(unreadRows).length };
     const nm = await names(db, m.workspaceId, rows.map((r) => ({ type: r.actorType, id: r.actorId })));
-    // a board proposal's bell row opens the chat with that agent, not Decisions (SPEC §11d item 30)
+    // a board proposal's bell row opens the chat with that agent, not Decisions
     const decIds = rows.map((r) => r.decisionId).filter((x): x is string => !!x);
     const decs = decIds.length ? await db.select({ id: decisions.id, number: decisions.number, kind: decisions.kind, status: decisions.status }).from(decisions).where(and(eq(decisions.workspaceId, m.workspaceId), inArray(decisions.id, decIds))) : [];
     const props = new Set(decs.filter((x) => x.kind === "board" || x.kind === "memory").map((r) => r.id)); // board and memory proposals
@@ -444,7 +444,7 @@ export const decisionRoutes = new Hono<AppEnv>()
       unread: u?.n ?? 0,
       notifications: groupComments(rows).map(({ r, ids }) => {
         const w = nm.get(`${r.actorType}:${r.actorId}`), k = ks.find((x) => x.id === r.cardId);
-        // SPEC §11d item 23: new comments on one card or decision you own are one row, like the comments email
+        // new comments on one card or decision you own are one row, like the comments email
         const text = ids.length > 1 ? `${ids.length} new comments on ${r.text.replace(/^.*? commented on /, "")}` : r.type === "ask" && r.decisionId ? askText(r.text, statusOf.get(r.decisionId)) : r.text;
         return { id: r.id, ids, count: ids.length, type: r.type, text, actor: { type: r.actorType, name: w?.name ?? "Kumiban", initials: w?.initials ?? "K", avatarColor: w?.avatarColor ?? null }, decisionId: r.decisionId, decisionNum: r.decisionId ? numOf.get(r.decisionId) ?? null : null, cardId: r.cardId, cardRef: k ? `${k.prefix}-${k.number}` : null, boardId: k?.boardId ?? null, agentId: r.agentId, ...(r.type === "limit" && r.agentId ? { agentSlug: limitSlugs.get(r.agentId) ?? null } : {}), ...(r.decisionId && props.has(r.decisionId) ? { proposal: true } : {}), read: !!r.readAt, createdAt: r.createdAt.toISOString() };
       }),

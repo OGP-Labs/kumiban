@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board setup (SPEC §11e items 7, 8 and 10): the Agent workflow dialog
+// Board setup: the Agent workflow dialog
 // (inferred mapping, list map, off switch, save, the activity line), New board's Start from cards, and List menu ›
 // Move list left / right disabled at the ends with Undo.
 import { expect, test } from "@playwright/test";

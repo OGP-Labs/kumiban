@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.13.0 (SPEC §11i item 1): Pass to someone else uses the existing reassign; the decision's people carry
+// 1.13.0: Pass to someone else uses the existing reassign; the decision's people carry
 // their job title for the dialog, and passing back (the toast's Undo) is the same call.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

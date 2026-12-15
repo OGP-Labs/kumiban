@@ -170,7 +170,7 @@ const ROUTES: { [T in EventType]: (db: DB | Tx, e: Ev<T>) => Promise<Delivery[]>
   },
 
   // the person asked; the card's people hear a decision was asked on it (1.2.1), bell only, except the person asked and
-  // the owner (SPEC §11f item 3)
+  // the owner
   async "decision.asked"(db, e) {
     const dec = await decisionOf(db, e.ws, e.decisionId), name = await nameOf(db, e.ws, e.actor), actor = who(e.actor);
     const out = [person({ workspaceId: e.ws, userIds: [dec.toId], type: "ask", actor, text: `${name} is waiting on you: ${dec.title}`, decisionId: dec.id, cardId: dec.cardId, agentId: agentOf(e.actor), now: e.now })];
@@ -307,7 +307,7 @@ const ROUTES: { [T in EventType]: (db: DB | Tx, e: Ev<T>) => Promise<Delivery[]>
     ];
   },
 
-  // a board or memory proposal (SPEC §11d item 30): the owner's bell and chat; a memory one also the Memory tab
+  // a board or memory proposal: the owner's bell and chat; a memory one also the Memory tab
   async "proposal.created"(db, e) {
     const dec = await decisionOf(db, e.ws, e.decisionId), name = await nameOf(db, e.ws, e.actor), agentId = agentOf(e.actor) ?? undefined;
     const memory = dec.kind === "memory";
@@ -375,7 +375,7 @@ const ROUTES: { [T in EventType]: (db: DB | Tx, e: Ev<T>) => Promise<Delivery[]>
     return [person({ workspaceId: e.ws, userIds: [dec.toId], type: "reply", actor: who(e.actor), text: e.payload.text, excerpt: e.payload.excerpt, decisionId: dec.id, cardId: dec.cardId, agentId: agentOf(e.actor), now: e.now })];
   },
 
-  // no session picked it up within 15 minutes (SPEC §11e item 12): the person who answered or wrote
+  // no session picked it up within 15 minutes: the person who answered or wrote
   async "unpicked.decision"(db, e) {
     const dec = await decisionOf(db, e.ws, e.decisionId), a = await agentRow(db, e.ws, dec.fromId);
     return [person({ workspaceId: e.ws, userIds: [dec.answeredById], type: "unpicked", actor: a ? { type: "agent", id: a.id } : null, text: `${unpickedText(a?.name ?? "the agent", true)}: ${dec.title}`, excerpt: answerText(dec) || null, decisionId: dec.id, agentId: dec.fromId, now: e.now })];

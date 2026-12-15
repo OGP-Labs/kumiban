@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board menu › Move to another workspace (SPEC §11d item 7). Who may move a board (createBoard in both workspaces: Owner,
+// Board menu › Move to another workspace. Who may move a board (createBoard in both workspaces: Owner,
 // Admin or Member, boards not turned off), what the dialog shows, and the move itself in one transaction:
 // - moves with the board: lists, cards with checklists, links, comments and history, attachments, labels, decisions (open and
 //   answered) with their threads;
@@ -183,7 +183,7 @@ export async function moveBoardTx(tx: Tx, o: MoveOpts): Promise<MoveResult> {
     if (put.length) await tx.insert(cardAgents).values(put.map(([cardId, agentId]) => ({ cardId, agentId, workspaceId: to, createdAt: now }))).onConflictDoNothing();
     if (back.invites.length) await tx.update(invitations).set({ revokedAt: null }).where(and(eq(invitations.workspaceId, to), inArray(invitations.id, back.invites), isNull(invitations.acceptedAt), sql`${invitations.expiresAt} > ${now}`));
   }
-  // a private board always keeps a member (SPEC §11b): the mover
+  // a private board always keeps a member: the mover
   if (b.visibility === "private") await tx.insert(boardMembers).values({ boardId: b.id, userId: o.by.id }).onConflictDoNothing();
 
   // per-person state of people who aren't in the target goes; the rest moves along

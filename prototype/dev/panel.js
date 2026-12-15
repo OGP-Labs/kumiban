@@ -258,7 +258,7 @@ act.dev9=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui.
  case'privacy':go('privacy');break;
  case'terms':go('terms');break}};
 
-/* ---------- Build 10 demos (SPEC §11g) ---------- */
+/* ---------- Build 10 demos ---------- */
 {const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev10" data-v="${v}">${I.list} ${l}</button>`;
  return h.replace('<div class="dlbl">Build 9 · designs',`<div class="dlbl">Build 10 · designs</div>${[
   ['agents','Agents · listening, N starting, sign-in ended'],['owner',`Manage agent · as its owner: ${ui.asAgentOwner?'on':'off'}`],['listenOff','Listen for messages · Off'],['listenAsk','Listen for messages · Ask my user first'],
@@ -305,7 +305,7 @@ act.dev10=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui
  }
  renderDev&&renderDev();if(["owner","listenOff","listenAsk","cbNone","cbOn","cbSecret","cbOff","cbFail","cbTestBad"].includes(v))render()};
 
-/* ---------- Build 11 demos (SPEC §11h) ---------- */
+/* ---------- Build 11 demos ---------- */
 {const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev11" data-v="${v}">${I.list} ${l}</button>`;
  return h.replace('<div class="dlbl">Build 10 · designs',`<div class="dlbl">Build 11 · catch-up</div>${[
   ['switch','B · Switch board'],['archBoards','Home · Archived boards'],['guestSide','Sidebar · guest with no boards'],['tileNone','Home · board with no activity yet'],['search','Search · People, Board · Private'],['decFirst','Decisions-first · search field'],
@@ -368,7 +368,7 @@ act.dev11=function(v){ui.devOpen=false;ui.pop=null;ui.popSub=null;ui.modal=null;
  }
  renderDev&&renderDev()};
 
-/* ---------- Build 12 demos (SPEC §11i) ---------- */
+/* ---------- Build 12 demos ---------- */
 {const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev12" data-v="${v}">${I.list} ${l}</button>`;
  return h.replace('<div class="dlbl">Build 11 · catch-up',`<div class="dlbl">Build 12</div>${[
   ['pass','Decisions · Pass on (button, dialog)'],['passBar','Decisions · Not yours? Pass it on'],['ansRow','Card activity · long answer label'],

@@ -222,7 +222,7 @@ function callsBox(a){const ds=agentCalls(a),max=Math.max(1,...ds.map(x=>x.n)),to
  <span class="t1 muted">Last call ${ago(agentLastSeen(a))}${agentLastSeen(a)>Date.now()-ONLINE_MS?' · online':''}. Errors are calls Kumiban refused (no access, read-only board, too many requests).</span></div>`}
 const _sessBox6=sessBox;sessBox=function(a){return _sessBox6(a)+callsBox(a)};
 
-/* ---------- §11d item 9 · no Settings › Agents tab: the address lives on the Agents page ---------- */
+/* ---------- no Settings › Agents tab: the address lives on the Agents page ---------- */
 {const i=SETS0.findIndex(x=>x[0]==='agents');if(i>=0)SETS0.splice(i,1)}
 const _agentsView7=agentsView;
 agentsView=function(){const h=_agentsView7();if(isGuest())return h;
@@ -258,7 +258,7 @@ agentsView=function(){let h=_agentsView8();
 Object.assign(act,{sessT(v){ui.sessOpen=ui.sessOpen||{};ui.sessOpen[v]=!ui.sessOpen[v];render()}});
 Object.assign(act,{manageAgent(v){ui.modal=null;ui.view='agentpage';ui.editAgent=v;ui.conn=null;render();window.scrollTo(0,0)}});
 Object.assign(act,{howAgents(){ui.modal='import';ui.p10m={k:'how'};render()}});
-// Manage opened from a row stays a page; the Settings › Agents pane is gone (§11d item 9)
+// Manage opened from a row stays a page; the Settings › Agents pane is gone
 const _connBack8=act.connBack;act.connBack=function(){if(ui.view==='agentpage'){ui.editAgent=null;ui.view='agents';render();return}return _connBack8&&_connBack8.apply(this,arguments)};
 
 /* ---------- item 26 · permission "Edit lists and labels" ---------- */
@@ -315,7 +315,7 @@ howModal=function(){return `<div class="modal md how9" role="dialog" aria-modal=
  <p class="t1 muted" style="margin:0">Agents act as their own agent: its owner, its permissions and its name. Each window, restart or subagent is a session of it, with no permissions of its own.</p>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Close</button></div></div></div>`};
 
-/* ---------- Build 10 (SPEC §11g) · Listen for messages, session rows, sign-in ended, callback URL, Release ---------- */
+/* ---------- Build 10 · Listen for messages, session rows, sign-in ended, callback URL, Release ---------- */
 const LISTEN_MODES=[['automatic','Automatically','Each session starts checking for messages by itself and tells its user how to stop.'],['ask','Ask my user first','Each session asks the person running it once.'],['off','Off','Sessions only read messages when they next call Kumiban.']];
 const LISTEN_EVERY=[2,5,10,30];
 const listenOf=a=>Object.assign({mode:'automatic',every:5},(a&&a.listen)||{});
@@ -417,7 +417,7 @@ MCP_PROMPTS.splice(0,MCP_PROMPTS.length,['listen','Starts a recurring check for 
  const dx=g('dx');if(dx){dx.auth='oauth';dx.signinEnded=Date.now()-2*H}
  const sp=g('sp');if(sp)sp.callback={url:'https://ci.northwind.example/hooks/kumiban',on:true,last:{at:Date.now()-20*M,code:200}}})})();
 
-/* ---------- Build 10 (SPEC §11g item 15) · How agents work here matches docs/agent-playbook.md ---------- */
+/* ---------- Build 10 · How agents work here matches docs/agent-playbook.md ---------- */
 PLAYBOOK.splice(0,PLAYBOOK.length,
  ['Start a session','It calls Kumiban with its repository, so the session shows on the board linked to it. With no board linked, it proposes one for you to approve in chat. It reads its messages, then starts listening if its owner allows it.'],
  ['Cards','All work goes on a card. It finds or creates the card first and says it’s working on it, plans the steps as the card’s checklist and ticks only what’s done and tested. It comments at milestones and links the pull request.'],
@@ -426,7 +426,7 @@ PLAYBOOK.splice(0,PLAYBOOK.length,
  ['Review','It pushes and opens a pull request, links it on the card and stops at review. People merge, release and close cards.'],
  ['Session end','Before it stops, it comments what’s done, what’s left and what’s next on each card it touched, and lets go of its cards.']);
 
-/* ---------- Build 11 (SPEC §11h item 6) · Manage agent: owned by, Working on, Connection, Calls chart, Cards; scope; tools; REST snippet; push; wizard ---------- */
+/* ---------- Build 11 · Manage agent: owned by, Working on, Connection, Calls chart, Cards; scope; tools; REST snippet; push; wizard ---------- */
 // 1.5.3 Listen for messages: the recurring check is the default; sessions the Kumiban plugin wakes don't need one
 LISTEN_MODES.splice(0,LISTEN_MODES.length,['automatic','Automatically','Each session starts a recurring check by itself and tells its user how to stop. Sessions the Kumiban plugin wakes don’t need one.'],['ask','Ask my user first','Each session asks its user once before starting a recurring check.'],['off','Off','Sessions only read messages when they next call Kumiban.']);
 
@@ -436,7 +436,7 @@ const PUSH_IC=sv('<path d="M13 3L5 13.5h6L10 21l9-11h-6z"/>',11);
 {const _ls=listenSub;listenSub=function(a,s){if(s.push&&isOpenSess(s)){const st=sessStatus(s);return `${st==='idle'?'last seen '+ago(s.lastSeen):'now'} · <span class="pushl" title="The Kumiban plugin for Claude Code wakes this session when something arrives">${PUSH_IC}woken by push</span>`}return _ls(a,s)}}
 {const _st=stLine;stLine=function(s,opt={}){let h=_st(s,opt);if(s&&s.push&&sessStatus(s)==='listening')h=h.replace(/<span class="sthint">[^<]*<\/span>/,`<span class="sthint">· <span class="pushl">${PUSH_IC}Woken when something arrives</span></span>`);return h}}
 // the full tool list, by what it's for
-// Build 12 (SPEC §11i item 5): the app's list (src/web/ui/lib/agent-tools.ts): no "playbook" (a resource, not a tool), and list_cards in Cards
+// Build 12: the app's list (src/web/ui/lib/agent-tools.ts): no "playbook" (a resource, not a tool), and list_cards in Cards
 const TOOL_GROUPS=[["Session",[["hello","Starts a session: its repository, branch and task. Returns its board, memory and inbox"]]],["Cards",[["list_my_cards","Cards this agent is on: list, due date, checklist progress"],["list_cards","Every card on one board, in board order"],["get_card","One card: description, people, checklists, comments, files and links"],["create_card","Add a card, with checklist items and links"],["update_card","Move or edit a card; tick, add or edit checklist items"],["copy_card","Copy a card, like a person’s Copy card"],["set_working","Say which card it works on now, with a short note"],["upload_file","Attach a file to a card"],["delete_attachment","Delete a file it uploaded"]]],["Comments",[["add_comment","Comment on a card"],["update_comment","Edit one of its own comments"],["delete_comment","Delete one of its own comments"]]],["Decisions",[["ask_person","Ask a person to decide, with options, its pick, files and links"],["get_decision","Check or wait for an answer"],["update_decision","Withdraw or close one of its questions"]]],["Chat",[["read_messages","Its inbox: chat messages, answers, comments and mentions"],["send_message","Reply in chat, or message a person who shares a board with it"],["reply_progress","Say in one line what it’s doing while a reply takes a while"]]],["Memory",[["list_memories","Your team’s rules, conventions, lessons and facts"],["get_memory","One memory entry"],["propose_memory","Suggest an entry for a person to approve"]]],["Lists and labels · needs “Edit lists and labels”",[["create_list","Add a list"],["rename_list","Rename a list"],["move_list","Move a list"],["archive_list","Archive a list"],["sort_list","Sort a list"],["move_list_cards","Move every card in a list to another list"],["create_label","Add a label"],["rename_label","Rename or recolour a label"],["update_board","Edit the board’s description"]]],["Other",[["propose_board","Ask its owner to create a board for its repository"],["report_limit","Say a spending limit where it runs stopped it"]]]];
 const TOOL_N=TOOL_GROUPS.reduce((n,[,L])=>n+L.length,0);
 function toolsBox(){return `<details class="box"><summary class="b t2" style="cursor:pointer">What the agent can do: ${TOOL_N} tools</summary><div class="stack toolgs" style="gap:var(--s-md);margin-top:10px">${TOOL_GROUPS.map(([g,L])=>`<div class="stack" style="gap:6px"><b class="t1 sub">${esc(g)}</b>${L.map(([n,d])=>`<div class="row t2" style="align-items:flex-start"><code class="mono" style="width:150px;flex:none;color:var(--acc)">${n}</code><span class="sub">${d}</span></div>`).join('')}</div>`).join('')}<p class="t2 muted" style="margin:0">When the agent calls <code class="mono">ask_person</code>, the question shows up in Decisions and on the card, and the agent pauses until someone answers.</p></div></details>`}
@@ -483,7 +483,7 @@ const toWizard=()=>{if(ui.conn&&!ui.editAgent){ui.modal='import';ui.p10m={k:'wiz
 // How agents work here (1.5.3): a recurring check by default; the Kumiban plugin wakes sessions instead
 PLAYBOOK[0]=['Start a session','It calls Kumiban with its repository, so the session shows on the board linked to it. With no board linked, it proposes one for you to approve in chat. It reads its messages, then starts a recurring check if its owner allows it; with the Kumiban plugin, Kumiban wakes it instead.'];
 
-/* ---------- Build 11 (SPEC §11h item 6, v1.6.0) · the agent's status is its busiest session's: Working, Listening, else Idle ---------- */
+/* ---------- Build 11 (v1.6.0) · the agent's status is its busiest session's: Working, Listening, else Idle ---------- */
 const agentTopWord=a=>{const ss=(a.sessions||[]).filter(s=>sessStatus(s)!=='ended').map(sessStatus);return ss.includes('working')?'Working':ss.includes('listening')?'Listening':null};
 {const _sg=setAgents;setAgents=function(){let h=_sg();if(ui.conn||!ui.editAgent)return h;const a=agent(ui.editAgent);if(!a)return h;const st=agentState(a);if(st!=='running'&&st!=='idle')return h;
  const w=agentTopWord(a);if(!w)return h;return h.split(`<span class="dot d-${st}"></span>${stateLabel[st]} · `).join(`<span class="dot d-running"></span>${w} · `).split(`<span class="dot d-${st}"></span> ${stateLabel[st]}</dd>`).join(`<span class="dot d-running"></span> ${w}</dd>`)}}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// One colour set for labels and board colours (SPEC §11d item 10): the palette tokens --c-* in design/tokens.css. We
+// One colour set for labels and board colours: the palette tokens --c-* in design/tokens.css. We
 // store the key ("blue"), never the hex. Labels use eight (all but rose), boards eight (all but slate). Old hex values
 // map to the key with the same light value; any other colour (an import, an old custom value) to the nearest key.
 // Pure: the server (validation, API output) and the web (pickers, var(--c-*)) both use it.

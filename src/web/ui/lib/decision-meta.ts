@@ -5,9 +5,9 @@ import { ago } from "./activity-text.ts";
 
 // a list row's meta (1.2.1): "to Ana Ruiz" (or "to you", "Answered") first, the board unless one board is filtered;
 // asks/label are the tooltip and the accessible name
-// dnum (SPEC §11e item 13): "D-12" starts the meta line and the accessible name; empty for a decision with no number
+// dnum: "D-12" starts the meta line and the accessible name; empty for a decision with no number
 export const dnum = (n: number | null | undefined) => (n ? `D-${n}` : "");
-// SPEC §11f item 1: `lead` starts the first meta line ("to you", "to Sam Lee", "Answered by Sam Lee") and is
+// `lead` starts the first meta line ("to you", "to Sam Lee", "Answered by Sam Lee") and is
 // never cut; the product, D-12 and the card id go on a second line that shrinks first.
 // 1.4.0 (prototype decRowMeta): "Answered by you" / "Answered by <name>" / "Answered by someone", "Withdrawn"; the row's
 // time is when it was asked while open, else when it was answered

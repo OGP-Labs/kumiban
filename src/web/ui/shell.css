@@ -152,7 +152,7 @@
 .arlist,.nylist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 /* prototype .arlist .arli (screens/home.css): 10 px rows, no rule under the last */
 .arlist>.mrow{gap:var(--s-md);padding:var(--s-md) 0}.arlist>.mrow:last-child{border-bottom:0}
-/* Cards that need you (SPEC §11g item 14, prototype screens/home.css) */
+/* Cards that need you (prototype screens/home.css) */
 .box.nylist{padding:0;overflow:hidden}
 .nyrow{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:10px 16px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13.5px;font-weight:400;min-height:44px}
 .nylist li:last-child .nyrow{border-bottom:0}
@@ -179,7 +179,7 @@
 .auditlist li{display:flex;flex-direction:column;gap:2px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .auditlist li:last-child{border-bottom:0}
 
-/* Settings › Workspace › Webhooks (SPEC §11c) */
+/* Settings › Workspace › Webhooks */
 .hooklist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
 .hooklist>li+li{border-top:1px solid var(--line)}
 .hookrow{display:flex;align-items:center;gap:var(--s3);width:100%;padding:var(--s3) var(--s4);border:0;background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}

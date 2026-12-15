@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// §11d fidelity pass, board area (docs/fidelity/board.md): screenshots of the board view, its menus, drag and drop,
+// fidelity pass, board area (docs/fidelity/board.md): screenshots of the board view, its menus, drag and drop,
 // the card detail and the labels UI, once from the prototype (prototype/index.html over file://) and once from the app,
 // at 1280×800 in light and dark. CI uploads test-results/fidelity/** as the `fidelity-board` artifact for a person to
 // compare side by side. Nothing here asserts on pixels: a screen that can't be reached is noted and skipped, so the

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11b, design/emails README: the new emails and their triggers, invite reminder, private boards keep a
+// design/emails README: the new emails and their triggers, invite reminder, private boards keep a
 // member (Leave), moved cards' old ids, the slow-reply busy state and reply_progress, Home tile stats, the offline page.
 import { finishRemovals } from "../src/server/removals.ts";
 import { test } from "node:test";

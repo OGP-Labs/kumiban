@@ -97,7 +97,7 @@ function Boot() {
   );
 }
 
-// the maintenance page's optional values from the API's 503 (SPEC §11d item 5)
+// the maintenance page's optional values from the API's 503
 const maint = (e: ApiErr) => ({ ...(typeof e.extra.until === "string" && e.extra.until ? { until: e.extra.until } : {}), ...(typeof e.extra.statusUrl === "string" && /^https?:\/\//.test(e.extra.statusUrl) ? { statusUrl: e.extra.statusUrl } : {}) });
 
 // /app/… (links from before 1.3.0, and "open Kumiban" links) -> /w/<short-name>/…: the workspace a ?ws=<uuid>
@@ -116,7 +116,7 @@ function ToWorkspace() {
   return <Navigate to={`${fromApp(loc.pathname, named || last.slug)}${qs ? `?${qs}` : ""}${loc.hash}`} replace />;
 }
 
-// SPEC §11i item 7 Kumiban for Slack › Add to Slack: signed out, sign in first and come back (?add=1 carries
+// Kumiban for Slack › Add to Slack: signed out, sign in first and come back (?add=1 carries
 // on); an owner or admin of the workspace this device had open starts that workspace's Slack install (the server checks
 // the role again); anyone else lands on Settings › Notifications to connect their own DMs, with a toast saying so
 function SlackApp() {

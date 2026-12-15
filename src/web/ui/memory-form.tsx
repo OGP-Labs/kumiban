@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// The memory entry form (prototype memEditModal, SPEC §11e item 25): Add an entry, Edit an entry, and a memory
+// The memory entry form (prototype memEditModal): Add an entry, Edit an entry, and a memory
 // proposal's Edit first. Title, Type, For (whole workspace or a board), Why. Plain text only.
 import { useState } from "react";
 import { Dialog } from "./components/dialogs.tsx";

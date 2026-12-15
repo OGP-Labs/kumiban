@@ -24,13 +24,13 @@ export function fmtValue(v: number, unit: string): string {
   return `${Number(v.toPrecision(6)).toLocaleString("en-US")}${unit}`;
 }
 
-/** The labelled axis (SPEC §11e item 14): 0, half and the rounded top from valueTicks. */
+/** The labelled axis: 0, half and the rounded top from valueTicks. */
 export function axisTicks(values: number[]): { top: number; ticks: number[] } {
   const { top } = valueTicks(values);
   return { top, ticks: [0, Number((top / 2).toPrecision(12)), top] };
 }
 
-/** "Values in <unit> · <subtitle>" under a chart (SPEC §11e item 14); "%" reads "percent". Empty without a unit. */
+/** "Values in <unit> · <subtitle>" under a chart; "%" reads "percent". Empty without a unit. */
 export function unitLine(unit: string, sub: string): string {
   const u = unit.trim();
   if (!u) return "";

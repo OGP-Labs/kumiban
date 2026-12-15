@@ -58,7 +58,7 @@ export function reminderEmail(c: Common, items: ReminderItem[], oldest: string):
   });
 }
 
-/* ---------- board proposal from your agent (SPEC §11d item 30) ---------- */
+/* ---------- board proposal from your agent ---------- */
 export interface BoardProposalData { agent: string; initials: string; name: string; prefix: string; lists: string[]; repo: string | null; reason: string | null; chatUrl: string; time: string; expires: string }
 export function boardProposedEmail(c: Common, d: BoardProposalData): Email {
   return send("board-proposed", c, {
@@ -67,7 +67,7 @@ export function boardProposedEmail(c: Common, d: BoardProposalData): Email {
   });
 }
 
-/* ---------- unpicked alert (SPEC §11e item 12): an answer or chat message no session picked up in 15 minutes ---------- */
+/* ---------- unpicked alert: an answer or chat message no session picked up in 15 minutes ---------- */
 export interface UnpickedData { agent: string; decision: boolean; ref: string; lastSeen: string; you: string; initials: string; time: string; text: string; url: string }
 export function unpickedEmail(c: Common, d: UnpickedData): Email {
   return send("unpicked", c, { agent: d.agent, decision: d.decision, ref: d.ref, lastSeen: d.lastSeen, you: d.you, initials: d.initials, time: d.time, text: short(oneLine(d.text), 200), url: d.url });
@@ -86,11 +86,11 @@ export function noticeEmail(c: Common, kind: NoticeEmail, d: { headline: string;
   });
 }
 
-/* ---------- SPEC §11i item 3: the summary when active hours start ---------- */
+/* ---------- the summary when active hours start ---------- */
 // One email for what waited outside a person's active hours: decisions waiting on them, answers to their (or their
 // agents') questions, mentions and replies, comments on what they own. Lists arrive newest first; each shows 5
 // (mentions 3), then "And N more". The subject and headline count every section; minimal content keeps only those.
-// Designed in SPEC §11i; sent by src/server/notify/deliver.ts since 1.13.0.
+// Designed in the latest design update; sent by src/server/notify/deliver.ts since 1.13.0.
 export interface SummaryData {
   since: string; url: string;
   decisions: ReminderItem[];

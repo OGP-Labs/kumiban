@@ -184,7 +184,7 @@ export async function cardRef(ag: Ag, ref: unknown): Promise<{ card: Card; board
     if (m) {
       // prefixes aren't unique in a workspace: look among the boards with that prefix the agent can see
       const same = await db.select({ id: boards.id }).from(boards).where(and(eq(boards.workspaceId, ws), sql`upper(${boards.prefix}) = ${m[1]!.toUpperCase()}`, isNull(boards.deletedAt)));
-      // then a board that moved here and had to change that prefix (SPEC §11d item 7)
+      // then a board that moved here and had to change that prefix
       same.push(...(await db.select({ id: boardPrefixAliases.boardId }).from(boardPrefixAliases).where(and(eq(boardPrefixAliases.workspaceId, ws), eq(boardPrefixAliases.prefix, m[1]!.toUpperCase())))));
       const order = same.map((x) => x.id);
       for (const b of same.length ? (await boardsFor(ag, { ids: order })).sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id)) : []) {
@@ -1105,7 +1105,7 @@ export interface Tool { name: string; description: string; inputSchema: Json; ru
 // input validation for every tool and REST body (CLAUDE.md): types and sizes here, meaning in the operations
 const id = z.union([z.string().max(100), z.number()]).transform(String);
 const text = (max: number) => z.string().max(max);
-// files and links an agent sends with ask_person or send_message (SPEC §11d item 21): files have people's limits (§6c);
+// files and links an agent sends with ask_person or send_message: files have people's limits (§6c);
 // links are http(s) only, shown as links and never fetched by the server
 const ATTACHMENTS = z.array(z.object({ name: text(255), mime: text(200).optional(), base64: z.string() })).max(10).optional();
 // card links (SPEC §5.6): https only; the server makes the title from the URL when none is given

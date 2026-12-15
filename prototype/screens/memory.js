@@ -39,7 +39,7 @@ const canAddMem=(scope,a)=>isAdmin()||(scope!=='ws'&&a&&a.owner===S.me&&canSee(b
  if(isAdmin()&&pend.length)h=h.replace('<div class="box mempage"',`<div class="box stack" style="gap:var(--s-sm)"><b class="t2">${pl(pend.length,'proposal')} waiting</b>${pend.map(({m,a})=>`<div class="memrow" style="padding:var(--s-sm) 0"><span class="memtype">${esc(m.mem.type)}</span><div><b class="t2">${esc(m.mem.title)}</b><div class="memwhy">${esc(m.mem.why)}</div><div class="memmeta">${esc(memScopeName(m.mem.scope))} · proposed by ${esc(a.name)} · ${ago(m.at)}</div></div><span class="row" style="gap:var(--s-xs)"><button class="btn sm pri" data-a="memAct" data-v="${m.mem.id}:ok">Add</button><button class="btn sm" data-a="memAct" data-v="${m.mem.id}:edit">Edit first</button><button class="btn sm ghost" data-a="memAct" data-v="${m.mem.id}:no">Decline</button></span></div>`).join('')}</div><div class="box mempage"`);
  return h}}
 
-/* ---------- Build 10 (SPEC §11g item 10) · types Lesson and Feedback; filter by type ---------- */
+/* ---------- Build 10 · types Lesson and Feedback; filter by type ---------- */
 MEMT.splice(0,MEMT.length,'Rule','Convention','Lesson','Feedback','Fact','Preference');
 const MEMT_HINT={Rule:'Something agents must or must not do.',Convention:'How this team does a thing.',Lesson:'What went wrong once, and how to avoid it.',Feedback:'What a person said about agents’ work: keep doing it, or stop.',Fact:'Something true about the code or the product.',Preference:'A person’s taste, when there’s no rule.'};
 {const _mv=memoryView;memoryView=function(){const t=ui.memT||'all';let h;
@@ -52,7 +52,7 @@ Object.assign(act,{memT(v){ui.memT=v;render()}});
 {const _me=memEditModal;memEditModal=function(){const m=ui.p10m;return _me().replace(/(<select class="in" name="type">[\s\S]*?<\/select>)(<\/label>)/,`$1<span class="sample" id="memTypeHint">${esc(MEMT_HINT[m.type]||'')}</span>$2`)}}
 document.addEventListener('change',e=>{const t=e.target;if(t.name==='type'&&t.closest&&t.closest('.memform')){const n=document.getElementById('memTypeHint');if(n)n.textContent=MEMT_HINT[t.value]||''}});
 
-/* ---------- Build 11 (SPEC §11h item 6) · Memory: proposals with type tag and "from repo · branch"; owner keeps Decline; delete with confirm; empty state; approved by; inline title error ---------- */
+/* ---------- Build 11 · Memory: proposals with type tag and "from repo · branch"; owner keeps Decline; delete with confirm; empty state; approved by; inline title error ---------- */
 const memFrom=m=>{const x=m.sess&&sessOf(m.sess)||null;const s=x?x.s:(agent(m.by?.id)?.sessions||[]).find(s=>s.repo);return s&&s.repo?`from ${s.repo}${s.branch?' · '+s.branch:''}`:''};
 {const _pc=memPropCard;memPropCard=function(m,a){const p=m.mem,admin=isAdmin(),own=a.owner===S.me,canAdd=admin||(own&&p.scope!=='ws'),canDecline=admin||own,where=memScopeName(p.scope);
  if(p.status!=='pending'){let h=_pc(m,a);if(p.status==='ok')h=h.replace(/Agents on ([^<]*?) see it from their next start\./,'Agents on $1 see it from their next start.');return h.replace(/<span class="t1 muted">\d{1,2}:\d{2}<\/span><\/div>/,m0=>m0.replace('<span class="t1 muted">',`<span class="t1 muted">${memFrom(m)?esc(memFrom(m))+' · ':''}`))}

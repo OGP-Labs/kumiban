@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// design/emails/ is the single source of every email (§11d, SPEC §7): each email renders from _layout.html + its body file
+// design/emails/ is the single source of every email (SPEC §7): each email renders from _layout.html + its body file
 // with every slot filled, every value the code passes is used, user text is escaped, EMAIL_TEMPLATES_DIR replaces files
 // one by one, and the output matches the stored snapshot (test/__snapshots__/emails; UPDATE_SNAPSHOTS=1 rewrites them).
 import { test } from "node:test";

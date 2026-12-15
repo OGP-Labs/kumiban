@@ -5,15 +5,14 @@
 .bdot{width:10px;height:10px;border-radius:3px;flex:none}
 .staron{color:var(--warn-dot);display:inline-flex}.staron svg,.bstar.on svg{fill:currentColor}
 
-/* ===== The board screen, ported from prototype/index.html (§11d fidelity pass, docs/fidelity/board.md). Values
+/* ===== The board screen, ported from prototype/index.html (fidelity pass, docs/fidelity/board.md). Values
    are the prototype's computed cascade, snapped to the design/tokens.css scales. Board colours and label colours are
    user data and arrive inline as palette tokens (--bc, --tc via components/icons.tsx colorVar). ===== */
 .main.wide{max-width:none;padding:0}
 .isboard{display:flex;flex-direction:column;gap:var(--s-xl);height:calc(100vh - 56px);min-height:0;overflow:hidden;padding-top:var(--s-2xl);background:var(--bg)}
 .isboard>.note{margin:0 var(--s-3xl)}
 .isboard>*{animation:qefade .2s ease-out}
-/* text on a board background: white on the dark presets and photos, and on peach, mint and sand in dark mode (SPEC §11d
-   item 15). --acc-ink is white in the light themes; in dark mode the near-white --ink stands in for white */
+/* text on a board background: white on the dark presets and photos, and on peach, mint and sand in dark mode. --acc-ink is white in the light themes; in dark mode the near-white --ink stands in for white */
 .isboard.bgdark{--on-bg:var(--acc-ink)}
 :root.t-dark .isboard.bgdark,:root.t-dark .isboard.bglight{--on-bg:var(--ink)}
 @media (prefers-color-scheme:dark){:root:not(.t-light):not(.th-crisp):not(.th-warm) .isboard.bgdark,:root:not(.t-light):not(.th-crisp):not(.th-warm) .isboard.bglight{--on-bg:var(--ink)}}
@@ -215,7 +214,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .qeit.qesep{margin-top:var(--s-2xs);position:relative}.qeit.qesep::before{content:"";position:absolute;left:var(--s-2xs);right:var(--s-2xs);top:-3px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.card:hover{transform:none}.card.overlay,.colm.lghost{rotate:none;scale:none}.wdot,.qemenu,.qescrim{animation:none}}
 
-/* Labels dialog (Board menu › Labels; prototype labelsModal) and its swatch picker (SPEC §11d item 10) */
+/* Labels dialog (Board menu › Labels; prototype labelsModal) and its swatch picker */
 .lbldlg{gap:var(--s-sm)}
 .lblrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-sm)}
 .lblrow .row{gap:var(--s-sm)}
@@ -257,12 +256,12 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
   .lblcount{display:none}
   .in,textarea.in{font-size:var(--fs-lg)}
 }
-/* Delete list dialog (SPEC §11c) */
+/* Delete list dialog */
 .radrow{display:flex;gap:var(--s-md);align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer}
 .radrow.on{border-color:var(--ink);background:var(--hov)}
 .radrow input{margin-top:3px;accent-color:var(--acc)}
 
-/* Board menu › Move to another workspace (SPEC §11d item 7; prototype p10 moveWsModal). Tokens only. */
+/* Board menu › Move to another workspace (prototype p10 moveWsModal). Tokens only. */
 .mvws{gap:var(--s-lg)}
 .mvws .t2{font-size:var(--fs-12-5)}
 .mvpick{display:flex;flex-direction:column;gap:var(--s-xs)}
@@ -281,14 +280,14 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 @media (max-width:520px){.wflow .wfrow{grid-template-columns:1fr}}
 .wflow .wfadopt{border:0;border-top:1px solid var(--line);padding:var(--s3) 0 0;margin:0;display:flex;flex-direction:column;gap:var(--s2)}
 .wflow .wfadopt label{gap:var(--s2)}
-/* §11e item 7: the list map (prototype .wfmap) */
+/* the list map (prototype .wfmap) */
 .wfmap{display:flex;gap:var(--s-2xs);flex-wrap:wrap;align-items:center;font-size:var(--fs-xs)}
 .wfmap>svg{flex:none;color:var(--mut)}
 .wfmap>span{padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--sub);border:1px solid transparent}
 .wfmap>span.wa{background:var(--panel);border-color:var(--line2);color:var(--ink)}
 .wfmap>span.po{background:none;border:1px dashed var(--line2)}
 .wflow .wfkey{margin-top:calc(-1 * var(--s-xs))}
-/* SPEC §11g item 7: prototype board-settings.css .wferr, board.css .needfix */
+/* prototype board-settings.css .wferr, board.css .needfix */
 .wflow .wferr{display:flex;gap:var(--s-xs);align-items:flex-start;margin:var(--s-xs) 0 0;line-height:1.45}
 .wflow .wferr svg{flex:none;margin-top:2px}
 .mi .needfix{color:var(--bad-ink);font-weight:600}
@@ -306,7 +305,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .bwrow .btn{margin-top:2px}
 @media (max-width:760px){.pop.bwpop{min-width:0;width:calc(100vw - 24px)}}
 
-/* SPEC §11i item 4 · Agent workflow › each list's steps (prototype board-settings.css) */
+/* Agent workflow › each list's steps (prototype board-settings.css) */
 .wfstepsbox{border-top:1px solid var(--line);padding-top:var(--s-md)}
 .wfsteps{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-ctl,8px);overflow:hidden}
 .wfsteps>li+li{border-top:1px solid var(--line)}

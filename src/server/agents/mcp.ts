@@ -143,7 +143,7 @@ export function mcpRoutes(d: Deps) {
         const onEvent = (_id: string, e: LiveEvent) => {
           if (e.agent !== a.id || e.ws !== a.workspaceId || st.aborted || st.closed) return;
           if (e.type === "inbox") { if (typeof e.seq === "number" && e.event && streamHears(e.session, streamSession)) push({ seq: e.seq, event: e.event, decision: e.decision, card: e.card }); return; }
-          // decision.resolved: one of its board proposals got an outcome (SPEC §11d item 30); read it with get_decision
+          // decision.resolved: one of its board proposals got an outcome; read it with get_decision
           if (e.type === "decision" && e.decision) wake.add({ event: "decision.resolved", decision: e.decision });
           // "dm" (a chat row changed) wakes nothing by itself: a person's message is a "chat" inbox event above
         };
@@ -257,7 +257,7 @@ export function mcpRoutes(d: Deps) {
           const t = toolByName(String(m.params?.name ?? ""));
           if (!t) return { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: `Unknown tool: ${String(m.params?.name)}` } };
           try {
-            // any call but report_limit means it runs again: the spending-limit mark clears (SPEC §11d item 6)
+            // any call but report_limit means it runs again: the spending-limit mark clears
             if (t.name !== "report_limit") await clearCap(d, ag.agent);
             const args = m.params?.name === "resolve_decision" ? { ...(m.params.arguments as object ?? {}), status: "resolved" } : m.params?.arguments;
             const out = await withInbox(ag, t.name, await t.run(ag, parseInput(t.name, args)));

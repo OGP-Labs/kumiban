@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11e items 3, 20: the one time wording, and the session rules
+// the one time wording, and the session rules
 // behind the Agents page. Pure: no database.
 import { test } from "node:test";
 import assert from "node:assert/strict";

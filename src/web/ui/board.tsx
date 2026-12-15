@@ -306,7 +306,7 @@ export function BoardScreen({ id }: { id: string }) {
   if (!data) return <LoadError kind="board" onRetry={() => setTries((n) => n + 1)} />;
   const bg = data.board.background?.kind === "preset" ? BACKGROUNDS.find((b) => b.id === data.board.background?.value) : undefined;
   const photo = data.board.background?.kind === "image" && data.backgroundUrl ? data.backgroundUrl : null;
-  // presets are the --bgp-* tokens (SPEC §11d item 15): deeper in dark; peach, mint and sand are light only in light mode
+  // presets are the --bgp-* tokens: deeper in dark; peach, mint and sand are light only in light mode
   const style = { "--bc": colorVar(data.board.color), ...(bg ? { background: `var(--bgp-${bg.id})` } : photo ? { background: `center / cover no-repeat url("${photo.replace(/["\\\n]/g, "")}")` } : {}) } as CSSProperties;
 
   const tipCard = chipTip.on ? ([...data.lists].sort(byPos).flatMap((l) => data.cards.filter((c) => c.listId === l.id).sort(byPos))
@@ -374,7 +374,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
   const lists0 = [...data.lists].filter((l) => !l.archivedAt).sort(byPos);
   const [labelsOpen, setLabelsOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
-  // moved to another workspace: it leaves this one's list; Undo (7 s, ⌘Z) brings it back here (SPEC §11d item 7)
+  // moved to another workspace: it leaves this one's list; Undo (7 s, ⌘Z) brings it back here
   const moved = (to: { id: string; name: string }, undo: { id: string } | null) => {
     setMoveOpen(false); boards.remove(b.id); nav(`${wsBase()}`);
     toast(undoCopy.moved(to.name), undo ? { label: "Undo", run: () => void undoBoardMove(b.id, { undoId: undo.id }).then(() => boards.reload().then(() => nav(`${wsBase()}/boards/${b.id}`)), (e: unknown) => toast(e instanceof ApiErr ? e.message : "Couldn't undo.")) } : undefined);
@@ -408,7 +408,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
   // sidebar order (Move up in board list: SPEC §10 keyboard alternative to dragging boards)
   const order = boards.boards ?? [];
   const at = order.findIndex((x) => x.id === b.id);
-  // a background photo: an image attachment of the board, max 5 MB (SPEC §11)
+  // a background photo: an image attachment of the board, max 5 MB
   const upPhoto = async (f: File | undefined) => {
     if (!f) return;
     m.setOpen(false);
@@ -614,7 +614,7 @@ function Lists({ data, setData, mutate, reload }: { data: BoardData; setData: Se
   };
 
   // drag, or List menu › Move list (left, right): the list takes index `to`. The menu path gets an Undo toast that puts
-  // the list back where it was (SPEC §11e item 10, as the prototype's colShift; a drag shows none, like cards)
+  // the list back where it was (as the prototype's colShift; a drag shows none, like cards)
   const moveListTo = (id: string, to: number, snap: BoardData = data, undo = false) => {
     const from = lists.findIndex((l) => l.id === id), t = moveIndex(lists.length, from, to);
     if (t === null) return;
@@ -796,7 +796,7 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
               {data.can.edit && (<>
                 <button type="button" role="menuitem" className="mi" onClick={() => { m.setOpen(false); setRenaming(true); }}><PI n="edit" />Rename</button>
                 <button type="button" role="menuitem" className="mi" onClick={() => void copy()}><PI n="copy" />Copy list</button>
-                {/* §11e item 10: shown at the ends too, disabled there */}
+                {/* shown at the ends too, disabled there */}
                 <button type="button" role="menuitem" className="mi" disabled={index === 0} aria-disabled={index === 0 || undefined} onClick={() => { m.setOpen(false); onMove(index - 1); }}><PI n="back" />Move list left</button>
                 <button type="button" role="menuitem" className="mi" disabled={index >= count - 1} aria-disabled={index >= count - 1 || undefined} onClick={() => { m.setOpen(false); onMove(index + 1); }}><PI n="arrow" />Move list right</button>
               </>)}
@@ -860,7 +860,7 @@ function AddList({ onAdd, empty }: { onAdd: (name: string) => Promise<void>; emp
   );
 }
 
-// Delete list (SPEC §11c): an empty list gets a plain confirm; one with cards asks what happens to them: move them to
+// Delete list: an empty list gets a plain confirm; one with cards asks what happens to them: move them to
 // another list (default) or archive them (their open decisions go with them). Undo puts both back.
 function DeleteListDialog({ list, cards, decisions, others, onClose, onDelete }: { list: List; cards: Card[]; decisions: { cardId: string | null }[]; others: List[]; onClose: () => void; onDelete: (moveTo: string | null) => void }) {
   const [mode, setMode] = useState<"move" | "archive">("move");
@@ -1006,7 +1006,7 @@ function Counts({ c, description, linkUrls }: { c: Card["counts"]; description: 
 }
 
 // label bars (prototype .lbars/.lbar): palette-coloured bars; a click shows or hides the names on every card. Names
-// are white in light mode and --bg in dark mode on the full label colour (SPEC §11d item 10)
+// are white in light mode and --bg in dark mode on the full label colour
 function LabelBars({ labels }: { labels: Label[] }) {
   const ln = useContext(LabelNames);
   return (
@@ -1017,7 +1017,7 @@ function LabelBars({ labels }: { labels: Label[] }) {
   );
 }
 
-// SPEC §11e item 11: the owner, then up to 2 people and "+n", then up to 2 agents and "+n" (any agent working on it now
+// the owner, then up to 2 people and "+n", then up to 2 agents and "+n" (any agent working on it now
 // counts, with the green ring; SPEC "Agent working status"). The tooltip lists everyone.
 function CardPeople({ card, data }: { card: Card; data: BoardData }) {
   const working = useContext(PresCtx).working.filter((w) => w.cardId === card.id);

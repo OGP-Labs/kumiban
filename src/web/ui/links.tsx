@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Plain text with links (chat messages, card comments, decision threads). Text is never rendered as HTML: it is split
-// into strings and links. A link to a card, decision or board on this Kumiban becomes a chip (SPEC §11c): card = ref +
+// into strings and links. A link to a card, decision or board on this Kumiban becomes a chip: card = ref +
 // title, decision = fork icon + title, board = colour square + name, once the server confirms the viewer can see it
 // (POST /api/links). One the server says the viewer can't see (or that was deleted) becomes a locked "Private card"
 // chip with no title. A GitHub pull request link becomes the card-link chip "owner/repo #123" with the GitHub icon
@@ -147,7 +147,7 @@ function chipNode(x: LinkItem | "private", url: string, nav: (to: string) => voi
   return a;
 }
 
-// Links an agent sent with a message or a question (SPEC §11d item 21): its title and the address's host, opened in a
+// Links an agent sent with a message or a question: its title and the address's host, opened in a
 // new tab. Kumiban never fetches or previews them; the title is plain text.
 export function AgentLinks({ links }: { links: { title: string; url: string }[] }) {
   const safe = links.filter((l) => /^https?:\/\//i.test(l.url));

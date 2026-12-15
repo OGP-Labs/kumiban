@@ -88,6 +88,6 @@
 .swstar{display:inline-flex;color:var(--mut)}
 .swnone{padding:16px}
 
-/* Build 12 (SPEC §11i items 8–9) · bell marks: the spending limit is a problem (--bad-solid, with the alert icon); moved and due stay neutral slate */
+/* Build 12 · bell marks: the spending limit is a problem (--bad-solid, with the alert icon); moved and due stay neutral slate */
 .nfic.t-limit{background:var(--bad-solid)}
 .nfic.t-card_moved,.nfic.t-due{background:var(--c-slate)}

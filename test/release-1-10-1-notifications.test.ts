@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.10.1 (SPEC §11c "Webhooks", §6.3 "Real-time delivery"): the new workspace webhook events decision.reassigned,
+// 1.10.1 (SPEC "Webhooks", §6.3 "Real-time delivery"): the new workspace webhook events decision.reassigned,
 // decision.withdrawn, decision.handed and card.assigned, with the decision and card snapshots the older events carry,
 // opt-in per endpoint; and an MCP stream's Last-Event-ID replay includes events aimed at the agent's sessions that have
 // ended since, as read_messages does. Database tests: CI runs them.

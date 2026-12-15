@@ -158,7 +158,7 @@ export function Shell() {
     if (q.get("settings") !== "github") return;
     const r = q.get("github");
     q.delete("settings"); q.delete("github"); setQ(q, { replace: true }); setSettings("github");
-    // refused (not an admin of the account): said inline in the GitHub tab, not as a toast (SPEC §11g item 16)
+    // refused (not an admin of the account): said inline in the GitHub tab, not as a toast
     setGhRefused(r === "not_admin");
     if (r && r !== "not_admin") shellToast(r === "connected" ? "GitHub connected. Pick repositories from it in Linked repository." : r === "denied" ? "GitHub wasn't connected." : "Couldn't connect GitHub. Try again from Settings › GitHub.");
   }, [q, setQ]);
@@ -169,7 +169,7 @@ export function Shell() {
     q.delete("settings"); q.delete("slack"); setQ(q, { replace: true }); setSettings("slack");
     if (r) shellToast(r === "connected" ? "Slack connected. Add the channels Kumiban posts to." : r === "denied" ? "Slack wasn't connected." : "Couldn't connect Slack. Try again from Settings › Slack.");
   }, [q, setQ]);
-  // SPEC §11i item 6: Notifications is its own tab now; the old links land on it
+  // Notifications is its own tab now; the old links land on it
   // from Kumiban for Slack's Add to Slack (not an owner or admin): your own DMs connect here
   useEffect(() => {
     if (q.get("settings") !== "notifications") return;

@@ -39,12 +39,12 @@ import { loadDecisionRefs } from "../integration/decisions.ts";
 import { searchWorkspace } from "../integration/workspace.ts";
 
 type State = "online" | "connected" | "idle" | "offline" | "paused" | "not_connected" | "capped";
-// the spending limit its owner set where it runs stopped it (SPEC §11d item 6)
+// the spending limit its owner set where it runs stopped it
 interface Capped { until: string | null; note: string | null }
 const capTime = (c: Capped | null | undefined) => { if (!c?.until) return null; const d = new Date(c.until); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const capHead = (c: Capped | null | undefined) => { const w = capTime(c); return w ? `Spending limit reached · back around ${w}` : "Spending limit reached"; };
 interface Working { cardId: string; ref: string; title: string; boardId: string; note: string | null; status?: SessionStatus; clock?: SessionClock | null }
-// v1.3.0: a session chat with this person, listed under its agent (SPEC §11e item 22)
+// v1.3.0: a session chat with this person, listed under its agent
 interface Thread { sessionId: string; boardId: string | null; repo: string | null; branch: string | null; status: SessionStatus; hint: string; lastAt: string; unread: number }
 interface AgentRow { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; working: Working | null; typing?: boolean; last: { body: string; sender: string; at: string; shared?: string | null } | null; unread: number; threads?: Thread[] }
 type Ref = { type: "card" | "board" | "decision"; id: string; label: string; code: string; boardId: string } | { type: string; hidden: true };
@@ -58,7 +58,7 @@ interface SessResp { agent: Omit<Conv["agent"], "state" | "working"> & { canMana
 const sessConv = (r: SessResp): Conv => ({ agent: { ...r.agent, state: r.session.status === "ended" ? "offline" : r.session.checks ? "online" : "connected", working: null, lastSeenAt: r.session.lastSeenAt }, messages: r.messages, more: r.more, boards: r.boards ?? (r.session.board ? [r.session.board] : []), targets: [], serverNow: r.serverNow, session: r.session, readOnly: r.readOnly, canManage: r.agent.canManage });
 type Pick = { type: "card" | "board" | "decision"; id: string; label: string; code: string };
 
-/* ---------- the typing bubble while the agent really works on a reply (server's busy; SPEC §11b) ---------- */
+/* ---------- the typing bubble while the agent really works on a reply (server's busy) ---------- */
 // nothing for 5 s, then "<progress> · 0:12" (the agent's own note or "Working on a reply"), at 15 s the reassurance
 // line, at 2 min the "may have stopped" line. The counter ticks here from the server's busy_since.
 function Typing({ busy, skew, a }: { busy: { since: string; note: string | null }; skew: number; a: Conv["agent"] }) {
@@ -95,7 +95,7 @@ export function ChatProvider({ ws, children }: { ws: WorkspaceRef; children: Rea
   const [agentId, setAgentId] = useState<string | null>(null);
   const [attach, setAttach] = useState<Pick | null>(null);
   // v1.3.0: Message on one session (Agents page, board pill, card working line) opens that session's own chat; an
-  // agent without a session id opens its main chat (SPEC §11e item 22)
+  // agent without a session id opens its main chat
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
   // GET /chat answers both the unread count (sidebar, top bar) and the conversation list (the panel): one request
@@ -178,11 +178,11 @@ export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
   return host ? createPortal(panel, host) : panel;
 }
 
-// SPEC §11c: "<agent> last called Kumiban 14 min ago" (or "hasn’t called Kumiban yet")
+// "<agent> last called Kumiban 14 min ago" (or "hasn’t called Kumiban yet")
 function lastCall(at: string | null | undefined, now?: string) {
   return at ? `last called Kumiban ${ago(at, now)}` : "hasn’t called Kumiban yet";
 }
-// SPEC §11c "New conversation": starter chips fill the composer
+// SPEC "New conversation": starter chips fill the composer
 const STARTERS = ["What are you working on?", "Is anything blocked?", "Summarize the cards you’re on"];
 // 1.3.3 (one status rule): green only while a session checks; connected but not checking is grey
 const STATE: Record<State, string> = { online: "Online", connected: "Connected · not checking messages", idle: "Idle", offline: "Will see this next time it runs", paused: "Paused", not_connected: "Not connected yet", capped: "Spending limit reached" };
@@ -190,9 +190,9 @@ const STATE: Record<State, string> = { online: "Online", connected: "Connected �
 const AgentAv = ({ a, s = 30, dot }: { a: { initials: string; picture?: string | null }; s?: 30 | 36; dot?: State }) => (
   <span className={`av agent s${s}`} aria-hidden="true">{a.picture ? <img className="agpic" src={a.picture} alt="" /> : a.initials}{dot && <i className={`pres${dot === "online" ? " on" : ""}`} />}</span>
 );
-// v1.3.0 status dot (SPEC §11e item 21): the word beside it carries the meaning
+// v1.3.0 status dot: the word beside it carries the meaning
 export const StDot = ({ st }: { st: SessionStatus }) => <span className={`stdot st-${st}`} aria-hidden="true" />;
-// SPEC §11h item 6, prototype PUSH_IC: the small bolt beside sessions the Kumiban plugin wakes
+// prototype PUSH_IC: the small bolt beside sessions the Kumiban plugin wakes
 export const PushIcon = () => <Icon n="bolt" size={11} />;
 export const StLine = ({ st, hint }: { st: SessionStatus; hint?: boolean }) => <span className="stline"><StDot st={st} /><b>{STATUS_WORD[st]}</b>{hint && <span className="sthint">· {STATUS_HINT[st]}</span>}</span>;
 const ownerLine = (owner: string | null) => (owner ? `${owner.split(/\s+/)[0]}’s agent` : "Shared agent");
@@ -251,12 +251,12 @@ export function dayLabel(iso: string, now = new Date()) {
   return n === 0 ? "Today" : n === 1 ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
 }
 const dayKey = (iso: string) => new Date(iso).toDateString();
-// "Ended · last seen 2 h ago" (one time wording, SPEC §11e item 3)
+// "Ended · last seen 2 h ago" (one time wording)
 const seenAgo = (iso: string | undefined, now?: string) => (iso ? ago(iso, now) : "a while ago");
 const idKind = (t: string): IdKind => (t === "card" ? "card" : t === "board" ? "board" : "decision");
 
 // one conversation: the agent's main chat (To row, proposals, alerts, hand-offs), or with `sessionId` one session's own
-// chat (v1.3.0, SPEC §11e item 22): no To row, the session in the header, read-only once it has ended
+// chat (v1.3.0): no To row, the session in the header, read-only once it has ended
 function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; onClose: () => void }) {
   const keepDays = useSession().config.chatKeepDays;
   const toast = useToast();
@@ -369,7 +369,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
     if (atBottom.current && !was && Date.now() - loadedAt.current > 30e3) void load();
   };
 
-  // Keep waiting on the unpicked alert: remembered in this browser for the last message (SPEC §11e item 12)
+  // Keep waiting on the unpicked alert: remembered in this browser for the last message
   const lastMineId = conv ? [...conv.messages].reverse().find((m) => m.sender === "user")?.id ?? "" : "";
   const [waited, keepWaiting] = useKeepWaiting(`chat.${agentId}.${lastMineId}`);
   if (phase !== "done" || !conv) return (<><div className="chead"><button type="button" className="mback" aria-label={sessionId ? "Back to the main chat" : "Back to chats"} onClick={sessionId ? onMain : onBack}><Icon n="back" size={15} /></button><span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{phase !== "done" ? <Skeleton kind="chat" phase={phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
@@ -384,7 +384,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const refBoard = refs.find((r) => r.type === "board")?.id ?? null;
   // the message goes to the board of the session in the To row (prototype chatBoardId), else the one in view
   const boardId = target?.boardId ?? ctxBoard?.id ?? refBoard ?? fileBoard ?? null;
-  // SPEC §11c "Files with no board in view": files wait for a board before they upload
+  // SPEC "Files with no board in view": files wait for a board before they upload
   const needBoard = files.some((f) => !f.att && f.file);
   const liveHere = (bid: string) => conv.targets.some((t) => t.boardId === bid && isActive(t));
   const firstName = a.name;
@@ -396,7 +396,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const send = async () => {
     const body = text.trim();
     if (!body && !refs.length && !files.length) return;
-    // SPEC §11c: sending waits for uploads, and files with no board wait for one
+    // sending waits for uploads, and files with no board wait for one
     if (needBoard) { toast("Pick the board these files are about first"); return; }
     if (files.some((f) => !f.att)) { toast("Wait for the upload to finish"); return; }
     const tmp: Msg = { id: `tmp-${Date.now()}`, sender: "user", body, at: new Date().toISOString(), fetched: false, board: null, context: null, refs: refs.map((r) => ({ ...r, boardId: "" })), attachments: files.flatMap((f) => (f.att ? [f.att] : [])), pending: true };
@@ -465,7 +465,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const mainLine = sess ? null : mainChatLine(convSessions), mainTop = topStatus(convSessions);
   // 1.6.3: the set_working note shows only while that session works or listens (the shared status rule)
   const wst = a.working ? restatus(a.working, now).status : undefined, workNote = a.working?.note && (!wst || wst === "working" || wst === "listening") ? a.working.note : null;
-  // SPEC §11g item 3: "Not listening" only for an open Claude Code session that doesn't check, by reason
+  // "Not listening" only for an open Claude Code session that doesn't check, by reason
   const listenWhy = listenBanner(a.clientLabel, sess ?? target, a.listen?.mode);
 
   return (<>
@@ -475,7 +475,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
     {handing === "session" && sess && <HandOffDialog kind="session" from={a.name} onClose={() => setHanding(null)} load={() => sessionTargets(ws.id, agentId, sess.id, a, sess.board?.name ?? null, (id) => (myBoards ?? []).find((b) => b.id === id)?.name ?? null)}
       send={(to) => handSession(ws.id, agentId, sess.id, to)} onDone={() => { setHanding(null); void load(); chat.loadRows(); }} />}
     {sess ? <div className="chead">
-      {/* a session chat (SPEC §11e item 22): back to the main chat; name + Session chip; status · board · repository; its cards */}
+      {/* a session chat: back to the main chat; name + Session chip; status · board · repository; its cards */}
       <button type="button" className="mback" aria-label={`Back to the main chat with ${a.name}`} title="Main chat" onClick={onMain}><Icon n="back" size={15} /></button>
       <AgentAv a={a} />
       <div className="grow schead">
@@ -489,7 +489,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
       <AgentAv a={a} dot={a.state} />
       <div className="grow chwho">
         <b className="ell chname">{a.name}</b>
-        {/* the main chat (SPEC §11e item 22): "Main chat · 2 open sessions · ● Working" while it has open sessions */}
+        {/* the main chat: "Main chat · 2 open sessions · ● Working" while it has open sessions */}
         <span className="t1 muted ell chstat">{mainLine && mainTop && a.state !== "paused" && a.state !== "capped" && a.state !== "not_connected" ? <>{mainLine} · <StLine st={mainTop} /></> : a.working && a.state !== "paused" && a.state !== "capped" && a.state !== "not_connected" ? <><span className="wdot" aria-hidden="true" /> Working on <Link className="ctxlink" to={cardHref(a.working.ref)}>{a.working.ref}</Link>{workNote ? ` · ${workNote}` : ""}</> : a.state === "capped" ? capHead(a.capped) : a.state === "idle" ? STATE.offline : STATE[a.state]}</span>
       </div>
       <button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button>
@@ -501,15 +501,15 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
         <span className="t2 muted">{a.state === "online" ? "Online now. Ask what it’s working on, or press # to talk about a card or board." : "It reads messages the next time it runs. You can write now; it answers then."}</span>
         <div className="starters">{STARTERS.map((t) => <button key={t} type="button" className="chipbtn" onClick={() => { setText(t); ta.current?.focus(); }}>{t}</button>)}</div>
       </div>}
-      {/* the start of what is kept: older messages are deleted (SPEC §11d item 28) */}
+      {/* the start of what is kept: older messages are deleted */}
       {older && <InlineLoad />}
       {!conv.more && conv.messages.length > 0 && <div className="chatsys" role="note"><span>{chatGoneLine(keepDays)}</span></div>}
       {conv.messages.map((m, i) => {
         const prev = conv.messages[i - 1], next = conv.messages[i + 1], newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
         const sep = newDay ? <div className="daysep" role="separator" aria-label={dayLabel(m.at)}><span>{dayLabel(m.at)}</span></div> : null;
         if (m.sender === "system") return <Fragment key={m.id}>{sep}<div className={`chatsys${sysLong(m.body) ? " long" : ""}`} role="note"><span className={handLine(m.body) ? "thl" : undefined}>{handLine(m.body) && <Icon n="arrow" size={13} />}{m.body}</span></div></Fragment>;
-        // a board proposal from this agent, waiting on you (SPEC §11d item 30)
-        // v1.3.0: or a memory proposal (SPEC §11e item 25), told apart by kind
+        // a board proposal from this agent, waiting on you
+        // v1.3.0: or a memory proposal, told apart by kind
         if (m.proposal) { const pr = m.proposal; return <Fragment key={m.id}>{sep}<div className="mrow gtop gbot"><div className="mcol mprop">{pr.kind === "memory" ? <MemoryProposalCard p={pr} avatar={<AgentAv a={a} />} onChanged={() => void load()} /> : <ProposalCard p={pr} agent={a.name} avatar={<AgentAv a={a} />} workspace={ws.name} onChanged={() => void load()} />}</div></div></Fragment>; }
         const me = m.sender === "user", top = !same(prev, m), bot = !same(next, m);
         const enter = seen.current !== null && !seen.current.has(m.id) ? (me ? " enter-r" : " enter-l") : "";
@@ -544,7 +544,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
     </div></div>
     {pill && <button type="button" className="newbelow" onClick={() => { atBottom.current = true; box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" }); setPill(false); }}><Icon n="chev" size={12} /> New message</button>}
     {conv.readOnly && sess ? <div className="endedbar" role="note">
-      {/* SPEC §11e item 22: an ended session chat is read-only history */}
+      {/* an ended session chat is read-only history */}
       <span>{endedLine(sess.endedAt ?? sess.lastSeenAt, conv.serverNow)}</span>
       <button type="button" className="btn sm" onClick={onMain}>Continue in main chat</button>
       {conv.canManage && <button type="button" className="btn sm pri" onClick={() => setHanding("session")}>Hand to another session</button>}
@@ -580,8 +580,8 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   </>);
 }
 
-// SPEC §11e item 22: under the To row (or a session chat's status) when a Claude Code session isn't listening
-// SPEC §11f item 2: a system note longer than one line (the prototype says 60 characters) is one
+// under the To row (or a session chat's status) when a Claude Code session isn't listening
+// a system note longer than one line (the prototype says 60 characters) is one
 // left-aligned block between full-width rules
 export const sysLong = (body: string) => body.length > 60;
 const LISTEN_CMD = "/mcp__kumiban__listen";
@@ -596,10 +596,10 @@ function ListenHint({ why, manage }: { why: ListenMode; manage: string | null })
   );
 }
 
-// SPEC §11b "To: <session>": "To <project> <branch> ▾"; the menu lists the agent's sessions on boards it can see, live
+// SPEC "To: <session>": "To <project> <branch> ▾"; the menu lists the agent's sessions on boards it can see, live
 // ones first, as "<agent> · <project>" with branch and task, and "Live now" / "Ended · last seen 2h". The line beside it
 // says where the message goes. Project = the board linked to the session's repository.
-// v1.3.0: the four statuses and their hints (SPEC §11e item 21), busiest first.
+// v1.3.0: the four statuses and their hints, busiest first.
 function ToPicker({ a, targets, cur, now, onPick }: { a: Conv["agent"]; targets: Target[]; cur: Target; now?: string; onPick: (id: string) => void }) {
   const st = statusOf(cur);
   const next = st !== "ended" ? null : targets.find((t) => isActive(t) && t.boardId === cur.boardId && t.sessionId !== cur.sessionId) ?? null;
@@ -678,5 +678,5 @@ function RefPicker({ ws, onPick, onClose }: { ws: WorkspaceRef; onPick: (p: Pick
     </div>
   );
 }
-// "Handed to …" and "Adopted by …" system lines get the arrow (SPEC §11e item 12)
+// "Handed to …" and "Adopted by …" system lines get the arrow
 const handLine = (body: string) => /^(Handed to|Adopted by) /.test(body);

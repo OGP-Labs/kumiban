@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board proposals (SPEC §11d item 30): propose_board and its rules, the owner's Create board / Edit first / Decline,
+// Board proposals: propose_board and its rules, the owner's Create board / Edit first / Decline,
 // expiry and closing, the Free limit at approval, outcomes for the agent (get_decision, read_messages, REST), the
 // chat card, the bell, and the email and Slack payloads. No network: everything runs in-process.
 import { test } from "node:test";
@@ -305,7 +305,7 @@ test("delivery: the email waits like decision-waiting and links to the chat; ans
   assert.equal(w2.h.mailer.sent.filter((x) => /board/i.test(x.subject)).length, 0);
 });
 
-test("delivery: minimal email content on for the workspace makes the proposal email short (§11d items 27, 30)", async () => {
+test("delivery: minimal email content on for the workspace makes the proposal email short", async () => {
   const w = await world();
   await w.h.db.update(workspaces).set({ minimalEmail: true }).where(eq(workspaces.id, w.ws));
   await propose(w);

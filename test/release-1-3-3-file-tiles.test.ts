@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11g item 9: every non-image file gets a type tile; the type comes from the extension, then the MIME type.
+// every non-image file gets a type tile; the type comes from the extension, then the MIME type.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileExt, fileType } from "../src/web/ui/lib/file-type.ts";

@@ -1,4 +1,4 @@
-// SPEC §11c and the 2026-12-09 decisions: new email triggers (grouped mentions, comments and chat replies,
+// and the 2026-12-09 decisions: new email triggers (grouped mentions, comments and chat replies,
 // role-changed-member, ownership-transferred-previous, import-stopped), the unsubscribe page, the audit log (filters,
 // CSV, IPs only on sign-ins and agent connections, cleared after 90 days), webhook secrets encrypted at rest, file
 // download headers, the deprecated MCP address warning, the Online rule, and removals sending open questions to the owner.
@@ -263,7 +263,7 @@ test("the old /mcp/<slug> address works and logs one warning per agent per day",
   await h.close();
 });
 
-test("takeover line: every case of SPEC §11c", () => {
+test("takeover line: every case in the SPEC", () => {
   const now = { session_id: "s3", repo: "northwind/payments", branch: "fix-refunds" };
   assert.equal(takeoverLine("CC", now, { wasOrigin: true, ended: false, live: true }), "Picked up by CC in northwind/payments · fix-refunds (the session that asked is still running, on other work)");
   assert.equal(takeoverLine("CC", now, { wasOrigin: false, branch: "main", ended: false, live: false }), "Picked up by CC in northwind/payments · fix-refunds (the session on main that picked it up went idle)");

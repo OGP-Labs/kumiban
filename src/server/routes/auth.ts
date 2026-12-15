@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Accounts (SPEC §1, §7 Sign in / Sign up / Reset, §11 Auth, "System pages" › Self-hosted first run).
+// Accounts (SPEC §1, §7 Sign in / Sign up / Reset, Non-functional requirements › Auth, "System pages" › Self-hosted first run).
 import { validZone } from "../../shared/time-zone.ts";
 import { Hono } from "hono";
 import { z } from "zod";

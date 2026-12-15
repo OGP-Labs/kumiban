@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Fixed-window rate limits (SPEC §11): sign-in, sign-up, reset and invites per IP and per email, every API call per IP,
+// Fixed-window rate limits: sign-in, sign-up, reset and invites per IP and per email, every API call per IP,
 // agent calls per agent and per IP. The server keeps the windows in Postgres so several processes share one count;
 // MemoryRateLimiter is for scripts and single-process tools.
 import { lt, sql } from "drizzle-orm";

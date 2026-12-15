@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// The words of /privacy and /terms (SPEC §11d item 4) and the retention table in plain words (§11d item 28), shown in
+// The words of /privacy and /terms and the retention table in plain words, shown in
 // Settings › Workspace › Data and privacy and on /privacy. Plain data, rendered as text by React: nothing here is HTML.
 // Placeholders: a block of kind "ph" is a dashed box starting [Legal text]; [brackets] inside text are placeholders too
-// (§11f: the draft has no boxes left, only brackets).
+// (the draft has no boxes left, only brackets).
 // Nothing ships while one is left (test/legal.test.ts, LEGAL_FINAL=1).
 
 export type Block =
@@ -25,7 +25,7 @@ export function keepLabel(days: number): string {
 export interface Keep { chatKeepDays: number; activityKeepDays: number }
 export const DEFAULT_KEEP: Keep = { chatKeepDays: 365, activityKeepDays: 730 };
 
-// What, how long, why (SPEC §11d item 28). The prototype's rows (layer p10), plus unverified sign-ups from the SPEC table.
+// What, how long, why. The prototype's rows (layer p10), plus unverified sign-ups from the SPEC table.
 export function retentionRows(k: Keep = DEFAULT_KEEP): [string, string, string][] {
   return [
     ["Boards, lists, cards, comments, decisions and files", "While the workspace exists", "It’s your work. Delete it, or the workspace, whenever you like."],
@@ -43,7 +43,7 @@ export function retentionRows(k: Keep = DEFAULT_KEEP): [string, string, string][
     ["A deleted workspace or account", "Deleted at once (files within a day)", "The audit log of a deleted workspace is kept 1 year."],
   ];
 }
-// what the chat and the activity drawer say where older items were (SPEC §11d item 28)
+// what the chat and the activity drawer say where older items were
 export const chatGoneLine = (days: number) => `Messages older than ${keepLabel(days)} are deleted.`;
 export const activityGoneLine = (days: number) => `Activity older than ${keepLabel(days)} is deleted.`;
 
@@ -55,7 +55,7 @@ export const SUBPROCESSORS: [string, string, string][] = [
   ["Trello (only when you import)", "Reads the boards you choose to import", "—"],
 ];
 
-// SPEC §11f item 14: the draft text from design/legal/privacy.md and terms.md, ported section by section.
+// the draft text from design/legal/privacy.md and terms.md, ported section by section.
 // [Brackets] are facts only the operator can fill in (address, jurisdiction, providers, regions, backup
 // period, contact); they stay, so LEGAL_FINAL=1 keeps failing until a lawyer has checked it and they're filled in.
 const p = (t: string): Block => ({ k: "p", t });

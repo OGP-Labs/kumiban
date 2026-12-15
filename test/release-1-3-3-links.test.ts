@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.3.3 (SPEC §11g item 12): short addresses in every shown, copied or sent link. Boards are /w/<short>/b/PAY (no name
+// 1.3.3: short addresses in every shown, copied or sent link. Boards are /w/<short>/b/PAY (no name
 // slug), an agent's chat link is /w/<short>/agents/<slug>, Copy link toasts show the address without the scheme, a file
 // link is the card's link with ?file=<name>, and Slack's "Open Decisions" buttons name the workspace. No network.
 import { test } from "node:test";

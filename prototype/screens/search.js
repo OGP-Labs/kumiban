@@ -73,11 +73,11 @@ document.addEventListener('keydown',e=>{if(cmdk.open||ui.auth)return;const t=e.t
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();openCmdk();return}
  if(e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();e.stopImmediatePropagation();openCmdk()}},true);
 
-/* ---------- §11d item 8 · search Recent: per person, per workspace, 20 kept, 8 shown ---------- */
+/* ---------- search Recent: per person, per workspace, 20 kept, 8 shown ---------- */
 function recentList(){const r=S.prefs.recentWs=S.prefs.recentWs||{};return r[S.cur]||[]}
 function pushRecent(k,v){const R=S.prefs.recentWs=S.prefs.recentWs||{};const r=(R[S.cur]||[]).filter(x=>!(x.k===k&&x.v===v));r.unshift({k,v,at:Date.now()});R[S.cur]=r.slice(0,20);save()}
 
-/* ---------- Build 11 (SPEC §11h item 2) · search: People group, "Board · Private", Decisions-first placeholder ---------- */
+/* ---------- Build 11 · search: People group, "Board · Private", Decisions-first placeholder ---------- */
 {const _ci=cmdkItems;cmdkItems=function(){const out=_ci(),q=cmdk.q.trim().toLowerCase();
  out.forEach(x=>{if(x.s==='Board'){const b=vboards().find(b=>b.name===x.t);if(b&&b.visibility==='private')x.s='Board · Private'}});
  if(!q)return out;const ppl=W.users.filter(u=>!u.invited&&(u.name||'').toLowerCase().includes(q)).slice(0,4).map(u=>({g:'People',ic:av(U(u.id),'s22'),t:u.name,s:u.role,run:()=>{ui.modal='settings';ui.set='members';render()}}));

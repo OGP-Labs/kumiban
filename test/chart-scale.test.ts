@@ -32,7 +32,7 @@ test("labels carry the unit and group thousands", () => {
   assert.equal(fmtValue(0.1 + 0.2, ""), "0.3");
 });
 
-test("the axis reads 0, half and the rounded top (SPEC §11e item 14)", () => {
+test("the axis reads 0, half and the rounded top", () => {
   assert.deepEqual(axisTicks([41, 22, 11, 12, 14]), { top: 50, ticks: [0, 25, 50] });
   assert.deepEqual(axisTicks([3]), { top: valueTicks([3]).top, ticks: [0, valueTicks([3]).top / 2, valueTicks([3]).top] });
   assert.deepEqual(axisTicks([]), { top: 1, ticks: [0, 0.5, 1] });

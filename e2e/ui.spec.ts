@@ -91,7 +91,7 @@ test("a brand-new workspace never shows a blank screen", async ({ browser }) => 
 
 test("Home loads in two round trips: config and me come with the page, and nothing is fetched twice", async ({ browser }) => {
   const { owner, ws } = await team(browser);
-  // Recently opened shows with more than 4 boards and at least 2 opened (SPEC §11g item 14)
+  // Recently opened shows with more than 4 boards and at least 2 opened
   const b = await board(owner, ws, "Payments", { prefix: "PAY" });
   const growth = await board(owner, ws, "Growth", { prefix: "GRO" });
   for (const [name, prefix] of [["Mobile", "MOB"], ["Billing", "BIL"], ["Infra", "INF"]] as const) await board(owner, ws, name, { prefix });

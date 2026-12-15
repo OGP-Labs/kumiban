@@ -53,7 +53,7 @@ dialog.dlg.ob{width:min(620px,calc(100vw - 32px))}
 .obaddr{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--soft);margin:4px 0 8px}
 .obaddr code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 
-/* SPEC §11i item 7 · Kumiban for Slack (prototype auth.css) */
+/* Kumiban for Slack (prototype auth.css) */
 .slkfeat{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-md);text-align:left}
 .slkfeat li{display:flex;flex-direction:column;gap:2px;padding:var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);font-size:var(--fs-sm);color:var(--sub);line-height:1.5}
 .slkfeat b{color:var(--ink);font-size:var(--t2)}

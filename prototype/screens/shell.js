@@ -130,7 +130,7 @@ mainHTML=function(){if(ui.view==='agentpage'&&agent(ui.editAgent)){ui.conn=null;
  const su=document.querySelector('input[name="ws"]');if(su&&su.closest('label')&&!document.getElementById('slugSu-line')&&!document.getElementById('slugSu')){if(!ui.slug.slugSuTouched)ui.slug.slugSu=slugify(su.value);su.closest('label').insertAdjacentHTML('afterend',slugUnder('slugSu'))}
  return r}}
 
-/* ---------- Build 11 (SPEC §11h item 1) · B · Switch board quick switcher (restored; the billing dialog is billSwitchModal) ---------- */
+/* ---------- Build 11 · B · Switch board quick switcher (restored; the billing dialog is billSwitchModal) ---------- */
 function switchModal(){const q=(ui.swq||'').trim().toLowerCase(),bs=vboards().filter(b=>!q||b.name.toLowerCase().includes(q)).sort((a,b)=>(b.star?1:0)-(a.star?1:0)),at=Math.min(ui.swSel||0,Math.max(0,bs.length-1));
  return `<div class="modal tiny swdlg" role="dialog" aria-modal="true" aria-label="Switch board"><div class="swin"><input class="in" id="swq" data-c="swq" value="${esc(ui.swq||'')}" placeholder="Jump to a board…" aria-label="Find a board" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sw-list" ${bs[at]?`aria-activedescendant="sw-${at}"`:''}></div><div class="swlist" id="sw-list" role="listbox" aria-label="Boards">${bs.map((b,i)=>`<button type="button" id="sw-${i}" role="option" aria-selected="${i===at}" tabindex="-1" class="swit ${i===at?'on':''}" data-a="board" data-v="${b.id}"><span class="dot" style="background:${esc(b.color)};border-radius:2px"></span><span class="grow ell">${esc(b.name)}</span>${b.star?`<span class="swstar" aria-label="Starred">${I.starF}</span>`:''}</button>`).join('')||'<div class="empty swnone">No boards match</div>'}</div></div>`}
 document.addEventListener('input',e=>{if(e.target.id==='swq')ui.swSel=0},true);
@@ -138,10 +138,10 @@ document.addEventListener('keydown',e=>{if(e.target.id!=='swq'||(e.key!=='ArrowD
 // B does nothing where there are no boards (Decisions-first workspace)
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b'&&!ui.modal&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||'')&&!e.target.isContentEditable&&!vboards().length){e.stopImmediatePropagation();e.preventDefault()}},true);
 
-/* ---------- Build 11 (SPEC §11h item 2) · Decisions-first workspaces: the search field names what it finds ---------- */
+/* ---------- Build 11 · Decisions-first workspaces: the search field names what it finds ---------- */
 {const _tb=topBar;topBar=function(){const h=_tb();return curWs()?.boardsOff?h.replace(`Search ${esc(curWs().name)}`,'Search decisions and agents'):h}}
 
-/* ---------- Build 12 (SPEC §11i items 8–9) · bell marks for the 1.12.0 types: card moved, due, spending limit ---------- */
+/* ---------- Build 12 · bell marks for the 1.12.0 types: card moved, due, spending limit ---------- */
 // card_moved: "<who> moved PAY-12 to <list>" (arrow); due: "PAY-12 is due tomorrow" / "is overdue" (calendar); limit:
 // "<agent> hit its spending limit" (alert, in the --bad colours: it's a problem, the agent stopped). Clicking a limit row opens Manage agent.
 const NF_IC={card_moved:sv('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',12),due:sv('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',12),limit:sv('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/>',12)};

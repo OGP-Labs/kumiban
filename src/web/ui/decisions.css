@@ -48,10 +48,10 @@
 .drow .dtx{gap:var(--s-3xs)}
 .dmeta .dto{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}
 .dbrd{display:inline-flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto}.dbrd .bdot{width:8px;height:8px;border-radius:2px}
-/* decision numbers (SPEC §11e item 13): "D-12" at the start of a row's meta line, and as a chip in the header */
+/* decision numbers: "D-12" at the start of a row's meta line, and as a chip in the header */
 .mono.dnum{flex:none;font-size:var(--fs-xs);font-weight:500;color:var(--mut)}
 .mono.dnum.chip{padding:var(--s-3xs) var(--s-xs);border-radius:var(--r-chip);background:var(--sunk);color:var(--sub)}
-/* §11f item 1: 22 px avatar on the title's first line; the product line shrinks first (card id, then board) */
+/* 22 px avatar on the title's first line; the product line shrinks first (card id, then board) */
 .drow .dav{flex:none;display:inline-flex;margin-top:1px}
 .dmeta2{display:flex;align-items:center;gap:var(--s-sm);font-size:var(--fs-xs);color:var(--mut);min-width:0;white-space:nowrap}
 .dmeta2 .dbrd{flex:0 1 auto;min-width:40px;max-width:200px}.dmeta2 .dbrd .ell{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -101,7 +101,7 @@ a.dcard:hover{background:var(--hov);color:var(--ink);text-decoration:none}
 .chart{margin:0;border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s-lg) var(--s-lg) var(--s-md);background:var(--soft)}
 /* chart block: value axis on the left (ticks carry the unit), gridlines, bars or a line; values sit above each bar
    or point. Bars are neutral (--line-strong); the highlighted one is --ink, not the accent: charts stay neutral
-   (SPEC §10 Rules, §11e item 14). The axis reads 0, half and top; "Values in <unit> · <subtitle>" sits under it */
+   (SPEC §10 Rules). The axis reads 0, half and top; "Values in <unit> · <subtitle>" sits under it */
 .cplot{display:grid;grid-template-columns:auto 1fr;grid-template-rows:160px auto;column-gap:var(--s-sm);row-gap:var(--s-xs);margin-top:var(--s-xl)}
 .yax{position:relative;min-width:24px;font-size:var(--fs-2xs);color:var(--mut);font-variant-numeric:tabular-nums}
 .yax span{position:absolute;right:0;transform:translateY(50%);line-height:1;white-space:nowrap}
@@ -227,7 +227,7 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 @keyframes secOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (max-width:760px){.wfoot{flex-wrap:wrap;gap:var(--s-xs)}}
 @media (prefers-reduced-motion:reduce){.hdchev{transition:none}}
-/* page title with its info tooltip, and the search box (SPEC §7 Decisions, §11c) */
+/* page title with its info tooltip, and the search box (SPEC §7 Decisions) */
 .dtitle{gap:0}.dhead .dtitle h1{font-size:19px;margin:0}
 .dsearch{display:flex;align-items:center;gap:var(--s-xs);height:32px;margin:var(--s-sm) 0 0;padding:0 var(--s-md);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--mut)}
 .dsearch:focus-within{box-shadow:var(--ring)}
@@ -258,7 +258,7 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 .dnone{margin:0}
 @media (prefers-reduced-motion:reduce){.dcform textarea{transition:none}}
 /* answered but no agent session picked it up */
-/* the bell with nothing in it (SPEC §11e item 5, prototype .bellempty): the bell in a 56 px --sunk circle */
+/* the bell with nothing in it (prototype .bellempty): the bell in a 56 px --sunk circle */
 .bellempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-xs);padding:var(--s-4xl) var(--s-xl)}
 .bellempty .art{width:56px;height:56px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;color:var(--mut);margin-bottom:var(--s-xs)}
 .bellempty p{margin:0;font-size:var(--fs-sm);color:var(--mut);max-width:260px}
@@ -273,7 +273,7 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
   .dopts tbody th,.dobox .dopts tbody th:first-child{padding:0;color:var(--ink);font-size:var(--fs-md)}
 }
 
-/* SPEC §11i item 1 · Pass to someone else (prototype .dmeta is the app's .ddmeta) */
+/* Pass to someone else (prototype .dmeta is the app's .ddmeta) */
 .ddmeta .passbtn{margin-left:auto;gap:var(--s-3xs);flex:none}
 .passlnk{font-size:var(--fs-sm)}
 .passlist{max-height:320px;overflow:auto}

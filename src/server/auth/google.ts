@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Sign in with Google: OAuth 2.0 authorization code flow with state + PKCE (SPEC §7, §11 Auth).
+// Sign in with Google: OAuth 2.0 authorization code flow with state + PKCE (SPEC §7 Auth).
 // Behind an interface so tests use a fake and make no network requests.
 import crypto from "node:crypto";
 

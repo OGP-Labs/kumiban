@@ -19,7 +19,7 @@ import { log, safeError } from "./observe.ts";
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "../..");
 const LANDING = path.join(ROOT, "design/landing-page");
 // SPA routes; everything else that isn't a file is a 404 (still rendered by the SPA)
-const SPA = /^\/(app(\/.*)?|w\/[^/]+(\/.*)?|signin|signup|check-email|verify|forgot|reset|invite\/[A-Za-z0-9_-]+|setup|welcome|privacy|terms|authorize|integrations\/slack)\/?$/; // 1.13.0: Kumiban for Slack (§11i item 7)
+const SPA = /^\/(app(\/.*)?|w\/[^/]+(\/.*)?|signin|signup|check-email|verify|forgot|reset|invite\/[A-Za-z0-9_-]+|setup|welcome|privacy|terms|authorize|integrations\/slack)\/?$/; // 1.13.0: Kumiban for Slack
 // /privacy and /terms stay noindex (meta tag and X-Robots-Tag) while their legal text is a placeholder (SPEC "System pages")
 const PLACEHOLDER = /^\/(privacy|terms)\/?$/;
 const ROOT_FILES: Record<string, string> = {
@@ -49,7 +49,7 @@ export function bootBlock(data: { config: unknown; me: unknown }) {
   return `<script type="application/json" id="boot">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
-// Pricing (SPEC §11d item 1). The design has two sections: #pricing (Free and Pro, with the Monthly/Yearly toggle and its
+// Pricing. The design has two sections: #pricing (Free and Pro, with the Monthly/Yearly toggle and its
 // script) and #pricing-free ("Kumiban is free", hidden). Billing off: #pricing and the toggle's script come out and
 // #pricing-free shows with the id "pricing", so the nav and footer links still work. Billing on: #pricing-free comes out.
 const section = (id: string) => new RegExp(`<section id="${id}"[\\s\\S]*?</section>\\n?\\n?`);
@@ -63,7 +63,7 @@ export function pricing(page: string, billing: boolean) {
     .replace('"description":"Free for small teams"', '"description":"Free"');
 }
 
-// Contact (SPEC §11d item 2): with CONTACT_EMAIL, "Book a demo" and the footer's "Contact" mail that address and the
+// Contact: with CONTACT_EMAIL, "Book a demo" and the footer's "Contact" mail that address and the
 // data-no-contact stand-ins go; without it, the mailto links go and the stand-ins show ("See the code on GitHub",
 // "Questions on GitHub"). No mailto: and no placeholder address is left either way.
 const MAIL = /<a href="mailto:[^"?]*@kumiban\.example(\?[^"]*)?"([^>]*)>([^<]*)<\/a>\n?/g;

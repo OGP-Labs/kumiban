@@ -13,12 +13,12 @@ export const DEFAULT_MATRIX: NotifyMatrix = {
   answer: { email: false, slack: true },
   mention: { email: true, slack: true },
   reminder: { email: false, slack: true },
-  // §11b emails: comments on cards and decisions you own, and agents' chat replies while you're away
+  // emails: comments on cards and decisions you own, and agents' chat replies while you're away
   comment: { email: true, slack: false },
   chat: { email: true, slack: true },
   // 1.12.0 (DECISIONS.md): a card made yours is direct work, on like questions; cards you are on moving list stay
-  // in the bell unless you turn them on; due dates arrive like reminders (Slack only). 1.13.0 (SPEC §11i item
-  // 8): your agent's spending limit is on for email and Slack (the agent has stopped; its owner should hear it)
+  // in the bell unless you turn them on; due dates arrive like reminders (Slack only). 1.13.0:
+  // your agent's spending limit is on for email and Slack (the agent has stopped; its owner should hear it)
   assign: { email: true, slack: true },
   moved: { email: false, slack: false },
   due: { email: false, slack: true },
@@ -78,7 +78,7 @@ export function isActive(p: Pick<Prefs, "activeFrom" | "activeTo" | "timeZone" |
   return from < to ? h >= from && h < to : h >= from || h < to;
 }
 
-// SPEC §11i item 3: when the current active hours started (`start`) and when the ones before ended (`since`,
+// when the current active hours started (`start`) and when the ones before ended (`since`,
 // null if none in 8 days), or null outside active hours or when they never end (all day, every day). Active hours start
 // on whole local hours and zones are offset by quarter hours, so 15-minute steps find both exactly.
 const STEP = 15 * 60e3, STEPS = 8 * 24 * 4;

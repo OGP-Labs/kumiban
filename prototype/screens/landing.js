@@ -6,7 +6,7 @@ function showLanding(on){let h=$('#landHost');if(!on){h?.remove();document.body.
   f.srcdoc=landBillingOff(LANDING_SRC).replace('</body>',bridge+'</body>');h.appendChild(f);document.body.appendChild(h)}
  document.body.style.overflow='hidden'}
 
-/* ---------- §11d items 1–2 · landing as kumiban.com serves it: billing off by default, contact address set ---------- */
+/* ---------- landing as kumiban.com serves it: billing off by default, contact address set ---------- */
 function landBillingOff(h){if(S.prefs.landBill)return h;
  h=h.replace(/<!-{2} PRICING, billing on[\s\S]*?<section id="pricing"[\s\S]*?<\/section>\n?/,'');
  h=h.replace(/<script>\n?\(function\(\)\{var m=document\.getElementById\('bill-m'\)[\s\S]*?<\/script>\n?/,'');
