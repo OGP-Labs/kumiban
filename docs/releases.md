@@ -25,7 +25,7 @@ Deploys, and so rollbacks, belong to wherever the release is deployed (for a sel
 Only admins can change any of this; forks and pull requests never see the secrets.
 
 - **Release hook (optional):** secrets `RELEASE_HOOK_TOKEN` (a fine-grained token allowed to send `repository_dispatch` to the target repository) and `RELEASE_HOOK_REPO` (`owner/name`). Leave them unset and the `notify` job does nothing.
-- **Branch and tag rules:** `main` takes changes through pull requests with passing CI, no force pushes or deletion; only admins and the Auto-release workflow can create `v*` tags.
+- **Branch and tag rules:** `main` takes changes through pull requests with passing CI, no force pushes or deletion; `v*` tags can't be moved or deleted except by admins; Actions can't approve pull requests and its token is read-only by default.
 - **Actions:** default `GITHUB_TOKEN` permissions read-only; require approval before running workflows from outside contributors.
 - **Container package:** make `ghcr.io/ogp-labs/kumiban` public after the first release, so self-hosters can pull it.
 
