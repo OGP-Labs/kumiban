@@ -57,7 +57,7 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
   const github = env.github ? httpGitHub() : null;
   if (!env.github && env.partial.github) console.warn("GitHub is off: set GITHUB_APP_ID, GITHUB_APP_SLUG, a PEM GITHUB_APP_PRIVATE_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and a 32-byte GITHUB_TOKEN_KEY (see .env.example)");
   if (!env.slack && env.partial.slack) console.warn("Slack is off: set SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and a 32-byte SLACK_TOKEN_KEY (see .env.example)");
-  const trello = env.trelloApiKey ? httpTrello(env.trelloApiKey) : null;
+  const trello = httpTrello(); // the key comes per workspace (src/server/imports/trello-key.ts)
   const jobDeps: RunnerDeps & { now: () => Date } = { db, env, mailer, storage, slack, trello, hub, now: () => new Date(), webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey } };
   if (env.jobsDriver === "inngest" && env.inngest) inngest = await (await import("./inngest.ts")).inngestDriver(jobDeps, env.inngest);
   // the timers this process runs: all of them inline, none with the worker driver, the groups Inngest doesn't run yet

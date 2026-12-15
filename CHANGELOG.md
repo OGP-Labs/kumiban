@@ -6,8 +6,19 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
-## Unreleased
+## 1.17.0 — 2026-12-15
 
+The 2026-12-15 design update in the app, and each workspace's own Trello API key.
+
+- `Code` Version 1.17.0 (`package.json`, `package-lock.json`).
+- `Code` **Trello API key per workspace:** owners and admins add, change or remove the workspace's Trello API key in Settings › Workspace › Import (`TrelloKeyBox` in `src/web/ui/import.tsx`, `.tkbox`, `.tkkey`, `.tksteps`, `.tkorigin` in `src/web/ui/import.css`). The server checks the role, checks the key with Trello once (`checkKey` in `src/server/imports/trello.ts`; a refused key isn't saved), seals it with the new `TRELLO_TOKEN_KEY` and returns only whether one is set, its last 4 characters, who added it and when (`PUT`/`DELETE /api/workspaces/:id/trello-key`, `trelloKey` on `GET /api/workspaces/:id/imports`; `src/server/routes/imports.ts`, `src/server/imports/trello-key.ts`). Without `TRELLO_TOKEN_KEY` the server starts as before and saving answers `503 not_configured`. Audit rows `trello_key_added`, `trello_key_changed`, `trello_key_removed` (Security; the last 4 characters only; `src/server/routes/audit.ts`, Settings › Audit log).
+- `Code` **Which Trello key:** the workspace's, else the server's `TRELLO_API_KEY`, else Connect Trello is off. The sign-in address, the board list, reading boards and downloading files in the import run all take it (`trelloKeyFor`; the Trello client takes the key per call: `httpTrello()`, `src/server/start.ts`, `src/server/worker.ts`, `src/server/imports/run.ts`). Without any key the Import dialog shows only the JSON export and a link to the key form (`.imnokey`). The per-person Trello token is unchanged.
+- `Code` New columns `workspaces.trello_key_enc`, `trello_key_last4`, `trello_key_by`, `trello_key_at`, migration `drizzle/0049_release_1_17_0_trello_key.sql`.
+- `Code` New env `TRELLO_TOKEN_KEY` (32 bytes, base64 or hex; `src/server/env.ts`, `.env.example`, `docker-compose.selfhost.yml`).
+- `Code` Tests: the key sealed and opened again; members and guests refused; the key in no API response but the Trello sign-in address; empty, malformed, refused and Trello-down keys not saved; no `TRELLO_TOKEN_KEY`; the workspace key over the server key for the sign-in, board list, import and file downloads; audit rows (`test/trello-key.test.ts`).
+- `Spec` "Import from Trello": the Trello API key bullet; the `workspaces` data model line.
+- `Docs` `docs/self-hosting.md`: `TRELLO_TOKEN_KEY`, and `TRELLO_API_KEY` as the server's fallback key.
+- `Docs` `DECISIONS.md`: how a key is checked, an unreadable key, the members' line, the stored last 4 characters.
 - `Code` **No Free card limit** (design update 2026-12-15, item 1): `FREE_CARDS` and `overFreeCardLimit` are gone; copying a card (agents) and moving a board into a Free workspace no longer count cards. Free keeps its 3-board limit while billing is on (`src/shared/boards.ts`, `src/server/plan.ts`, `src/server/agents/core.ts`, `src/server/routes/board-move.ts`). The `card-limit` email is removed with its template, `cardLimitEmail`, its samples and snapshots (`design/emails/card-limit.html`, `src/server/email/account.ts`, `test/email-samples.ts`, `design/emails/README.md`). Tests: moving a board into a Free workspace with 100 cards works; `copy_card` works past 100 cards (`test/move-workspace-undo.test.ts`, `test/release-1-3-3-agent-actions.test.ts`). Snapshots `downgraded-free*` and `pro-canceled*` follow the templates.
 - `Code` **Decision reminder copy:** the Slack reminder's last line reads "Reminders come after 1 hour, after 4 hours, then daily." (`src/server/notify/slack.ts`); the email's footer lead comes from the template (snapshots `reminder-hourly*`).
 - `Code` **Notifications hint:** under "Someone answers my question", the line about your agents' questions (`.nphint`; `src/web/ui/notify-settings.tsx`, `src/web/ui/notifications.css`). Add channel already lists "A decision gets a comment".

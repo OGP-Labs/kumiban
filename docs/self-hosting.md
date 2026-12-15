@@ -44,7 +44,7 @@ The repository has a `Dockerfile` (Node 26, runs as the unprivileged `node` user
    EMAIL_FROM=Kumiban <no-reply@example.com>
    ```
 
-   The compose file passes these through to the app: `APP_URL`, `SOURCE_URL`, `CONTACT_EMAIL`, `SMTP_URL`, `EMAIL_FROM`, `ALLOW_SIGNUP`, `FIRST_RUN_SETUP`, `MAX_UPLOAD_MB`, `MAINTENANCE`, `MAINTENANCE_UNTIL`, `STATUS_URL`, `CHAT_KEEP_DAYS`, `ACTIVITY_KEEP_DAYS`, `PWNED_CHECK`, `PROXY_HOPS`, `TRUSTED_CLIENT_IP_HEADER`, `LOG_REQUESTS`, `SENTRY_DSN`, `GOOGLE_*`, `SLACK_*`, `TRELLO_API_KEY`. `CLOUDFLARE_ANALYTICS_TOKEN` is there commented out (analytics are off by default); uncomment it to pass it through. It wires the database and storage itself. `KUMIBAN_PORT` (default 3000) and `S3_PORT` (default 8333) change the published ports.
+   The compose file passes these through to the app: `APP_URL`, `SOURCE_URL`, `CONTACT_EMAIL`, `SMTP_URL`, `EMAIL_FROM`, `ALLOW_SIGNUP`, `FIRST_RUN_SETUP`, `MAX_UPLOAD_MB`, `MAINTENANCE`, `MAINTENANCE_UNTIL`, `STATUS_URL`, `CHAT_KEEP_DAYS`, `ACTIVITY_KEEP_DAYS`, `PWNED_CHECK`, `PROXY_HOPS`, `TRUSTED_CLIENT_IP_HEADER`, `LOG_REQUESTS`, `SENTRY_DSN`, `GOOGLE_*`, `SLACK_*`, `TRELLO_API_KEY`, `TRELLO_TOKEN_KEY`. `CLOUDFLARE_ANALYTICS_TOKEN` is there commented out (analytics are off by default); uncomment it to pass it through. It wires the database and storage itself. `KUMIBAN_PORT` (default 3000) and `S3_PORT` (default 8333) change the published ports.
 3. **Start:** `docker compose -f docker-compose.selfhost.yml up -d --build`. Postgres and the store start first, a one-off `storage-setup` container (`npm run storage:setup`) creates the private `kumiban` bucket and its CORS rule for `APP_URL`, then the app runs its migrations and listens on port 3000.
 4. **First run:** open `APP_URL`. It shows **Set up Kumiban**: create the owner account and the first workspace (see "First run, sign-up and limits").
 
@@ -224,7 +224,8 @@ Every variable in [`.env.example`](../.env.example):
 | `WEBHOOK_SECRET_KEY` | empty | Encrypts webhook signing secrets at rest; needed to add webhooks (see Webhook secrets) |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_TOKEN_KEY` | empty | The GitHub repository picker (see GitHub below). All six are needed together and the private key must parse; with any one missing, GitHub stays off and Settings › GitHub says "GitHub isn’t set up on this server". `GITHUB_TOKEN_KEY` is 32 random bytes (`openssl rand -base64 32`) |
 | `GITHUB_WEBHOOK_SECRET` | empty | Optional, with the six above: the GitHub App's webhook secret. When set, `POST /api/github/webhook` takes signed pull request events that move cards; empty = the endpoint is off (404) |
-| `TRELLO_API_KEY` | empty | "Connect Trello" in Import (read-only sign-in; add `APP_URL` to the key's allowed origins). Without it, people import a board's JSON export instead. |
+| `TRELLO_API_KEY` | empty | This server's Trello API key for "Connect Trello" in Import (read-only sign-in; add `APP_URL` to the key's allowed origins), used by workspaces that haven't saved their own key. Without either, people import a board's JSON export instead. |
+| `TRELLO_TOKEN_KEY` | empty | Encrypts each workspace's own Trello API key at rest: 32 random bytes (`openssl rand -base64 32`). Owners and admins save that key in Settings › Workspace › Import; Kumiban checks it with Trello first and shows only its last 4 characters after that. Without this variable, saving a key fails with a message saying so. Changing it makes saved keys unreadable: those workspaces fall back to `TRELLO_API_KEY` until an owner or admin saves their key again. |
 | `PWNED_CHECK` | `false` | Check new passwords against Have I Been Pwned |
 | `ALLOW_SIGNUP` | `false` | `true` lets anyone sign up; otherwise invite only |
 | `FIRST_RUN_SETUP` | `true` | `false` removes the **Set up Kumiban** page: the first person signs up like anyone else. For a public service with `ALLOW_SIGNUP=true` |
@@ -337,7 +338,7 @@ Kumiban stores the installation (its id sealed with `GITHUB_TOKEN_KEY`, the orga
 - **First run:** with `FIRST_RUN_SETUP=true` (default) a server with no accounts sends every visitor to **Set up Kumiban**, and the first person to fill it in becomes the owner of the first workspace, so finish it before the address is public. A public service with open sign-up should set `FIRST_RUN_SETUP=false`: there is no setup page, and everyone, the first person included, signs up and creates their own workspace.
 - **Billing is off** (`BILLING_ENABLED=false`): no plans, limits or upgrade prompts. Set the file limit with `MAX_UPLOAD_MB`.
 - **Maintenance:** set `MAINTENANCE=1` to show the maintenance page; API and MCP answer `503` with `Retry-After`, so agents retry on their own. `MAINTENANCE_UNTIL` (e.g. `14:00 UTC`) adds when you expect to be back, and `STATUS_URL` swaps the page's Try again button for a link to your status page.
-- **Optional integrations:** Slack DMs and channel posts (`SLACK_*`), the GitHub repository picker (`GITHUB_*`), Trello import (`TRELLO_API_KEY`), email (`SMTP_URL`, `EMAIL_FROM`).
+- **Optional integrations:** Slack DMs and channel posts (`SLACK_*`), the GitHub repository picker (`GITHUB_*`), Trello import (`TRELLO_API_KEY`, and `TRELLO_TOKEN_KEY` for workspaces' own keys), email (`SMTP_URL`, `EMAIL_FROM`).
 
 ## Connect your agents
 

@@ -107,14 +107,18 @@ export function summarise(b: TBoard) {
 }
 
 /* ---------- the Trello API (Connect Trello): read-only token from the browser sign-in ---------- */
+// Every call names the Trello API key: the workspace's own, else this server's TRELLO_API_KEY (1.17.0, trelloKeyFor in
+// src/server/imports/trello-key.ts). The token belongs to the key it was made with.
 export interface TrelloBoardRef { id: string; name: string; color: string; lists: number; cards: number; members: number }
 export interface TrelloApi {
   // the open boards this token can read
-  boards(token: string): Promise<TrelloBoardRef[]>;
+  boards(key: string, token: string): Promise<TrelloBoardRef[]>;
   // one board with its lists, cards, labels, checklists, members, custom fields and comments (the export's shape)
-  board(token: string, id: string): Promise<unknown>;
+  board(key: string, token: string, id: string): Promise<unknown>;
   // an uploaded attachment's bytes, or null when it can't be fetched within maxBytes
-  download(token: string, url: string, maxBytes: number): Promise<{ bytes: Uint8Array; mime: string } | null>;
+  download(key: string, token: string, url: string, maxBytes: number): Promise<{ bytes: Uint8Array; mime: string } | null>;
+  // saving a workspace's key: false when Trello says it isn't a key it knows; throws when Trello doesn't answer
+  checkKey(key: string): Promise<boolean>;
 }
 
 export const authorizeUrl = (apiKey: string, appUrl: string) =>
@@ -123,16 +127,16 @@ export const authorizeUrl = (apiKey: string, appUrl: string) =>
 // only Trello's own hosts ever get the token
 export const trelloHost = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "trello.com" || x.hostname.endsWith(".trello.com")); } catch { return false; } };
 
-export function httpTrello(apiKey: string, fetchImpl: typeof fetch = fetch): TrelloApi {
-  const call = async (token: string, p: string, q: Record<string, string> = {}) => {
+export function httpTrello(fetchImpl: typeof fetch = fetch): TrelloApi {
+  const call = async (apiKey: string, token: string, p: string, q: Record<string, string> = {}) => {
     const r = await fetchImpl(`https://api.trello.com/1/${p}?${new URLSearchParams({ ...q, key: apiKey, token })}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(30e3) });
     if (r.status === 401 || r.status === 403) throw new TrelloAuthError("Trello refused the token");
     if (!r.ok) throw new Error(`Trello answered ${r.status}`);
     return r.json() as Promise<unknown>;
   };
   return {
-    async boards(token) {
-      const rows = await call(token, "members/me/boards", { filter: "open", fields: "name,prefs", lists: "open", list_fields: "id", cards: "open", card_fields: "id", members: "all", member_fields: "id" });
+    async boards(apiKey, token) {
+      const rows = await call(apiKey, token, "members/me/boards", { filter: "open", fields: "name,prefs", lists: "open", list_fields: "id", cards: "open", card_fields: "id", members: "all", member_fields: "id" });
       return (Array.isArray(rows) ? rows : []).flatMap((x) => {
         const b = x as { id?: string; name?: string; prefs?: { backgroundColor?: string; background?: string }; lists?: unknown[]; cards?: unknown[]; members?: unknown[] };
         if (typeof b.id !== "string" || typeof b.name !== "string") return [];
@@ -140,13 +144,13 @@ export function httpTrello(apiKey: string, fetchImpl: typeof fetch = fetch): Tre
         return [{ id: b.id, name: b.name, color: bg && HEX.test(bg) ? bg.toUpperCase() : BG[b.prefs?.background ?? ""] ?? "#3343B8", lists: b.lists?.length ?? 0, cards: b.cards?.length ?? 0, members: b.members?.length ?? 0 }];
       });
     },
-    board(token, id) {
-      return call(token, `boards/${encodeURIComponent(id)}`, {
+    board(apiKey, token, id) {
+      return call(apiKey, token, `boards/${encodeURIComponent(id)}`, {
         fields: "all", lists: "all", labels: "all", labels_limit: "1000", cards: "all", card_attachments: "true", card_customFieldItems: "true", card_pluginData: "true",
         checklists: "all", members: "all", member_fields: "fullName,username", customFields: "true", pluginData: "true", actions: "commentCard", actions_limit: "1000",
       });
     },
-    async download(token, url, maxBytes) {
+    async download(apiKey, token, url, maxBytes) {
       if (!trelloHost(url)) return null;
       const r = await fetchImpl(url, { headers: { authorization: `OAuth oauth_consumer_key="${apiKey}", oauth_token="${token}"` }, redirect: "error", signal: AbortSignal.timeout(60e3) });
       if (!r.ok || !r.body) return null;
@@ -156,27 +160,47 @@ export function httpTrello(apiKey: string, fetchImpl: typeof fetch = fetch): Tre
       for await (const ch of r.body as unknown as AsyncIterable<Uint8Array>) { n += ch.byteLength; if (n > maxBytes) return null; chunks.push(ch); }
       return { bytes: Buffer.concat(chunks), mime: (r.headers.get("content-type") || "application/octet-stream").split(";")[0]!.trim() };
     },
+    // one call with the key and no token: Trello answers "invalid key" (401) for a key it doesn't know, and asks for a
+    // token for a real one
+    async checkKey(apiKey) {
+      const r = await fetchImpl(`https://api.trello.com/1/members/me?${new URLSearchParams({ key: apiKey })}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15e3) });
+      if (r.status >= 500) throw new Error(`Trello answered ${r.status}`);
+      const text = r.ok ? "" : await r.text().catch(() => "");
+      return !/invalid key/i.test(text);
+    },
   };
 }
 
-// tests: boards keyed by id, attachment bytes keyed by URL; token "bad" is refused
+// tests: boards keyed by id, attachment bytes keyed by URL; token "bad" is refused; keys in `refused` aren't keys
+// Trello knows, and `down` makes the key check throw. `keys` records the API key each call used.
 export class FakeTrello implements TrelloApi {
   boardsById = new Map<string, unknown>();
   files = new Map<string, { bytes: Uint8Array; mime: string }>();
   calls: string[] = [];
-  async boards(token: string) {
+  keys: string[] = [];
+  refused = new Set<string>();
+  down = false;
+  async checkKey(key: string) {
+    this.calls.push(`checkKey:${key.slice(-4)}`);
+    if (this.down) throw new Error("Trello answered 503");
+    return !this.refused.has(key);
+  }
+  async boards(key: string, token: string) {
+    this.keys.push(key);
     this.calls.push(`boards:${token}`);
     if (token === "bad") throw new TrelloAuthError("refused");
     return [...this.boardsById.values()].map((raw) => { const b = parseBoard(raw), s = summarise(b); return { id: b.id, name: b.name, color: b.color, lists: s.lists.length, cards: s.cards, members: s.members }; });
   }
-  async board(token: string, id: string) {
+  async board(key: string, token: string, id: string) {
+    this.keys.push(key);
     this.calls.push(`board:${id}`);
     if (token === "bad") throw new TrelloAuthError("refused");
     const b = this.boardsById.get(id);
     if (!b) throw new Error("Trello answered 404");
     return b;
   }
-  async download(_token: string, url: string, maxBytes: number) {
+  async download(key: string, _token: string, url: string, maxBytes: number) {
+    this.keys.push(key);
     this.calls.push(`download:${url}`);
     const f = this.files.get(url);
     return f && f.bytes.byteLength <= maxBytes ? f : null;

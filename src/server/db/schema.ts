@@ -86,6 +86,12 @@ export const workspaces = pgTable("workspaces", {
   startPage: text("start_page").$type<"home" | "decisions">().notNull().default("home"), // Settings › Layout "Open the workspace on"
   minimalEmail: boolean("minimal_email").notNull().default(false), // Data and privacy › Minimal email content, for everyone
   decisionSeq: integer("decision_seq").notNull().default(0), // the last decision number handed out here (D-12, 1.2.0)
+  // 1.17.0: the workspace's own Trello API key for Connect Trello, sealed with TRELLO_TOKEN_KEY (AES-256-GCM,
+  // "v1.<iv>.<tag>.<data>"). The API never returns it: only its last 4 characters, who added it and when.
+  trelloKeyEnc: text("trello_key_enc"),
+  trelloKeyLast4: text("trello_key_last4"),
+  trelloKeyBy: uuid("trello_key_by").references(() => users.id, { onDelete: "set null" }),
+  trelloKeyAt: timestamp("trello_key_at", { withTimezone: true }),
   createdAt: created(),
   updatedAt: updated(),
 });

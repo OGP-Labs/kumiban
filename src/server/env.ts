@@ -33,7 +33,8 @@ export interface Env {
   // STORAGE=s3 (S3_* below) or local (a folder under DATA_DIR); default s3 when S3_BUCKET is set, otherwise local
   storage: StorageEnv;
   // the Kumiban Slack app (SPEC "Slack"): off unless all four are set; tokenKey encrypts bot tokens at rest (32 bytes)
-  trelloApiKey: string; // "Connect Trello" in Import (read-only token); off when unset, JSON upload still works
+  trelloApiKey: string; // "Connect Trello" in Import (read-only token) for workspaces without their own key; JSON upload always works
+  trelloTokenKey: Buffer | null; // TRELLO_TOKEN_KEY (1.17.0): encrypts each workspace's Trello API key at rest (32 bytes); without it, none can be saved
   slack: { clientId: string; clientSecret: string; signingSecret: string; tokenKey: Buffer } | null;
   // the Kumiban GitHub App (SPEC "Sessions, repositories and boards"): off unless all six are set and the key parses;
   // tokenKey seals installation ids at rest and signs the connect state (32 bytes)
@@ -109,7 +110,7 @@ export function githubFrom(e: NodeJS.ProcessEnv): GitHubEnv | null {
   return { appId: e.GITHUB_APP_ID, slug: e.GITHUB_APP_SLUG, privateKey: pem, clientId: e.GITHUB_CLIENT_ID, clientSecret: e.GITHUB_CLIENT_SECRET, tokenKey, webhookSecret: (e.GITHUB_WEBHOOK_SECRET ?? "").trim() || null };
 }
 
-// SLACK_TOKEN_KEY, WEBHOOK_SECRET_KEY, GITHUB_TOKEN_KEY: 32 bytes as base64 or hex (openssl rand -base64 32)
+// SLACK_TOKEN_KEY, WEBHOOK_SECRET_KEY, GITHUB_TOKEN_KEY, TRELLO_TOKEN_KEY: 32 bytes as base64 or hex (openssl rand -base64 32)
 export function keyFrom(v: string | undefined): Buffer | null {
   if (!v) return null;
   const b = /^[0-9a-f]{64}$/i.test(v) ? Buffer.from(v, "hex") : Buffer.from(v, "base64");
@@ -147,6 +148,7 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
       s3: { endpoint: e.S3_ENDPOINT || "", publicEndpoint: e.S3_PUBLIC_ENDPOINT || "", bucket: e.S3_BUCKET || "", region: e.S3_REGION || "us-east-1", accessKeyId: e.S3_ACCESS_KEY_ID || "", secretAccessKey: e.S3_SECRET_ACCESS_KEY || "", forcePathStyle: flag(e.S3_FORCE_PATH_STYLE, true) },
     },
     trelloApiKey: e.TRELLO_API_KEY || "",
+    trelloTokenKey: keyFrom(e.TRELLO_TOKEN_KEY),
     logRequests: flag(e.LOG_REQUESTS, true),
     sentryDsn: e.SENTRY_DSN || "",
     proxyHops: num(e.PROXY_HOPS, 1),

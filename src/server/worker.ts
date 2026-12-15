@@ -35,7 +35,7 @@ const storage = storageFromEnv(env.storage, crypto.randomBytes(32));
 const runners = startRunners({
   db, env, mailer, storage,
   slack: env.slack ? httpSlack() : null,
-  trello: env.trelloApiKey ? httpTrello(env.trelloApiKey) : null,
+  trello: httpTrello(), // the key comes per workspace (src/server/imports/trello-key.ts)
   webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey },
 });
 await listen((payload) => {

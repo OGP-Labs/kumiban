@@ -19,7 +19,7 @@ import type { WebhookSender } from "./webhooks.ts";
 import { SESSION_MS } from "./auth/session.ts";
 import { auditLog } from "./db/schema.ts";
 
-// trello: the Trello API when TRELLO_API_KEY is set (a fake in tests); imports: wakes the import runner.
+// trello: the Trello API client (a fake in tests; the key comes per workspace, src/server/imports/trello-key.ts); imports: wakes the import runner.
 // slack: the Slack Web API when the Slack app is configured (a fake in tests). slackKick: reply to stored Slack DMs now
 // (1.12.0; set by start.ts, absent in tests).
 // storage: attachment files (src/server/storage.ts). google: the OAuth client when GOOGLE_CLIENT_ID/SECRET are set (a fake in tests). webDir: the built SPA (dist/web).

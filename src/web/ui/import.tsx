@@ -4,7 +4,7 @@
 // the empty and error states. The import runs on the server; closing the dialog doesn't stop it.
 import { IdLink, useGoById } from "./components/id-link.tsx";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
@@ -21,7 +21,8 @@ import { LoadError } from "./loading.tsx";
 import { useLoad } from "../integration/use-load.ts";
 import { isStaff } from "../../shared/access.ts";
 import { loadMembers } from "../integration/members.ts";
-import { loadImport, loadImports, loadTrelloBoards, retryImport, runImport, startJsonImport, startTrelloImport } from "../integration/imports.ts";
+import { loadImport, loadImports, loadTrelloBoards, removeTrelloKey, retryImport, runImport, saveTrelloKey, startJsonImport, startTrelloImport } from "../integration/imports.ts";
+import { useToast } from "./components/toasts.tsx";
 
 interface BoardRow { trelloId: string; name: string; color: string; status: "waiting" | "working" | "done" | "failed"; boardId: string | null; counts: Record<string, number> | null }
 export interface ImportRow { id: string; source: "json" | "trello"; status: "draft" | "queued" | "running" | "done" | "failed"; boards: BoardRow[]; counts: Record<string, number>; skipped: string[]; error: string | null; note?: string | null; invited: string[]; by: string | null; createdAt: string; finishedAt: string | null }
@@ -234,6 +235,9 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
         <label className="imtile"><span className="imico"><Icon n="upload" size={22} /></span><b>Upload a JSON export</b><span className="t1 muted">One board at a time. In Trello: board menu › Print, export and share › Export as JSON.</span>
           <input ref={fileRef} type="file" accept=".json,application/json" className="sr" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
       </div>
+      {/* 1.17.0: no key (workspace or server): only the JSON export, and how to turn Connect Trello on. Only owners and
+          admins reach this dialog, so the members' line in the design has no place here. */}
+      {!trello && <p className="t1 muted imnokey" style={{ margin: 0 }}>To import several boards at once, add a Trello API key in <button type="button" className="lnk2" onClick={() => { trelloKeyForm.open = true; onClose(); nav(`${wsBase()}?settings=workspace`); }}>Settings › Workspace › Import</button>.</p>}
       <p className="sample">Members of your Trello boards aren’t invited until you choose to, in step 2.</p>
     </>);
   } else if (step === "connecting" || step === "loading") {
@@ -344,3 +348,75 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
 
 // "about N s left" (prototype import progress): the time so far, scaled to what is left
 const secsLeft = (since: string, pc: number) => Math.max(1, Math.round(((Date.now() - Date.parse(since)) / 1000) * (100 - pc) / pc));
+
+/* ---------- 1.17.0: the workspace's Trello API key (Settings › Workspace › Import; owners and admins; prototype trelloKeyBox) ---------- */
+// Connect Trello needs a Trello API key: the workspace's own (saved encrypted, never shown again, only its last 4
+// characters), else this server's. States: none / server key only / saved / adding or changing / checking / refused.
+export interface TrelloKeyStatus { key: { last4: string; by: string | null; at: string } | null; serverKey: boolean; origin: string }
+const TRELLO_ADMIN = "https://trello.com/power-ups/admin";
+// the Import dialog's "Settings › Workspace › Import" link opens the form once Settings shows
+export const trelloKeyForm = { open: false };
+
+export function TrelloKeyBox({ ws, status, onChange, ask }: { ws: WorkspaceRef; status: TrelloKeyStatus; onChange: (s: TrelloKeyStatus) => void; ask: (c: { title: string; body: string; action: string; run: () => Promise<void> }) => void }) {
+  const toast = useToast();
+  const [form, setForm] = useState(() => { const o = trelloKeyForm.open; trelloKeyForm.open = false; return o; });
+  const [val, setVal] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLElement>(null), input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (form) { box.current?.scrollIntoView({ block: "center" }); input.current?.focus(); } }, [form]);
+  const k = status.key;
+  const edit = () => { setVal(""); setErr(""); setForm(true); };
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const v = val.trim();
+    setVal(v);
+    // the same checks the server makes, so the common mistakes answer at once
+    if (!v) { setErr("Paste the API key from Trello."); return; }
+    if (!/^[0-9a-f]{32}$/i.test(v)) { setErr("That isn’t a Trello API key. It’s 32 letters and numbers, from Authorization › Trello Auth. The app’s Secret is longer and isn’t needed."); return; }
+    setErr(""); setBusy(true);
+    try {
+      const r = await saveTrelloKey<{ trelloKey: TrelloKeyStatus; changed: boolean }>(ws.id, { key: v });
+      onChange(r.trelloKey); setForm(false); setVal("");
+      toast(r.changed ? "Trello API key changed" : "Trello API key saved. Connect Trello is on.");
+    } catch (x) { setErr(x instanceof ApiErr ? x.message : "Couldn’t save the key. Try again."); }
+    finally { setBusy(false); }
+  };
+  const remove = () => ask({
+    title: "Remove the Trello API key?",
+    body: `${status.serverKey ? `Connect Trello goes back to this server’s key in ${ws.name}.` : `Connect Trello stops working in ${ws.name}.`} Boards you already imported stay, and uploading a JSON export still works.`,
+    action: "Remove key",
+    run: async () => { const r = await removeTrelloKey<{ trelloKey: TrelloKeyStatus }>(ws.id); onChange(r.trelloKey); toast("Trello API key removed"); },
+  });
+  const copy = () => void navigator.clipboard?.writeText(status.origin).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  return (
+    <section ref={box} className="tkbox stack" aria-labelledby="tk-h">
+      <div className="row" style={{ gap: 8 }}><b className="t2 grow" id="tk-h">Trello API key</b>{!form && k && <><button type="button" className="btn sm" onClick={edit}>Change</button><button type="button" className="btn sm ghost danger" onClick={remove}>Remove</button></>}</div>
+      {form ? (
+        <form className="stack" style={{ gap: "var(--s-md)" }} onSubmit={(e) => void save(e)} noValidate>
+          <p className="t2 muted" style={{ margin: 0 }}>{k ? "Paste the new key. It replaces the old one once Trello accepts it." : "Make the key in Trello, then paste it here. It takes a few minutes."}</p>
+          <ol className="tksteps">
+            <li>In Trello’s developer admin, create an app (any name, for example “Kumiban”). <a className="lnk2" href={TRELLO_ADMIN} target="_blank" rel="noopener noreferrer">Open Trello’s developer admin<Icon n="open" size={12} /><span className="sr"> (opens in a new tab)</span></a></li>
+            <li>In the app, open <b>Authorization › Trello Auth</b> and generate an API key.</li>
+            <li>Add this address to the key’s <b>Allowed origins</b>:<div className="tkorigin"><code className="mono">{status.origin}</code><button type="button" className="btn sm" onClick={copy}><Icon n="copy" size={14} /> {copied ? "Copied" : "Copy"}</button></div></li>
+            <li>Paste the API key below. You don’t need the app’s Secret.</li>
+          </ol>
+          <label className="f">API key<input ref={input} className="in mono" name="key" value={val} onChange={(e) => setVal(e.target.value)} autoComplete="off" spellCheck={false} placeholder="32 letters and numbers" disabled={busy} aria-invalid={err ? true : undefined} aria-describedby={err ? "tk-err" : undefined} /></label>
+          {err && <div className="ferr" id="tk-err" role="alert"><Icon n="alert" size={14} /><span>{err}</span></div>}
+          <div className="row" style={{ gap: 8 }}><button type="button" className="btn" disabled={busy} onClick={() => { setForm(false); setErr(""); }}>Cancel</button><button className="btn pri" disabled={busy}>{busy ? <><span className="spin sm" aria-hidden="true" /> Checking with Trello…</> : "Save key"}</button></div>
+          <span className="t1 muted">Kumiban checks the key with Trello before saving, stores it encrypted, and shows only its last 4 characters after that.</span>
+        </form>
+      ) : k ? (<>
+        <div className="row tkkey" style={{ gap: "var(--s-sm)" }}><span className="mono t2">•••• •••• •••• {k.last4}</span><span className="t1 muted">{k.by ? `Added by ${k.by}` : "Added"} {ago(k.at)}</span></div>
+        <span className="t1 muted">Connect Trello uses this key in {ws.name}. Kumiban doesn’t show it again.</span>
+      </>) : status.serverKey ? (<>
+        <span className="t1 muted">Connect Trello uses this server’s Trello key. Add your own to use a Trello app you manage.</span>
+        <div><button type="button" className="btn sm" onClick={edit}>Add your own key</button></div>
+      </>) : (<>
+        <span className="t1 muted">Connect Trello is off: it needs a Trello API key. Uploading a JSON export works without one.</span>
+        <div><button type="button" className="btn sm" onClick={edit}>Add Trello API key</button></div>
+      </>)}
+    </section>
+  );
+}

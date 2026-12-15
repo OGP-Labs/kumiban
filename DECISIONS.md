@@ -642,3 +642,7 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-15 (design update) The key form lists the steps done in Trello and gives the address to copy for Allowed origins, because the key only works once that is set; the app's Secret is said to be unneeded so nobody pastes it.
 - 2026-12-15 (design update) A saved key shows as its last 4 characters with who added it and when; changing it replaces it only once Trello accepts the new one, and a refused key is never saved.
 - 2026-12-15 (design update) Without any Trello key the Import dialog shows only the JSON tile and a line on how to turn Connect Trello on, instead of a Connect tile that fails.
+- 2026-12-15 (1.17.0) A workspace Trello key is checked with one call to Trello with the key and no token: Trello answers "invalid key" for a key it doesn't know. When Trello doesn't answer, the key isn't saved either; the person tries again.
+- 2026-12-15 (1.17.0) A saved Trello key that can't be opened (TRELLO_TOKEN_KEY missing or changed) counts as no key, so the server's TRELLO_API_KEY stands in and the error is logged; an owner or admin saves the key again.
+- 2026-12-15 (1.17.0) The design's line for members in the Import dialog without a key isn't built: only owners and admins can open that dialog in the app.
+- 2026-12-15 (1.17.0) The Trello key's last 4 characters are stored next to the sealed key, so Settings can show them without opening it.
