@@ -131,7 +131,8 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const db = ag.d.db, a = ag.agent, sess = ag.session, now = ag.d.now();
   const rows = await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "user"), isNull(dmMessages.handedToId),
     gt(dmMessages.createdAt, new Date(now.getTime() - CLAIM_DAYS * 86400e3)),
-    or(gt(dmMessages.createdAt, new Date(since)), isNull(dmMessages.fetchedAt), sql`${dmMessages.claimedSessionId} is not null`))).orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(300);
+    // the same cases as the filter below, so read messages after `since` don't fill the 300 rows ahead of unread ones
+    or(isNull(dmMessages.fetchedAt), sql`${dmMessages.claimedSessionId} is not null`, and(gt(dmMessages.createdAt, new Date(since)), sess ? eq(dmMessages.threadSessionId, sess.id) : isNull(dmMessages.claimedSessionId))))).orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(300);
   if (!rows.length) return [];
   const sids = [...new Set(rows.flatMap((m) => [m.targetSessionId, m.claimedSessionId]).filter((x): x is string => !!x))];
   const ss = sids.length ? await db.select().from(agentSessions).where(and(inArray(agentSessions.id, sids), eq(agentSessions.agentId, a.id))) : [];
