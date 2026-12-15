@@ -2,7 +2,7 @@
 
 Kumiban talks to Slack in two ways, both through your own Slack app:
 
-- **Personal DMs.** Each person connects Slack for themselves and gets their own notifications (questions for them, answers, mentions, reminders) as DMs, under their own settings and active hours. Since 1.12.0 these DMs are two-way: answer a decision with a button in its DM, and ask the Kumiban app what is waiting on you.
+- **Personal DMs.** Each person connects Slack for themselves and gets their own notifications (questions for them, answers to questions they asked themselves, mentions, reminders) as DMs, under their own settings and active hours. Since 1.12.0 these DMs are two-way: answer a decision with a button in its DM, and ask the Kumiban app what is waiting on you.
 - **Workspace channels** (1.12.0). An owner or admin connects Slack once for the Kumiban workspace and picks which public channels get which events, per board or for all boards.
 
 They can be used together, and they can share one Slack installation. Slack is off until all four variables below are set.
@@ -56,7 +56,8 @@ that do something stay: the option buttons, **Reply** and **Hand to another agen
 button (1.15.5): its title is the way to answer.
 
 Each person connects in Settings › Notifications › **Connect Slack**, and picks there which notifications
-come as DMs. A DM only ever carries what that person can see: when a board turns private without them, nothing about
+come as DMs. The answer to a question your agent asked, and comments on that decision, never come as a DM or an email
+(1.15.7): the bell and a workspace channel following "Decision answered" or "Decision commented" carry them. A DM only ever carries what that person can see: when a board turns private without them, nothing about
 it reaches them, in Slack or by email. Connecting from a workspace's settings also ties the Slack link to that
 workspace, which is where "Asking Kumiban" answers from.
 
