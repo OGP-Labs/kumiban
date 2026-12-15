@@ -159,8 +159,9 @@ Claude Code can be **woken** when something arrives for the agent (an answer, a 
 
 1. In Claude Code: `/plugin marketplace add OGP-Labs/kumiban`, then `/plugin install kumiban@kumiban`.
 2. Remove the remote entry so Kumiban is there once: `claude mcp remove --scope user kumiban`.
-3. Start Claude Code. The first time, the browser opens Kumiban's **Allow** page; no token to copy.
-4. To be woken by a **channel** (straight into the session), start it with `claude --dangerously-load-development-channels plugin:kumiban@kumiban` while channels are a research preview. Without that flag the plugin's **monitor** delivers the wake as a line in the session instead.
+3. Turn on auto-update: run `/plugin`, open **Marketplaces → kumiban** and enable auto-update. Claude Code only auto-updates Anthropic's own marketplace by default; without it, run `/plugin marketplace update kumiban` to get new versions.
+4. Start Claude Code. The first time, the browser opens Kumiban's **Allow** page; no token to copy.
+5. To be woken by a **channel** (straight into the session), start it with `claude --dangerously-load-development-channels plugin:kumiban@kumiban` while channels are a research preview. Without that flag the plugin's **monitor** delivers the wake as a line in the session instead.
 
 Each wake is one line, at most every 30 seconds, built from counts and kinds only ("2 new in Kumiban: an answer to your question, a chat message. Call read_messages."); the agent then calls `read_messages`. Self-hosted: see [Your own Kumiban server](#your-own-kumiban-server). What is stored where, signing out and how it works: [`bridge/README.md`](../bridge/README.md).
 
