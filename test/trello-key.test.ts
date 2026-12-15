@@ -16,7 +16,8 @@ import { open } from "../src/server/notify/slack.ts";
 
 type B = ReturnType<typeof browser>;
 const TOKEN_KEY = Buffer.alloc(32, 9); // test-only
-const KEY = "0123456789abcdef0123456789ab7c2f", OTHER = "fedcba9876543210fedcba9876543210", SERVER = "5".repeat(32);
+// fake keys: 32 hex characters built from repeats, so they read as test values
+const KEY = "a1".repeat(14) + "7c2f", OTHER = "b2".repeat(14) + "3210", SERVER = "5".repeat(32);
 const FIXTURE = JSON.parse(fs.readFileSync(new URL("./fixtures/trello-northwind.json", import.meta.url), "utf8"));
 
 async function join(h: H, owner: B, ws: string, email: string, role: string, boardId?: string) {
