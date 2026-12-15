@@ -1,6 +1,6 @@
 # Releases and deployment
 
-Kumiban is one repository. Work merges into `main`; nothing is published from it. A **release** is what ships: publishing a GitHub release for a tag `vX.Y.Z` on `main` runs `.github/workflows/release.yml`, which
+Kumiban is one repository. Work merges into `main` through pull requests. A **release** is what ships. Merging a pull request that changes the version in `package.json` releases it automatically: when CI passes on `main`, `.github/workflows/auto-release.yml` creates release `vX.Y.Z` at that commit, with the notes from `CHANGELOG.md`'s `## X.Y.Z` section, and runs `.github/workflows/release.yml` for it. A merge that doesn't change the version releases nothing. Publishing a GitHub release by hand runs `release.yml` the same way. `release.yml`
 
 1. checks the tag's commit is on `main` and that CI's `check` passed on it (CI's `e2e` runs on pushes to `main` but isn't part of this gate, and `docker` runs by hand only; end-to-end tests run locally before each pull request, docs/testing.md);
 2. builds and publishes the Docker image `ghcr.io/ogp-labs/kumiban:X.Y.Z` (and `latest`) for self-hosters; this build is the Docker check;
@@ -10,9 +10,9 @@ Pre-releases publish nothing.
 
 ## Cutting a release
 
-1. Add the release's entries to `CHANGELOG.md` under `## X.Y.Z`, in a normal pull request.
-2. After it merges, create the release on GitHub: tag `vX.Y.Z` on `main`, title `X.Y.Z`, notes from the changelog.
-3. The Release workflow's run shows the gate, the image and the dispatch.
+1. In the pull request: bump `version` in `package.json` and `package-lock.json`, and add the release's entries to `CHANGELOG.md` under `## X.Y.Z`.
+2. Merge it. When CI passes on `main`, the release, its image and the dispatch follow on their own (Actions → Auto-release). If CI fails on `main`, nothing is released; the next passing push with that version releases it.
+3. To release by hand instead (a version without its own pull request), create the release on GitHub: tag `vX.Y.Z` on `main`, title `vX.Y.Z`, notes from the changelog.
 
 Migrations run when the new version starts. They only move forward, so write them so the previous release still runs against the migrated database.
 
@@ -25,7 +25,7 @@ Deploys, and so rollbacks, belong to wherever the release is deployed (for a sel
 Only admins can change any of this; forks and pull requests never see the secrets.
 
 - **Release hook (optional):** secrets `RELEASE_HOOK_TOKEN` (a fine-grained token allowed to send `repository_dispatch` to the target repository) and `RELEASE_HOOK_REPO` (`owner/name`). Leave them unset and the `notify` job does nothing.
-- **Branch and tag rules:** `main` takes changes through pull requests with passing CI and a review; only admins can create `v*` tags and releases; `.github/` changes need a maintainer's review (CODEOWNERS).
+- **Branch and tag rules:** `main` takes changes through pull requests with passing CI, no force pushes or deletion; only admins and the Auto-release workflow can create `v*` tags.
 - **Actions:** default `GITHUB_TOKEN` permissions read-only; require approval before running workflows from outside contributors.
 - **Container package:** make `ghcr.io/ogp-labs/kumiban` public after the first release, so self-hosters can pull it.
 

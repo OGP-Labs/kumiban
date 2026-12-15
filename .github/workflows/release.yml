@@ -1,7 +1,8 @@
-# Release: publishing a GitHub release (tag vX.Y.Z on main) publishes the Docker image for that tag. Nothing is
-# published from branches. See docs/releases.md.
+# Release: publishes the Docker image for a release tag vX.Y.Z on main, then sends the optional release dispatch.
+# Runs when a release is published by hand, and when auto-release.yml calls it after creating a release (a release a
+# workflow creates doesn't trigger other workflows, so auto-release calls this file directly). See docs/releases.md.
 #
-# The gate: the tag's commit is on main and passed CI's `check` there (not `e2e`, which also runs on main).
+# The gate: the tag's commit is on main and passed CI's `check` there.
 #
 # Optional, for maintainers who deploy releases elsewhere: when the secrets RELEASE_HOOK_TOKEN (a token that may
 # send repository_dispatch to that repo) and RELEASE_HOOK_REPO (owner/name) are set, the `notify` job sends a
@@ -12,6 +13,12 @@ name: Release
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -39,7 +46,7 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          REF: ${{ github.ref }}
+          REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -47,6 +54,7 @@ jobs:
             refs/tags/v[0-9]*.[0-9]*.[0-9]*) tag="${REF#refs/tags/}" ;;
             *) echo "::error::Run this from a release tag (vX.Y.Z), not $REF"; exit 1 ;;
           esac
+          git fetch -q --force origin "+$REF:$REF"
           sha=$(git rev-parse "$REF^{commit}")
           git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$tag is not on main"; exit 1; }
           c=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[].conclusion] | map(select(. == "success")) | length')
@@ -63,6 +71,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ needs.verify.outputs.version }}
       - name: Build and push to GitHub Container Registry
         env:
           VERSION: ${{ needs.verify.outputs.version }}
