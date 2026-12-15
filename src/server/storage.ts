@@ -48,6 +48,9 @@ export const contentDisposition = (fileName: string, inline: boolean) => {
 // the SDK has no request timeout by default (a stalled store hangs the request); 5 s to connect, 30 s without data,
 // and the SDK's default 3 attempts, stated
 export const S3_LIMITS = { requestHandler: { connectionTimeout: 5_000, requestTimeout: 30_000 }, maxAttempts: 3 };
+// Checksums only where an operation requires them (the SDK default before 3.729): signed upload links must not carry a
+// checksum of an empty body, and many S3-compatible stores reject the newer default headers.
+export const S3_COMPAT = { requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED" } as const;
 // publicEndpoint: the address browsers use for signed links, when it differs from the one the server reaches (Docker networks)
 export interface S3Config { endpoint: string; publicEndpoint?: string; bucket: string; region: string; accessKeyId: string; secretAccessKey: string; forcePathStyle: boolean }
 export function s3Storage(cfg: S3Config): Storage {
@@ -55,7 +58,7 @@ export function s3Storage(cfg: S3Config): Storage {
     region: cfg.region, forcePathStyle: cfg.forcePathStyle,
     ...(endpoint ? { endpoint } : {}),
     credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
-    ...S3_LIMITS,
+    ...S3_LIMITS, ...S3_COMPAT,
   });
   const client = make(cfg.endpoint);
   const signer = cfg.publicEndpoint ? make(cfg.publicEndpoint) : client; // signing is offline; no request goes there
