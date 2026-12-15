@@ -36,6 +36,18 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.6 — 2026-12-15
+
+Dependency security updates: closes the 25 open Dependabot alerts in `package-lock.json`.
+
+- `Code` Version 1.15.6 (`package.json`, `package-lock.json`).
+- `Code` `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` 3.700.0 → 3.1190.0. The newer SDK no longer depends on `fast-xml-parser` (was 4.4.1: one critical, three high alerts) or `uuid` (was 9.0.1), and drops `@smithy/config-resolver` 3.0.13; S3 calls are unchanged (`src/server/storage.ts`, `src/server/storage-setup.ts`).
+- `Code` `markdown-it` 14.1.0 → 14.3.4 (same major; quadratic-time fixes in smartquotes, linkify, inline HTML and link references).
+- `Code` `sharp` 0.34.5 → 0.35.6 (fixes in its bundled libvips, libheif and librsvg). 0.35 needs Node 20.9+ and removes `failOnError`, `paletteBitDepth` and `format.jp2k`; Kumiban uses none of them (`failOn: "error"` stays).
+- `Code` `overrides` in `package.json` where a parent pins an old version: `zod` for `inngest` follows the app's `zod` 4.6.7 (inngest pinned 3.25.76 and imports only `zod/v3`, `zod/v4`, `zod/v4-mini` and `zod/v4/core`, which 4.6.7 exports); `gaxios` 7.3.1 for `gcp-metadata` (it pinned 7.1.3, which pulled `rimraf` 5, `glob` 10.5.0 and `minimatch` 9.0.9; 7.3.1 has none of them); `esbuild` 0.25.12 for `@esbuild-kit/core-utils` under `drizzle-kit` (dev only; was 0.18.20, the same version `drizzle-kit` already uses itself).
+- `Code` `.github/dependabot.yml`: grouped Dependabot pull requests every Monday 06:00 IST for npm (`/`: `security`, `minor-and-patch`, `major`; `/bridge`: `bridge`, `bridge-security`), GitHub Actions (`actions`) and the Docker base image (`docker`); commit prefix `deps`.
+- `Docs` `docs/releases.md` "Dependency updates": Dependabot's weekly grouped pull requests, security fixes as soon as an alert appears, and that a dependency pull request without a version bump ships with the next release.
+
 ## 1.15.4 — 2026-12-14
 
 - `Code` Version 1.15.4 (`package.json`, `package-lock.json`).
