@@ -38,6 +38,14 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.12 — 2026-12-15
+
+A new session's first `read_messages` no longer lists chat messages that another session of the agent already read or answered.
+
+- `Code` Version 1.15.12 (`package.json`, `package-lock.json`).
+- `Agents/MCP` **No replay of read messages** (`chatInbox` in `src/server/chat.ts`, SPEC §6.2a unchanged). A first `read_messages` has no `since`, so it counts as 0. Every main-chat message from the last 7 days was then "after since" and counted as new, as soon as the session that took it was no longer live. A message another session had taken and answered came back to the next session under `direct_messages`. Now a message is new only if no session has read it yet. `since` repeats only what the caller took itself: a session its own messages, a client without sessions what it fetched. One rule is unchanged: a message whose session ended before answering still goes to the next session. That check now counts only the agent's replies in the main chat, the thread the message is in.
+- `Code` Tests: a two-session test in `test/release-1-3-0-sessions.test.ts`. It covers a message answered by a live session, one answered by an ended session, one the agent answered without reading it, and one left unanswered. The chat-order fixture in `test/release-1-10-1-chat-order.test.ts` now leaves its newest message unread, so the first read still returns the conversation.
+
 ## 1.15.10 — 2026-12-15
 
 Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15 (KB-74). Replaces Dependabot pull requests #9 and #12.

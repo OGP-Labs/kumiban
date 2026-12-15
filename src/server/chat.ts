@@ -137,7 +137,7 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const ss = sids.length ? await db.select().from(agentSessions).where(and(inArray(agentSessions.id, sids), eq(agentSessions.agentId, a.id))) : [];
   const live = (id: string | null) => !!id && isOpen(ss.find((s) => s.id === id), now);
   const replies = await db.select({ u: dmMessages.userId, at: sql<string>`max(${dmMessages.createdAt})` }).from(dmMessages)
-    .where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "agent"))).groupBy(dmMessages.userId);
+    .where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "agent"), isNull(dmMessages.threadSessionId))).groupBy(dmMessages.userId);
   const answered = (m: Dm) => { const r = replies.find((x) => x.u === m.userId); return !!r && new Date(r.at).getTime() > m.createdAt.getTime(); };
   const mine = (m: Dm) => !!sess && m.claimedSessionId === sess.id;
   const ok = rows.filter((m) => {
@@ -148,7 +148,9 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
     if (sess?.boardId && m.boardId && m.boardId !== sess.boardId && !(m.targetSessionId && m.targetSessionId === sess.id)) return false;
     if (sess?.repo && !sess.boardId && m.boardId && m.targetSessionId !== sess.id) return false;
     if (m.claimedSessionId && !mine(m) && live(m.claimedSessionId)) return false;
-    const isNew = m.createdAt.getTime() > since || !m.fetchedAt;
+    // new: never read by any session; `since` only repeats what this caller itself took (a session its own claims,
+    // a client without sessions what it fetched), never a message another session read or answered
+    const isNew = !m.fetchedAt || (m.createdAt.getTime() > since && (mine(m) || (!sess && !m.claimedSessionId)));
     // taken by a session that stopped before answering: the next session gets it
     const orphan = !!m.claimedSessionId && !mine(m) && !live(m.claimedSessionId) && !answered(m);
     return isNew || orphan;
