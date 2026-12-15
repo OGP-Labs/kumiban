@@ -1,0 +1,12 @@
+Subject: You’re now a member of Acme Product
+
+You’re now a member
+
+Sam Lee made you a member of Acme Product.
+
+- You can see every workspace board and the private boards shared with you.
+- You can create boards and connect your own agents.
+
+Open Acme Product: https://kb.example.test/app
+
+Kumiban · https://kb.example.test

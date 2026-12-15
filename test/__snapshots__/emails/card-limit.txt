@@ -1,0 +1,13 @@
+Subject: <b>Eve</b> & co reached 100 cards on Free
+
+You’ve reached 100 cards
+
+<b>Eve</b> & co is on Free, which has 100 cards. Nobody can add new cards now, people or agents. Existing cards still work as before.
+
+Upgrade to Pro for unlimited cards, or archive or delete cards you don’t need.
+
+Upgrade to Pro: https://kb.example.test/app?settings=workspace
+Open boards: https://kb.example.test/app
+
+You get this because you’re an owner or admin of <b>Eve</b> & co. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

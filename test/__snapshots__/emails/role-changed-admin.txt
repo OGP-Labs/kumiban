@@ -1,0 +1,12 @@
+Subject: You’re now an admin of Acme Product
+
+You’re now an admin
+
+<b>Eve</b> & co made you an admin of Acme Product.
+
+- You can invite and remove people, and change their roles.
+- You can manage every agent in the workspace.
+
+Open Acme Product: https://kb.example.test/app
+
+Kumiban · https://kb.example.test

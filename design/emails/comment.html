@@ -1,0 +1,20 @@
+---
+subject: "{{#one}}{{actorFirst}} commented on {{ref}}{{/one}}{{^one}}{{count}} new comments on {{ref}}{{/one}}"
+preheader: "{{#minimal}}Open Kumiban to read {{#one}}it{{/one}}{{^one}}them{{/one}}.{{/minimal}}{{^minimal}}“{{excerpt}}”{{/minimal}}"
+footer: notify
+notify_for: "comments on things you own"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{#one}}{{actorFirst}} commented on your {{kind}}{{/one}}{{^one}}{{count}} new comments on your {{kind}}{{/one}}</h1>
+<p class="meta">{{#ref}}On {{ref}} in {{workspace}}.{{/ref}}{{^ref}}In {{workspace}}.{{/ref}}</p>
+{{> button label="Open in Kumiban" url=itemUrl}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<p class="kicker">{{place}}</p>
+<h1>{{#one}}{{actorFirst}} commented on your {{kind}}{{/one}}{{^one}}{{count}} new comments on your {{kind}}{{/one}}</h1>
+{{#items}}{{> quote initials=initials who=actor time=time text=text}}{{/items}}
+{{> button label="Reply" url=replyUrl}}
+{{> button-secondary label="Open {{kind}}" url=itemUrl}}
+{{/minimal}}

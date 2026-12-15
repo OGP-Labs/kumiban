@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: FSL-1.1-MIT
+// Settings › Notifications (SPEC §6.4, "Slack"; its own tab since §11i item 6): Slack connection, the event ×
+// channel table, active hours.
+// Every change saves right away; the server keeps the settings per person. Active hours use the person's one time zone,
+// set in Settings › Account (v1.3.0); this section names it and links there (onZone).
+import { Pending } from "./loading.tsx";
+import { useEffect, useRef, useState } from "react";
+import { ApiErr } from "../integration/errors.ts";
+import type { WorkspaceRef } from "../integration/types.ts";
+import { Icon } from "./components/icons.tsx";
+import { useToast } from "./components/toasts.tsx";
+import { Select } from "./components/inputs.tsx";
+import { updateMember } from "../integration/members.ts";
+import { disconnectSlack, loadNotifyPrefs, saveNotifyPrefs, testSlack } from "../integration/account.ts";
+import { slackInstallUrl } from "../integration/urls.ts";
+
+type Ev = "ask" | "answer" | "mention" | "reminder" | "comment" | "chat" | "assign" | "moved" | "due" | "limit";
+interface Prefs { events: Record<Ev, { email: boolean; slack: boolean }>; activeFrom: number; activeTo: number; weekdaysOnly: boolean }
+interface Data { prefs: Prefs; saved: boolean; verified: boolean; slack: { available: boolean; connected: { team: string; user: string } | null } }
+// SPEC §11i item 8: the rows in groups (prototype NP_GROUPS), with the four 1.12.0 rows
+const GROUPS: [string, [Ev, string][]][] = [
+  ["Decisions", [["ask", "A decision is waiting on me"], ["answer", "Someone answers my question"], ["reminder", "Reminders for decisions waiting over 1 hour"]]],
+  ["Conversations", [["mention", "Someone @mentions or replies to me"], ["comment", "New comments on cards and decisions I own"], ["chat", "An agent replies to me in chat"]]],
+  ["Cards", [["assign", "A card is assigned to me"], ["moved", "A card I’m on moves to another list"], ["due", "A card I’m on is due tomorrow or overdue"]]],
+  ["Agents", [["limit", "My agent hits its spending limit"]]],
+];
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const HOUR_OPTS = HOURS.map((h) => ({ value: String(h), label: hh(h) }));
+
+// Minimal email content "Just for you" (SPEC §11d item 27): per person, in this workspace. When the workspace has it on
+// for everyone, the switch shows on and locked.
+function MinimalMe({ ws, me, onChanged }: { ws: WorkspaceRef; me: string; onChanged: () => Promise<unknown> }) {
+  const toast = useToast();
+  const all = !!ws.minimalEmail;
+  const [on, setOn] = useState(!!ws.minimalMe);
+  useEffect(() => setOn(!!ws.minimalMe), [ws.minimalMe]);
+  const set = async (v: boolean) => {
+    setOn(v);
+    try { await updateMember(ws.id, me, { minimalEmail: v }); await onChanged(); toast(v ? "Minimal email content is on for you" : "Emails carry full content again"); }
+    catch (e) { setOn(!v); toast(e instanceof ApiErr ? e.message : "Couldn't save. Try again."); }
+  };
+  return (
+    <div className="dprow npmin">
+      <input type="checkbox" id="minMe" checked={all || on} disabled={all} onChange={(e) => void set(e.target.checked)} />
+      <label htmlFor="minMe" className="stack" style={{ gap: "var(--s-3xs)" }}>
+        <b className="t2">Minimal email content</b>
+        <span className="t2 muted">{all ? `On for everyone in ${ws.name}. An owner or admin set this.` : "Emails and Slack messages say who did what and link here, without card names, comments or chat. Just for you."}</span>
+      </label>
+    </div>
+  );
+}
+
+export function NotificationSettings({ admin = false, ws, me, zone, onChanged, onZone, onSlackTab }: { admin?: boolean; ws?: WorkspaceRef; me?: string; zone: string; onChanged?: () => Promise<unknown>; onZone?: () => void; onSlackTab?: () => void }) {
+  const toast = useToast();
+  const [d, setD] = useState<Data | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const saving = useRef(Promise.resolve());
+  useEffect(() => {
+    // back from Slack: /app?settings=notifications&slack=connected|denied|error (SPEC §11c: connected names the Slack
+    // user and points at the test DM sent on connect)
+    const q = new URLSearchParams(location.search), s = q.get("slack");
+    loadNotifyPrefs<Data>().then((r) => {
+      setD(r);
+      if (s === "connected") toast(r.slack.connected ? `Slack connected as @${r.slack.connected.user}. We sent you a test DM; check Slack.` : "Slack connected");
+    }, () => toast("Couldn't load notification settings."));
+    if (s) {
+      if (s !== "connected") toast(s === "denied" ? "Slack wasn't connected." : "Couldn't connect Slack. Try again.");
+      q.delete("slack"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : ""));
+    }
+  }, [toast]);
+  if (!d) return <section className="box" aria-label="Notification settings"><Pending kind="settings" /></section>;
+  const save = (p: Prefs) => {
+    setD({ ...d, prefs: p, saved: true });
+    saving.current = saving.current.then(() => saveNotifyPrefs(p).then(() => undefined, (e: unknown) => { toast(e instanceof ApiErr ? e.message : "Couldn't save. Try again."); }));
+  };
+  const setEv = (k: Ev, ch: "email" | "slack", v: boolean) => save({ ...d.prefs, events: { ...d.prefs.events, [k]: { ...d.prefs.events[k], [ch]: v } } });
+  const slackOn = !!d.slack.connected;
+  const test = async () => { try { await testSlack(); toast("Test DM sent. Check Slack."); } catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't send the test DM."); } };
+  const disconnect = async () => { await disconnectSlack(); setD({ ...d, slack: { ...d.slack, connected: null } }); toast("Slack disconnected"); };
+  return (
+    <section className="box npbox" aria-label="Notification settings" id="notifications" style={{ gap: "var(--s-lg)" }}>
+      {ws && me && onChanged && <MinimalMe ws={ws} me={me} onChanged={onChanged} />}
+      {/* SPEC §11c: no Slack app on this server */}
+      {!d.slack.available && <div className="npnoslack"><b>Slack isn’t set up on this server</b><br />{admin
+        ? <>To send DMs in Slack, whoever runs this Kumiban server adds a Slack app (<code>SLACK_CLIENT_ID</code>, <code>SLACK_CLIENT_SECRET</code>, <code>SLACK_SIGNING_SECRET</code> and <code>SLACK_TOKEN_KEY</code>, all four). See the self-hosting guide.</>
+        : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</div>}
+      {d.slack.available && <div className="npslack">
+        <span className="npslack-ic" aria-hidden="true"><Icon n="slack" size={16} /></span>
+        <span className="grow"><b className="t2">Slack</b>
+          <span className="t1 muted" aria-live="polite">{connecting ? "Finish in the Slack window: pick your Slack workspace and click Allow." : slackOn ? `Connected to ${d.slack.connected!.team}${d.slack.connected!.user ? ` as @${d.slack.connected!.user}` : ""} · Kumiban sends you DMs` : "Get questions for you, answers, mentions and reminders as DMs from the Kumiban app"}</span>
+        </span>
+        {connecting ? <span className="row t2 muted" style={{ gap: "var(--s-sm)" }}><span className="spin" aria-hidden="true" />Connecting…</span>
+          : slackOn ? <span className="row" style={{ gap: "var(--s-xs)" }}><button type="button" className="btn ghost sm" onClick={() => void test()}>Send a test DM</button><button type="button" className="btn sm" onClick={() => void disconnect()}>Disconnect</button></span>
+          : <button type="button" className="btn pri sm" onClick={() => { setConnecting(true); location.assign(slackInstallUrl(ws?.id)); }}>Connect Slack</button>}
+      </div>}
+      {d.slack.available && !slackOn && !connecting && <p className="t1 muted npslackhint">You’ll pick your Slack workspace and allow the Kumiban app. It sends you DMs and answers the ones you send it; it can’t read your channels.</p>}
+      {!d.verified && <p className="t2 muted">Verify your email address to get emails. Until then Kumiban only sends the verification email.</p>}
+      {/* SPEC §11i item 7: the workspace's channels are a separate thing, in Settings › Slack */}
+      {d.slack.available && ws && <p className="t1 muted npchan">{onSlackTab ? <>To post to Slack channels for the whole of {ws.name}, use <button type="button" className="lnk2" onClick={onSlackTab}>Settings › Slack</button>.</> : `Owners and admins can also post ${ws.name}’s events to Slack channels.`}</p>}
+      <div className="nptbl-wrap"><table className="nptbl">
+        <thead><tr><th scope="col"><span className="sr">Notification</span></th><th scope="col">In Kumiban</th><th scope="col">Email</th>{d.slack.available && <th scope="col">Slack</th>}</tr></thead>
+        {GROUPS.map(([g, rows]) => <tbody key={g}><tr className="npgrp"><th scope="rowgroup" colSpan={d.slack.available ? 4 : 3}>{g}</th></tr>
+          {rows.map(([k, l]) => <tr key={k}><td>{l}</td>
+            <td><input type="checkbox" checked disabled aria-label={`${l} in Kumiban (always on)`} /></td>
+            <td><input type="checkbox" checked={d.prefs.events[k].email} onChange={(e) => setEv(k, "email", e.target.checked)} aria-label={`${l} by email`} /></td>
+            {d.slack.available && <td><input type="checkbox" checked={slackOn && d.prefs.events[k].slack} disabled={!slackOn} onChange={(e) => setEv(k, "slack", e.target.checked)} aria-label={`${l} on Slack`} /></td>}
+          </tr>)}</tbody>)}
+      </table></div>
+      <div className="stack" role="group" aria-labelledby="s-hours" style={{ gap: "var(--s-xs)" }}><b id="s-hours" className="t2">Active hours</b>
+        <div className="row wrap" style={{ gap: "var(--s-sm)" }}>
+          <Select small label="From" value={String(d.prefs.activeFrom)} onChange={(v) => save({ ...d.prefs, activeFrom: Number(v) })} options={HOUR_OPTS} />
+          <span className="t2 muted">to</span>
+          <Select small label="To" value={String(d.prefs.activeTo)} onChange={(v) => save({ ...d.prefs, activeTo: Number(v) })} options={HOUR_OPTS} />
+          <label className="row" style={{ gap: "var(--s-xs)", fontSize: "var(--fs-sm)" }}><input type="checkbox" checked={d.prefs.weekdaysOnly} onChange={(e) => save({ ...d.prefs, weekdaysOnly: e.target.checked })} /> Weekdays only</label>
+        </div>
+        <span className="sample">Email and Slack only go out inside your active hours. Anything that arrives outside them waits, and you get one summary when your hours start. Email also waits until you’ve been away from Kumiban for 10 minutes.</span>
+        <span className="t1 muted">Hours and times in emails and Slack are in your time zone, {zone}. {onZone ? <button type="button" className="lnk2" onClick={onZone}>Change it under Time zone</button> : <a href="#time-zone">Change it under Time zone</a>}.</span>
+      </div>
+    </section>
+  );
+}

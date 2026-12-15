@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: FSL-1.1-MIT
+// Settings › Notifications (SPEC §6.4): the person's own email/Slack settings, connecting the Kumiban Slack
+// app (OAuth), a test DM, disconnecting; plus the pages emails and Slack DMs link to: one-click unsubscribe and the
+// short links (/decision/<id>, /card/<id>, /settings/notifications) that open the exact thing in the app.
+import fs from "node:fs";
+import path from "node:path";
+import { Hono } from "hono";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import type { AppEnv, C, Deps } from "../http.ts";
+import { audit, body, fail, limit, requireUser } from "../http.ts";
+import { slackInstallations, slackLinks, slackWorkspaces, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers } from "../db/schema.ts";
+import type { NotifyEvent } from "../db/schema.ts";
+import { hashToken, newToken } from "../auth/tokens.ts";
+import { prefsInput, prefsOf, withSaved } from "../notify/prefs.ts";
+import { open, seal, testPost, verifySlack } from "../notify/slack.ts";
+import { safeError } from "../observe.ts";
+import { verifySlackState } from "../slack-channels.ts";
+import { workspaceCallback } from "./slack.ts";
+
+const STATE = "kumiban_slack_state";
+const back = (r: "connected" | "error" | "denied") => `/app?settings=notifications&slack=${r}`;
+
+async function slackOf(d: Deps, userId: string) {
+  const [r] = await d.db.select({ link: slackLinks, team: slackInstallations.teamName, enc: slackInstallations.botTokenEnc, instId: slackInstallations.id }).from(slackLinks).innerJoin(slackInstallations, eq(slackInstallations.id, slackLinks.installationId)).where(eq(slackLinks.userId, userId));
+  return r ?? null;
+}
+
+export const notificationRoutes = new Hono<AppEnv>()
+  .get("/me/notifications", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    const { prefs, row } = await prefsOf(d.db, u.id);
+    const s = await slackOf(d, u.id);
+    return c.json({ prefs, saved: !!row, verified: !!u.emailVerifiedAt, slack: { available: !!(d.env.slack && d.slack), connected: s ? { team: s.team, user: s.link.slackUserName } : null } });
+  })
+  .put("/me/notifications", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    await limit(c, `notif:${u.id}`, 120, 3600e3);
+    const v = withSaved(await body(c, prefsInput), (await prefsOf(d.db, u.id)).prefs);
+    const now = d.now();
+    await d.db.insert(userNotificationPrefs).values({ userId: u.id, ...v, updatedAt: now }).onConflictDoUpdate({ target: userNotificationPrefs.userId, set: { ...v, updatedAt: now } });
+    return c.json({ prefs: v });
+  })
+
+  /* ---------- Slack: connect (OAuth v2), test DM, disconnect ---------- */
+  .get("/slack/install", async (c) => {
+    const u = c.get("user"), d = c.get("deps");
+    if (!u) return c.redirect(`/signin?next=${encodeURIComponent("/app?settings=notifications")}`, 302);
+    if (!d.env.slack || !d.slack) return fail(404, "slack_off", "Slack isn't set up on this server.");
+    const state = newToken(24);
+    // 1.12.0: the workspace Connect Slack was pressed in (?workspace=<id>, a member only): DMs asking Kumiban
+    // are answered from it. Kept beside the state, never sent to Slack.
+    const w = c.req.query("workspace") ?? "";
+    const [inWs] = /^[0-9a-f-]{36}$/i.test(w) ? await d.db.select({ id: workspaceMembers.workspaceId }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, w), eq(workspaceMembers.userId, u.id))) : [];
+    setCookie(c, STATE, inWs ? `${state}.${inWs.id}` : state, { httpOnly: true, secure: d.env.appUrl.startsWith("https://"), sameSite: "Lax", path: "/api/slack", maxAge: 600 });
+    return c.redirect(d.slack.authorizeUrl({ clientId: d.env.slack.clientId, redirectUri: `${d.env.appUrl}/api/slack/callback`, state }), 302);
+  })
+  .get("/slack/callback", async (c) => {
+    const u = c.get("user"), d = c.get("deps");
+    if (!u) return c.redirect(`/signin?next=${encodeURIComponent("/app?settings=notifications")}`, 302);
+    if (!d.env.slack || !d.slack) return c.redirect(back("error"), 302);
+    // 1.12.0: a workspace install (Settings › Slack) comes back here too, with a signed state instead of the cookie's
+    const ws = c.req.query("state")?.includes(".") ? verifySlackState(d.env.slack.tokenKey, c.req.query("state") ?? "", d.now()) : null;
+    if (ws) return workspaceCallback(c, ws);
+    // a personal install: the cookie holds the state, and since 1.12.0 the workspace it was started from
+    const [state, linkWs] = (getCookie(c, STATE) ?? "").split(".");
+    deleteCookie(c, STATE, { path: "/api/slack" });
+    const q = c.req.query();
+    if (q.error) return c.redirect(back("denied"), 302);
+    if (!state || !q.state || q.state !== state || !q.code) return c.redirect(back("error"), 302);
+    try {
+      const inst = await d.slack.oauthAccess({ clientId: d.env.slack.clientId, clientSecret: d.env.slack.clientSecret, code: q.code, redirectUri: `${d.env.appUrl}/api/slack/callback` });
+      const name = await d.slack.userName(inst.botToken, inst.userId).catch(() => "");
+      const now = d.now(), enc = seal(d.env.slack.tokenKey, inst.botToken);
+      await d.db.transaction(async (tx) => {
+        const [row] = await tx.insert(slackInstallations).values({ teamId: inst.teamId, teamName: inst.teamName, botUserId: inst.botUserId, botTokenEnc: enc, installedBy: u.id, createdAt: now, updatedAt: now })
+          .onConflictDoUpdate({ target: slackInstallations.teamId, set: { teamName: inst.teamName, botUserId: inst.botUserId, botTokenEnc: enc, updatedAt: now } }).returning({ id: slackInstallations.id });
+        const workspaceId = linkWs || null;
+        await tx.insert(slackLinks).values({ userId: u.id, installationId: row!.id, slackUserId: inst.userId, slackUserName: name, workspaceId, createdAt: now })
+          .onConflictDoUpdate({ target: slackLinks.userId, set: { installationId: row!.id, slackUserId: inst.userId, slackUserName: name, workspaceId, createdAt: now } });
+      });
+      await audit(c, "slack_connected", { target: inst.teamId });
+      // the test DM, once right after connecting (design/slack/test.json); a failure doesn't undo the connection
+      await d.slack.postDm(inst.botToken, inst.userId, testPost(d.env.appUrl)).catch((e) => console.error(JSON.stringify({ level: "error", msg: "slack test dm failed", error: safeError(e) })));
+      return c.redirect(back("connected"), 302);
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", msg: "slack connect failed", error: safeError(e) }));
+      return c.redirect(back("error"), 302);
+    }
+  })
+  .post("/slack/test", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    await limit(c, `slacktest:${u.id}`, 10, 3600e3);
+    const s = await slackOf(d, u.id);
+    if (!s || !d.env.slack || !d.slack) return fail(409, "slack_not_connected", "Connect Slack first.");
+    try { await d.slack.postDm(open(d.env.slack.tokenKey, s.enc), s.link.slackUserId, testPost(d.env.appUrl)); }
+    catch { return fail(503, "slack_failed", "Slack didn't take the message. Try again, or disconnect and connect again."); }
+    return c.json({ ok: true });
+  })
+  .delete("/slack", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    const s = await slackOf(d, u.id);
+    if (!s) return c.json({ ok: true });
+    await d.db.delete(slackLinks).where(eq(slackLinks.userId, u.id));
+    // the last person in that Slack workspace, and no Kumiban workspace posting to its channels (1.12.0): revoke the bot
+    // token and forget it
+    const [left] = await d.db.select({ n: sql<number>`count(*)::int` }).from(slackLinks).where(eq(slackLinks.installationId, s.instId));
+    const [chans] = await d.db.select({ n: sql<number>`count(*)::int` }).from(slackWorkspaces).where(eq(slackWorkspaces.installationId, s.instId));
+    if (!left?.n && !chans?.n) {
+      if (d.slack && d.env.slack) await d.slack.revoke(open(d.env.slack.tokenKey, s.enc)).catch(() => undefined);
+      await d.db.delete(slackInstallations).where(eq(slackInstallations.id, s.instId));
+    }
+    await audit(c, "slack_disconnected");
+    return c.json({ ok: true });
+  });
+
+/* ---------- pages outside /api: unsubscribe (mail clients POST without an Origin), short links, Slack requests ---------- */
+const LOGO = path.join(path.dirname(new URL(import.meta.url).pathname), "../../../design/emails/assets/logo-48.png");
+// read once, without blocking the event loop (every email open loads it)
+let logoFile: Promise<Buffer | null> | undefined;
+const logo = () => (logoFile ??= fs.promises.readFile(LOGO).catch(() => null));
+const LABEL: Record<NotifyEvent, string> = { ask: "decisions waiting on you", answer: "answers to your questions", mention: "mentions and replies", reminder: "hourly reminders", comment: "comments on things you own", chat: "chat replies",
+  // 1.12.0
+  assign: "cards assigned to you", moved: "cards you’re on moving list", due: "due dates", limit: "your agents’ spending limits" };
+const UNSUB_MS = 60 * 86400e3;
+const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
+// a small sign-in-card page (no app bundle needed); ok adds the ✓
+const page = (title: string, inner: string, ok = false) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · Kumiban</title><style>:root{color-scheme:light dark}body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:15vh 16px}main{max-width:26rem;margin:0 auto;padding:28px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:14px}.ok{font-size:22px}.mut{opacity:.7;font-size:13px}button,.btn{font:inherit;padding:8px 16px;cursor:pointer;border-radius:8px}</style></head><body><main>${ok ? '<div class="ok" aria-hidden="true">✓</div>' : ""}<h1 style="font-size:20px">${title}</h1>${inner}</main></body></html>`;
+
+export function notifyPages(_deps: Deps) {
+  const app = new Hono<AppEnv>();
+  // unsubscribe links work for 60 days (SPEC §11c "Unsubscribe page")
+  const find = async (d: Deps, token: string) => {
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
+    const [t] = await d.db.select().from(unsubscribeTokens).where(eq(unsubscribeTokens.tokenHash, hashToken(token)));
+    return t && d.now().getTime() - t.createdAt.getTime() < UNSUB_MS ? t : null;
+  };
+  const emailOf = async (d: Deps, userId: string) => (await d.db.select({ email: users.email }).from(users).where(eq(users.id, userId)))[0]?.email ?? "";
+  const bad = () => page("This link doesn’t work any more", `<p>Unsubscribe links work for 60 days. Sign in to change what Kumiban emails you.</p><p><a class="btn" href="/signin">Sign in</a></p>`);
+  const setEmail = async (d: Deps, t: typeof unsubscribeTokens.$inferSelect, on: boolean) => {
+    const now = d.now();
+    const { prefs } = await prefsOf(d.db, t.userId);
+    prefs.events[t.event].email = on;
+    const { timeZone: _zone, ...saved } = prefs; // the zone lives on the person (users.time_zone)
+    await d.db.insert(userNotificationPrefs).values({ userId: t.userId, ...saved, updatedAt: now }).onConflictDoUpdate({ target: userNotificationPrefs.userId, set: { events: prefs.events, updatedAt: now } });
+    if (!on) await d.db.update(unsubscribeTokens).set({ usedAt: now }).where(and(eq(unsubscribeTokens.id, t.id), isNull(unsubscribeTokens.usedAt)));
+  };
+  const done = async (d: Deps, t: typeof unsubscribeTokens.$inferSelect, token: string) => page("You’re unsubscribed",
+    `<p>No more emails about ${LABEL[t.event]} for ${esc(await emailOf(d, t.userId))}. You’ll still see them in Kumiban (and Slack).</p><form method="post" action="/unsubscribe/${token}/undo"><button type="submit">Undo</button> · <a href="/app?settings=notifications">All notification settings</a></form><p class="mut">Security, billing and account emails can’t be turned off.</p>`, true);
+  const nostore = (c: C) => { c.header("cache-control", "no-store"); c.header("referrer-policy", "no-referrer"); };
+  app.get("/unsubscribe", (c) => c.redirect(`/unsubscribe/${encodeURIComponent(c.req.query("t") ?? "")}`, 302));
+  // GET only shows a button: link scanners open links, and must not unsubscribe anyone
+  app.get("/unsubscribe/:token", async (c) => {
+    const t = await find(_deps, c.req.param("token"));
+    nostore(c);
+    if (!t) return c.html(bad(), 404);
+    return c.html(page("Unsubscribe", `<p>Stop emails about ${LABEL[t.event]} for ${esc(await emailOf(_deps, t.userId))}? In-app notifications stay on.</p><form method="post"><button type="submit">Unsubscribe</button></form>`));
+  });
+  // one-click (RFC 8058): the mail client POSTs "List-Unsubscribe=One-Click"; no sign-in needed, the token is the proof
+  app.post("/unsubscribe/:token", async (c) => {
+    const d = _deps, token = c.req.param("token"), t = await find(d, token);
+    nostore(c);
+    if (!t) return c.html(bad(), 404);
+    await setEmail(d, t, false);
+    return c.html(await done(d, t, token));
+  });
+  app.post("/unsubscribe/:token/undo", async (c) => {
+    const d = _deps, t = await find(d, c.req.param("token"));
+    nostore(c);
+    if (!t) return c.html(bad(), 404);
+    await setEmail(d, t, true);
+    return c.html(page("You’re subscribed again", `<p>Kumiban will email you about ${LABEL[t.event]} again.</p><p><a href="/app?settings=notifications">All notification settings</a></p>`, true));
+  });
+  // Slack calls this for button clicks; ours are link buttons, so it only needs a signed request and an empty 200
+  app.post("/slack/actions", async (c) => {
+    const d = _deps;
+    if (!d.env.slack) return c.body(null, 404);
+    const raw = await c.req.text();
+    if (!verifySlack(d.env.slack.signingSecret, c.req.header("x-slack-request-timestamp"), c.req.header("x-slack-signature"), raw, d.now())) return c.body(null, 401);
+    return c.body(null, 200);
+  });
+  // the links in emails and DMs (design/emails/README.md)
+  // 1.3.2: /decision/<uuid> and /card/<uuid> are gone: web addresses never carry a uuid
+  app.get("/decisions", (c) => c.redirect("/app/decisions", 302));
+  app.get("/settings/notifications", (c) => c.redirect("/app?settings=notifications", 302));
+  app.get("/email/logo-48.png", async (c) => {
+    const buf = await logo();
+    return buf ? c.body(new Uint8Array(buf), 200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }) : c.body(null, 404);
+  });
+  return app;
+}

@@ -1,0 +1,52 @@
+{
+  "text": "Claude Code · Marek is waiting on you: Which retry strategy should the webhook worker use?",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Claude Code · Marek* is waiting on you\n*<%APP_URL%/decision/d1|Which retry strategy should the webhook worker use?>*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "A · Exponential, cap 8 over 24h  _agent’s pick_\nB · Fixed 5 min for 3 days"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d1",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Exponential, cap 8 over 24h"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d1:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Fixed 5 min for 3 days"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d1:B"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "D-12 · Payments v2 · <%APP_URL%/card/PAY-142|PAY-142 Migrate webhook retries> · asked just now"
+        }
+      ]
+    }
+  ]
+}

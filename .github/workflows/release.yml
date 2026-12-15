@@ -1,0 +1,108 @@
+# Release: publishing a GitHub release (tag vX.Y.Z on main) publishes the Docker image and deploys that
+# tag to the maintainers' hosted service. Nothing deploys from branches. Rollback = run this workflow by hand from an
+# older release tag ("Use workflow from" → the tag); that skips the image (it was published with that release) and
+# deploys. See docs/releases.md.
+#
+# The gate: the tag's commit is on main and passed CI's `check` there (not `e2e`, which also runs on main). The
+# image build below is the Docker check: deploy waits for it, so a release whose image fails to build never deploys.
+#
+# Repository setup (admins only; nothing here works on a fork):
+# - Environment "production": required reviewer, deployments allowed from tags v* only,
+#   secret RAILWAY_TOKEN (a Railway project token for the production environment),
+#   variable RAILWAY_SERVICE (the service name or id).
+# - That service has GitHub auto-deploys disabled, so this workflow is its only way in.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Only a vX.Y.Z tag whose commit is on main and passed CI's `check` there may ship.
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          case "$REF" in
+            refs/tags/v[0-9]*.[0-9]*.[0-9]*) tag="${REF#refs/tags/}" ;;
+            *) echo "::error::Run this from a release tag (vX.Y.Z), not $REF"; exit 1 ;;
+          esac
+          sha=$(git rev-parse "$REF^{commit}")
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$tag is not on main"; exit 1; }
+          c=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[].conclusion] | map(select(. == "success")) | length')
+          [ "$c" -gt 0 ] || { echo "::error::CI job 'check' has not passed on $sha"; exit 1; }
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Shipping $tag ($sha)"
+
+  image:
+    needs: verify
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and push to GitHub Container Registry
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          OWNER: ${{ github.repository_owner }}
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${OWNER,,}/kumiban"
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -t "$image:$VERSION" -t "$image:latest" .
+          docker push "$image:$VERSION"
+          docker push "$image:latest"
+
+  # after the image on a release; a manual rollback run skips the image job, so deploy then needs verify alone
+  deploy:
+    needs: [verify, image]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      (needs.image.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.image.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Uploads this tag's tree to the hosted service on Railway, which builds it; exits 0 only when the deploy succeeds.
+      - name: Deploy to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+        run: |
+          set -euo pipefail
+          [ -n "$RAILWAY_TOKEN" ] && [ -n "$RAILWAY_SERVICE" ] || { echo "::error::Set RAILWAY_TOKEN and RAILWAY_SERVICE on the production environment"; exit 1; }
+          npx --yes @railway/cli@5.74.0 up --service "$RAILWAY_SERVICE" --ci

@@ -1,0 +1,9 @@
+---
+subject: "{{#callback}}{{agent}}’s callback URL was turned off{{/callback}}{{^callback}}A webhook was turned off in {{workspace}}{{/callback}}"
+preheader: "Deliveries to {{endpointHost}} failed for 3 days."
+---
+<h1>Kumiban stopped sending to {{endpointHost}}</h1>
+<p>Deliveries to <b>{{url}}</b> failed for 3 days, so Kumiban turned {{#callback}}the callback URL for <b>{{agent}}</b>{{/callback}}{{^callback}}this webhook in <b>{{workspace}}</b>{{/callback}} off. The last attempt, {{lastAt}}, got: {{reason}}.</p>
+<p>Nothing is sent there until it’s turned on again.{{#callback}} {{agent}} can still read its inbox with its token.{{/callback}}</p>
+{{> button label="{{#callback}}Open Manage agent{{/callback}}{{^callback}}Open webhook settings{{/callback}}" url="{{settingsUrl}}"}}
+<p class="small">You get this because you set up this {{#callback}}callback URL{{/callback}}{{^callback}}webhook{{/callback}}. Fix the address or the service behind it, then send a test and turn it on.</p>

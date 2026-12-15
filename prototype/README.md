@@ -1,0 +1,98 @@
+# Prototype files
+
+`prototype/index.html` is still the one entry: open it in a browser (file:// works, no server needed). It loads the files below in this order. View as, Sign out and the dev panel (wrench, bottom-left) work as before.
+
+The prototype is a visual and behavioural reference only. It keeps state in `localStorage` and simulates agents. Don't port its code structure.
+
+## Why .js and .css, not .html partials
+
+Browsers can't load HTML partials from file:// without `fetch`, which file:// blocks. So each screen is a script that renders its HTML, plus its own stylesheet. The scripts are classic scripts that share one global scope, so the load order matters: a file may only use, while loading, what an earlier file defines. Inside functions anything can be used.
+
+Many screens grew in layers, one per design update (SPEC §11b to §11g). A later layer wraps an earlier function, e.g. `{const _r=render;render=function(){…}}`. Every wrapper sits in the same file as the function it wraps, in the original order.
+
+## Styles
+
+| File | Holds |
+|---|---|
+| `../design/shared.css` | Everything more than one screen uses: theme tokens (copied from `design/tokens.css`, plus prototype-only layer tokens), base elements, buttons, inputs, menus, dialogs, chips, avatars, toasts, top bar and sidebar, mobile and motion rules. Loaded first. |
+| `screens/<name>.css` | Styles only that screen uses. Loaded after `shared.css`, in the order of the scripts. |
+| `dev/panel.css` | The dev panel (prototype only, never ships). |
+
+## Scripts, in load order
+
+| File | Holds |
+|---|---|
+| `screens/landing-source.js` | `LANDING_SRC`: the marketing page from `design/landing-page/index.html`, with its hero image inlined. |
+| `components/icons.js` | `sv()`, the icon set `I`, the logo, empty-state box. |
+| `app.js` | State and helpers every screen needs: storage (`S`, `W`, `save`), sample workspaces used at start, escaping (`esc`), times (`ago`), themes, roles and permission helpers, the `act` and `forms` handler maps, global click/keyboard/drag listeners. |
+| `components/files.js` | Attachments: file types and tiles, upload chips, file viewer. |
+| `components/avatars.js` | People and agent avatars (`av`, `initials`). |
+| `components/buttons.js` | The complete ring button. |
+| `components/menus.js` | Popover menus, routing helper. |
+| `components/dialogs.js` | Modal header/footer, confirm box, upgrade and card-limit boxes, small modals. |
+| `components/chips.js` | Labels, due, priority, reference and GitHub chips, label and checklist bars. |
+| `components/toasts.js` | Toast and undo. |
+| `components/inputs.js` | Custom select, password field, swatches. |
+| `screens/shell.js` | Top bar (`topBar`), sidebar, main area switch, `render`. |
+| `screens/home.js` | Home: board tiles, cards waiting on you, getting started. |
+| `screens/board.js` | Board, lists, cards on the board, filters, quick edit, board menu. |
+| `screens/card-detail.js` | Card detail: description editor, checklist, dates, decisions and links on a card. |
+| `screens/decisions.js` | Decisions list and detail, views, markdown and charts in decisions. |
+| `screens/chat.js` | Chat panel and chat page: messages, references, context, mentions, proposals. |
+| `screens/agents.js` | Agents page, Manage agent, sessions, connect wizard and guides, workspace and board access. |
+| `screens/memory.js` | Memory tab: entries, proposals, edit dialog. |
+| `screens/settings.js` | Settings, each tab (Workspace, Members, Account, Notifications, Appearance, Billing, Audit), plans and limits. |
+| `screens/board-settings.js` | Board settings: labels, background, sharing, repository, move board, agent workflow. |
+| `screens/onboarding.js` | Onboarding steps and one-time tips. |
+| `screens/auth.js` | Sign in, sign up, verify, reset, invite, agent sign-in pages. |
+| `screens/system.js` | System pages: offline, rate limit, not found, unsubscribe. |
+| `screens/legal.js` | Privacy and terms pages. |
+| `screens/import.js` | Trello import. |
+| `screens/loading.js` | Loading skeletons, slow and error states. |
+| `screens/search.js` | Search and the command palette. |
+| `screens/notifications.js` | Notifications. |
+| `screens/emails.js` | Email and Slack gallery (`EMAILS`, `SLACKMSGS`; copies of `design/emails/` and `design/slack/`). |
+| `screens/landing.js` | The landing page view. |
+| `dev/data.js` | Sample data added to stored workspaces. |
+| `dev/simulation.js` | Simulated agent replies. |
+| `dev/panel.js` | The dev panel and its demos. |
+| `init.js` | Applies the theme and draws the first screen. |
+
+The test hook `window.__kb` and the names the design check uses are unchanged. The one rename: the top bar function is `topBar` (a global `top` would clash with `window.top`).
+
+## States per screen
+
+Real data never waits in the prototype, so the dev panel (wrench) shows each state. "Loading" means the skeleton, then "Still loading…" after a while; "Error" is "Couldn’t load …" with Try again (`screens/loading.js`).
+
+| Screen | Empty | Loading and error | Read-only |
+|---|---|---|---|
+| Home (`home.js`) | No boards; Cards that need you empty (dev panel › §11g · Home · no cards of yours) | dev panel › §11d · loading › Home | Guests: no New board, no Get started |
+| Board (`board.js`) | Empty lists, "+ Add a card" | dev panel › §11d · loading › board | Free plan read-only boards (`isRO`): Read-only tag, no editing |
+| Card detail (`card-detail.js`) | No description, checklist, files or comments | dev panel › §11d · loading › card | Read-only board or no edit rights: fields disabled |
+| Decisions (`decisions.js`) | "No decisions yet", empty views | dev panel › §11d · loading › Decisions | Not yours to answer: options disabled, "Waiting on <name>" |
+| Chat (`chat.js`) | First chat with an agent: starters | dev panel › §11d · loading › chat, loading older messages | Guests can't message agents they can't see |
+| Agents (`agents.js`) | No agents yet; no sessions yet | dev panel › §11d · loading › Agents | Not the agent's owner: Listen for messages and Callback URL read-only; members see "View" |
+| Memory (`memory.js`) | "Nothing here yet" | dev panel › §11g · Memory · loading / couldn’t load | Members: switches and edit hidden or disabled |
+| Settings (`settings.js`) | No webhooks, no invoices, GitHub not connected | dev panel › §11d · loading › settings | Members: Workspace fields disabled; Webhooks, GitHub and Audit hidden |
+| Board settings (`board-settings.js`) | No labels, no repository | Board settings open in a dialog over a loaded board | Members can't change workflow or sharing |
+| Search (`search.js`) | No results | Instant (local) | — |
+| Notifications (`notifications.js`) | "You’re all caught up" | Instant (local) | — |
+| Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
+| Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
+
+## Additions for SPEC §11i
+
+Dev panel → the §11i section has one demo per item (SPEC §11i):
+- `screens/decisions.js`: Pass to someone else (header button, answer-bar line, ⋯ item, `P10M.passDec` dialog).
+- `screens/card-detail.js`: the answered-decision row wraps (`.evdecm`).
+- `screens/emails.js`: gallery entries for the summary, comments-grouped "And N more cards", card assigned/moved/due, agent limit; the spending-limit Slack DM.
+- `screens/board-settings.js`: Agent workflow › What agents are told in each list (`LIST_STEPS`, `stepsBox`).
+- `screens/settings.js`: Settings groups (`setNav`), the Notifications tab (`notifyPane`, `npTable`), Settings › Slack (`slackPane`, `slackMapForm`), the four new webhook events, guest invite "Pick a board".
+- `screens/system.js`: Kumiban for Slack (`#integrations-slack`).
+- `screens/shell.js`: bell marks for card moved, due and spending limit.
+- `screens/agents.js`: the app's tool list. `screens/legal.css`: grey gap highlight. `components/toasts.js`: no demo photo cap.
+
+## Additions for SPEC §11h
+
+- `P10M` (`app.js`): a dialog drawn in the shared modal slot by key (`ui.modal='import'`, `ui.p10m={k:'<key>'}`); `screens/import.js` looks the key up. Used by Home › Archived boards and the connect wizard.
+- Dev panel → the §11h section (catch-up): one demo per item of SPEC §11h.

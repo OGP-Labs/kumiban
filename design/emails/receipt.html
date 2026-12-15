@@ -1,0 +1,13 @@
+---
+subject: "Receipt from Kumiban: {{amount}} for {{workspace}}"
+preheader: "Pro · {{date}}"
+footer: billing
+---
+<p class="kicker">Receipt #{{number}} · Paid {{date}}</p>
+<h1>Thanks for your payment</h1>
+<dl>
+{{#lines}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/lines}}
+<dt>Card</dt><dd>{{card}}</dd>
+<dt>Paid</dt><dd>{{amount}}</dd>
+</dl>
+{{> button label="Billing settings" url="{{app}}/app?settings=workspace"}}

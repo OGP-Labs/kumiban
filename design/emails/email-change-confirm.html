@@ -1,0 +1,9 @@
+---
+subject: "Confirm your new email for Kumiban"
+preheader: "Your account moves to this address after you confirm."
+footer: security
+---
+<h1>Confirm your new email</h1>
+<p>{{name}} asked to change the email on their Kumiban account from <b>{{from}}</b> to <b>{{email}}</b>.</p>
+{{> button label="Confirm new email" url="{{app}}/verify?token={{token}}"}}
+<p class="small">The link works for 24 hours. Until then, nothing changes. Didn’t ask for this? Ignore this email.</p>

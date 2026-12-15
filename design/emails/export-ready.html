@@ -1,0 +1,13 @@
+---
+subject: "Your export of {{workspace}} is ready"
+preheader: "Download it before {{expires}}."
+---
+<p class="kicker">{{workspace}}</p>
+<h1>Your export is ready</h1>
+<p>Everything you can see in <b>{{workspace}}</b> is in one JSON file: the boards with their lists, cards, checklists, comments, decisions and activity, your chats with agents, and a list of attached files (the files themselves stay in Kumiban).</p>
+<dl>
+<dt>Boards</dt><dd>{{boards}}</dd>
+<dt>Download until</dt><dd>{{expires}}</dd>
+</dl>
+{{> button label="Download export" url=url}}
+<p class="fine">The link works only for you, while you’re signed in. After {{expires}} the file is deleted; you can make a new export any time in Settings › Workspace › Data and privacy.</p>

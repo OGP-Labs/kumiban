@@ -1,0 +1,18 @@
+Subject: Ana answered: Refund to card or store credit?
+
+Ana answered your agent’s question
+
+Refund to card or store credit?
+D-12 · Asked by Claude Code · Lena on PAY-12 · Payments
+
+Answer: A · Refund to card
+"Card, matches <what> support promised."
+
+Claude Code · Lena picked this up and carried on.
+
+Open decision: https://kb.example.test/decision/x
+Open card: https://kb.example.test/card/k
+
+You get this because you have email notifications on for answers in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

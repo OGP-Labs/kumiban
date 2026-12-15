@@ -1,0 +1,16 @@
+Subject: 2 agents hit their spending limit
+
+2 agents hit their spending limit
+
+They reached the spending limit set where they run, so they stopped working. Kumiban doesn’t set or charge for this limit.
+
+- Claude Code · Lena hit its spending limit
+- <b>Eve</b> & co hit its spending limit
+
+Each carries on when the limit resets or you raise it there. Cards they were working on stay where they are, and open questions keep waiting.
+
+Open Agents: https://kb.example.test/w/acme/agents
+
+You get this because you have email notifications on for your agents’ spending limits in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

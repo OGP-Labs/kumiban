@@ -1,0 +1,20 @@
+/* System pages (SPEC "System pages", prototype sysBody / notFoundView): the centred sign-in card for 404, Something went
+   wrong and Down for maintenance, and the in-app 404. Prototype values snapped to the §11d scales; tokens only. */
+.t1{font-size:var(--fs-11-5)}.t2{font-size:var(--fs-12-5)}
+.sample{font-size:var(--fs-11-5);color:var(--mut);margin:0}.sample .mono{font-size:var(--fs-xs);color:inherit;font-weight:400;background:none;padding:0}
+/* prototype .acard.sys */
+/* the card also takes the prototype's shared .sys rule (design/shared.css: 12 px, --mut), which the drawn system pages show */
+.acard.sys{text-align:center;align-items:stretch;font-size:var(--fs-xs);color:var(--mut)}
+.acard.sys .alogo{align-self:center}
+.acard.sys .aico{align-self:center;background:var(--sunk);color:var(--sub)}
+.acard.sys .aico.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.acard.sys h1,.acard.sys .asub{margin:0}
+.acard.sys .btn.big{justify-content:center}
+/* prototype .nfpage: the 404 inside the app */
+.nfpage{max-width:440px;margin:12vh auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-lg);padding:0 var(--s-xl)}
+.nfpage .aico{background:var(--sunk);color:var(--sub)}
+.nfpage h1{margin:0;font-size:var(--fs-h1)}
+.nfpage p{margin:0}
+.nfpage .row{gap:var(--s-sm)}
+/* prototype h1 line height 1.2 (its global h1 rule) on the sign-in and system cards */
+.acard h1,.nfpage h1{line-height:var(--lh-tight)}

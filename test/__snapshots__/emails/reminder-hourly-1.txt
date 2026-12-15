@@ -1,0 +1,15 @@
+Subject: 1 decision is waiting on you
+
+1 decision is waiting on you
+
+Oldest first. Agents that paused a card carry on as soon as you answer.
+
+1. Still waiting?
+   Claude Code · Ana · Payments v2 · waiting 2 h
+   https://kb.example.test/decision/1
+
+Open Decisions: https://kb.example.test/decisions
+
+We send this at most once an hour while decisions wait, inside your active hours. You get it because you have email notifications on for reminders in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

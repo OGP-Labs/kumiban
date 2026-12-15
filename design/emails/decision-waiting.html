@@ -1,0 +1,22 @@
+---
+subject: "{{#minimal}}{{asker}} asked you a decision{{#card}} on {{cardRef}}{{/card}}{{/minimal}}{{^minimal}}{{asker}} is waiting on you: {{title}}{{/minimal}}"
+preheader: "{{#minimal}}Open Kumiban to see the question.{{/minimal}}{{^minimal}}{{board}}{{#card}} · {{cardRef}}{{/card}}{{#optionCount}} · {{optionCount}}{{/optionCount}}{{/minimal}}"
+footer: notify
+notify_for: "decisions for you"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+{{> badge label="Decision waiting on you"}}
+<h1>{{asker}} asked you a decision</h1>
+<p class="meta">{{#dnum}}{{dnum}} · {{/dnum}}{{#card}}On {{cardRef}} in {{workspace}}.{{/card}}{{^card}}In {{workspace}}.{{/card}}</p>
+{{> button label="Open in Kumiban" url=decisionUrl}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+{{> badge label="Decision waiting on you"}}
+<h1>{{title}}</h1>
+<p class="meta">{{#dnum}}<span class="c-mut">{{dnum}}</span> · {{/dnum}}<b>{{asker}}</b> asked{{#card}} on <a href="{{cardUrl}}">{{cardRef}} · {{cardTitle}}</a>{{/card}} in {{board}}.{{#paused}} It paused this card until you answer.{{/paused}}</p>
+{{#optionCount}}{{> options}}{{/optionCount}}
+{{> button label="Answer" url=decisionUrl}}
+{{#card}}{{> button-secondary label="Open card" url=cardUrl}}{{/card}}
+{{/minimal}}

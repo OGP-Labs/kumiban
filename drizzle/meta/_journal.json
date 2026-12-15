@@ -1,0 +1,342 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796741759012,
+      "tag": "0000_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796747148969,
+      "tag": "0001_add_cards_stars_views_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796748157163,
+      "tag": "0002_soft_delete_and_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796750097754,
+      "tag": "0003_add_checklists_attachments_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796751418511,
+      "tag": "0004_add_agents_oauth_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796753002266,
+      "tag": "0005_add_decisions_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796754651174,
+      "tag": "0006_add_chat_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796756345271,
+      "tag": "0007_add_notification_delivery_and_slack",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796757895379,
+      "tag": "0008_add_trello_imports",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796759331583,
+      "tag": "0009_add_user_tips",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796760590670,
+      "tag": "0010_add_rate_limits_agent_stats_job_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796762154723,
+      "tag": "0011_add_list_delete_start_page_comment_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796763883907,
+      "tag": "0012_add_webhooks_agent_pictures",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796782576075,
+      "tag": "0013_add_reply_note_invite_reminder_import_watch",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796792316544,
+      "tag": "0014_add_account_deletion_and_exports",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796793972794,
+      "tag": "0015_add_removals_undo",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796802571272,
+      "tag": "0016_add_webhook_prev_secret",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796872856960,
+      "tag": "0017_add_storage_deletions",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796886661831,
+      "tag": "0018_add_minimal_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796889714533,
+      "tag": "0019_add_agent_limit_links_token_families",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796889859282,
+      "tag": "0020_add_board_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796889940220,
+      "tag": "0021_add_recent_items_board_prefix_aliases_palette_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796909433456,
+      "tag": "0022_release_1_2_0",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796919252351,
+      "tag": "0023_release_1_2_1",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796965844661,
+      "tag": "0024_release_1_3_0_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796967427556,
+      "tag": "0025_release_1_3_0_memory",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796969227652,
+      "tag": "0026_release_1_3_0_workspace_slugs",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796972304902,
+      "tag": "0027_release_1_3_0_time_zones",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796972899674,
+      "tag": "0028_release_1_3_0_card_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796973851296,
+      "tag": "0029_release_1_3_0_github",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796974434288,
+      "tag": "0030_release_1_3_0_realtime",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796977523984,
+      "tag": "0031_release_1_3_0_github_deliveries",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796989284055,
+      "tag": "0032_auto_listen",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796999216691,
+      "tag": "0033_drop_notification_prefs_time_zone",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796999353899,
+      "tag": "0034_memory_types_feedback_lesson",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796999517351,
+      "tag": "0035_agent_events_memory_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797000015645,
+      "tag": "0036_github_pr_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797001329991,
+      "tag": "0037_pr_merged_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797050202598,
+      "tag": "0038_webhook_failing_since",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797066959660,
+      "tag": "0039_release_1_5_0_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797098829209,
+      "tag": "0040_release_1_6_0_session_listen",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797144951232,
+      "tag": "0041_release_1_6_3",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797170110897,
+      "tag": "0042_release_1_9_0_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797177729184,
+      "tag": "0043_release_1_10_1_dm_seq",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797181628204,
+      "tag": "0044_release_1_10_2_drop_dm_conv_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797184749296,
+      "tag": "0045_release_1_12_0_slack_channels",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797185236500,
+      "tag": "0046_release_1_12_0_slack_dm",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797187139945,
+      "tag": "0047_release_1_12_0_due_notices",
+      "breakpoints": true
+    }
+  ]
+}

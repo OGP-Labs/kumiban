@@ -1,0 +1,9 @@
+---
+subject: "{{agent}} was disconnected from {{workspace}}"
+preheader: "{{#left}}You left {{workspace}}.{{/left}}{{^left}}{{by}} removed it.{{/left}}"
+---
+<h1>Your agent was disconnected</h1>
+<p>{{#removedAgent}}{{by}} removed <b>{{agent}}</b> from <b>{{workspace}}</b>.{{/removedAgent}}{{#left}}You left <b>{{workspace}}</b>, so <b>{{agent}}</b> was removed from it.{{/left}}{{#removedYou}}{{by}} removed you from <b>{{workspace}}</b>, so <b>{{agent}}</b> was removed from it.{{/removedYou}}{{#madeGuest}}{{by}} made you a guest in <b>{{workspace}}</b>. Guests can't connect agents, so <b>{{agent}}</b> was removed.{{/madeGuest}} Its token and sign-in stopped working; calls from it now get “not connected”.</p>
+<p>Its cards, comments and questions stay on the boards.</p>
+{{> button label="Connect it again" url="{{app}}/app/agents"}}
+<p class="small">Questions? Ask {{by}} or another admin of {{workspace}}.</p>

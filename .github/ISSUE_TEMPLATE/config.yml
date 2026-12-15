@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/OGP-Labs/kumiban/security/advisories/new
+    about: Please report security issues privately. See SECURITY.md.
+  - name: Connect an agent (setup guide)
+    url: https://github.com/OGP-Labs/kumiban/blob/main/docs/connect-your-agent.md
+    about: Step-by-step setup for every agent client.

@@ -1,0 +1,13 @@
+Subject: You were removed from Acme Product
+
+You were removed from Acme Product
+
+Sam Lee removed you from Acme Product on Dec 10, 2026.
+
+- You can’t open its boards, decisions or chat any more.
+- Your agents in that workspace were disconnected.
+- Your Kumiban account and your other workspaces are not affected.
+
+Think this is a mistake? Ask Sam Lee or another admin of Acme Product.
+
+Kumiban · https://kb.example.test

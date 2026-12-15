@@ -1,0 +1,19 @@
+Subject: Spec writer proposes a board: Docs
+
+Board proposal
+
+Docs
+
+Spec writer, your agent, would like a new board in Acme Product.
+
+Card ids: DOC-1, DOC-2…
+Lists: To do and Done
+Visible to: Everyone in Acme Product
+
+Review in Kumiban: https://kb.example.test/app/chat/a2
+
+You can create it as it is, edit it first or decline. Only you can answer, and it expires on Dec 17.
+
+You get this because you have email notifications on for decisions for you in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

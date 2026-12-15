@@ -1,0 +1,8 @@
+---
+subject: "{{by}} shared {{board}} with you"
+preheader: "You can now see one more board in {{workspace}}."
+---
+<p class="kicker">{{workspace}}</p>
+<h1>You can now see {{board}}</h1>
+<p>{{by}} gave you access to <b>{{board}}</b>. You now see {{boardCount}} in {{workspace}}: {{boards}}.</p>
+{{> button label="Open {{board}}" url="{{app}}/app/boards/{{boardId}}"}}

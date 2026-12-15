@@ -1,0 +1,113 @@
+{
+  "_comment": "Minimal versions of the Slack DMs, used when Minimal email content is on (SPEC §11d item 27). Same rule as the minimal emails: who did what, card ids, counts and a link; no titles, card or board names, quotes, answers, options or repositories. takeover.json and chat-session-switch.json are not sent at all in minimal mode (they would name repositories); test.json is unchanged.",
+  "messages": {
+    "question-one": {
+      "text": "Claude Code · Marek asked you a decision on PAY-142",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Claude Code · Marek* asked you a decision on *PAY-142*\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/decision/d1|Kumiban>."
+          }
+        }
+      ]
+    },
+    "question-several": {
+      "text": "3 decisions are waiting on you",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*3 decisions* are waiting on you, from Claude Code · Marek and Spec writer\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/decisions|Kumiban>."
+          }
+        }
+      ]
+    },
+    "answer": {
+      "text": "Ana Ruiz answered your agent’s question on PAY-142",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Ana Ruiz* answered your agent’s question on *PAY-142*\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/decision/d1|Kumiban>."
+          }
+        }
+      ]
+    },
+    "mention": {
+      "text": "Lena Fischer mentioned you on PAY-142",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Lena Fischer* mentioned you on *PAY-142*\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/card/PAY-142?comment=c88|Kumiban>."
+          }
+        }
+      ]
+    },
+    "comment": {
+      "text": "Priya Shah commented on PAY-137",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Priya Shah* commented on *PAY-137*\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/card/PAY-137?comment=c92|Kumiban>."
+          }
+        }
+      ]
+    },
+    "chat-reply": {
+      "text": "Claude Code · Marek replied in chat",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Claude Code · Marek* replied in chat\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/chat/cc|Kumiban>."
+          }
+        }
+      ]
+    },
+    "reminder": {
+      "text": "2 decisions are waiting on you",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*2 decisions* are waiting on you. The oldest has waited 2 h.\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/decisions|Kumiban>."
+          }
+        }
+      ]
+    },
+    "board-proposal": {
+      "text": "Claude Code · Marek proposes a new board",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Claude Code · Marek*, your agent, proposes a new board\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/app/chat/cc|Kumiban>."
+          }
+        }
+      ]
+    },
+    "unpicked": {
+      "text": "No session of Claude Code · Marek has picked this up",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*No session of Claude Code · Marek* has picked up your answer on *D-12*\nNorthwind Labs keeps notifications short. Details are in <%APP_URL%/app/decisions/D-12|Kumiban>."
+          }
+        }
+      ]
+    }
+  }
+}

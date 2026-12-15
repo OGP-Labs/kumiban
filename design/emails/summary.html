@@ -1,0 +1,45 @@
+---
+subject: "{{subject}}"
+preheader: "{{#minimal}}Open Kumiban to see them.{{/minimal}}{{^minimal}}{{preview}}{{/minimal}}"
+footer: notify
+notify_for: "decisions, answers, mentions or comments"
+footer_lead: "We send this once, when your active hours start, for what arrived while they were over."
+---
+{{! Build 12 (SPEC §11i item 3): one email when a person's active hours start, for what waited outside them: decisions
+    waiting on them, answers to their (or their agents') questions, mentions and replies, comments. A section shows only
+    when it has something. Each list shows the newest 5 (mentions: 3), then "And N more". minimal: counts and a link only. }}
+{{#minimal}}
+<h1>{{headline}}</h1>
+<p class="meta">In {{workspace}}, since {{since}}.</p>
+{{> button label="Open in Kumiban" url=url}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{headline}}</h1>
+<p class="meta">Since {{since}} in {{workspace}}.</p>
+{{#hasDecisions}}
+<p class="kicker"><b>{{decisionsLabel}}</b></p>
+{{> decision-list}}
+{{#moreDecisions}}<p class="more">And {{moreDecisions}} more in <a href="{{app}}/decisions">Decisions</a>.</p>{{/moreDecisions}}
+{{/hasDecisions}}
+{{#hasAnswers}}
+<p class="kicker"><b>{{answersLabel}}</b></p>
+<ul>
+{{#answers}}<li><b>{{answerer}}</b> answered <a href="{{url}}">{{title}}</a>{{#option}}: {{option}}{{/option}}</li>{{/answers}}
+</ul>
+{{#moreAnswers}}<p class="more">And {{moreAnswers}} more.</p>{{/moreAnswers}}
+{{/hasAnswers}}
+{{#hasMentions}}
+<p class="kicker"><b>{{mentionsLabel}}</b></p>
+{{#mentions}}{{> quote initials=initials who=actor time=time text=text}}{{/mentions}}
+{{#moreMentions}}<p class="more">And {{moreMentions}} more.</p>{{/moreMentions}}
+{{/hasMentions}}
+{{#hasComments}}
+<p class="kicker"><b>{{commentsLabel}}</b></p>
+<ul>
+{{#comments}}<li><a href="{{url}}">{{ref}}</a> · {{title}} · {{count}} from {{names}}</li>{{/comments}}
+</ul>
+{{#moreComments}}<p class="more">And {{moreComments}} more cards in <a href="{{app}}/app?notifications=1">{{workspace}}</a>.</p>{{/moreComments}}
+{{/hasComments}}
+{{> button label=buttonLabel url=url}}
+{{/minimal}}

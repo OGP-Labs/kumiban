@@ -1,0 +1,12 @@
+Subject: <b>Eve</b> & co joined Acme Product
+
+<b>Eve</b> joined Acme Product
+
+<b>Eve</b> & co (lena@example.com) accepted your invite and joined as a guest.
+
+They see only the boards shared with them.
+
+Open Kumiban: https://kb.example.test/app
+Members: https://kb.example.test/app?settings=workspace
+
+Kumiban · https://kb.example.test

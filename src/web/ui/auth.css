@@ -1,0 +1,60 @@
+/* Signed-out pages: the centered card on --bg (SPEC §7, System pages). */
+.auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 16px;background:var(--bg)}
+/* prototype .acard: 400 px, 16 px radius, --sh1, 32 px padding, 16 px gap; the page fades in like every view */
+.acard{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);padding:var(--s-4xl);display:flex;flex-direction:column;gap:var(--s-xl);animation:fadeIn .2s ease-out}
+.acard form.stack{gap:14px}
+.acard.wide{max-width:520px}
+.acard h1{font-size:24px;letter-spacing:-.02em;margin:4px 0 0}
+.asub{margin:-6px 0 0;color:var(--sub);font-size:var(--fs-md);line-height:var(--lh-body)}
+.alogo{display:flex;align-items:center;gap:var(--s-md);color:var(--ink);font-size:var(--fs-xl);font-weight:700;margin-bottom:var(--s-2xs);align-self:flex-start}.alogo:hover{text-decoration:none}
+.afoot{margin:var(--s-2xs) 0 0;text-align:center;font-size:var(--fs-13-5);color:var(--sub)}
+.aico{width:48px;height:48px;border-radius:12px;background:var(--agent-bg);color:var(--agent-ink);display:grid;place-items:center}
+.aico.ok{background:var(--ok-bg);color:var(--ok-ink)}
+.aico.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.or{display:flex;align-items:center;gap:var(--s-lg);color:var(--mut);font-size:var(--fs-xs)}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.gbtn{height:44px;width:100%;justify-content:center;gap:var(--s-md);font-size:var(--fs-sm);font-weight:500}.gbtn:hover{text-decoration:none}
+.obdots{display:flex;gap:6px}.obdots span{width:28px;height:4px;border-radius:2px;background:var(--line2)}.obdots span.on{background:var(--ink)}
+.obgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0}
+.obgrid legend{font-size:12.5px;color:var(--sub);font-weight:500;margin-bottom:6px;padding:0}
+.obtile{position:relative;display:flex;align-items:center;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;font-size:13.5px;min-height:52px;transition:border-color var(--fast)}
+.obtile:hover{border-color:var(--line-strong)}.obtile:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);background:var(--hov)}
+.obtile input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.obtile:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;color:var(--mut)}
+
+@media (max-width:760px){
+  .acard{padding:24px 20px}
+  .auth a,.auth .lnk{padding:7px 0}
+}
+
+/* onboarding (prototype .obrole, .obdec, .obrow, .obtrello, the .modal.ob dialog) */
+.obrole{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--s-sm);text-align:left}
+.obrole legend{font-size:var(--fs-sm);font-weight:500;color:var(--sub);margin-bottom:var(--s-xs);padding:0}
+.obrole label{display:flex;gap:var(--s-sm);align-items:center;padding:var(--s-md) var(--s-lg);border:1px solid var(--line2);border-radius:var(--r-card);cursor:pointer;font-size:var(--fs-md);font-weight:500;color:var(--ink)}
+.obrole label:has(input:checked){border-color:var(--ink);background:var(--hov)}
+.obrole input{accent-color:var(--acc);margin:0}
+.obdec{display:flex;gap:var(--s-sm);align-items:flex-start;font-size:var(--fs-sm);color:var(--sub);text-align:left;line-height:1.4;cursor:pointer}.obdec input{accent-color:var(--acc);margin-top:2px}
+dialog.dlg.ob{width:min(620px,calc(100vw - 32px))}
+.dlgh.obh{border:0;padding-bottom:0}
+.obbody{padding:var(--s-sm) var(--s-3xl) var(--s-3xl);gap:var(--s-xl)}.obbody h1{font-size:var(--fs-h1);letter-spacing:-.02em;margin:0}
+.obform{gap:var(--s-md)}.obform .btn.big+.btn.big{margin-top:0}
+.obrow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:var(--s-sm);align-items:start}.obrow .xsel{width:100%}
+.obtrello{display:flex;align-items:center;justify-content:center;gap:var(--s-sm);width:100%;margin-top:var(--s-xs);padding:var(--s-md);border:1px dashed var(--line2);border-radius:var(--r-card);background:none;color:var(--sub);font-size:var(--fs-12-5);font-weight:400;min-height:40px}
+.obtrello:hover{color:var(--ink);border-color:var(--line-strong);text-decoration:none}
+@media (max-width:420px){.obrole{grid-template-columns:1fr}}
+@media (max-width:760px){.obdec{padding:var(--s-sm) 0;font-size:var(--fs-13-5)}.obdec input{width:18px;height:18px;flex:none}}
+/* prototype .slugline (screens/settings.css): the address under a new workspace's name */
+.slugline{display:block;margin-top:2px}
+/* prototype system card: the first-run form keeps its fields left-aligned */
+.acard.sys form{text-align:left}
+/* onboarding step 3 (prototype .obgrid, .obtile in design/shared.css + screens/auth.css, .obaddr) */
+.obtile{flex-direction:column;gap:3px;align-items:flex-start;text-align:left;font:inherit;font-size:13.5px;min-height:64px}
+.obtile span{font-size:12px;color:var(--mut)}
+.obtile.on{border-color:var(--ink);background:var(--hov);box-shadow:0 0 0 1px var(--ink)}
+.obaddr{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--soft);margin:4px 0 8px}
+.obaddr code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+
+/* SPEC §11i item 7 · Kumiban for Slack (prototype auth.css) */
+.slkfeat{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-md);text-align:left}
+.slkfeat li{display:flex;flex-direction:column;gap:2px;padding:var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);font-size:var(--fs-sm);color:var(--sub);line-height:1.5}
+.slkfeat b{color:var(--ink);font-size:var(--t2)}
+.slkadd{gap:var(--s-xs)}

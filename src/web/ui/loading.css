@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* SPEC §11d item 31 / §11e item 32: skeletons, "Still loading…", the load error, busy buttons and paging spinners.
+   Prototype: the §11d loading block (.sk*, .skerr, .btn[aria-busy], .inlineload). Loops have no motion token, so
+   they are multiples of --fast; reduced motion stops the shimmer and slows the spinners. */
+.skreg{min-height:100%;flex:1;min-width:0}
+.skwrap{display:flex;flex-direction:column;gap:var(--s-xl);padding:var(--s-3xl);min-height:100%}
+.skwrap.skchat{padding:var(--s-xl)}
+.sklist{display:flex;flex-direction:column;gap:var(--s-lg);padding:var(--s-xl)}
+/* prototype screens/loading.css .sksplit: the Decisions page's first load, list and detail */
+.sksplit{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:0;height:100%}
+.sksplit>div{padding:var(--s-xl);display:flex;flex-direction:column;gap:var(--s-lg)}
+.sksplit>div+div{border-left:1px solid var(--line)}
+@media (max-width:760px){.sksplit{grid-template-columns:1fr}.sksplit>div+div{display:none}}
+.skrows{display:flex;flex-direction:column;gap:var(--s-lg);padding:var(--s-md) 0}
+.sk{display:block;background:var(--sk);border-radius:var(--sk-r)}
+.skline{height:12px}.skline.lg{height:22px}.skline.md{height:16px}
+.skcirc{border-radius:50%}
+@media (prefers-reduced-motion:no-preference){.sk{background:linear-gradient(90deg,var(--sk) 0%,var(--sk-hi) 40%,var(--sk) 80%);background-size:300% 100%;animation:skmove calc(var(--fast) * 10) ease-in-out infinite}}
+@keyframes skmove{0%{background-position:100% 0}100%{background-position:0 0}}
+.skrow{display:flex;gap:var(--s-md);align-items:center}
+.skcols{display:flex;gap:var(--s-lg);align-items:flex-start;overflow:hidden}
+.skcol{flex:0 0 272px;background:var(--soft);border-radius:var(--r-list);padding:var(--s-md);display:flex;flex-direction:column;gap:var(--s-sm)}
+.skcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-lg);display:flex;flex-direction:column;gap:var(--s-sm)}
+.sktiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s-lg)}
+.skbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-xl);display:flex;flex-direction:column;gap:var(--s-md)}
+.skagrow{padding:var(--s-lg) var(--s-xl)}.skagrow+.skagrow{border-top:1px solid var(--line)}
+.skbub{max-width:70%;border-radius:16px;padding:var(--s-md) var(--s-lg);display:flex;flex-direction:column;gap:var(--s-xs);background:var(--sunk)}
+.skbub.me{align-self:flex-end}.skbub .sk{background:var(--sk-hi)}
+.skcarddlg{display:grid;grid-template-columns:1fr 260px;gap:var(--s-2xl);padding:var(--s-2xl)}
+.skside{display:flex;flex-direction:column;gap:var(--s-md)}
+.skslow{font-size:var(--fs-sm);color:var(--mut);display:flex;align-items:center;gap:var(--s-sm);margin:0}
+.skerr{margin:auto;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:var(--s-md);align-items:center;padding:var(--s-4xl) var(--s-xl)}
+.skerrt{font-size:var(--fs-lg)}
+.skico{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--bad-bg);color:var(--bad-ink);flex:none;margin-bottom:var(--s-xs)}
+@media (max-width:760px){.skwrap{padding:var(--s-xl)}.skcol{flex-basis:84vw}.skcarddlg{grid-template-columns:1fr}.skside{display:none}}
+
+/* busy buttons: label hidden, a small spinner in its place, width unchanged, no second press.
+   A Form (ui.tsx) is aria-busy while it submits, so its submit button gets the same look. */
+.btn[aria-busy=true],form[aria-busy=true] .btn[type=submit]{position:relative;color:transparent!important;pointer-events:none}
+.btn[aria-busy=true] svg,form[aria-busy=true] .btn[type=submit] svg{visibility:hidden}
+.btn[aria-busy=true]::after,form[aria-busy=true] .btn[type=submit]::after{content:"";position:absolute;inset:0;margin:auto;width:14px;height:14px;border-radius:50%;border:2px solid var(--sub);border-right-color:transparent;animation:skspin calc(var(--fast) * 6) linear infinite}
+.btn.pri[aria-busy=true]::after,form[aria-busy=true] .btn.pri[type=submit]::after{border-color:var(--acc-ink);border-right-color:transparent}
+@keyframes skspin{to{transform:rotate(360deg)}}
+.inlineload{display:flex;align-items:center;justify-content:center;gap:var(--s-sm);font-size:var(--fs-sm);color:var(--mut);padding:var(--s-sm) 0}
+.inlineload i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--sub);animation:skspin calc(var(--fast) * 6) linear infinite;flex:none}
+@media (prefers-reduced-motion:reduce){.btn[aria-busy=true]::after,form[aria-busy=true] .btn[type=submit]::after,.inlineload i{animation-duration:calc(var(--fast) * 17)}}
+
+/* images and attachment previews: the box is reserved, the picture fades in */
+.skimg{background:var(--sk);border-radius:var(--sk-r)}
+@media (prefers-reduced-motion:no-preference){.fadeimg{animation:fadeIn var(--med) var(--ease)}}
+.vskel{display:block;width:min(560px,80%);aspect-ratio:4/3}
+.skreg.skpad{padding:var(--s-lg) var(--s-xl)}

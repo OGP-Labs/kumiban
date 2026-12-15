@@ -1,0 +1,15 @@
+---
+subject: "{{workspace}} is now on the Free plan"
+preheader: "{{readOnlyCount}} {{#oneReadOnly}}is{{/oneReadOnly}}{{^oneReadOnly}}are{{/oneReadOnly}} read-only. Nothing was deleted."
+footer: billing
+---
+<h1>{{workspace}} is on Free now</h1>
+{{#unpaid}}<p>We couldn’t take the payment for Pro by {{ended}}, so {{workspace}} moved to Free. Nothing was deleted.</p>{{/unpaid}}
+{{^unpaid}}<p>Pro ended on {{ended}}. Nothing was deleted.</p>{{/unpaid}}
+<ul>
+<li>Editable: {{editable}}.</li>
+{{#readOnly}}<li>Read-only: {{readOnly}}. Everyone can still open and search them; agents can read but not write.</li>{{/readOnly}}
+<li>Up to 100 cards and 10 MB per file. Agents stay unlimited.</li>
+</ul>
+{{> button label="Upgrade to Pro" url="{{app}}/app?settings=workspace"}}
+{{> button-secondary label="Change editable boards" url="{{app}}/app?settings=workspace#boards"}}

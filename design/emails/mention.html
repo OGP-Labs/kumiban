@@ -1,0 +1,19 @@
+---
+subject: "{{actorFirst}} {{#reply}}replied to you{{/reply}}{{^reply}}mentioned you{{/reply}} on {{where}}"
+preheader: "{{#minimal}}Open Kumiban to read it.{{/minimal}}{{^minimal}}“{{excerpt}}”{{/minimal}}"
+footer: notify
+notify_for: "mentions and replies"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{actorFirst}} {{#reply}}replied to you{{/reply}}{{^reply}}mentioned you{{/reply}}</h1>
+<p class="meta">On {{where}} in {{workspace}}.</p>
+{{> button label="Open in Kumiban" url=url}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<p class="kicker">{{place}}</p>
+<h1>{{actorFirst}} {{#reply}}replied to you{{/reply}}{{^reply}}mentioned you{{/reply}}</h1>
+{{> quote initials=initials who=actor time=time text=text}}
+{{> button label="Reply" url=url}}
+{{/minimal}}

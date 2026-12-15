@@ -1,0 +1,13 @@
+Subject: A webhook was turned off in <b>Eve</b> & co
+
+Kumiban stopped sending to hooks.example.com
+
+Deliveries to https://hooks.example.com/kumiban failed for 3 days, so Kumiban turned this webhook in <b>Eve</b> & co off. The last attempt, Dec 11, 9:40 AM, got: couldn’t connect (no answer after 10 s).
+
+Nothing is sent there until it’s turned on again.
+
+Open webhook settings: https://kb.example.test/w/acme?settings=webhooks
+
+You get this because you set up this webhook. Fix the address or the service behind it, then send a test and turn it on.
+
+Kumiban · https://kb.example.test

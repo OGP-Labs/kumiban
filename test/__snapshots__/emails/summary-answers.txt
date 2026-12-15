@@ -1,0 +1,14 @@
+Subject: While you were away: 1 answer
+
+While you were away: 1 answer
+
+Since Friday 18:00 in Acme Product.
+
+1 answer to your questions
+- Sam answered Ship behind a flag?: Behind a flag
+
+Open in Kumiban: https://kb.example.test/app?notifications=1
+
+We send this once, when your active hours start, for what arrived while they were over. You get it because you have email notifications on for decisions, answers, mentions or comments in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

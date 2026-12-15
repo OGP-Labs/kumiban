@@ -1,0 +1,16 @@
+Subject: Acme Product switched to yearly billing
+
+You’re on yearly billing
+
+The switch happened now. Your new billing year started today.
+
+Yearly · 3 people × $10: $300.00
+Credit for unused monthly time: −$12.00
+Card: Visa ending 4242
+Renews: Dec 10, 2026
+Paid today: $30.00
+
+View receipt: https://kb.example.test/app?settings=workspace#invoices
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

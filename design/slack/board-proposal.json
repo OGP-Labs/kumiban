@@ -1,0 +1,42 @@
+{
+  "text": "Claude Code · Marek proposes a board: Northwind API",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Claude Code · Marek*, your agent, proposes a new board\n*Northwind API*  `API-1, API-2…`"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ">No board is linked to northwind/api yet. I’d like one to track the rate-limit work."
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Lists: Backlog, In progress, Review, Done · Repository: northwind/api · Expires Dec 17"
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "Review in Kumiban"
+          },
+          "url": "%APP_URL%/app/chat/cc",
+          "style": "primary"
+        }
+      ]
+    }
+  ]
+}

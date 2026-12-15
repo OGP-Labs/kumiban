@@ -1,0 +1,12 @@
+Subject: Confirm your new email for Kumiban
+
+Confirm your new email
+
+<b>Eve</b> & co asked to change the email on their Kumiban account from old@example.com to to@example.test.
+
+Confirm new email: https://kb.example.test/verify?token=t%26k
+
+The link works for 24 hours. Until then, nothing changes. Didn’t ask for this? Ignore this email.
+
+You get this security email for every change to your Kumiban account. It can’t be turned off.
+Kumiban · https://kb.example.test

@@ -1,0 +1,12 @@
+{
+  "text": "Claude Code · Marek picked up its question in another session",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Claude Code · Marek* picked up *<%APP_URL%/decision/d1|Which retry strategy should the webhook worker use?>* in *northwind/payments · mn/webhook-queue*\nThe session that asked (northwind/payments · mn/refund-fees) has ended. Your answer goes to the new session; nothing to do."
+      }
+    }
+  ]
+}

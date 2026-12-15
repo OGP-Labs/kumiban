@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/board-settings styles · see prototype/README.md */
+.sec{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.working{display:flex;align-items:center;gap:6px;font-size:var(--t1);color:var(--sub)}
+.lastmem{background:var(--warn-bg);border-color:var(--warn-line)}
+.lastmem b{color:var(--warn-ink)}
+.lswrap{position:relative;display:inline-flex}
+.lsw{width:32px;height:32px;border-radius:var(--r-menu);border:1px solid var(--line2);padding:5px;background:var(--panel);cursor:pointer}
+.lsw i{display:block;width:100%;height:100%;border-radius:4px;background:var(--tc)}
+.lspop{position:absolute;top:calc(100% + var(--s-2xs));left:0;z-index:5;display:grid;grid-template-columns:repeat(4,28px);gap:var(--s-xs);padding:var(--s-sm);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-menu);box-shadow:var(--sh2)}
+.lspop button{width:28px;height:28px;border-radius:6px;border:2px solid transparent;background:var(--tc);cursor:pointer}
+.lspop button[aria-pressed=true]{border-color:var(--ink)}
+.mvlist{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-lg)}
+.mvlist ul{margin:var(--s-2xs) 0 0;padding-left:var(--s-xl);font-size:var(--fs-sm);display:grid;gap:var(--s-3xs)}
+@media (max-width:560px){.mvlist{grid-template-columns:1fr}}
+.tplpick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-sm)}
+.tplpick button{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2xs);text-align:left;padding:var(--s-md) var(--s-lg);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);cursor:pointer;font:inherit;color:var(--ink)}
+.tplpick button[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tplpick .tl{display:flex;flex-wrap:wrap;gap:3px}
+.tplpick .tl i{font-style:normal;font-size:var(--fs-2xs);padding:1px 6px;border-radius:4px;background:var(--sunk);color:var(--sub)}
+.lstrow{display:flex;gap:var(--s-xs);align-items:center}
+.lstrow .grip{color:var(--mut);display:grid;place-items:center;width:20px;cursor:grab}
+.rpwrap{position:relative}
+.rplist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-menu,10px);box-shadow:var(--sh2);padding:var(--s-2xs);max-height:240px;overflow:auto}
+.rplist .it{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.rplist .it[aria-disabled=true]{opacity:.55;cursor:default}
+.rplist .dlbl{padding:var(--s-xs) var(--s-sm)}
+.wfrow{display:grid;grid-template-columns:1fr 180px;gap:var(--s-md);align-items:center;padding:var(--s-sm) 0;border-top:1px solid var(--line)}
+.wfrow select{width:100%}
+.wfmap svg{width:12px;height:12px;flex:none;color:var(--mut)}
+.wfmap{display:flex;gap:var(--s-2xs);flex-wrap:wrap;align-items:center;font-size:var(--fs-xs)}
+.wfmap span{padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--sub)}
+.wfmap span.wa{background:var(--panel);border:1px solid var(--line2);color:var(--ink)}
+.wfmap span.po{background:none;border:1px dashed var(--line2)}
+/* Build 10 · Agent workflow error */
+.wferr{display:flex;gap:var(--s-xs);align-items:flex-start;margin:var(--s-xs) 0 0;line-height:1.45}
+.wferr svg{flex:none;margin-top:2px}
+/* Build 10 · the repository list opens below the field without being cut off by the small dialog */
+.modal.tiny:has(.rplist){overflow:visible}
+/* Build 11 · New board colour row; repository list that didn't load */
+.colors{display:flex;gap:6px;flex-wrap:wrap}
+.colors button{width:28px;height:28px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+.colors button:focus-visible{box-shadow:var(--ring);outline:none}
+.rpfail{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-md)}
+.rpfail .t2{flex:1}
+
+/* Build 12 (SPEC §11i item 4) · Agent workflow › each list's steps */
+.wfstepsbox{border-top:1px solid var(--line);padding-top:var(--s-md)}
+.wfsteps{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-ctl,8px);overflow:hidden}
+.wfsteps>li+li{border-top:1px solid var(--line)}
+.wfsteps summary{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);cursor:pointer;list-style:none;min-height:40px}
+.wfsteps summary::-webkit-details-marker{display:none}
+.wfsteps summary svg{color:var(--mut);transition:transform .15s}
+.wfsteps details[open] summary svg{transform:rotate(90deg)}
+.wfsteps summary:hover{background:var(--hov)}
+.wfstepcols{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-md);padding:0 var(--s-md) var(--s-md)}
+.wfstepcols ul,.wfstepcols ol{margin:var(--s-3xs) 0 0;padding-left:18px;font-size:var(--fs-sm);line-height:1.5;color:var(--ink)}
+.wfsh{font-size:var(--fs-xs,11px);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+@media (max-width:560px){.wfstepcols{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.wfsteps summary svg{transition:none}}

@@ -1,0 +1,18 @@
+Subject: 2 new comments on
+
+Ship it? · Payments
+2 new comments on your decision
+
+Lena Ito · 10:41
+One
+
+Sam Lee · 10:42
+Two
+lines
+
+Reply: https://kb.example.test/card/1?comment=2
+Open decision: https://kb.example.test/decision/1
+
+You get this because you have email notifications on for comments on things you own in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

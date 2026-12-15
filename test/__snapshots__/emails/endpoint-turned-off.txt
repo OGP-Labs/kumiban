@@ -1,0 +1,13 @@
+Subject: <b>Eve</b> & co’s callback URL was turned off
+
+Kumiban stopped sending to ci.example.com
+
+Deliveries to https://ci.example.com/hooks/kumiban failed for 3 days, so Kumiban turned the callback URL for <b>Eve</b> & co off. The last attempt, Dec 11, 9:40 AM, got: 502 Bad Gateway.
+
+Nothing is sent there until it’s turned on again. <b>Eve</b> & co can still read its inbox with its token.
+
+Open Manage agent: https://kb.example.test/w/acme/agents/spec-writer
+
+You get this because you set up this callback URL. Fix the address or the service behind it, then send a test and turn it on.
+
+Kumiban · https://kb.example.test

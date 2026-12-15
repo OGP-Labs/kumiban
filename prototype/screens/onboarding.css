@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/onboarding styles · see prototype/README.md */
+.tipcard{position:relative;display:flex;gap:12px;align-items:flex-end;margin:12px 0 4px;padding:14px 40px 14px 14px;border-radius:12px;background:var(--acc-bg);border:1px solid var(--acc-line);color:var(--ink)}
+.tipcard b{display:block;font-size:13.5px;margin-bottom:3px}
+.tipcard p{margin:0;font-size:13px;line-height:1.45;color:var(--sub)}
+.tipcard .tipacts{flex:none}
+.tipx{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--mut);cursor:pointer;padding:0}
+.tipx:hover{background:var(--hov2);color:var(--ink)}
+.tipx svg{width:14px;height:14px}
+.cphead+.tipcard,.chatpanel .tipcard{margin:0 12px 10px}
+.chatpanel .detail .tipcard{margin:10px 2px}
+@media (max-width:520px){.tipcard{flex-direction:column;align-items:stretch}}
+.tipcard{flex-direction:column;align-items:flex-start;gap:10px}
+.tipcard{background:var(--soft);border-color:var(--line)}
+@media (max-width:760px){.tipx{width:32px;height:32px}}
+@media (max-width:760px){.tipbub-ok{min-height:32px}}
+.tipcard{background:var(--soft);border-color:var(--line)}

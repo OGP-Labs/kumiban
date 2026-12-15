@@ -1,0 +1,13 @@
+Subject: You’re now an admin of Acme Product
+
+You’re now an admin
+
+Sam Lee made you an admin of Acme Product.
+
+- You can invite and remove people, and change their roles.
+- You can manage every agent in the workspace.
+- You can see billing and change the plan.
+
+Open Acme Product: https://kb.example.test/app
+
+Kumiban · https://kb.example.test

@@ -1,0 +1,495 @@
+# CI for Kumiban v1. Third-party actions are pinned to commit SHAs. GitHub-hosted runners only; caches live in GitHub's
+# Actions cache only (setup-node's npm cache, the Playwright Chromium build, the Docker layer cache type=gha).
+#
+# What runs (kept small: every push to a pull request costs runner minutes):
+# - Every pull request push, draft or ready, any base, and every push to main: `check`. It is three jobs side by side
+#   and one that sums them up: `static` (typecheck, web build, licences, secret scan) and `unit` in two shards (half
+#   of the unit test files each, node --test --test-shard), then `check`, which passes only when all three passed.
+#   About 4 minutes, most of it the slower test shard.
+# - `e2e` runs on every push to main (after `check`), never on pull requests: end-to-end tests run locally on the
+#   in-memory database before a pull request (CONTRIBUTING.md "Tests"). It isn't part of the release gate.
+# - `docker` never runs on its own: the release builds the Docker image itself (release.yml).
+# - An owner can run either by hand: a manual run (workflow_dispatch) with run_e2e=true or run_docker=true.
+# - `fidelity` (the UI fidelity screenshots, e2e/fidelity-*.spec.ts) runs only on demand: a manual run with
+#   fidelity=true, or adding the `fidelity` label to a pull request (it runs once per labelling).
+# - `design-check` (the measured design check, e2e/design-check-*.spec.ts, docs/design-check.md) likewise: a manual
+#   run with design_check=true, or adding the `design-check` label to a pull request.
+#
+# Branch protection requires `check`, `docker` and `e2e`. GitHub counts a job skipped by its `if:` as passing for
+# required checks, so on pull requests `e2e` and `docker` keep their names and show as skipped. The gate before a
+# release is main's own run: release.yml checks that the release commit passed `check` on main (not `e2e`).
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      fidelity:
+        description: Also run the UI fidelity screenshots (e2e/fidelity-*.spec.ts)
+        type: boolean
+        default: false
+      fidelity_area:
+        description: Which area's fidelity spec to run
+        type: choice
+        default: all
+        options: [all, shell, board, settings, pages, chat]
+      design_check:
+        description: Also run the measured design check (e2e/design-check-*.spec.ts)
+        type: boolean
+        default: false
+      design_check_area:
+        description: Which area's design check to run
+        type: choice
+        default: all
+        options: [all, shell, board, settings, pages, chat]
+      run_e2e:
+        description: Also run the end-to-end tests against Postgres and Mailpit (normally run locally)
+        type: boolean
+        default: false
+      run_docker:
+        description: Also build the Docker image and smoke-test it (normally done by the release)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older run. On main every commit gets its own group and is never
+# cancelled: a cancelled main run would leave that commit without the checks release.yml needs.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Always runs, docs-only changes included (it holds the secret scan). On pull requests it also works out whether the
+  # change touches code (paths filter through the GitHub API), which the on-demand fidelity and design-check jobs read
+  # (through `check`'s outputs).
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code || 'true' }}
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      # code: anything besides docs (.dockerignore drops docs/ and *.md except THIRD_PARTY_NOTICES.md, which is not
+      # listed; a new top-level .md file counts as code).
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!CHANGELOG.md'
+              - '!CLAUDE.md'
+              - '!CODE_OF_CONDUCT.md'
+              - '!CONTRIBUTING.md'
+              - '!DECISIONS.md'
+              - '!README.md'
+              - '!SECURITY.md'
+              - '!SPEC.md'
+              - '!.github/pull_request_template.md'
+              - '!.github/ISSUE_TEMPLATE/**'
+
+      # a pull request checks out only its merge commit; the secret scan fetches the PR's own commits below. Pushes to
+      # main and manual runs need the history the scan reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build web app
+        run: npm run build:web
+
+      - name: License check
+        run: npm run check:licenses
+
+      # gitleaks CLI from a pinned, checksummed release (gitleaks-action needs a paid licence for orgs).
+      - name: Secret scan
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_COMMITS: ${{ github.event.pull_request.commits }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          if [ "$EVENT" = pull_request ]; then
+            # only the PR range: the head with as many commits as the PR has, and the base commit
+            git fetch --no-tags --quiet --depth=$((PR_COMMITS + 1)) origin "$PR_HEAD"
+            git fetch --no-tags --quiet --depth=1 origin "$PR_BASE"
+            range="${PR_BASE}..${PR_HEAD}"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            range="${PUSH_BEFORE}..${PUSH_AFTER}"
+          else
+            range="${PUSH_AFTER}"
+          fi
+          echo "Scanning commits: $range"
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --verbose --log-opts="$range" .
+
+  # The unit tests in two shards side by side: --test-shard splits the sorted file list, so each shard runs half the
+  # files. Same as `npm run test:v1` otherwise, with one test file per CPU (node --test's default is CPUs - 1, one file
+  # at a time on a 2-CPU runner). Files are independent: each test has its own in-memory PGlite (started from one
+  # migrated data directory, emptied and reused between tests; src/server/db/index.ts) and no network. A test that
+  # hangs fails after 2 minutes, with its name. test/net-guard.ts loads first in every file: no network, DNS included.
+  unit:
+    name: unit ${{ matrix.shard }}/2
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Tests (v1), shard ${{ matrix.shard }} of 2
+        run: node --import ./test/net-guard.ts --test --test-shard=${{ matrix.shard }}/2 --test-concurrency="$(nproc)" --test-timeout=120000 'test/**/*.test.ts'
+
+  # The required check: passes only when `static` and both `unit` shards passed (a skipped or failed one fails it).
+  # It runs unless the workflow was cancelled, so a failure upstream shows here as a failed `check`, not a skipped one.
+  check:
+    needs: [static, unit]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      code: ${{ needs.static.outputs.code }}
+    steps:
+      - name: Static checks and both test shards passed
+        env:
+          STATIC: ${{ needs.static.result }}
+          UNIT: ${{ needs.unit.result }}
+        run: |
+          echo "static: $STATIC, unit: $UNIT"
+          [ "$STATIC" = success ] && [ "$UNIT" = success ]
+
+  # By hand only. Build the Docker image (never pushed; publishing is release.yml), run it against Postgres, then bring up
+  # docker-compose.selfhost.yml from the same image and check the first-run page. Layers are cached in GitHub's
+  # Actions cache (type=gha), so a change that leaves package*.json alone reuses the `npm ci` layer.
+  docker:
+    needs: check
+    # manual runs only (see the top of this file); skipped everywhere else, which passes the required check
+    if: github.event_name == 'workflow_dispatch' && inputs.run_docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kumiban
+          POSTGRES_PASSWORD: kumiban
+          POSTGRES_DB: kumiban
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U kumiban" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_SUMMARY: "false"
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: .
+          push: false
+          load: true
+          tags: kumiban:local
+          cache-from: type=gha,scope=kumiban-image
+          cache-to: type=gha,scope=kumiban-image,mode=max,ignore-error=true
+
+      - name: Image runs as a non-root user
+        run: test "$(docker run --rm --entrypoint id kumiban:local -u)" != 0
+
+      - name: Smoke test against Postgres
+        run: |
+          set -euo pipefail
+          docker run -d --name kb --network host -e DATABASE_URL=postgres://kumiban:kumiban@127.0.0.1:5432/kumiban -e PORT=3100 kumiban:local
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3100/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3100/health | grep -q '"ok":true'
+          curl -fsS http://127.0.0.1:3100/api/setup | grep -q '"needed":true'
+          curl -fsS http://127.0.0.1:3100/setup | grep -qi '<div id="root"'
+          for i in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' kb)" = healthy ] && break; sleep 2; done
+          test "$(docker inspect -f '{{.State.Health.Status}}' kb)" = healthy
+      - name: Seed refuses NODE_ENV=production
+        run: |
+          if docker run --rm --network host -e DATABASE_URL=postgres://kumiban:kumiban@127.0.0.1:5432/kumiban kumiban:local node src/server/seed-main.ts; then exit 1; fi
+
+      - name: Self-hosting compose file comes up
+        env:
+          POSTGRES_PASSWORD: ci-postgres-pw
+          S3_SECRET_ACCESS_KEY: ci-s3-secret
+          KUMIBAN_PORT: "3200"
+        run: |
+          set -euo pipefail
+          docker compose -f docker-compose.selfhost.yml -p kb-selfhost up -d --no-build --wait --wait-timeout 180 app mailpit
+          curl -fsS http://127.0.0.1:3200/api/setup | grep -q '"needed":true'
+          docker compose -f docker-compose.selfhost.yml -p kb-selfhost ps -a
+          docker compose -f docker-compose.selfhost.yml -p kb-selfhost logs storage-setup
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker logs kb || true
+          docker compose -f docker-compose.selfhost.yml -p kb-selfhost logs || true
+        env:
+          POSTGRES_PASSWORD: ci-postgres-pw
+          S3_SECRET_ACCESS_KEY: ci-s3-secret
+
+  # End-to-end tests for the SPEC §14 checklist (e2e/, playwright.config.ts) against the real server, a Postgres service
+  # and a Mailpit service: on every push to main, and by hand (contributors run the specs a change touches locally before
+  # a pull request; pull requests never run it). One worker: the specs share one server and
+  # one database (playwright.config.ts). The Chromium download is cached per Playwright version. The fidelity specs are
+  # left out (playwright.config.ts runs them only with FIDELITY=1).
+  e2e:
+    needs: check
+    # pushes to main and manual runs with run_e2e (see the top of this file); skipped on pull requests, which passes the
+    # required check
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.run_e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kumiban
+          POSTGRES_PASSWORD: kumiban
+          POSTGRES_DB: kumiban_e2e
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U kumiban" --health-interval 2s --health-retries 30
+      mailpit:
+        image: axllent/mailpit:v1.21.8
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      E2E_DATABASE_URL: postgres://kumiban:kumiban@127.0.0.1:5432/kumiban_e2e
+      E2E_SMTP_URL: smtp://127.0.0.1:1025
+      E2E_MAILPIT_URL: http://127.0.0.1:8025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-chromium
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      # the browser came from the cache; the system libraries it needs are not cached
+      - name: Install Chromium's system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Build web app
+        run: npm run build:web
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  # UI fidelity screenshots (e2e/fidelity-*.spec.ts, docs/fidelity/): on demand only (see the top of this file). The
+  # same app, Postgres and Mailpit setup as `e2e`; FIDELITY=1 makes playwright.config.ts run only the fidelity specs,
+  # FIDELITY_AREA only one area's.
+  fidelity:
+    needs: check
+    if: >-
+      needs.check.outputs.code == 'true' && (
+        (github.event_name == 'workflow_dispatch' && inputs.fidelity) ||
+        (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'fidelity'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kumiban
+          POSTGRES_PASSWORD: kumiban
+          POSTGRES_DB: kumiban_e2e
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U kumiban" --health-interval 2s --health-retries 30
+      mailpit:
+        image: axllent/mailpit:v1.21.8
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      E2E_DATABASE_URL: postgres://kumiban:kumiban@127.0.0.1:5432/kumiban_e2e
+      E2E_SMTP_URL: smtp://127.0.0.1:1025
+      E2E_MAILPIT_URL: http://127.0.0.1:8025
+      FIDELITY: "1"
+      FIDELITY_AREA: ${{ inputs.fidelity_area }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-chromium
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      # the browser came from the cache; the system libraries it needs are not cached
+      - name: Install Chromium's system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Build web app
+        run: npm run build:web
+
+      - name: Fidelity screenshots
+        run: npm run test:e2e
+
+      # one artifact for every area, prototype next to app, kept even when tests fail; each area's spec writes
+      # test-results/fidelity/<area>/
+      - name: Upload fidelity screenshots
+        if: ${{ !cancelled() && hashFiles('test-results/fidelity/**') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fidelity
+          path: test-results/fidelity/**
+          retention-days: 7
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-fidelity
+          path: playwright-report
+          retention-days: 7
+
+  # The measured design check (e2e/design-check-*.spec.ts, docs/design-check.md): on demand only (see the top of this
+  # file). It measures computed styles, so it runs on the in-memory database with in-memory emails (E2E_DATABASE_URL=
+  # memory): no Postgres or Mailpit service. Strict (DESIGN_CHECK_STRICT=1): any difference that isn't on the allow-list
+  # (e2e/design-check-allow.json, each entry with its reason) fails the job. test-results/design-check/report.md is
+  # added to the job summary either way.
+  design-check:
+    needs: check
+    if: >-
+      needs.check.outputs.code == 'true' && (
+        (github.event_name == 'workflow_dispatch' && inputs.design_check) ||
+        (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'design-check'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_DATABASE_URL: memory
+      DESIGN_CHECK: "1"
+      DESIGN_CHECK_STRICT: "1"
+      DESIGN_CHECK_AREA: ${{ inputs.design_check_area }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-chromium
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium's system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Build web app
+        run: npm run build:web
+
+      - name: Design check
+        run: npm run test:e2e
+
+      - name: Add the report to the job summary
+        if: ${{ !cancelled() && hashFiles('test-results/design-check/report.md') != '' }}
+        run: cat test-results/design-check/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the design check
+        if: ${{ !cancelled() && hashFiles('test-results/design-check/**') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: design-check
+          path: test-results/design-check/**
+          retention-days: 7

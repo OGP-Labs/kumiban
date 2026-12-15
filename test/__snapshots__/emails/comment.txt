@@ -1,0 +1,14 @@
+Subject: <b>Eve</b> commented on PAY-12
+
+PAY-12 · Refund flow · Payments
+<b>Eve</b> commented on your card
+
+<b>Eve</b> & co · 10:41
+Looks good, one question on the copy.
+
+Reply: https://kb.example.test/card/1?comment=2
+Open card: https://kb.example.test/card/1
+
+You get this because you have email notifications on for comments on things you own in <b>Eve</b> & co. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

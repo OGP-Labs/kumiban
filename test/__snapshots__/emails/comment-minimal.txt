@@ -1,0 +1,13 @@
+Subject: Lena commented on PAY-12
+
+Lena commented on your card
+
+On PAY-12 in Acme Product.
+
+Open in Kumiban: https://kb.example.test/card/1
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+You get this because you have email notifications on for comments on things you own in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

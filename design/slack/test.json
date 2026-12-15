@@ -1,0 +1,21 @@
+{
+  "text": "Kumiban is connected. This is a test message.",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Kumiban is connected.* :wave:\nThis is a test message. Questions for you, answers, mentions and reminders will arrive here, the way you set them in Kumiban."
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Change what you get in <%APP_URL%/settings/notifications|Notification settings>. Kumiban sends you DMs and answers the ones you send it; it can’t read your channels."
+        }
+      ]
+    }
+  ]
+}

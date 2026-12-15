@@ -1,0 +1,32 @@
+{
+  "allowed": [
+    {
+      "area": "pages", "probe": "client tile", "props": ["height"],
+      "reason": "Depends on the container: the prototype draws the Connect wizard inside the wide Settings modal, the app in its own narrower dialog, so the auto-fill grid gives narrower tiles and a long name like Claude (web & desktop) wraps beside the Sign in tag. Padding, gap, type, radius and colours match."
+    },
+    {
+      "area": "pages", "probe": "needs-you due chip", "props": ["color", "background-color"],
+      "reason": "Depends on data: the prototype's sample card is overdue (--bad), the test card is due in a few days (neutral). Overdue is --bad in both (src/web/ui/lib/home-view.ts dueChip, unit-tested); size and type match."
+    },
+    {
+      "area": "pages", "probe": "board tile", "props": ["height"],
+      "reason": "Depends on data: the prototype's sample board shows an agent-working line the test data has no reason to add. The tile's padding, type and colours match."
+    },
+    {
+      "area": "shell", "probe": "account avatar", "props": ["padding-left", "padding-right"],
+      "reason": "Browser default: the prototype's avatar button keeps the browser's 6 px side padding on a fixed 30 px box with centred content, so nothing visible changes."
+    },
+    {
+      "area": "chat", "probe": "send button", "props": ["padding-left", "padding-right"],
+      "reason": "Browser default: the prototype's send button keeps the browser's 6 px side padding on a fixed 30 px box with centred content, so nothing visible changes."
+    },
+    {
+      "area": "pages", "probe": "options box", "screen": "decision options (phone)", "props": ["width", "inset-left"],
+      "reason": "Open, outside the options layout: on phones the decision detail's side gutter is 16 px in the app and 28 px in the prototype. The stacked rows themselves match; the gutter is left for the decision page's own pass."
+    },
+    {
+      "area": "pages", "probe": "option row", "screen": "decision options (phone)", "props": ["width"],
+      "reason": "Follows the options box: same 24 px, from the decision detail's phone gutter (see the options box entry)."
+    }
+  ]
+}

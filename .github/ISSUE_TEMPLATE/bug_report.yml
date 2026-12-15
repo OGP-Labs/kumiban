@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work as SPEC.md or the prototype describes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problem? Don't file it here — see SECURITY.md."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open board …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Boards and cards, Decisions, Chat, Agents / MCP / API, Accounts and workspaces, Notifications, Search, Landing page, Prototype, Docs, Other]
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS and version (or commit)
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or agent client
+      description: For agent issues, say which client (Claude Code, Cursor, …) and paste the error. Remove tokens first.

@@ -1,0 +1,43 @@
+Subject: 11 new comments on 3 cards and 1 decision
+
+11 new comments
+
+PAY-137 · <b>Eve</b> & co
+<b>Eve</b> & co · 10:41
+<b>Eve</b> & co
+
+PAY-142 · Retries
+Test runner · 10:41
+t1
+
+Test runner · 10:42
+t2
+
+Test runner · 10:43
+t3
+
+And 1 more comment on PAY-142.
+
+Decision · A very long decision title that goes past forty characters
+P1 · 10:51
+d1
+
+P2 · 10:52
+d2
+
+P3 · 10:53
+d3
+
+And 2 more comments on this decision.
+
+PAY-9 · Nine
+Z · 11:00
+z
+
+Open PAY-137: https://kb.example.test/card/PAY-137
+Open PAY-142: https://kb.example.test/card/PAY-142
+Open decision: https://kb.example.test/decision/2
+
+You get this because you have email notifications on for comments on things you own in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

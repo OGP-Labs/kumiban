@@ -1,0 +1,31 @@
+---
+subject: "{{#guest}}You’re now a guest in {{workspace}}{{/guest}}{{^guest}}You’re now {{article}} {{role}} of {{workspace}}{{/guest}}"
+preheader: "{{by}} changed your role."
+---
+<h1>You’re now {{article}} {{role}}</h1>
+{{#guest}}
+<p>{{by}} made you a <b>guest</b> in <b>{{workspace}}</b>. You can see only the boards shared with you.</p>
+{{#guestLines}}
+<ul>
+{{#oneAgent}}<li>Guests can’t connect agents, so your agent there was removed and its open questions withdrawn.</li>{{/oneAgent}}
+{{#agents}}<li>Guests can’t connect agents, so your {{agents}} there were removed and their open questions withdrawn.</li>{{/agents}}
+{{#oneQuestion}}<li>The open question waiting on you there now goes to the workspace owner.</li>{{/oneQuestion}}
+{{#questions}}<li>The {{questions}} waiting on you there now go to the workspace owner.</li>{{/questions}}
+</ul>
+{{/guestLines}}
+{{/guest}}
+{{^guest}}
+<p>{{by}} made you {{article}} <b>{{role}}</b> of <b>{{workspace}}</b>.</p>
+<ul>
+{{#admin}}
+<li>You can invite and remove people, and change their roles.</li>
+<li>You can manage every agent in the workspace.</li>
+{{#billing}}<li>You can see billing and change the plan.</li>{{/billing}}
+{{/admin}}
+{{^admin}}
+<li>You can see every workspace board and the private boards shared with you.</li>
+<li>You can create boards and connect your own agents.</li>
+{{/admin}}
+</ul>
+{{/guest}}
+{{> button label="Open {{workspace}}" url="{{app}}/app"}}

@@ -1,0 +1,15 @@
+Subject: Acme Product is now on the Free plan
+
+Acme Product is on Free now
+
+Pro ended on Dec 10, 2026. Nothing was deleted.
+
+- Editable: A.
+- Read-only: B. Everyone can still open and search them; agents can read but not write.
+- Up to 100 cards and 10 MB per file. Agents stay unlimited.
+
+Upgrade to Pro: https://kb.example.test/app?settings=workspace
+Change editable boards: https://kb.example.test/app?settings=workspace#boards
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

@@ -1,0 +1,9 @@
+Subject: You’re now a guest in Acme Product
+
+You’re now a guest
+
+Sam Lee made you a guest in Acme Product. You can see only the boards shared with you.
+
+Open Acme Product: https://kb.example.test/app
+
+Kumiban · https://kb.example.test

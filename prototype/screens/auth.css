@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/auth styles · see prototype/README.md */
+.acard h1{font-size:24px;letter-spacing:-.02em;margin:4px 0 0}
+.gbtn{height:44px;justify-content:center;width:100%;gap:10px;font-weight:500}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.afoot{margin:4px 0 0;text-align:center;font-size:13.5px;color:var(--sub)}
+.ademo{margin:16px 0 0;font-size:12.5px;color:var(--mut)}
+.obdots{display:flex;gap:6px}
+.obgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.obrow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px}
+.azlogos{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+.azdots{color:var(--mut);letter-spacing:2px}
+.azh{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--sunk)}
+.azh svg{width:22px;height:22px}
+.obrole input{accent-color:var(--acc);margin:0}
+.obdec{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--sub);text-align:left;line-height:1.4;cursor:pointer}
+.obdec input{accent-color:var(--acc);margin-top:2px}
+.obaddr{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--soft);margin:4px 0 8px}
+.obaddr code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+@media (max-width:420px){.obrole{grid-template-columns:1fr}}
+@media (max-width:760px){.obdec{padding:8px 0;font-size:13.5px}}
+@media (max-width:760px){.obdec input{width:18px;height:18px;flex:none}}
+.acard.sys h1{margin:0}
+.acard.sys .asub{margin:0}
+.acard.sys .btn.big{justify-content:center}
+.acard.sys .alogo{align-self:center}
+.azws{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.azws legend,.azlbl{font-size:var(--t2);font-weight:500;color:var(--sub);margin-bottom:6px;padding:0}
+.azw.one{cursor:default}
+.azw input{accent-color:var(--acc);margin:0;flex:none}
+.azwt{display:flex;flex-direction:column;min-width:0;flex:1}
+.azwt b{font-size:14px}
+.azwt .t1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.azsee{text-align:left}
+.azbl{display:flex;flex-wrap:wrap;gap:6px}
+.azb{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:var(--sunk);font-size:12.5px;color:var(--sub)}
+.azb i{width:8px;height:8px;border-radius:2px;flex:none}
+.obtrello{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:6px;padding:10px;border:1px dashed var(--line2);border-radius:var(--r3);background:none;color:var(--sub);font:inherit;font-size:var(--t2);cursor:pointer;min-height:40px}
+.obtrello:hover{color:var(--ink);border-color:var(--line-strong)}
+.vbanner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r3);background:var(--panel);border:1px solid var(--line);font-size:var(--t2);color:var(--sub);flex-wrap:wrap}
+.vbanner svg{color:var(--mut);flex:none}
+.vbanner b{color:var(--ink)}
+@media (max-width:760px){.vbanner .grow{flex-basis:100%}}
+.obtile.on{box-shadow:0 0 0 1px var(--ink)}
+.azdone-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-4px 0 12px}
+.azagain{text-align:left;margin-top:var(--s-sm)}
+
+/* Build 12 (SPEC §11i item 7) · Kumiban for Slack */
+.slkfeat{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-md);text-align:left}
+.slkfeat li{display:flex;flex-direction:column;gap:2px;padding:var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);font-size:var(--fs-sm);color:var(--sub);line-height:1.5}
+.slkfeat b{color:var(--ink);font-size:var(--t2)}
+.slkadd{gap:var(--s-xs)}

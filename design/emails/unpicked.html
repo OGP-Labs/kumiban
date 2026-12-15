@@ -1,0 +1,21 @@
+---
+subject: "{{#minimal}}No session of {{agent}} has picked this up{{/minimal}}{{^minimal}}No session of {{agent}} has picked up {{#decision}}your answer{{/decision}}{{^decision}}your message{{/decision}}{{/minimal}}"
+preheader: "{{#minimal}}Hand it to another agent, or keep waiting.{{/minimal}}{{^minimal}}It was last seen {{lastSeen}}. Hand it to another agent, or keep waiting.{{/minimal}}"
+footer: notify
+notify_for: "{{#decision}}answers{{/decision}}{{^decision}}chat replies{{/decision}}"
+---
+{{! Unpicked alert (SPEC §11e item 12): 15 minutes after a person's answer or chat message that no session of the agent has read. One per decision, one per conversation. minimal: no question title, no message text. }}
+{{#minimal}}
+<h1>No session of {{agent}} has picked this up</h1>
+<p class="meta">{{#decision}}Your answer on {{ref}}{{/decision}}{{^decision}}Your message to {{agent}}{{/decision}} in {{workspace}}, 15 minutes ago.</p>
+{{> button label="Open in Kumiban" url=url}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>No session of {{agent}} has picked this up</h1>
+<p class="meta">{{#decision}}You answered {{ref}} 15 minutes ago{{/decision}}{{^decision}}You wrote to {{agent}} 15 minutes ago{{/decision}}. It was last seen {{lastSeen}}, so it may not be running.</p>
+{{> quote initials=initials who=you time=time text=text}}
+<p>You can hand it to another agent that can see the board. It gets it as if it had been asked, and {{agent}} is told. Or keep waiting: {{agent}} reads it the next time it runs.</p>
+{{> button label="Hand to another agent" url=url}}
+<p class="small">Nothing to do if you’d rather wait. We send this once.</p>
+{{/minimal}}

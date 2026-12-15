@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/memory styles · see prototype/README.md */
+.memrow{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s-md);align-items:flex-start;padding:var(--s-md) var(--s-lg);border-top:1px solid var(--line)}
+.memrow:first-child{border-top:0}
+.memrow.off{opacity:.6}
+.memtype{font-size:var(--fs-2xs);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);background:var(--sunk);border-radius:4px;padding:2px 6px}
+.memwhy{font-size:var(--fs-sm);color:var(--sub);margin-top:2px}
+.memmeta{font-size:var(--fs-xs);color:var(--mut);margin-top:var(--s-2xs)}
+/* Build 10 · type chips (same as the scope chips) */
+.memtypes .chipbtn{height:30px}
+.memtypes .chipbtn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}

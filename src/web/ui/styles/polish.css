@@ -1,0 +1,90 @@
+/* Milestone 7 polish (SPEC §7.1 Mobile, §8 shortcuts, §10 motion and accessibility, First-run tips). Tokens only. */
+
+/* motion: cards and tiles lift, lists and sidebar sections fade up with a short stagger, badges pop */
+.nav,.mi,.addc,.crow{transition:background var(--fast),color var(--fast),transform var(--fast)}
+.nav:active,.mi:active,.addc:active,.crow:active,.lchip:active{transform:scale(.975)}
+/* prototype: the page fades in on every route change (.main.enter>* fadeIn .2s); sidebar rows fade up 18 ms apart */
+.main>*{animation:fadeIn .2s ease-out}
+.side>*{animation:fadeUp .26s var(--ease) both}
+.side>:nth-child(2){animation-delay:18ms}.side>:nth-child(3){animation-delay:36ms}.side>:nth-child(4){animation-delay:54ms}.side>:nth-child(n+5){animation-delay:72ms}
+.sboards>li{animation:fadeUp var(--d-rise) var(--ease) backwards;animation-delay:calc(var(--i,0) * 18ms)}
+.nbadge,.nbadge2,.fcount{animation:bpop var(--med) var(--ease)}
+@keyframes bpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.cdone svg,.tick svg,.fchk svg{transition:stroke-dashoffset var(--med) var(--ease)}
+/* reduced motion for card and tile hovers: board.css (.card) and shell.css (.btile) */
+
+/* keyboard selection: the ring shows only after keyboard navigation (focus-visible), never for hover */
+.card:focus:not(:focus-visible){outline:none}
+.fhide{display:none}
+
+/* board filter: the active filter (accent) is in board.css */
+.fcount{min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:var(--acc-ink);font-size:11px;font-weight:600;display:inline-grid;place-items:center;padding:0 5px}
+.fchk{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent;flex:none}
+.fchk.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.pop .mh{margin:0;padding:var(--s-xs) var(--s-md);font-size:var(--fs-xs);font-weight:400;color:var(--mut)}
+.mi kbd,.keys kbd{font-family:inherit;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--card)}
+.mi[disabled]{opacity:.5;pointer-events:none}
+
+/* shortcuts overlay */
+.keys{margin:0;display:flex;flex-direction:column}
+.keys>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.keys dt{color:var(--ink)}.keys dd{margin:0;flex:none}
+dialog.keysdlg{max-height:min(720px,calc(100vh - 48px));overflow-y:auto}
+
+/* desktop sidebar hidden with [ */
+.shell.noside .side{display:none}
+.top .dmenu{display:inline-flex}
+
+/* theme tiles: name + one line */
+.themes button{display:flex;flex-direction:column;gap:2px}.themes button b{font-weight:600}.themes button span{font-size:12px;color:var(--mut);font-weight:400}
+
+/* first-run tips */
+.tipcard{position:relative;display:flex;flex-direction:column;gap:10px;margin:12px 0 4px;padding:14px 40px 14px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);color:var(--ink);animation:rise var(--med) var(--ease)}
+.tipcard b{display:block;font-size:13.5px;margin-bottom:3px}
+.tipcard p{margin:0;font-size:13px;line-height:1.45;color:var(--sub)}
+.tipcard .btn.icon.tipx{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:6px}
+.tipcard .tipacts{flex:none}
+.chatp .tipcard{margin:10px 12px}
+.tipbub{position:absolute;z-index:20;top:calc(100% + 8px);left:0;display:flex;align-items:center;gap:10px;width:max-content;max-width:260px;padding:var(--s-xs) var(--s-md);border-radius:var(--r-ctl);background:var(--tip-bg);color:var(--tip-ink);font-size:var(--fs-xs);line-height:1.4;box-shadow:var(--sh2);cursor:default;animation:rise var(--med) var(--ease)}
+.tipbub::before{content:"";position:absolute;top:-5px;left:18px;width:10px;height:10px;background:var(--tip-bg);transform:rotate(45deg)}
+.tipbub-ok{flex:none;border:0;background:color-mix(in srgb,var(--tip-ink) 16%,transparent);color:var(--tip-ink);font:inherit;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;cursor:pointer}
+.tipbub-ok:hover{background:color-mix(in srgb,var(--tip-ink) 26%,transparent)}
+.tipbub-ok:focus-visible{outline:2px solid var(--tip-ink);outline-offset:1px}
+.card .tipbub{position:relative;top:auto;left:auto;margin:8px 0 2px;width:auto}
+
+/* empty states */
+.estate b{font-size:15px;color:var(--ink)}
+.estate p{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
+.estate .btn{margin-top:10px}
+.dempty p{line-height:1.45}.dempty-t{display:block;color:var(--ink);font-size:13.5px;margin-bottom:2px}
+
+/* Crisp and Warm theme details the token file keys to other class names */
+:root.th-crisp .isboard .colm{background:transparent;box-shadow:none;padding:0 2px}
+:root.th-crisp .isboard .colh{padding:2px 4px 10px}
+:root.th-warm .side .nav.active{background:var(--hov2);color:var(--ink)}
+.card .ctitle{font-size:var(--fs-card)}
+
+.show-sm{display:none}
+
+/* phones (SPEC §7.1, "Mobile (≤ 760 px)") */
+.toasts{bottom:calc(24px + env(safe-area-inset-bottom))}
+@media (max-width:760px){
+  .hide-sm{display:none}.show-sm{display:inline}
+  .in,textarea.in,input.in,select{font-size:16px}
+  .top .dmenu{display:none}
+  .shell.noside .side{display:flex}
+  /* popovers in the page or a dialog open as bottom sheets with 44 px rows */
+  /* prototype: a floating sheet 8 px from the edges, all corners rounded */
+  .main .pop,dialog .pop,.side .pop{position:fixed;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none;min-width:0;max-height:70dvh;overflow-y:auto;z-index:120;border-radius:var(--r-sheet);box-shadow:var(--sh2);animation:pop var(--d-pop) var(--ease)}
+  .main .pop .mi,dialog .pop .mi,.side .pop .mi{min-height:44px}
+  /* top-bar popovers open full-width under the top bar */
+  .top .pop{position:fixed;left:8px!important;right:8px!important;top:56px!important;width:auto!important;max-height:calc(100dvh - 72px);overflow-y:auto}
+  .top .pop .mi{min-height:44px}
+  .btn.icon{min-width:40px;min-height:40px}.btn.sm{min-height:36px}
+  .tipbub{max-width:min(260px,calc(100vw - 48px))}
+  .toasts{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));transform:none}.toast{width:100%}
+  .main .pop.bmenu{max-height:80vh}
+}
+@keyframes sheet{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.isboard{background:var(--bg)}
+.warnbox{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 8px;border-radius:var(--r-ctl);background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink)}.warnbox p{color:var(--ink)}

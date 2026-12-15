@@ -1,0 +1,302 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Agents directory, Connect wizard, Manage, consent page and card agents. Tokens only (design/tokens.css). */
+.aglist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.agrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);color:var(--ink);text-decoration:none}
+.agrow:hover{background:var(--hov)}
+.agmain{display:flex;flex-direction:column;min-width:0}
+.agmain b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agav{display:inline-grid;place-items:center;flex:none;border-radius:var(--r-ctl);background:var(--sunk);color:var(--sub);font-weight:600;border:1px solid var(--line2)}
+.agst{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.agst i{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.agst.on{color:var(--ok-ink)}.agst.on i{background:var(--ok-dot)}
+.agst.paused i{background:var(--mut)}
+.agst.pending i{background:transparent;border:1.5px solid var(--mut)}
+.agwork{display:inline-flex;align-items:center;gap:6px;color:var(--ok-ink)}
+.agwork i{width:8px;height:8px;border-radius:50%;background:var(--work);flex:none;animation:agpulse 1.6s ease-in-out infinite}
+@keyframes agpulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.agwork i,.spin{animation:none}}
+.agdl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0;font-size:13.5px}
+.agdl dt{color:var(--mut)}.agdl dd{margin:0;display:flex;align-items:center;gap:6px}
+.agsess,.agcards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.agsess li{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.agchip{gap:2px;color:var(--ink)}
+/* prototype .perms: a bordered group (Manage, the consent page) */
+.perms{grid-column:1/-1;border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s-md) 14px var(--s-lg);margin:0;display:flex;flex-wrap:wrap;gap:var(--s-md) 18px;font-size:var(--fs-sm)}
+.perms legend{font-size:var(--fs-12-5);color:var(--sub);font-weight:500;padding:0 var(--s-2xs)}
+.perms label{display:flex;align-items:center;gap:var(--s-xs)}
+.perms input{accent-color:var(--acc)}
+/* one option per line when each carries a hint (Listen for messages) */
+.perms.col{flex-direction:column}
+.mgbox .f.fit{align-self:flex-start;min-width:200px}
+.wizard .agclients{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){.wizard .agclients{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.agsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:13.5px}
+.agsteps li>span{display:block;margin-bottom:4px}
+.snip{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.snip pre,.snip .addr{flex:1;min-width:0;margin:0;padding:8px 10px;border-radius:var(--r-ctl);background:var(--sunk);border:1px solid var(--line);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;color:var(--ink);overflow-x:auto;white-space:pre}
+.snip .addr{white-space:nowrap}
+.live{padding:12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--soft);align-items:center;gap:10px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--acc);animation:agspin .9s linear infinite;flex:none}
+@keyframes agspin{to{transform:rotate(360deg)}}
+
+/* agent pictures (SPEC 7.2): the picture fills the rounded square; the status dot stays on top */
+.agpicbox{display:inline-flex;align-items:center;gap:10px}
+.agpicbtn{padding:0;border:0;background:none;border-radius:var(--r-ctl);cursor:pointer}
+.agpicbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.agpicacts{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+
+/* SPEC §11c: card Owner pill and Agents chips + picker */
+.ownpill{display:inline-flex;align-items:center;gap:6px;height:30px;max-width:240px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.ownpill:hover,.agchip2:hover{border-color:var(--line-strong)}
+.ownpill:focus-visible,.agchipm:focus-visible,.agchipx:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ownnone{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px dashed var(--line-strong);color:var(--mut);flex:none}
+.agchip2{display:inline-flex;align-items:center;height:30px;max-width:240px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:0 2px 0 3px}
+.agchipm{display:inline-flex;align-items:center;gap:6px;min-width:0;border:0;background:none;padding:0 4px 0 0;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;border-radius:999px}
+.agchipm .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agchip2 .wdot{width:7px;height:7px;border-radius:50%;background:var(--work);flex:none}
+.agchipx{display:inline-grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer;flex:none}
+.agchipx:hover{background:var(--hov2);color:var(--ink)}
+.addag{height:30px;border-radius:999px}
+.agpop{padding:8px 6px;max-height:420px;overflow-y:auto}
+.agpop hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.agpick{align-items:center}
+.agpick:disabled{opacity:.6;cursor:not-allowed}
+.agpickt{display:flex;flex-direction:column;min-width:0}
+.agpickt b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agpickt .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* rotate token: shown once */
+.tokbox{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--soft)}
+.tokbox code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-12-5)}
+.tokwarn{padding:10px 12px;border-radius:var(--r-ctl);background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--sub);font-size:13px;line-height:1.45}.tokwarn b{color:var(--warn-ink)}
+.toksteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--sub)}
+
+/* agent picture crop */
+.cropwrap{gap:16px;align-items:flex-end}
+@media (max-width:760px){.cropwrap{flex-direction:column;align-items:center}}
+.cropbox{position:relative;overflow:hidden;border-radius:24px;background:var(--sunk);box-shadow:0 0 0 1px var(--line);flex:none}
+.croppv{gap:10px;align-items:flex-start}
+.cpv{position:relative;overflow:hidden}
+.cropm input[type=range]{width:100%;accent-color:var(--acc)}
+
+/* calls, last 7 days */
+.calls{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:120px;margin:10px 0}
+.cb{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.cbv{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.cbt{flex:1;width:100%;max-width:36px;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;border-radius:4px;background:var(--soft)}
+.cbt i{display:block;width:100%}
+.cbt .cbb{background:var(--line-strong);border-radius:4px 4px 0 0}
+.cbt .cbe{background:var(--bad-solid);opacity:.8}
+.cb.today .cbb{background:var(--ink)}
+.cbx{font-size:var(--fs-2xs);color:var(--mut)}
+.cb.today .cbx{color:var(--ink);font-weight:600}
+/* spending limit chip under the client (SPEC §11d item 6): grey, not a decision colour and not red */
+.capchip{display:inline-flex;white-space:nowrap;align-items:center;gap:var(--s-2xs);margin-top:var(--s-3xs);font-size:var(--fs-xs);color:var(--sub)}
+.capchip i{width:6px;height:6px;border-radius:50%;background:var(--mut)}
+/* SPEC §11g item 4: prototype .row.signend (gap --s-xs, 4 px above) with a .chip.c-bad and Reconnect */
+.signend{gap:var(--s-xs);margin-top:var(--s-2xs)}
+.signend .chip{height:auto;gap:var(--s-2xs);padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);font-size:var(--fs-2xs);font-weight:600;line-height:16px;white-space:nowrap;background:var(--bad-bg);color:var(--bad-ink)}
+.signend .chip svg{flex:none}
+.signend .lnk2{font-size:var(--fs-sm);text-decoration:none}
+
+/* ---------- fidelity (docs/fidelity/chat.md): prototype agentsView(), layer p10 .addrbox, connUrlView(), editAgent ---------- */
+.aghead{justify-content:space-between;align-items:flex-end}
+.aghead h1{margin:var(--s-2xs) 0 0}
+.aghead p{margin:var(--s-xs) 0 0}
+.t1{font-size:var(--fs-11-5)}.t2{font-size:var(--fs-12-5)}
+.sample{font-size:var(--fs-11-5);color:var(--mut)}
+.agfind{flex:0 1 280px}
+/* Kumiban's address (SPEC §11d item 9) */
+.addrbox{gap:var(--s-md)}
+.addrbox .snip{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);background:var(--sunk);border-radius:var(--r-ctl);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs-sm)}
+.addrbox .snip code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addrbox ol{margin:0;padding-left:var(--s-2xl);display:grid;gap:var(--s-xs);font-size:var(--fs-sm)}
+.addrbox code{overflow-wrap:anywhere}
+.lnk2{border:0;background:none;padding:0;color:var(--acc-text);font:inherit;font-weight:500;cursor:pointer}
+.lnk2:hover{text-decoration:underline}.lnk2:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:var(--r-chip)}
+/* the table (prototype .tbl.agtbl in a .box with no padding) */
+.box.agbox{padding:0;overflow-x:auto}
+.agtbl{width:100%;border-collapse:collapse;background:var(--panel)}
+.agtbl th{font-size:var(--fs-2xs);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:9px var(--s-lg);border-bottom:1px solid var(--line)}
+.agtbl td{padding:var(--s-md) var(--s-lg);border-bottom:1px solid var(--line);font-size:var(--fs-sm);vertical-align:middle}
+.agtbl th:first-child,.agtbl td:first-child{padding-left:18px}
+.agtbl tr:last-child td{border-bottom:0}
+.agtbl .agmain b{font-weight:600}
+.agtbl .agmain .capchip{align-self:flex-start}
+.agown{gap:var(--s-sm)}
+.agownav{background:var(--sub);color:var(--card)}
+.av.s22{width:22px;height:22px;font-size:9px}
+.agbs{gap:var(--s-2xs)}
+.agbs .chip.c-n,.mgbox .chip.c-n,.mgro{height:auto;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);font-size:var(--fs-2xs);font-weight:600;line-height:16px;background:var(--sunk);color:var(--mut);text-decoration:none}
+.agbs a.chip:hover{background:var(--hov2)}
+.agacts{white-space:nowrap;width:1%}
+.agacts .row{justify-content:flex-end;gap:var(--s-xs)}
+.agph{visibility:hidden}
+.av.s30{width:30px;height:30px;font-size:var(--fs-2xs)}
+.av.s56{width:56px;height:56px;font-size:17px;border-radius:14px}
+@media (min-width:761px) and (max-width:1000px){.agtbl th:nth-child(3),.agtbl td:nth-child(3){display:none}}
+@media (max-width:760px){
+  .agtbl thead{display:none}
+  .agtbl,.agtbl tbody,.agtbl tr,.agtbl td{display:block;width:100%}
+  .agtbl tr{padding:var(--s-lg) 14px;border-bottom:1px solid var(--line)}
+  .agtbl td,.agtbl td:first-child{padding:3px 0;border:0}
+  .agtbl td.agacts{width:100%;white-space:normal;padding-top:var(--s-md)}
+  .agtbl td.agacts .row{justify-content:stretch}
+  .agtbl td.agacts .btn{flex:1;justify-content:center}
+  .agtbl td.agacts .agph{display:none}
+}
+/* Manage (prototype editAgent view) */
+.mghead{gap:14px;align-items:center}
+.mghead h1{margin:0;font-size:var(--fs-xl)}
+.mgline{margin-top:var(--s-3xs)}.mgline>*{vertical-align:middle}.mgline .agst{font-size:inherit}
+.mghead .capchip{margin-top:var(--s-xs)}
+.agpick{position:relative;border-radius:14px}
+.agcam{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--sub);box-shadow:0 0 0 1px var(--line2),var(--sh1)}
+.agpick:hover .agcam{color:var(--ink)}
+.agpicbox{gap:14px}
+.agpicacts{flex-direction:row;gap:var(--s-xs)}
+.box.mgbox{display:flex;flex-direction:column;gap:var(--s-sm)}
+.mgbox h3{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--sub)}
+.mgform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.mgwide{grid-column:1/-1}
+.mgform .row.mgwide .btn.pri{margin-left:auto}
+.mgro{align-self:flex-start;display:inline-flex}
+/* Connect wizard (prototype connUrlView) */
+/* prototype .wzb: 12/16/16 padding, two tile columns */
+.wizard .dlgb{padding:var(--s-lg) var(--s-xl) var(--s-xl);gap:var(--s-lg)}
+.wizard .gtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wizard h2{margin:0}
+.wztop{gap:var(--s-sm)}
+.wzp{margin:0}
+.steps{display:flex;gap:var(--s-xs);font-size:var(--fs-12-5);color:var(--mut)}.steps span.on{color:var(--ink);font-weight:600}
+.wzpick{gap:var(--s-sm)}
+.gtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s-sm)}
+.gtile{display:flex;align-items:center;gap:var(--s-lg);padding:var(--s-lg);border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:border-color var(--fast),box-shadow var(--fast)}
+.gtile:hover{border-color:var(--line-strong)}
+.gtile.on{border-color:var(--ink);background:var(--hov);box-shadow:none}
+.gtile:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gtile .grow{display:flex;flex-direction:column;min-width:0}
+.gtile b{font-size:var(--fs-md);font-weight:600}
+.gtile .grow span{font-size:var(--fs-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gico{width:36px;height:36px;border-radius:var(--r-card);display:grid;place-items:center;flex:none;font-size:var(--fs-xs);font-weight:800;background:var(--agent-bg);color:var(--agent-ink);border:1px solid var(--line)}
+.wzboard{max-width:420px;display:flex;flex-direction:column;gap:var(--s-xs)}
+.wzaddr,.wztok{gap:var(--s-sm);padding:var(--s-lg) 14px}
+.wzaddr .row,.wztok .row{gap:var(--s-sm)}
+code.addr{display:block;padding:var(--s-sm) var(--s-md);background:var(--sunk);border-radius:var(--r-chip);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.wztok{background:var(--warn-bg);border-color:var(--warn-line,var(--line))}
+.wztok>b{color:var(--warn-ink)}
+.wztok code{font-size:var(--fs-sm);overflow-wrap:anywhere;min-width:0}
+.gsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-xl)}
+.gsteps li{display:flex;gap:var(--s-lg);align-items:flex-start}
+.gn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:var(--fs-xs);font-weight:700;background:var(--ink);color:var(--card);margin-top:-1px}
+.gsteps code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs-12-5);background:var(--sunk);padding:1px 5px;border-radius:4px}
+.wzstep{gap:var(--s-sm);min-width:0}
+.wzcode{gap:var(--s-xs);min-width:0}
+.code{position:relative;min-width:0}
+.code pre.diff{margin:0;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s-lg) 14px;padding-right:88px;font-size:var(--fs-xs);line-height:1.55;white-space:pre;overflow-x:auto}
+.code .cp{position:absolute;top:var(--s-sm);right:var(--s-sm)}
+.connlive{gap:var(--s-md);align-items:center;padding:var(--s-lg) 14px}
+.connlive.ok{border-color:color-mix(in srgb,var(--ok-dot) 40%,var(--line));background:var(--ok-bg)}
+.okc{width:24px;height:24px;border-radius:50%;background:var(--ok-dot);color:var(--card);display:grid;place-items:center;flex:none}
+
+/* 1.2.1: session rows under an agent on the Agents page */
+.agsn{display:inline-flex;align-items:center;gap:var(--s-xs);margin-top:var(--s-3xs);align-self:flex-start;border:0;background:none;padding:0;font:inherit;font-size:var(--fs-xs);color:var(--mut);cursor:pointer;border-radius:var(--r-chip)}
+.agsn:hover{color:var(--ink)}
+.agsn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.agssrow>td{padding-top:var(--s-sm)}
+.agss{list-style:none;margin:0 0 0 42px;padding:0;display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:var(--s-md)}
+/* §11f item 8: every row, the first included, has the same rule and gap above it */
+.agss li{display:flex;align-items:center;gap:var(--s-md);flex-wrap:wrap;padding:var(--s-xs) 0;border-top:1px solid var(--line)}
+.agshelp{margin:0 0 var(--s-xs) 42px}
+.agshelp.flat{margin-left:0}
+/* Manage › Sessions: the same rows without the indent under an agent; the "N ended" fold row */
+.agss.flat{margin-left:0;border-left:0;padding-left:0}
+.agssend .agsn{margin-top:0}
+.agssm{display:flex;align-items:center;gap:var(--s-sm);min-width:0;flex-wrap:wrap}
+
+/* v1.3.0 (SPEC §11e item 22): the card's "Being worked on by <agent · board> · ● Working · also PAY-9" line */
+.wkline{display:flex;align-items:center;gap:var(--s-sm);margin:0;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--work) 8%,var(--card));font-size:var(--fs-sm);color:var(--sub);max-width:100%}
+.wkline b{color:var(--ink);font-weight:600}
+.wkline .ell{min-width:0;flex:1}
+.wkline .wkav{display:inline-flex;flex:none;border-radius:var(--r-chip);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--work)} /* design/shared.css .ag.wk */
+/* SPEC §11g item 6: after a Release, prototype card-detail.css .wkline.relline */
+.wkline.relline{color:var(--sub);background:var(--sunk)}
+.wkline.relline svg{flex:none;color:var(--mut)}
+/* prototype .srowacts: Release before Message on a session row */
+.srowacts{gap:var(--s-2xs)}
+.agsst{display:flex;flex-direction:column;gap:2px;min-width:180px}
+/* v1.3.0: How agents work here */
+dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
+.howag .dlgb{max-height:calc(100vh - 160px);overflow-y:auto}
+.howag p{margin:0}
+/* §11f item 10: six sections in two columns, each under a rule; one column on narrow windows */
+.howgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s-md) var(--s-xl)}
+.howsec{display:grid;gap:var(--s-3xs);padding-top:var(--s-sm);border-top:1px solid var(--line);align-content:start}
+.howsec p{color:var(--sub)}
+.howh{font-size:var(--fs-sm);margin:0 0 var(--s-3xs)}
+.howpr{margin:var(--s-xs) 0 0;display:grid;grid-template-columns:auto 1fr;gap:var(--s-xs) var(--s-lg)}
+.howpr dt,.howpr dd{margin:0}.howpr dd{color:var(--sub)}
+
+/* SPEC §11g item 1: Manage › Listen for messages, prototype agents.css .lbox/.lopt */
+.lbox{gap:var(--s-sm)}
+.lmodes{display:grid;gap:var(--s-2xs);margin:var(--s-2xs) 0}
+.lopt{display:flex;gap:var(--s-sm);align-items:flex-start;padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer}
+.lopt input{margin-top:3px;accent-color:var(--acc);flex:none}
+.lopt.on{border-color:var(--line2);background:var(--soft)}
+.lopt:has(input:disabled){cursor:default}
+.lopt:has(input:focus-visible){box-shadow:var(--ring)}
+.lfreq{gap:var(--s-sm)}
+.lfreq.dim{color:var(--mut)}
+/* item 2: "Not listening · Off" on a session row */
+.nolisten{color:var(--sub)}
+.mgshead h3{margin:0}
+.agssend .t1{margin-left:var(--s-sm)}
+
+/* SPEC §11g item 5: Manage › Callback URL, prototype agents.css .cbbox/.cburl/.cbsecret/.cbfail/.cbtest */
+.cbbox{gap:var(--s-sm)}
+.cbbox .chip{height:auto;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);font-size:var(--fs-2xs);font-weight:600;line-height:16px;white-space:nowrap}
+.cbbox .chip.c-n{background:var(--sunk);color:var(--mut)}.cbbox .chip.c-ok{background:var(--ok-bg);color:var(--ok-ink)}.cbbox .chip.c-bad{background:var(--bad-bg);color:var(--bad-ink)}
+.cburl code{font-size:12.5px;background:var(--sunk);border-radius:var(--r-chip);padding:6px 10px}
+.cbadd{gap:var(--s-sm)}
+.cbsecret{display:grid;gap:var(--s-xs);padding:var(--s-md);border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:var(--r-ctl);color:var(--warn-ink)}
+.cbsecret code.mono{color:var(--ink);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.cbfail{display:flex;gap:var(--s-xs);align-items:flex-start;color:var(--bad-ink);font-size:var(--fs-11-5);line-height:1.45}
+.cbfail svg{flex:none;margin-top:2px}
+.cbtest{display:inline-flex;align-items:center;gap:var(--s-xs)}
+.cbtest.ok{color:var(--ok-ink)}
+.cbtest.bad{color:var(--bad-ink)}
+.cbtest .spin{width:12px;height:12px}
+.cbacts{gap:var(--s-sm)}
+
+/* 1.4.0: Manage agent and the token connect path as the prototype draws them (screens/agents.js) */
+.agst.waiting i{background:var(--warn-dot)}
+.mghead .agpicacts{gap:6px;margin-top:8px}
+.mgsetup summary{cursor:pointer}
+.mgsetup>.stack{gap:8px;margin-top:10px}
+.mgsees .sub{font-weight:500}
+.tokhd{gap:10px}
+.tokft{justify-content:space-between;gap:8px}
+.gtag{font-size:11px;font-weight:600;color:var(--sub);background:var(--sunk);border-radius:5px;padding:1px 6px;flex:none}
+.wzruns{gap:8px;height:38px}
+.wzfoot{justify-content:flex-end}
+.wzcl{font-weight:500}
+.wzcheck{gap:4px}
+.wztools summary{cursor:pointer}
+.wztools>.stack{gap:6px;margin-top:10px}
+.wztools .row{align-items:flex-start}
+.wztools code{width:130px;flex:none;color:var(--acc)}
+.agsn .stdot{margin-right:var(--s-3xs)}
+.mgsetup>summary,.wztools>summary{font-weight:600}
+.mgform textarea.in{height:auto}
+
+/* SPEC §11h item 6 · the optional plugin step (prototype agents.css .gpush) */
+.gpush .gn{background:var(--sunk);color:var(--sub);border:1px solid var(--line)}
+/* the grouped tool list (prototype toolsBox: groups 16 px apart, 6 px inside; code 150 px) */
+.wztools>.toolgs{gap:var(--s-md)}
+.wztools .toolg{gap:6px}
+.wztools .toolgs code{width:150px}
+/* "Boards it can see" checklist (prototype agents.css .scopebs) */
+.scopebs{border:1px solid var(--line);border-radius:var(--r-ctl);padding:6px 10px;margin:6px 0 0;max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.scopebs .scb{gap:8px;padding:4px 0;font-size:13.5px;cursor:pointer}
+.scopebs input{accent-color:var(--acc)}
+.scopebs .bdot{width:8px;height:8px;border-radius:2px;flex:none}

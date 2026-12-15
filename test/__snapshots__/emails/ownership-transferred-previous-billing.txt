@@ -1,0 +1,15 @@
+Subject: Lena Ito is now the owner of Acme Product
+
+Lena is now the owner of Acme Product
+
+You transferred ownership of Acme Product to Lena Ito on Dec 10, 2026. You’re now an admin.
+
+- Only Lena can delete the workspace or transfer it again.
+- You can still manage people, agents and billing.
+- The Pro plan and its billing email stay as they are.
+
+Open Acme Product: https://kb.example.test/app
+
+Didn’t mean to? Ask Lena to transfer it back.
+
+Kumiban · https://kb.example.test

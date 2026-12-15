@@ -1,0 +1,37 @@
+/* The page an agent opens to sign in (/authorize, SPEC "Connecting agents by address"; prototype authzView and its
+   .azlogos / .azws / .azw / .azsee / .azb / .azmore rules, final cascaded values). Tokens only; prototype literals snapped
+   to the §11d scales (9 px → --s-sm, 12.5 px → --fs-sm, 11.5 px → --fs-xs). */
+.azlogos{display:flex;align-items:center;justify-content:center;gap:var(--s-lg);margin-bottom:var(--s-xs)}
+.azlogos .gico{width:40px;height:40px;border-radius:var(--r-card);display:grid;place-items:center;flex:none;font-size:var(--fs-sm);font-weight:800;background:var(--agent-bg);color:var(--agent-ink);border:1px solid var(--line)}
+.azdots{color:var(--mut);letter-spacing:2px}
+.azh{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-card);background:var(--sunk)}.azh img{width:22px;height:22px}
+.azform{gap:var(--s-xl);text-align:left}
+.azws{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:var(--s-sm);text-align:left}
+.azws legend,.azlbl{font-size:var(--fs-12-5);font-weight:500;color:var(--sub);margin-bottom:var(--s-xs);padding:0}
+.azw{display:flex;align-items:center;gap:var(--s-lg);padding:var(--s-md) var(--s-lg);border:1px solid var(--line2);border-radius:var(--r-card);background:var(--panel);cursor:pointer;min-height:52px}
+.azw.on{border-color:var(--ink);background:var(--hov)}
+.azw.dis{cursor:not-allowed;opacity:.6;background:var(--soft)}
+.azw.one{cursor:default}
+.azw:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.azw input{accent-color:var(--acc);margin:0;flex:none}
+.azw .wsq{width:26px;height:26px;font-size:var(--fs-xs);box-shadow:0 0 0 1px var(--line2)}
+.azwt{display:flex;flex-direction:column;min-width:0;flex:1}.azwt b{font-size:var(--fs-md)}
+.azwt span{font-size:var(--fs-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.azsee{text-align:left}.azbl{display:flex;flex-wrap:wrap;gap:var(--s-xs)}
+.azb{display:inline-flex;align-items:center;gap:var(--s-xs);padding:var(--s-2xs) 9px;border-radius:999px;background:var(--sunk);font-size:var(--fs-12-5);color:var(--sub)}
+.azb i{width:8px;height:8px;border-radius:2px;flex:none}
+.azmore{text-align:left;border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-md) var(--s-lg)}
+.azmore summary{cursor:pointer;font-size:var(--fs-12-5);font-weight:500;color:var(--sub)}
+.azmore>.stack{gap:var(--s-lg);margin-top:var(--s-lg)}
+.azbtns{gap:var(--s-sm)}
+.azfoot{text-align:center}
+.acard .azfresh{align-self:center}
+.azdone-b{display:flex;flex-wrap:wrap;gap:var(--s-xs);justify-content:center;margin:calc(-1 * var(--s-2xs)) 0 var(--s-lg)}
+.acard .asub.azafter{margin-top:0}
+/* Instructions stays inside the Permissions panel: full width of the panel, never wider (no horizontal resize), and
+   tall enough for its three rows (.in alone is a 36 px single-line field) */
+.azmore,.azmore>.stack,.azmore .f{min-width:0;max-width:100%}
+.azmore textarea.in{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;height:auto;min-height:84px;padding:var(--s-sm) var(--s-md);line-height:1.45;resize:vertical}
+/* cancelled sign-in: "Changed your mind?" (SPEC §11e item 3, prototype .azagain) */
+.azagain{text-align:left;margin-top:var(--s-sm)}
+.azagain p{margin:var(--s-3xs) 0 0}

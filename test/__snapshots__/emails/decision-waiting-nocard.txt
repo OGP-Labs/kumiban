@@ -1,0 +1,13 @@
+Subject: Sam Lee is waiting on you: Q?
+
+Decision waiting on you
+
+Q?
+
+Sam Lee asked in Payments.
+
+Answer: https://kb.example.test/decision/x
+
+You get this because you have email notifications on for decisions for you in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

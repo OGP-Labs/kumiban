@@ -1,0 +1,11 @@
+Subject: Your Trello import is done: 1 board, 1 card
+
+Your Trello import is done
+
+Boards: 1
+Cards: 1
+Comments: 0
+
+Open the boards: https://kb.example.test/app?settings=workspace#import
+
+Kumiban · https://kb.example.test

@@ -1,0 +1,13 @@
+Subject: While you were away: 1 decision waiting on you, 1 answer, 1 mention and 2 comments
+
+While you were away: 1 decision waiting on you, 1 answer, 1 mention and 2 comments
+
+In Acme Product, since yesterday 18:00.
+
+Open in Kumiban: https://kb.example.test/decisions
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+We send this once, when your active hours start, for what arrived while they were over. You get it because you have email notifications on for decisions, answers, mentions or comments in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

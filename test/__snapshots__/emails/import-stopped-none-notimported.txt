@@ -1,0 +1,15 @@
+Subject: Your Trello import stopped: 0 of 2 boards imported
+
+Import stopped
+Your Trello import stopped
+
+The import stopped partway through. A and B weren’t imported, and nothing from them was left half-done.
+
+Imported: Nothing
+Not imported: A, B
+
+Try the rest again: https://kb.example.test/app/import?retry=i%201
+
+Trying again brings only the boards that didn’t come over.
+
+Kumiban · https://kb.example.test

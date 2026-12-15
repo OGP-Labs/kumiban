@@ -1,0 +1,105 @@
+{
+  "text": "3 new questions for you",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*<%APP_URL%/decisions|3 new questions for you>*"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "1. *<%APP_URL%/decision/d1|Which retry strategy should the webhook worker use?>*\n      Asked by Claude Code · Marek · Payments v2"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d1",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Exponential, cap 8 over 24h"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d1:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Fixed 5 min for 3 days"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d1:B"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "2. *<%APP_URL%/decision/d3|Partial refunds: refund fees proportionally, or keep them?>*\n      Asked by Spec writer · Payments v2"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d3",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Proportionally"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d3:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Keep them"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d3:B"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "3. *<%APP_URL%/decision/d2|Mobile 3-D Secure modal: layout A or B?>*\n      Asked by Design review · Onboarding revamp"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d2",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Layout A"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d2:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Layout B"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d2:B"
+        }
+      ]
+    }
+  ]
+}

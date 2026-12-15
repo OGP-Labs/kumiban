@@ -1,0 +1,15 @@
+Subject: 2 agents replied in chat
+
+2 agents replied in chat
+
+Claude Code · Lena · 3 messages · latest 11:02
+PR is up.
+
+<b>Eve</b> & co · 11:10
+Migrations done.
+
+Open chat: https://kb.example.test/app/chat
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

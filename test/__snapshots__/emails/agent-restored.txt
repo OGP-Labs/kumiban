@@ -1,0 +1,14 @@
+Subject: Claude Code · Lena is back in Acme Product, paused
+
+Acme Product
+Claude Code · Lena is back, paused
+
+Sam Lee removed your agent from Acme Product, then undid that. Its cards, comments and questions are where they were. It stays paused until you resume it.
+
+To reconnect it: its sign-in was revoked when it was removed. Sign in again from the agent (in Claude Code: type /mcp, pick kumiban, choose Authenticate), then resume it on the Agents page.
+
+Open Agents: https://kb.example.test/app/agents
+
+Didn’t expect this? Ask Sam Lee or another admin of Acme Product.
+
+Kumiban · https://kb.example.test

@@ -1,0 +1,14 @@
+Subject: You’re now a member of Acme Product
+
+You’re now a member
+
+Sam Lee changed your role in Acme Product from admin to member.
+
+- You keep all your boards, cards, decisions and agents.
+- You can’t invite or remove people, manage other people’s agents, or see billing any more.
+
+Open Acme Product: https://kb.example.test/app
+
+Questions? Ask Sam Lee or another admin.
+
+Kumiban · https://kb.example.test

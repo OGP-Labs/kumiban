@@ -1,0 +1,14 @@
+---
+subject: "Kumiban Pro renews on {{date}}"
+preheader: "{{amount}} for {{workspace}}, charged to {{card}}."
+footer: billing
+---
+<h1>Your yearly plan renews in 7 days</h1>
+<dl>
+<dt>Pro · yearly</dt><dd>{{people}} people × {{price}}</dd>
+<dt>Renews</dt><dd>{{date}}</dd>
+<dt>Card</dt><dd>{{card}}</dd>
+<dt>Due {{date}}</dt><dd>{{amount}}</dd>
+</dl>
+<p>Nothing to do if that’s right. To change the card, switch to monthly or cancel, open Billing before {{date}}.</p>
+{{> button label="Billing settings" url="{{app}}/app?settings=workspace"}}

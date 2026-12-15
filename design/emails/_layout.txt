@@ -1,0 +1,13 @@
+{{{body}}}
+
+{{#footer_security}}
+You get this security email for every change to your Kumiban account. It can’t be turned off.
+{{/footer_security}}
+{{#footer_billing}}
+You get this because you’re an owner or admin of {{workspace}}. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+{{/footer_billing}}
+{{#footer_notify}}
+{{#footer_lead}}{{footer_lead}} You get it{{/footer_lead}}{{^footer_lead}}You get this{{/footer_lead}} because you have email notifications on for {{notify_for}} in {{workspace}}. Notification settings: {{app}}/settings/notifications
+Unsubscribe: {{unsubscribeUrl}}
+{{/footer_notify}}
+Kumiban · {{app}}

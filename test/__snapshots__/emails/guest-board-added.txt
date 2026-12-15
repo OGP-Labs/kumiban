@@ -1,0 +1,10 @@
+Subject: Sam Lee shared Mobile with you
+
+Acme Product
+You can now see Mobile
+
+Sam Lee gave you access to Mobile. You now see 2 boards in Acme Product: Website and Mobile.
+
+Open Mobile: https://kb.example.test/app/boards/b1
+
+Kumiban · https://kb.example.test

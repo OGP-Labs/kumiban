@@ -1,0 +1,16 @@
+---
+subject: "{{newOwner}} is now the owner of {{workspace}}"
+preheader: "You’re an admin now."
+---
+<h1>{{newOwnerFirst}} is now the owner of {{workspace}}</h1>
+<p>You transferred ownership of <b>{{workspace}}</b> to {{newOwner}} on {{date}}. You’re now an admin.</p>
+<ul>
+<li>Only {{newOwnerFirst}} can delete the workspace or transfer it again.</li>
+{{#billing}}
+<li>You can still manage people, agents and billing.</li>
+<li>The Pro plan and its billing email stay as they are.</li>
+{{/billing}}
+{{^billing}}<li>You can still manage people and agents.</li>{{/billing}}
+</ul>
+{{> button label="Open {{workspace}}" url="{{app}}/app"}}
+<p class="small">Didn’t mean to? Ask {{newOwnerFirst}} to transfer it back.</p>

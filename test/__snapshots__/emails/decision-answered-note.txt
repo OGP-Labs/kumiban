@@ -1,0 +1,15 @@
+Subject: Marek answered: Q
+
+Marek answered your question
+
+Q
+Asked by Ana · Pay
+
+"Just   a note
+here"
+
+Open decision: https://kb.example.test/decision/x
+
+You get this because you have email notifications on for answers in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

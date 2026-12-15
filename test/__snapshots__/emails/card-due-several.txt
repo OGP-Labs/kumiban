@@ -1,0 +1,12 @@
+Subject: 2 cards are due soon or overdue
+
+2 cards are due soon or overdue
+
+- PAY-12 is due tomorrow · Refund flow
+- PAY-9 is overdue · Payout report
+
+Open in Kumiban: https://kb.example.test/w/acme
+
+You get this because you have email notifications on for due dates in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

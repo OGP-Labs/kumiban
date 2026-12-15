@@ -1,0 +1,14 @@
+{
+  "name": "kumiban",
+  "description": "The Kumiban plugin for Claude Code",
+  "owner": { "name": "Kumiban contributors", "url": "https://kumiban.com" },
+  "plugins": [
+    {
+      "name": "kumiban",
+      "source": "./bridge",
+      "description": "Kumiban's MCP tools, signed in through your browser, plus a wake when someone answers, comments or messages your agent.",
+      "homepage": "https://kumiban.com",
+      "repository": "https://github.com/OGP-Labs/kumiban"
+    }
+  ]
+}

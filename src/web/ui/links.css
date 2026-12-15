@@ -1,0 +1,56 @@
+/* links an agent sent (SPEC §11d item 21): plain links with the host, never previews. Tokens only. */
+.aglinks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-2xs)}
+.aglinks a{display:inline-flex;align-items:center;gap:var(--s-xs);max-width:100%;padding:var(--s-2xs) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);text-decoration:none;font-size:var(--fs-sm)}
+.aglinks a:hover{background:var(--hov)}
+.aglinks svg{flex:none;color:var(--sub)}
+.aglt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aglh{flex:none;color:var(--sub);font-size:var(--fs-xs)}
+
+/* Markdown in comments, decision discussion and chat bubbles: the bubble's pre-wrap would show the HTML's newlines */
+.mdc{white-space:normal;font-size:inherit;line-height:inherit}
+.mdc p,.mdc ul,.mdc ol,.mdc pre,.mdc blockquote,.mdc table{margin:0 0 var(--s-xs)}
+.mdc ul,.mdc ol{padding-left:var(--s-xl)}
+/* SPEC §11e item 17: 16 px list indent, 2 px between items, code on a 10% currentColor tint, a 2 px quote rule, accent
+   links in others' bubbles and comments; in your own bubble links keep its text colour and code takes an --acc-ink tint */
+.mdc li+li{margin-top:var(--s-3xs)}
+.md.mdc code{font-size:.92em;padding:1px 4px;border-radius:4px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.md.mdc pre{padding:var(--s-sm) var(--s-md);border-radius:6px;overflow-x:auto;background:color-mix(in srgb,currentColor 8%,transparent);font-size:var(--fs-xs)}
+.md.mdc pre code{background:none;padding:0}
+.md.mdc blockquote{margin:var(--s-xs) 0;padding-left:var(--s-md);border-left:2px solid color-mix(in srgb,currentColor 35%,transparent);color:inherit}
+.mdc a:not(.kbchip){color:var(--acc-text);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
+.mrow.me .mdc a:not(.kbchip){color:inherit}
+.mrow.me .md.mdc code,.mrow.me .md.mdc pre{background:color-mix(in srgb,var(--acc-ink) 18%,transparent)}
+
+/* card links (SPEC §5.6, prototype .lnkc / .lki / .lk-*): a row per link with the kind's icon tile, the title and the
+   kind · host; remove shows on hover and focus. Tokens only (the kind colours are --lk-* in base.css). */
+.lnks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lnkc{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card)}
+.lnkc:hover{border-color:var(--line-strong)}
+.lnkc a{display:flex;flex-direction:column;flex:1;min-width:0;color:var(--ink);text-decoration:none}
+.lnkc a b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnkc a span{font-size:12px;font-weight:400;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnkc a:hover{text-decoration:none}.lnkc a:hover b{color:var(--acc-text)}
+.lki{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--sunk);color:var(--sub)}
+.lk-github .lki{background:color-mix(in srgb,var(--lk-github-tint) 12%,var(--card));color:var(--ink)}
+.lk-trello .lki{background:color-mix(in srgb,var(--lk-trello) 14%,var(--card));color:var(--lk-trello)}
+.lk-figma .lki{background:color-mix(in srgb,var(--lk-figma) 14%,var(--card));color:var(--lk-figma)}
+.lk-notion .lki{background:var(--sunk);color:var(--ink)}
+.lk-linear .lki{background:color-mix(in srgb,var(--lk-linear) 14%,var(--card));color:var(--lk-linear)}
+.lk-gdocs .lki{background:color-mix(in srgb,var(--lk-gdocs) 14%,var(--card));color:var(--lk-gdocs)}
+.lk-slack .lki{background:color-mix(in srgb,var(--lk-slack) 14%,var(--card));color:var(--lk-slack)}
+.lnkc .btn.icon{opacity:0}.lnkc:hover .btn.icon,.lnkc .btn.icon:focus-visible{opacity:1}
+@media (hover:none){.lnkc .btn.icon{opacity:1}}
+.lnkadd{display:flex;gap:6px;margin-top:8px}.lnkadd .in{flex:1;min-width:0}
+/* a GitHub pull request link in Markdown or chat text: the same chip, GitHub icon + owner/repo #123 */
+.kbchip.ghpr svg{flex:none;color:var(--ink)}
+
+/* 1.3.2: pull request status (prototype .ghchip, .dpr): state pill with checks, on card links and decisions */
+.ghchip{flex:none;display:inline-flex;align-items:center;gap:var(--s-xs);font-size:var(--fs-xs);font-weight:600;border-radius:999px;padding:2px 9px;background:var(--sunk);color:var(--sub);white-space:nowrap}
+.ghchip.gh-open{background:color-mix(in srgb,var(--ok-dot) 14%,var(--card));color:var(--ok-ink)}
+.ghchip.gh-draft{background:var(--sunk);color:var(--sub)}
+.ghchip.gh-merged{background:color-mix(in srgb,var(--gh-merged) 15%,var(--card));color:var(--gh-merged-ink)}
+.ghchip.gh-closed{background:var(--bad-bg);color:var(--bad-ink)}
+.ghck{font-weight:500;opacity:.85}.ck-failing{color:var(--bad-ink)}
+.dpr{display:inline-flex;align-items:center;gap:var(--s-sm);margin-top:var(--s-md);max-width:100%;min-width:0;align-self:flex-start;width:fit-content;padding:var(--s-xs) var(--s-md);border:1px solid var(--line);border-radius:8px;font-size:var(--fs-sm);color:var(--ink);text-decoration:none;background:var(--card)}
+.dpr:hover{background:var(--hov)}.dpr svg{width:15px;height:15px;flex:none}.dpr b{flex:none;white-space:nowrap}
+.dpr .ell{color:var(--sub);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1 1 auto}

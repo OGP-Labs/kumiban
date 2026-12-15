@@ -1,0 +1,20 @@
+---
+subject: "{{count}} new mentions and replies"
+preheader: "{{names}}"
+footer: notify
+notify_for: "mentions and replies"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{count}} new mentions and replies</h1>
+<p class="meta">From {{names}} in {{workspace}}.</p>
+{{> button label="Open in Kumiban" url="{{app}}/app?notifications=1"}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+{{#samePlace}}<p class="kicker">{{place}}</p>{{/samePlace}}
+<h1>{{count}} new mentions and replies</h1>
+{{#items}}{{> quote initials=initials who=actor time=time text=text}}{{/items}}
+{{#more}}<p class="more">And {{more}} more.</p>{{/more}}
+{{> button label="Open notifications" url="{{app}}/app?notifications=1"}}
+{{/minimal}}

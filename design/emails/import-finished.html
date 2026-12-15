@@ -1,0 +1,13 @@
+---
+subject: "Your Trello import is done: {{boardCount}}, {{cardCount}}"
+preheader: "{{#boardNames}}{{boardNames}} {{#oneBoard}}is{{/oneBoard}}{{^oneBoard}}are{{/oneBoard}} ready.{{/boardNames}}{{^boardNames}}Your boards are ready.{{/boardNames}}"
+---
+<h1>Your Trello import is done</h1>
+<dl>
+<dt>Boards</dt><dd>{{boards}}</dd>
+<dt>Cards</dt><dd>{{cards}}</dd>
+<dt>Comments</dt><dd>{{comments}}</dd>
+{{#invites}}<dt>Invites sent</dt><dd>{{invites}}</dd>{{/invites}}
+</dl>
+{{#skipped}}<p><b>Skipped or changed:</b> {{skipped}}.</p>{{/skipped}}
+{{> button label="Open the boards" url="{{app}}/app?settings=workspace#import"}}

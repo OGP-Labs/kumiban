@@ -1,0 +1,279 @@
+/* Decisions (SPEC §5.2, "Decisions page scrolling", "Decisions inside a card"): one calm amber for everything that
+   points at a decision (--warn-*), vermilion accent only for new/unread. Tokens only. */
+/* Decisions page = prototype .split.dsplit: full-bleed list pane (300–400 px, --panel) and detail; the list header
+   (.dhead) holds the title, the view picker and the board filter */
+.main.dfill{height:calc(100vh - 56px);overflow:hidden;padding:0;gap:0;max-width:none}
+/* SPEC "Decisions page scrolling" (≥ 761 px): the page never scrolls; the list and the detail each scroll on their own.
+   The content column is pinned to the window so nothing below the top bar can push the page taller. */
+@media (min-width:761px){
+  .content:has(>.main.dfill){height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .main.dfill{flex:1 1 0;height:auto;min-height:0}
+  .dlistp>*,.dpane>*{flex-shrink:0}
+}
+.dpage{display:flex;flex-direction:column;min-height:0;flex:1}
+.dsplit{display:flex;flex:1;min-height:0;overflow:hidden}
+.dlistp{flex:0 1 var(--listW,420px);min-width:300px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.dhead{padding:18px var(--s-xl) var(--s-lg);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s-lg)}
+.dhead .tipcard{margin:0}
+.dfilters{display:flex;flex-wrap:wrap;gap:var(--s-sm);align-items:stretch}
+.dvwrap{position:relative;flex:1 1 160px;min-width:0}
+.dview{display:flex;align-items:center;gap:var(--s-sm);width:100%;height:38px;padding:0 var(--s-md) 0 var(--s-lg);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:600;cursor:pointer;text-align:left;transition:border-color var(--fast),transform var(--fast) var(--ease)}
+.dview:hover{border-color:var(--line-strong)}.dview:active{transform:scale(.975)}
+.dview .ell,.dvpop .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dview .dn{flex:none}
+.dview svg{color:var(--mut);flex:none;transition:transform var(--fast)}.dview[aria-expanded=true] svg{transform:rotate(180deg)}
+.dview .dn,.dvpop .dn{font-size:var(--fs-2xs);font-weight:600;min-width:18px;padding:0 var(--s-xs);height:18px;border-radius:9px;display:inline-grid;place-items:center;background:var(--sunk);color:var(--sub)}
+.dvpop{left:0;right:auto;top:calc(100% + 4px);min-width:100%;width:max-content;max-width:min(320px,calc(100vw - 2 * var(--s-xl)))}
+.dfilters .dbsel{flex:1 1 140px;min-width:0}.dfilters .dbsel>button{height:38px;font-size:var(--fs-md);box-shadow:none;background:var(--panel)}
+.dlist{list-style:none;margin:0;padding:0;flex:1}
+/* the divider between the list and the detail, the same as the card's comments divider (card.css .cmsplit) */
+.dsplitbar{flex:none;width:9px;margin:0 -5px 0 -4px;z-index:2;cursor:col-resize;position:relative;touch-action:none}
+.dsplitbar::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;transition:background .15s,width .15s,left .15s}
+.dsplitbar:hover::after,.dsplitbar.drag::after,.dsplitbar:focus-visible::after{background:var(--acc);width:3px;left:3px}
+.dsplitbar:focus-visible{outline:none}
+.dpane{flex:1 1 420px;min-width:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.drow{display:flex;gap:var(--s-md);font-weight:400;align-items:flex-start;padding:var(--s-lg) var(--s-xl);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background-color var(--fast),box-shadow .2s var(--ease);animation:fadeUp .26s var(--ease) both}
+.drow:hover{background:var(--hov);text-decoration:none}
+.drow.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--ink);transition:background-color .2s,box-shadow .25s var(--spring)}
+.dhrow{display:flex;gap:var(--s-md);font-weight:400;align-items:center;padding:var(--s-lg) var(--s-xl);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.dhrow:hover{background:var(--hov);text-decoration:none}
+.dtx{display:flex;flex-direction:column;gap:var(--s-2xs);min-width:0}
+.dtl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-13-5);font-weight:500;line-height:1.35;color:var(--sub)}
+.drow.unread .dtl,.dhrow.unread .dtl{font-weight:650;color:var(--ink)}.drow.sel .dtl{color:var(--ink)}
+.unread .nm{font-weight:600}
+.dmeta{display:flex;gap:var(--s-xs);font-size:var(--fs-xs);color:var(--mut)}.dmeta .dage{flex:none}.dmeta .mono{font-size:var(--fs-xs)}
+.dmeta .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* row meta (1.2.1): the person is never cut; the board shrinks a little, the asking agent first */
+.dmeta{align-items:center;white-space:nowrap;min-width:0}
+.drow .dmeta{color:var(--sub)}
+.drow .dtx{gap:var(--s-3xs)}
+.dmeta .dto{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}
+.dbrd{display:inline-flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto}.dbrd .bdot{width:8px;height:8px;border-radius:2px}
+/* decision numbers (SPEC §11e item 13): "D-12" at the start of a row's meta line, and as a chip in the header */
+.mono.dnum{flex:none;font-size:var(--fs-xs);font-weight:500;color:var(--mut)}
+.mono.dnum.chip{padding:var(--s-3xs) var(--s-xs);border-radius:var(--r-chip);background:var(--sunk);color:var(--sub)}
+/* §11f item 1: 22 px avatar on the title's first line; the product line shrinks first (card id, then board) */
+.drow .dav{flex:none;display:inline-flex;margin-top:1px}
+.dmeta2{display:flex;align-items:center;gap:var(--s-sm);font-size:var(--fs-xs);color:var(--mut);min-width:0;white-space:nowrap}
+.dmeta2 .dbrd{flex:0 1 auto;min-width:40px;max-width:200px}.dmeta2 .dbrd .ell{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dmeta2 .dnum{flex:none}
+.dmeta2 .dref{flex:0 1000 auto;min-width:0;overflow:hidden;font-size:var(--fs-xs)}
+.ddbrd{font-size:var(--fs-xs);color:var(--mut);max-width:200px;flex:0 1 auto}
+.udot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-top:9px}.udot.off{background:transparent}
+.dnew{color:var(--ink)}
+.dempty,.destate{display:flex;gap:10px;align-items:center;padding:16px}.destate{justify-content:center;height:100%;min-height:200px}
+.dhlist{list-style:none;margin:0;padding:0}.dhrow{align-items:center}.dhrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* prototype .nav .badge.b: 11 px, 600, 1px 7px, pill, --hov2 */
+.nbadge2{margin-left:auto;padding:1px 7px;border-radius:10px;background:var(--hov2);color:var(--ink);font-size:var(--fs-2xs);font-weight:600;line-height:16px;transition:transform .2s var(--spring)}
+.nav:hover .nbadge2{transform:scale(1.06)}
+/* detail */
+/* detail = prototype .dhd header (--panel) + a column of .box sections */
+.ddet{display:flex;flex-direction:column;min-height:0}
+.dhd{padding:var(--s-xl) 28px 18px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s-xs)}
+.ddh1{display:flex;align-items:center;gap:var(--s-xs);min-height:30px}
+.dmore{color:var(--sub)}.btn.icon.dmore svg{width:18px;height:18px}
+.dcard{display:inline-flex;align-items:center;gap:var(--s-sm);min-width:0;max-width:100%;padding:3px var(--s-xs);margin-left:calc(-1 * var(--s-xs));border-radius:var(--r-ctl);font-size:var(--fs-12-5);font-weight:400;color:var(--mut);text-decoration:none}
+.dcard .mono{font-size:var(--fs-xs);color:var(--sub);white-space:nowrap;flex:none}.dcard .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.dcard:hover{background:var(--hov);color:var(--ink);text-decoration:none}
+.dback{display:none}
+.ddt{font-size:var(--fs-21);line-height:1.3;letter-spacing:-.01em;margin:0;font-family:var(--font-head)}
+.ddmeta{display:flex;align-items:center;gap:var(--s-xs);flex-wrap:wrap;font-size:var(--fs-sm);color:var(--mut)}
+.ddmeta b{color:var(--ink);font-weight:600}.dsep{color:var(--line-strong)}
+.ddmeta>span:first-of-type{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}.ddmeta>.av,.ddmeta>img{flex:none}
+.dto{border:0;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0 2px;border-radius:4px}.dto:focus-visible{outline:2px solid var(--ring)}
+.dstat{display:inline-flex;align-items:center;gap:var(--s-xs);font-weight:500}.dstat i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.dstat.ok{color:var(--ok-ink)}.dstat.warn i{background:var(--warn-dot)}
+/* prototype .dsess: where the agent asked (and picked up), only when a repository is known */
+.dsess{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-xs);margin:var(--s-2xs) 0 0;font-size:var(--fs-12-5);color:var(--mut)}.dsess b{font-weight:500;color:var(--sub);font-size:var(--fs-xs)}
+.ddbody{display:flex;flex-direction:column;gap:18px;padding:22px 28px;max-width:980px}
+.dsec{display:flex;flex-direction:column;gap:var(--s-sm)}.dsec h3{font-size:var(--fs-sm);font-weight:600;color:var(--sub);margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-18)}
+.box.dctx{gap:var(--s-xl)}.dctx-h{display:flex;align-items:center;gap:var(--s-sm)}
+.dobox{padding:0;overflow:hidden;gap:0}.dobox>.dctx-h{padding:var(--s-lg) 18px var(--s-xs)}.dobox .tblw{padding:0}
+.dobox .dopts th:first-child,.dobox .dopts td:first-child{padding-left:18px}
+.dobox>textarea{margin:var(--s-lg) 18px 0;width:auto}
+.dabar{padding:var(--s-lg) 18px;border-top:1px solid var(--line)}
+.ddisc{gap:var(--s-xl)}
+.info{cursor:help;color:var(--mut);font-weight:400}
+.blk h4{margin:0 0 6px;font-size:var(--fs-13-5)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.metric{border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;display:flex;flex-direction:column;gap:2px;background:var(--soft)}
+.metric b{font-size:22px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.metric span{font-size:12.5px;color:var(--sub)}.metric small{font-size:11.5px;color:var(--mut)}
+.chart{margin:0;border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s-lg) var(--s-lg) var(--s-md);background:var(--soft)}
+/* chart block: value axis on the left (ticks carry the unit), gridlines, bars or a line; values sit above each bar
+   or point. Bars are neutral (--line-strong); the highlighted one is --ink, not the accent: charts stay neutral
+   (SPEC §10 Rules, §11e item 14). The axis reads 0, half and top; "Values in <unit> · <subtitle>" sits under it */
+.cplot{display:grid;grid-template-columns:auto 1fr;grid-template-rows:160px auto;column-gap:var(--s-sm);row-gap:var(--s-xs);margin-top:var(--s-xl)}
+.yax{position:relative;min-width:24px;font-size:var(--fs-2xs);color:var(--mut);font-variant-numeric:tabular-nums}
+.yax span{position:absolute;right:0;transform:translateY(50%);line-height:1;white-space:nowrap}
+.carea{position:relative;min-width:0;border-bottom:1px solid var(--line-strong)}
+.carea .gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--line)}
+.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:var(--s-sm)}
+.bar1{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.bar1 i{position:relative;display:block;width:min(56px,100%);border-radius:var(--r-chip) var(--r-chip) 0 0;background:var(--line-strong)}.bar1.hl i{background:var(--ink)}
+.bv{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:var(--s-3xs);font-size:var(--fs-xs);font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;font-style:normal}
+.bar1.hl .bv,.lpt.hl .bv{color:var(--ink)}
+.chart svg.line{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.chart polyline{stroke:var(--mut);stroke-width:2;vector-effect:non-scaling-stroke}
+.lpt{position:absolute;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:50%;background:var(--card);box-shadow:0 0 0 2px var(--mut)}
+.lpt.hl{width:10px;height:10px;margin:0 0 -5px -5px;background:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.lpt .bv{padding-bottom:var(--s-xs)}
+.xax{display:flex;gap:var(--s-sm);min-width:0;font-size:var(--fs-2xs);color:var(--mut)}.xax span{flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xax span.hl{color:var(--ink);font-weight:600}
+.chart .vunit{display:block;margin-top:var(--s-sm);font-size:var(--fs-2xs);color:var(--mut)}
+.tblw{overflow-x:auto}
+/* prototype .tbl: uppercase 11 px headers, 10/12 px cells */
+.dtbl,.dopts{border-collapse:collapse;width:100%;font-size:var(--fs-sm)}
+.dtbl th,.dtbl td,.dopts th,.dopts td{border-bottom:1px solid var(--line);padding:var(--s-md) var(--s-lg);text-align:left;vertical-align:top}
+.dtbl thead th,.dopts thead th{font-weight:600;color:var(--mut);font-size:var(--fs-2xs);text-transform:uppercase;letter-spacing:.05em;padding:9px var(--s-lg)}
+.dopts tbody th{font-weight:400}.dopts tbody tr{cursor:pointer}.dopts tr.sel>*{background:var(--sel)}
+.dopt{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.dopt input{margin-top:3px;accent-color:var(--acc)}
+.dopt b,.okey{font-weight:600;color:var(--ink)}
+.orec{display:block;font-size:var(--fs-2xs);font-weight:600;color:var(--ok-ink)}
+.ochosen{display:inline-flex;align-items:center;gap:var(--s-xs);font-size:var(--fs-2xs);font-weight:600;color:var(--ok-ink)}.dsettled .dopts tbody tr{cursor:default}
+/* prototype .blk-imgs: a grid of figures, each image full width with the card radius, caption under it */
+.imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-lg)}.imgs figure{margin:0;display:flex;flex-direction:column;gap:var(--s-sm);min-width:0}
+.imgs img{display:block;width:100%;height:auto;border-radius:var(--r-card);border:1px solid var(--line)}
+.imgs figcaption{font-size:var(--fs-12-5);color:var(--sub)}
+.dcode{background:var(--sunk);border-radius:var(--r-ctl);padding:12px 14px;line-height:1.6;overflow-x:auto;font-size:12.5px;margin:0}
+/* prototype .blk-call (final values): a quiet note with a left rule; tone classes, no icon */
+.callout{padding:10px 14px;border-radius:var(--r-ctl);font-size:13.5px;line-height:1.5;background:var(--soft);color:var(--ink);border-left:3px solid var(--line-strong)}
+.callout.warn{background:var(--warn-bg);border-left-color:var(--warn-dot)}
+.dlang{font-weight:400}
+/* prototype fileTiles (.files > .file > .th + .nm), design/shared.css and screens/agents.css */
+.dfiles.files{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dfiles .file{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);padding:0;cursor:pointer;text-align:left;overflow:hidden;display:flex;flex-direction:column;color:var(--ink);text-decoration:none;transition:box-shadow .18s var(--ease),border-color var(--fast)}
+.dfiles .file:hover{border-color:var(--line-strong);box-shadow:var(--sh1)}
+.dfiles .file .th{height:86px;background:var(--soft);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--mut)}
+.dfiles .file .th img{width:100%;height:100%;object-fit:cover}
+.dfiles .file .th .ftile{width:44px;height:50px}
+.dfiles .file .nm{padding:7px 9px;font-size:12px;display:flex;flex-direction:column;min-width:0}
+.dfiles .file .nm b{font-weight:500}
+/* the person's note under the chosen option (prototype .ansnote) and the answered chip closing the Discussion */
+.ansnote{display:block;margin-top:6px;font-weight:400;font-size:13px;color:var(--ink);white-space:normal}
+.dansw.chip{align-self:flex-start;padding:6px 10px;font-size:var(--fs-sm);white-space:normal;height:auto}
+.ddisc .mfiles{margin-top:var(--s-2xs)}
+.dcform .rel{position:relative}
+.dcform .cattach{padding:0}
+.dcform .cbtns .small{margin-left:auto}
+/* the card's Decisions pin (prototype pinBlock, screens/card-detail.css) */
+.decsec .pintag{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:11.5px;color:var(--dec-ink);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-2px}
+.decsec .pintag svg{width:12px;height:12px;color:var(--dec-ic)}
+.decsec .pinsub{text-transform:none;letter-spacing:0;font-weight:500;color:var(--sub)}
+.decsec .pinmulti{gap:8px}
+.decsec .pinask{gap:var(--s-sm);color:var(--sub)}
+.dthread{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s3)}
+/* prototype .ev: 30 px avatar, name + time, the text in a bordered bubble; system lines (.evsys) are quiet */
+.dmsg{display:flex;gap:var(--s-md);font-size:var(--fs-sm)}.dmsg .meta2{font-size:var(--fs-xs);color:var(--mut)}
+.dbody{margin:var(--s-2xs) 0;padding:var(--s-sm) var(--s-lg);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-ctl);box-shadow:var(--sh1);white-space:pre-wrap;overflow-wrap:anywhere}
+.dsys{display:flex;gap:var(--s-sm);align-items:center;font-size:var(--fs-12-5);color:var(--mut);padding:var(--s-3xs) 0 var(--s-3xs) var(--s-2xs)}.dsys svg{flex:none}
+/* manage views: the selected row carries ↑ ↓ (prototype .vm-row/.vm-pick/.vm-move), the selects go two by two */
+.dvl .vm-row{display:flex;align-items:center;gap:2px;border-radius:var(--r-ctl)}
+.dvl .vm-row:hover{background:var(--hov)}.dvl .vm-row.on{background:var(--hov2)}
+.dvl .vm-row .vm-pick{flex:1;min-width:0;gap:1px}.dvl .vm-pick b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvl .vm-pick span{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvl .vm-row .vm-pick:hover,.dvl .vm-row .vm-pick.sel{background:none}
+.vm-move{display:flex;padding-right:4px}.vm-move .btn{width:28px;height:28px;color:var(--sub)}
+.vm-add{margin-top:6px;color:var(--sub)}
+.dve .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dve .grid2 .xsel{width:100%}
+.vm-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+@media (max-width:520px){.dve .grid2{grid-template-columns:1fr}}
+/* manage views */
+dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
+.dvb{display:grid;grid-template-columns:260px 1fr;min-height:360px}
+.dvl{border-right:1px solid var(--line);padding:10px;background:var(--soft);display:flex;flex-direction:column;gap:2px}.dvl ul{list-style:none;margin:0;padding:0;flex:1}
+.dvi{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r-ctl);cursor:pointer}
+.dvi:hover{background:var(--hov)}.dvi.sel{background:var(--hov2)}.dvi:focus-visible{outline:2px solid var(--ring)}
+.dve{padding:18px var(--s-22);gap:14px}
+@media (max-width:760px){.dve{padding:var(--s-xl)}}
+/* prototype .blk-metrics/.mt on phones (screens/decisions.css): three across, tighter tiles */
+@media (max-width:760px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-sm)}.metric{padding:var(--s-md)}.metric span{font-size:var(--fs-11-5)}.metric b{font-size:var(--fs-xl)}}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+.dlgf{display:flex;gap:var(--s2);align-items:center;padding:var(--s-lg) 18px;border-top:1px solid var(--line)}
+/* card */
+.cdec .dbox{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r-card);padding:var(--s3);display:flex;flex-direction:column;gap:6px}
+.dtag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--warn-ink)}
+.dprev{margin:0;font-size:13px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dcrow{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;padding:8px;border-radius:var(--r-ctl);cursor:pointer;background:var(--warn-bg)}
+.dcrow:hover{background:var(--hov2)}.dcrow:focus-visible{outline:2px solid var(--ring)}
+.dfold ul{list-style:none;margin:0;padding:0}.dcdone{display:block;padding:6px 8px;border-radius:var(--r-ctl);color:var(--ink)}.dcdone:hover{background:var(--hov);text-decoration:none}
+.dchip{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:var(--r-chip);background:var(--warn-bg);color:var(--sub);font-size:12px}.dchip svg{color:var(--warn-ink)}
+.dico{flex:none}
+/* bell */
+.bell{position:relative}.ndot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel)}
+.ntext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
+@media (max-width:760px){
+  .main.dfill{height:calc(100dvh - 56px)}
+  .dlistp{flex:1 1 auto;max-width:none;min-width:0;border-right:0;width:100%}.dsplitbar{display:none}
+  .dpane{flex:1 1 auto;width:100%}
+  .dpage.has .dlistp{display:none}.dpage:not(.has) .dpane{display:none}
+  .dback{display:inline-grid;place-items:center;width:40px;height:40px;margin:-6px 2px -6px -10px;border:0;background:none;border-radius:var(--r-ctl);color:var(--ink);flex:none;cursor:pointer}
+  .dback:hover,.dback:active{background:var(--hov)}
+  .ddh1 .dcard{flex:1;min-width:0}
+  .dhd{padding:var(--s-lg) var(--s-xl) 14px}.ddt{font-size:var(--fs-xl)}
+  .ddbody{padding:var(--s-xl)}
+  dialog.dlg.dviews{width:100vw;max-width:100vw;height:100vh;max-height:100vh;border-radius:0}
+  .dvb{grid-template-columns:1fr}.dvl{border-right:0;border-bottom:1px solid var(--line)}
+}
+.rimg{border:1px solid var(--line);border-radius:var(--r-ctl);padding:10px;background:var(--soft);font-size:13px}
+/* Home "Decisions waiting on you": the header toggles the box */
+/* prototype .wbox: a header button (chevron, amber decision icon, title, count, "N new") over a list of rows */
+.hbox.wbox{padding:0;gap:0;overflow:hidden}
+.hdtog{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:var(--s-14) 18px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left;min-width:0}
+.hdtog:hover{background:var(--hov)}
+.hdtog h2{margin:0;font-size:var(--fs-14-5)}
+.hdtog .evdec{display:inline-flex;color:var(--dec-ic)}.hdtog .evdec svg{width:13px;height:13px}
+.newtag{font-size:var(--fs-11-5);font-weight:600;color:var(--ink);background:var(--hov2);padding:1px 7px;border-radius:10px;white-space:nowrap}
+.hdchev{display:inline-grid;color:var(--mut);transform:rotate(-90deg);transition:transform .2s var(--ease)}.hdchev.open{transform:none}
+.wlist{border-top:1px solid var(--line);animation:secOpen .22s var(--ease)}
+.wlist .dhrow{animation:fadeUp .24s var(--ease) both;animation-delay:calc(var(--i,0) * 30ms)}
+.wfoot{display:flex;justify-content:space-between;align-items:center;padding:var(--s-sm) var(--s-lg)}
+@keyframes secOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:760px){.wfoot{flex-wrap:wrap;gap:var(--s-xs)}}
+@media (prefers-reduced-motion:reduce){.hdchev{transition:none}}
+/* page title with its info tooltip, and the search box (SPEC §7 Decisions, §11c) */
+.dtitle{gap:0}.dhead .dtitle h1{font-size:19px;margin:0}
+.dsearch{display:flex;align-items:center;gap:var(--s-xs);height:32px;margin:var(--s-sm) 0 0;padding:0 var(--s-md);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--mut)}
+.dsearch:focus-within{box-shadow:var(--ring)}
+.dsearch input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:13.5px;color:var(--ink)}
+@media (max-width:760px){.dsearch input{font-size:var(--fs-lg)}}
+/* CD-2: "Recommendation:" in the context is its own block */
+.mdrec{margin:0 0 10px;padding:10px 12px;border-radius:var(--r-ctl);background:var(--soft);border:1px solid var(--line)}
+.mdrec-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--sub);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.mdrec-h svg{color:var(--acc)}.mdrec .md>:first-child{margin-top:0}.mdrec .md>:last-child{margin-bottom:0}
+/* the reassign menu reads as part of the sentence */
+.ddmeta .xsel{vertical-align:baseline}
+/* prototype .xsel.quiet (decisions.css): the Routed to picker */
+.ddmeta .xbare{height:26px;padding:0 6px;margin:0 -2px;border:1px solid transparent;border-radius:var(--r-ctl);font-size:13px}
+@media (max-width:760px){.ddmeta .xbare{height:34px}}
+.wfoot .addc{display:inline-flex;align-items:center;border:0;background:none;color:var(--mut);cursor:pointer;padding:var(--s-xs);border-radius:var(--r-chip);font-size:var(--fs-sm);font-weight:400;text-decoration:none}
+.wfoot .addc:hover{background:var(--hov);color:var(--ink);text-decoration:none}.wfoot .wall{color:var(--ink)}
+.wage{flex:none;font-size:var(--fs-11-5);font-variant-numeric:tabular-nums}
+.dhrow .udot{margin-top:0}
+/* Home rows: the meta line is the prototype's t1 (11.5 px), its id too */
+.dhrow .dmeta,.dhrow .dmeta .mono{font-size:var(--fs-11-5)}
+
+/* discussion composer (prototype .cform): 40 px, grows to 92 px on focus or with text; Comment and ⌘Enter appear then */
+.dcform{display:flex;flex-direction:column;gap:var(--s-sm)}
+.dcform textarea{min-height:40px;height:40px;resize:none;transition:height var(--fast)}
+.dcform:focus-within textarea,.dcform.has textarea{height:92px}
+.dcform .cbtns{display:none;align-items:center;gap:var(--s-sm)}
+.dcform:focus-within .cbtns,.dcform.has .cbtns{display:flex}
+.dnone{margin:0}
+@media (prefers-reduced-motion:reduce){.dcform textarea{transition:none}}
+/* answered but no agent session picked it up */
+/* the bell with nothing in it (SPEC §11e item 5, prototype .bellempty): the bell in a 56 px --sunk circle */
+.bellempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-xs);padding:var(--s-4xl) var(--s-xl)}
+.bellempty .art{width:56px;height:56px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;color:var(--mut);margin-bottom:var(--s-xs)}
+.bellempty p{margin:0;font-size:var(--fs-sm);color:var(--mut);max-width:260px}
+/* 1.3.2: decision options stack into rows at phone width (prototype "decision options: stacked", .otbl at ≤760 px):
+   no header row; each option is a block with its values indented under the label */
+@media (max-width:760px){
+  .dopts thead{display:none}
+  .dopts,.dopts tbody{display:block;font-size:var(--fs-md)}
+  .dopts tr{display:block;padding:var(--s-lg) var(--s-xl);border-bottom:1px solid var(--line)}
+  .dopts tr.sel{background:var(--sel)}.dopts tr.sel>*{background:none}
+  .dopts th,.dopts td,.dobox .dopts th:first-child,.dobox .dopts td:first-child{display:block;border:0;padding:var(--s-3xs) 0 0 var(--s-26);font-size:var(--fs-13-5);color:var(--sub)}
+  .dopts tbody th,.dobox .dopts tbody th:first-child{padding:0;color:var(--ink);font-size:var(--fs-md)}
+}
+
+/* SPEC §11i item 1 · Pass to someone else (prototype .dmeta is the app's .ddmeta) */
+.ddmeta .passbtn{margin-left:auto;gap:var(--s-3xs);flex:none}
+.passlnk{font-size:var(--fs-sm)}
+.passlist{max-height:320px;overflow:auto}

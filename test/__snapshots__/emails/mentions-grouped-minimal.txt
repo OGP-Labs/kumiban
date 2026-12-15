@@ -1,0 +1,13 @@
+Subject: 2 new mentions and replies
+
+2 new mentions and replies
+
+From Lena Ito in Acme Product.
+
+Open in Kumiban: https://kb.example.test/app?notifications=1
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+You get this because you have email notifications on for mentions and replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

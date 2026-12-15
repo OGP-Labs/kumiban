@@ -1,0 +1,114 @@
+{
+  "text": "3 decisions are waiting on you",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*<%APP_URL%/decisions|3 decisions are waiting on you>.* Agents paused these cards until you answer."
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "1. *<%APP_URL%/decision/d1|Which retry strategy should the webhook worker use?>*\n      Claude Code · Marek · Payments v2 · waiting 2 h"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d1",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Exponential, cap 8 over 24h"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d1:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Fixed 5 min for 3 days"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d1:B"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "2. *<%APP_URL%/decision/d3|Partial refunds: refund fees proportionally, or keep them?>*\n      Spec writer · Payments v2 · waiting 1 h"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d3",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Proportionally"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d3:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Keep them"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d3:B"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "3. *<%APP_URL%/decision/d2|Mobile 3-D Secure modal: layout A or B?>*\n      Design review · Onboarding revamp · waiting 40 min"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "kumiban_answer:00000000-0000-4000-8000-0000000000d2",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "A · Layout A"
+          },
+          "action_id": "answer_A",
+          "value": "00000000-0000-4000-8000-0000000000d2:A"
+        },
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "B · Layout B"
+          },
+          "action_id": "answer_B",
+          "value": "00000000-0000-4000-8000-0000000000d2:B"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Reminders come at most once an hour. <%APP_URL%/settings/notifications|Change>"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+Subject: Your export of Acme Product is ready
+
+Acme Product
+Your export is ready
+
+Everything you can see in Acme Product is in one JSON file: the boards with their lists, cards, checklists, comments, decisions and activity, your chats with agents, and a list of attached files (the files themselves stay in Kumiban).
+
+Boards: 4 boards
+Download until: Dec 17, 2026
+
+Download export: https://kb.example.test/api/exports/x?a=1&b=2
+
+The link works only for you, while you’re signed in. After Dec 17, 2026 the file is deleted; you can make a new export any time in Settings › Workspace › Data and privacy.
+
+Kumiban · https://kb.example.test

@@ -1,0 +1,11 @@
+Subject: You’re now the owner of Acme Product
+
+You’re now the owner of Acme Product
+
+Sam Lee transferred ownership to you. Sam is now an admin.
+
+- Only you can delete the workspace or transfer it again.
+
+Open settings: https://kb.example.test/app?settings=workspace
+
+Kumiban · https://kb.example.test

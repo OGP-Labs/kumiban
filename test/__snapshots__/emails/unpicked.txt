@@ -1,0 +1,18 @@
+Subject: No session of Claude Code · Lena has picked up your answer
+
+No session of Claude Code · Lena has picked this up
+
+You answered D-12 on PAY-142 15 minutes ago. It was last seen 40 min ago, so it may not be running.
+
+You · 15 min ago
+A · Exponential, cap 8 over 24h. Keep the dead-letter list for 14 days.
+
+You can hand it to another agent that can see the board. It gets it as if it had been asked, and Claude Code · Lena is told. Or keep waiting: Claude Code · Lena reads it the next time it runs.
+
+Hand to another agent: https://kb.example.test/app/decisions/D-12
+
+Nothing to do if you’d rather wait. We send this once.
+
+You get this because you have email notifications on for answers in <b>Eve</b> & co. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

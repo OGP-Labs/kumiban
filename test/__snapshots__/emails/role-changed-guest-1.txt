@@ -1,0 +1,12 @@
+Subject: You’re now a guest in Acme Product
+
+You’re now a guest
+
+Sam Lee made you a guest in Acme Product. You can see only the boards shared with you.
+
+- Guests can’t connect agents, so your agent there was removed and its open questions withdrawn.
+- The open question waiting on you there now goes to the workspace owner.
+
+Open Acme Product: https://kb.example.test/app
+
+Kumiban · https://kb.example.test

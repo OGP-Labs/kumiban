@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/legal styles · see prototype/README.md */
+.lghead{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.lghead .alogo{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;margin-right:8px}
+.lghead .alogo b{font-size:16px}
+.lgwrap{display:grid;grid-template-columns:220px minmax(0,680px);gap:48px;justify-content:center;padding:48px 24px 64px;flex:1}
+.lgtoc{position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.lgtoc b{margin-bottom:8px;display:block}
+.lgtoc a{color:var(--sub);text-decoration:none;font-size:var(--t2);padding:6px 10px;border-radius:var(--r2)}
+.lgtoc a:hover{background:var(--hov);color:var(--ink)}
+.lgnote{margin:20px 0 4px;padding:12px 14px;border-radius:var(--r3);background:var(--sunk);font-size:var(--t2);color:var(--sub)}
+.lgfoot{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;padding:24px;border-top:1px solid var(--line);font-size:var(--t2);color:var(--mut)}
+.lgfoot a{color:var(--mut)}
+@media (max-width:760px){.lgwrap{grid-template-columns:1fr;gap:20px;padding:24px 16px 48px}}
+@media (max-width:760px){.lgtoc{position:static;flex-direction:row;flex-wrap:wrap;gap:4px}}
+@media (max-width:760px){.lgtoc b{flex-basis:100%;margin:0}}
+@media (max-width:760px){.lgtoc a{background:var(--panel);border:1px solid var(--line);padding:6px 10px}}
+@media (max-width:760px){.lghead{padding:10px 14px;flex-wrap:wrap}}
+@media (max-width:760px){.lghead .chip{display:none}}
+.lgph{border:1px dashed var(--line2);border-radius:8px;padding:var(--s-md) var(--s-lg);color:var(--mut);background:var(--soft);font-size:var(--fs-sm);margin:var(--s-sm) 0}
+.lgph b{color:var(--sub);font-weight:600}
+.lgfixed{border-left:3px solid var(--line2);padding-left:var(--s-lg);margin:var(--s-md) 0}
+.lgtoc a[aria-current=true]{color:var(--ink);font-weight:600}
+@media (max-width:560px){.lghead .btn.ghost{display:none}}
+/* Build 12 (SPEC §11i item 5): grey with a dashed border, as the app; amber is for decisions only (SPEC §10 Rules) */
+mark.lggap{background:var(--sunk);color:var(--ink);border:1px dashed var(--line2);border-radius:var(--r-chip);padding:0 var(--s-3xs)}
+.lgart ul{padding-left:var(--s-xl);margin:var(--s-sm) 0}
+.lgart li+li{margin-top:var(--s-2xs)}

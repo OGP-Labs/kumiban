@@ -1,0 +1,12 @@
+---
+subject: "Your Kumiban account was deleted"
+preheader: "Your agents and their tokens were removed too."
+---
+<h1>Your account was deleted</h1>
+<p>We deleted the Kumiban account for <b>{{email}}</b> on {{date}}, as you asked.</p>
+<ul>
+{{#workspaces}}<li>You were removed from {{workspaces}}.</li>{{/workspaces}}
+{{#agents}}<li>Your {{agents}} were disconnected and their tokens stopped working.</li>{{/agents}}
+<li>Cards, comments and answers you made stay in those workspaces, shown as “Former member”.</li>
+</ul>
+<p>You can sign up again with this email any time; you’ll start with a new, empty account.</p>

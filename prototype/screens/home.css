@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/home styles · see prototype/README.md */
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--s3)}
+.gs{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.gsrow[disabled]{cursor:default}
+.btile .band{display:none}
+.btile{transition:box-shadow .2s var(--ease),transform .2s var(--ease),border-color .2s}
+.btile:hover{transform:translateY(-2px)}
+.btile .star{transition:transform .2s var(--spring)}
+.btile .star:hover{transform:scale(1.15)}
+.gsrow{transition:background-color .14s,transform .15s var(--ease)}
+.gsrow:hover:not([disabled]){transform:translateX(2px)}
+.wbox{padding:0;overflow:hidden}
+.whead h3{margin:0;font-size:14.5px}
+.wlist{border-top:1px solid var(--line)}
+.wlist .drow{align-items:center}
+.wage{flex:none;font-variant-numeric:tabular-nums}
+.wfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+@media (max-width:760px){.wfoot{flex-wrap:wrap;gap:6px}}
+.btile{position:relative}
+.tmore:hover,.tmore[aria-expanded=true]{background:var(--hov2);color:var(--ink)}
+.btile{overflow:visible}
+.btile:has(.bmini){z-index:30}
+.bgrid:has(.bmini){position:relative;z-index:30}
+.tacts .tstar,.tacts .rel{position:absolute;inset:0}
+.newtag{white-space:nowrap}
+.btile .tfoot{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.twork{gap:6px;color:var(--ok-ink)}
+.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--ok-dot);flex:none}
+.tavs>*{margin-left:-5px;box-shadow:0 0 0 2px var(--panel)}
+.tavs>*:first-child{margin-left:0}
+/* ===== Build 10 (SPEC §11g item 14) · Cards that need you ===== */
+.nylist{padding:0;overflow:hidden}
+.nyrow{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit;font-size:13.5px;min-height:44px}
+.nyrow:last-of-type{border-bottom:0}
+.nylist .wfoot{border-top:1px solid var(--line)}
+.nyrow:hover{background:var(--hov);color:var(--ink)}
+.nyrow:focus-visible{outline:none;box-shadow:inset var(--ring)}
+.nyref{color:var(--mut);flex:none;min-width:64px}
+.nytitle{min-width:0}
+.nywhere{flex:none;max-width:240px;display:inline-flex;align-items:center;gap:6px}
+.nywhere .bsq{width:8px;height:8px;border-radius:2px;flex:none}
+.nyempty{padding:14px 16px}
+@media (prefers-reduced-motion:no-preference){.nyrow{animation:fadeUp .24s var(--ease) both;animation-delay:calc(var(--i)*30ms)}}
+/* Build 11 · Home: Archived boards */
+.harchw{margin-top:calc(-1 * var(--s-xs))}
+.harch{display:inline-flex;align-items:center;gap:6px}
+.arlist{list-style:none;margin:0;padding:0}
+.arlist .arli{display:flex;align-items:center;gap:var(--s-md);padding:10px 0;border-bottom:1px solid var(--line)}
+.arlist .arli:last-child{border-bottom:0}
+.arlist .who{flex:1;min-width:0;font-weight:500}

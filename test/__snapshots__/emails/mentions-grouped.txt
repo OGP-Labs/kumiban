@@ -1,0 +1,18 @@
+Subject: 3 new mentions and replies
+
+3 new mentions and replies
+
+Lena Ito · PAY-3 · 10:03
+@Ana note 3
+
+Sam Lee · PAY-2 · 10:02
+@Ana note 2
+
+Lena Ito · PAY-1 · 10:01
+@Ana note 1
+
+Open notifications: https://kb.example.test/app?notifications=1
+
+You get this because you have email notifications on for mentions and replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

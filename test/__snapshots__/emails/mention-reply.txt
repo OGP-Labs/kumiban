@@ -1,0 +1,13 @@
+Subject: Lena replied to you on PAY-12
+
+PAY-12 · Refund flow · Payments
+Lena replied to you
+
+Lena Ito · 10:41
+Sure
+
+Reply: https://kb.example.test/card/1?comment=2
+
+You get this because you have email notifications on for mentions and replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

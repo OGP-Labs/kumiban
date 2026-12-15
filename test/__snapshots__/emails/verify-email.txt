@@ -1,0 +1,11 @@
+Subject: Verify your email for Kumiban
+
+Verify your email
+
+Confirm to@example.test so we can send you decisions, answers and mentions. The link works for 24 hours.
+
+Verify email: https://kb.example.test/verify?token=tok
+
+Didn't sign up for Kumiban? You can ignore this email.
+
+Kumiban · https://kb.example.test

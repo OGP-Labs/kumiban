@@ -1,0 +1,28 @@
+---
+subject: "{{#minimal}}{{agent}} proposes a new board{{/minimal}}{{^minimal}}{{agent}} proposes a board: {{name}}{{/minimal}}"
+preheader: "{{#minimal}}Open Kumiban to see it.{{/minimal}}{{^minimal}}{{#repo}}For {{repo}}. {{/repo}}Create it, edit it first, or decline.{{/minimal}}"
+footer: notify
+notify_for: "decisions for you"
+---
+{{! Board proposal (SPEC §11d item 30): your own agent asks you to create a board. Goes to the agent's owner only. minimal: no name, lists, repository or reason. }}
+{{#minimal}}
+{{> badge label="Board proposal"}}
+<h1>{{agent}} proposes a new board</h1>
+<p class="meta">In {{workspace}}. Only you can answer it.</p>
+{{> button label="Open in Kumiban" url=chatUrl}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+{{> badge label="Board proposal"}}
+<h1>{{name}}</h1>
+<p class="meta"><b>{{agent}}</b>, your agent, would like a new board in {{workspace}}.</p>
+{{#reason}}{{> quote initials=initials who=agent time=time text=reason}}{{/reason}}
+<dl>
+<dt>Card ids</dt><dd>{{prefix}}-1, {{prefix}}-2…</dd>
+<dt>Lists</dt><dd>{{lists}}</dd>
+{{#repo}}<dt>Repository</dt><dd>{{repo}}</dd>{{/repo}}
+<dt>Visible to</dt><dd>Everyone in {{workspace}}</dd>
+</dl>
+{{> button label="Review in Kumiban" url=chatUrl}}
+<p class="small">You can create it as it is, edit it first or decline. Only you can answer, and it expires on {{expires}}.</p>
+{{/minimal}}

@@ -1,0 +1,10 @@
+Subject: Your Kumiban email was changed
+
+Your email was changed
+
+Your Kumiban account now uses new@example.com. We won’t send email to this address any more.
+
+Wasn’t you? Ask the owner of your workspace to help you get the account back, and reset your password.
+
+You get this security email for every change to your Kumiban account. It can’t be turned off.
+Kumiban · https://kb.example.test

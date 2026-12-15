@@ -1,0 +1,12 @@
+Subject: Claude Code · Lena replied in chat
+
+Claude Code · Lena replied in chat
+
+Claude Code · Lena · 2 messages · latest 11:02
+PR is up.
+
+Open chat: https://kb.example.test/app/chat
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

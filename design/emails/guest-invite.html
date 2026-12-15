@@ -1,0 +1,9 @@
+---
+subject: "{{inviter}} shared {{board}} with you on Kumiban"
+preheader: "You can see and work on this one board."
+---
+<p class="kicker">{{workspace}}</p>
+<h1>{{inviterFirst}} shared a board with you</h1>
+<p>{{inviter}} invited you as a guest to <b>{{board}}</b>. You’ll see this board and its decisions, and nothing else in {{workspace}}. Guests are free.</p>
+{{> button label="Open {{board}}" url="{{app}}/invite/{{token}}"}}
+<p class="small">This invite works for 7 days. Not expecting it? You can ignore this email.</p>

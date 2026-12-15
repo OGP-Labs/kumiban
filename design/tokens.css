@@ -1,0 +1,159 @@
+/* Kumiban design tokens — single source of truth (SPEC §10).
+   Themes: html default + prefers-color-scheme = System; .t-light = Light; .t-dark = Dark;
+   .t-light.th-crisp = Crisp; .t-light.th-warm = Warm. Components use only var(--*). */
+:root{color-scheme:light dark;
+--warn-bg:light-dark(#FFF1D6,#3A2A0C);--warn-line:light-dark(#F5D9A3,#5C4518);--warn-ink:light-dark(#8A5300,#F7C266);--warn-dot:#F59E0B;
+--ok-bg:light-dark(#E7F6EC,#13281B);--ok-ink:light-dark(#166534,#7FD8A0);--ok-dot:#16A34A;
+--bad-bg:light-dark(#FDE8E7,#3A1716);--bad-ink:light-dark(#B42318,#FF8A80);--bad-solid:#B42318;
+--sh2:0 12px 32px rgba(16,24,40,.14),0 0 0 1px rgba(16,24,40,.06);
+--ease:cubic-bezier(.2,.7,.3,1);--fast:.14s;--med:.22s}
+:root.t-light{color-scheme:light}:root.t-dark{color-scheme:dark}
+:root{--bg:light-dark(#F7F7F5,#111214);--panel:light-dark(#FFFFFF,#17181B);--card:light-dark(#FFFFFF,#1F2125);--soft:light-dark(#FAFAF8,#141518);--sunk:light-dark(#EFEEEA,#1B1C20);--line:light-dark(#E7E5E0,#2A2C31);--line2:light-dark(#DAD8D2,#34363C);--ink:light-dark(#1F2124,#ECECEA);--sub:light-dark(#4A4D55,#BDC0C7);--mut:light-dark(#686C75,#9B9FA8);--acc:light-dark(#D93A3F,#FF6369);--acc-ink:light-dark(#FFFFFF,#111214);--acc-bg:light-dark(#FDEDED,#3A1E21);--acc-text:light-dark(#C62D33,#FF8A8E);--acc-line:light-dark(#F7C9CB,#5E2C30);--sel:light-dark(#FDF4F4,#2B1D20);
+--hov:color-mix(in srgb,var(--ink) 5%,transparent);--hov2:color-mix(in srgb,var(--ink) 9%,transparent);--line-strong:color-mix(in srgb,var(--ink) 26%,transparent);--ring:0 0 0 3px color-mix(in srgb,var(--acc) 28%,transparent);
+--r-chip:6px;--r-ctl:8px;--r-card:10px;--r-list:14px;--r-dlg:14px;--fs-card:14px;--lh-card:20px;--fs-nav:14px;--fs-h1:22px;--font-head:Inter,system-ui,sans-serif;
+--shc:0 1px 2px rgba(31,33,36,.06),0 0 0 1px rgba(31,33,36,.05);--shc2:0 4px 12px rgba(31,33,36,.09),0 0 0 1px rgba(31,33,36,.08)}
+@media (prefers-color-scheme:dark){:root:not(.t-light){--hov:color-mix(in srgb,var(--ink) 7%,transparent);--hov2:color-mix(in srgb,var(--ink) 11%,transparent);--shc:0 0 0 1px var(--line);--shc2:0 6px 16px rgba(0,0,0,.45),0 0 0 1px var(--line2)}}
+:root.t-dark{--hov:color-mix(in srgb,var(--ink) 7%,transparent);--hov2:color-mix(in srgb,var(--ink) 11%,transparent);--shc:0 0 0 1px var(--line);--shc2:0 6px 16px rgba(0,0,0,.45),0 0 0 1px var(--line2)}
+/* Crisp: cool neutrals, dark sidebar, hairline cards, no card shadow */
+:root.th-crisp,:root.th-crisp .side .pop{--bg:#F7F7F9;--panel:#FFFFFF;--card:#FFFFFF;--soft:#FAFAFB;--sunk:#F0F1F4;--line:#E4E5EA;--line2:#D6D8DF;--ink:#0F1115;--sub:#3C4049;--mut:#5E636E;--acc:#D93A3F;--acc-ink:#FFFFFF;--acc-bg:#FDEDED;--acc-text:#C62D33;--acc-line:#F7C9CB;--sel:#FDF4F4;--hov:color-mix(in srgb,var(--ink) 5%,transparent);--hov2:color-mix(in srgb,var(--ink) 9%,transparent);--line-strong:color-mix(in srgb,var(--ink) 26%,transparent)}
+:root.th-crisp{--r-card:6px;--r-list:8px;--r-ctl:6px;--shc:0 0 0 1px var(--line);--shc2:0 0 0 1px var(--line-strong),0 2px 6px rgba(15,17,21,.06)}
+:root.th-crisp .side{--bg:#15161A;--panel:#1D1F24;--card:#1D1F24;--soft:#15161A;--sunk:#23252B;--line:#26282E;--line2:#30333B;--ink:#EDEEF0;--sub:#C3C6CD;--mut:#8D919B;--acc-bg:#3A1E21;--acc-text:#FF8A8E;--sel:#2B1D20;--hov:rgba(255,255,255,.06);--hov2:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.22);color:var(--ink);color-scheme:dark;border-right:0}
+:root.th-crisp .side .pop{color:var(--ink);color-scheme:light}
+:root.th-crisp .main.isboard .colm{background:transparent;box-shadow:none;padding:0 2px}
+:root.th-crisp .main.isboard .colh{padding:2px 4px 10px}
+:root.th-crisp .lbar{height:4px;min-width:28px;border-radius:2px}
+/* Warm: sand neutrals, vermilion accent, rounder, Plus Jakarta Sans headings */
+:root.th-warm{--bg:#F4F1EA;--panel:#FFFDF8;--card:#FFFFFF;--soft:#F9F6EF;--sunk:#ECE7DC;--line:#E3DDD0;--line2:#D6CEBE;--ink:#1C1917;--sub:#4A4540;--mut:#6B645A;--acc:#D93A3F;--acc-ink:#FFFFFF;--acc-bg:#FBEAE6;--acc-text:#B8262C;--acc-line:#F3C4BE;--sel:#FBEFEC;--hov:color-mix(in srgb,#5A4632 7%,transparent);--hov2:color-mix(in srgb,#5A4632 11%,transparent);--line-strong:color-mix(in srgb,#5A4632 30%,transparent);
+--r-card:12px;--r-list:18px;--r-ctl:10px;--r-dlg:18px;--font-head:'Plus Jakarta Sans',Inter,system-ui,sans-serif;--fs-h1:24px;
+--shc:0 1px 2px rgba(60,40,20,.07),0 0 0 1px rgba(60,40,20,.06);--shc2:0 6px 16px rgba(60,40,20,.10),0 0 0 1px rgba(60,40,20,.09)}
+:root.th-warm .btn,:root.th-warm .search,:root.th-warm .xsel{border-radius:999px}
+:root.th-warm .lbar{border-radius:999px}
+:root.th-warm .side .nav.on,:root.th-warm .side .nav.bnav.on{background:var(--acc-bg);color:var(--acc-text);box-shadow:none}
+:root.th-warm .colh .n{font-weight:700}
+
+
+/* chat bubbles */
+:root{--bub-in:light-dark(#EFEEEA,#26282D);--bub-me:var(--ink);--bub-me-ink:var(--card)}
+:root.th-crisp{--bub-in:#F0F1F4}
+:root.th-warm{--bub-in:#ECE7DC}
+
+/* Agents: neutral slate chips so the red accent stays for actions */
+:root{--agent-bg:light-dark(#ECEEF2,#262A33);--agent-ink:light-dark(#3C4252,#C3C8D3)}
+/* Selection is neutral, never accent-tinted (SPEC §10 accent rule) */
+:root,:root[class]{--sel:var(--hov)}
+
+/* ===== Build 7 (SPEC §11d items 12–15): type scale, spacing scale, menu radius, colour palette, board backgrounds ===== */
+/* Type scale. Use the prototype's size as it is: the step that equals it, or one of the in-between sizes below
+   (--fs-11-5, --fs-12-5, --fs-13-5, --fs-14-5, --fs-17, --fs-21). Don't round a prototype size to a nearby step. Avatar initials follow the
+   prototype's avatar classes (22 → 9, 26 → 10, 30 → 11, 36 → 12, 56 → 17 px), else 40% of the avatar size. */
+:root{
+  --fs-2xs:11px;   /* counts in badges, kbd hints, uppercase kickers, tiny chips */
+  --fs-xs:12px;    /* timestamps, meta lines, chips, table headers, helper text */
+  --fs-sm:13px;    /* secondary text, buttons, menus, inputs in toolbars, list headers */
+  --fs-md:14px;    /* body text, inputs, dialogs, settings rows (= --fs-nav) */
+  /* --fs-card / --lh-card (14px / 20px in every theme) for card titles on the board */
+  --fs-lg:16px;    /* dialog titles, section headings, chat composer on phones (stops iOS zoom) */
+  --fs-xl:18px;    /* settings page headings, empty-state titles, card title in the card dialog */
+  /* --fs-h1 (22px, Warm 24px) for the board name */
+  --fs-2xl:28px;   /* sign-in, system and legal page headings */
+  --fs-11-5:11.5px; /* prototype --t1: theme tile notes */
+  --fs-12-5:12.5px; /* prototype --t2: dialog headers, field labels, theme tiles */
+  --fs-13-5:13.5px; /* decision titles in the Decisions list */
+  --fs-14-5:14.5px; /* chat header name */
+  --fs-17:17px;    /* prototype chat panel title */
+  --fs-21:21px;    /* prototype --t5: page titles */
+  --lh-tight:1.2; --lh-body:1.5; --lh-read:1.65;  /* headings · UI text · legal and long descriptions */
+  --lh-md:1.55;     /* Markdown text: chat bubbles (prototype .mdx) */
+  --lh-title:1.25;  /* the card title in the card dialog (prototype #ctitle) */
+}
+/* Spacing scale (padding, margin, gap). 4 px grid with 2, 6 and 10 for dense UI, plus the prototype's in-between
+   spaces (--s-5 … --s-28) where it uses them. Use the prototype's value as it is; don't round it to a nearby step.
+   1 px is a border, not a space. */
+:root{
+  --s-3xs:2px;   /* icon-to-text nudges, stacked chip rows */
+  --s-2xs:4px;   /* inside chips and badges, menu padding */
+  --s-xs:6px;    /* gap between avatars, toolbar items, menu item padding (y) */
+  --s-sm:8px;    /* default gap in rows, button padding (y), card face gaps */
+  --s-md:10px;   /* menu item padding (x), list header padding */
+  --s-lg:12px;   /* card padding, input padding (x), gap between cards */
+  --s-xl:16px;   /* dialog and panel padding, box padding, section gaps in dialogs */
+  --s-2xl:20px;  /* page side padding on phones, settings section gaps */
+  --s-3xl:24px;  /* page side padding on desktop, gap between page sections */
+  --s-4xl:32px;  /* empty states, sign-in card padding */
+  --s-5xl:48px;  /* system and legal page top spacing */
+  --s-6xl:64px;  /* landing-only; not used in the app */
+  /* the prototype's in-between spaces */
+  --s-5:5px;     /* field label to its control */
+  --s-7:7px;     /* input padding (y) */
+  --s-14:14px;   /* dialog header padding (y) */
+  --s-18:18px;   /* box padding, card detail field rows and side column (y) */
+  --s-22:22px;   /* dialog header padding (x), card detail section gap */
+  --s-26:26px;   /* card detail field columns */
+  --s-28:28px;   /* card detail main column padding */
+  /* older names, kept as aliases until the code moves over: */
+  --s1:var(--s-2xs);--s2:var(--s-sm);--s3:var(--s-lg);--s4:var(--s-xl);--s5:var(--s-3xl);--s6:var(--s-4xl);
+}
+/* Menu radius: the label swatch button and its picker, the repository list. Menus and popovers (.pop) use --r-pop. */
+:root{--r-menu:10px;--r-pop:12px}
+:root.th-crisp{--r-menu:6px}
+:root.th-warm{--r-menu:14px}
+
+/* One colour palette for board colours and labels. Store the key (e.g. "blue"), never the hex; old hex values map to
+   the key with the same light value. Dark values are lighter so a dot, bar or label reads on dark surfaces. */
+:root{
+  --c-blue:light-dark(#3343B8,#7B8BF0);
+  --c-violet:light-dark(#7C3AED,#A98BF6);
+  --c-teal:light-dark(#0F766E,#2FB3A6);
+  --c-red:light-dark(#BE123C,#F0607E);
+  --c-amber:light-dark(#B45309,#E69A3A);
+  --c-sky:light-dark(#0369A1,#3FA9E0);
+  --c-green:light-dark(#4D7C0F,#8CBF3F);
+  --c-rose:light-dark(#9D174D,#E0609A);
+  --c-slate:light-dark(#475569,#94A3B8);
+}
+/* Label chips: tinted background + full-colour text; bars use the colour itself */
+:root{--lb-chip-bg:12%;--lb-chip-bg-dark:22%}
+/* Board colours: blue, violet, teal, red, amber, sky, green, rose. Labels: blue, teal, amber, violet, red, sky, green, slate. */
+
+/* Board background presets: the light value is unchanged; the dark value is deeper and less saturated so lists and
+   cards sit calmly on it at night. */
+:root{
+  --bgp-ocean:light-dark(#1F6FB2,#16466E);
+  --bgp-forest:light-dark(#2D6A4F,#1D4434);
+  --bgp-plum:light-dark(#6A3FA0,#40285F);
+  --bgp-night:light-dark(#1E293B,#151C29);
+  --bgp-slate:light-dark(#64748B,#3A4352);
+  --bgp-mint:light-dark(#D6EFE3,#1C3329);
+  --bgp-sand:light-dark(#EDE3D1,#332C22);
+}
+/* The five gradients can't use light-dark() (it takes colours only): light by default, dark under the Dark theme or
+   System on a dark device. Use them as background: var(--bgp-sunset). */
+:root{--bgp-sunset:linear-gradient(135deg,#E0584A,#F2A541);--bgp-sky:linear-gradient(135deg,#4F9FE8,#8E7CF0);--bgp-aurora:linear-gradient(135deg,#0F766E,#1E40AF);--bgp-berry:linear-gradient(135deg,#BE123C,#7C3AED);--bgp-peach:linear-gradient(135deg,#FBD3C4,#F9E7B5)}
+:root.t-dark{--bgp-sunset:linear-gradient(135deg,#7A2E27,#7A5426);--bgp-sky:linear-gradient(135deg,#25507A,#43397A);--bgp-aurora:linear-gradient(135deg,#0B4A45,#172C6E);--bgp-berry:linear-gradient(135deg,#6E1027,#46238A);--bgp-peach:linear-gradient(135deg,#3F2A24,#3D3522)}
+@media (prefers-color-scheme:dark){:root:not(.t-light):not(.th-crisp):not(.th-warm){--bgp-sunset:linear-gradient(135deg,#7A2E27,#7A5426);--bgp-sky:linear-gradient(135deg,#25507A,#43397A);--bgp-aurora:linear-gradient(135deg,#0B4A45,#172C6E);--bgp-berry:linear-gradient(135deg,#6E1027,#46238A);--bgp-peach:linear-gradient(135deg,#3F2A24,#3D3522)}}
+/* Text on a preset: white on ocean, forest, plum, night, slate and the gradients in both modes; ink on peach, mint and
+   sand in light mode, white on their dark versions. */
+
+/* Loading (SPEC §11d item 31, carried into Build 8: it missed the Build 7 intake). The shimmer runs only without reduced motion. */
+:root{--sk:light-dark(#ECEBE7,#24262B);--sk-hi:light-dark(#F6F5F2,#2E3137);--sk-r:6px;--sk-delay:300ms;--sk-min:300ms;--sk-slow:10s}
+
+/* ===== Build 8 (SPEC §11e) ===== */
+:root{
+  --fs-title:24px;   /* card detail title (was --fs-h1 22px). Warm: 26px */
+  --fs-3xl:34px;     /* legal page heading (/privacy, /terms); 26px on phones */
+  /* agent status dots (§11e item 21): Working fills, Listening is a ring, Idle and Ended are grey */
+  --work:light-dark(#16A34A,#3CCB75);      /* Working: busy on a card; also the "agent working here" dot */
+  --listen:light-dark(#2563EB,#7AA2FF);    /* Listening: checks messages every ~2 minutes */
+  --idle:var(--mut);                        /* Idle: open, quiet */
+  --ended:var(--line2);                     /* Ended: closed */
+  /* white text on a saturated fill in both modes: avatar initials, label bars (light), board colour squares.
+     Accent buttons keep --acc-ink (white in light, ink in dark), because white on the dark-mode accent #FF6369 is 2.9:1. */
+  --on-fill:#FFFFFF;
+  /* tooltips: one style everywhere (§11e item 15) */
+  --tip-bg:var(--ink);--tip-ink:var(--bg);--tip-max:240px;
+  /* scrollbars in panes (§11e item 16): thin, in a stable gutter, never against the content */
+  --sb-size:8px;--sb-gap:var(--s-lg);
+  --sb-thumb:color-mix(in srgb,var(--ink) 22%,transparent);--sb-thumb-hover:color-mix(in srgb,var(--ink) 34%,transparent);
+}
+:root.th-warm{--fs-title:26px}
+@media (max-width:560px){:root{--fs-3xl:26px}}

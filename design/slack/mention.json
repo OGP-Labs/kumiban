@@ -1,0 +1,27 @@
+{
+  "text": "Ana Ruiz mentioned you on PAY-142",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Ana Ruiz* mentioned you on *<%APP_URL%/card/PAY-142|PAY-142 Migrate webhook retries>*\n>@Marek can you check the dead-letter list before the load test? The agent says it’s done.\nPayments v2 · 2 min ago"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "Reply"
+          },
+          "url": "%APP_URL%/card/PAY-142?comment=c81",
+          "action_id": "reply",
+          "style": "primary"
+        }
+      ]
+    }
+  ]
+}

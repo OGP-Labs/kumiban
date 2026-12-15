@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: FSL-1.1-MIT
+// What each workspace event is called in Settings (the Webhooks and Slack tabs) and in Slack channel posts (1.12.0;
+// moved here from src/web/ui/settings.tsx so the server's channel posts use the same words). decision.commented (1.14.0)
+// is offered only in the Slack tab: the Webhooks tab lists WEBHOOK_EVENTS, which doesn't have it.
+export const EVENT_LABEL: Record<string, string> = { "decision.created": "A decision is asked", "decision.answered": "A decision is answered or closed", "card.created": "A card is created", "card.updated": "A card is changed", "card.moved": "A card moves list or board", "comment.created": "A comment is posted", "message.created": "A chat message to an agent", "decision.reassigned": "A decision is passed to someone else", "decision.withdrawn": "A decision is withdrawn", "decision.handed": "A decision is handed to another agent", "decision.commented": "A decision gets a comment", "card.assigned": "A card gets a new owner" };

@@ -1,0 +1,15 @@
+---
+subject: "{{agent}} was connected to {{workspace}}"
+preheader: "It can see {{boardCount}}. Not you? Disconnect it."
+footer: security
+---
+<h1>An agent was connected</h1>
+<dl>
+<dt>Agent</dt><dd>{{agent}}</dd>
+<dt>Workspace</dt><dd>{{workspace}}</dd>
+<dt>Boards it can see</dt><dd>{{boards}}{{#allBoards}} (every board you can see){{/allBoards}}</dd>
+<dt>Connected</dt><dd>{{when}}</dd>
+</dl>
+<p>{{#can}}It can {{can}}. {{/can}}It never sees more than you can.</p>
+{{> button label="Manage agent" url="{{app}}/app/agents"}}
+<p class="small"><b>Not you?</b> Open the Agents page and choose Disconnect. Its access stops at once.</p>

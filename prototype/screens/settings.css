@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/settings styles · see prototype/README.md */
+.c-bad{background:var(--bad-bg);color:var(--bad-ink)}
+.thmini{width:100%;height:30px;border-radius:6px;display:flex;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.thmini i{display:block}
+.thmini .s{width:12px}
+.thmini .m{flex:1;padding:5px 4px;display:flex;flex-direction:column;gap:3px}
+.thmini .c{height:6px;border-radius:2px}
+.thmini .a{height:4px;width:60%;border-radius:2px}
+.thgrid .thmini{width:100%;height:64px}
+.thgrid .thmini .s{width:26%}
+.thgrid .thmini .c{height:10px}
+.thgrid .thmini .m{padding:8px 7px;gap:5px}
+.npslack{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--sunk);color:var(--ink)}
+.lki.gh svg{width:18px;height:18px}
+@media (max-width:760px){.invtbl{min-width:520px}}
+.billsum{font-size:var(--t2)}
+.billsum .billdue{border-top:1px solid var(--line);padding-top:8px}
+.npslackhint{padding-left:38px;margin-top:-4px}
+@media (max-width:760px){.npslackhint{padding-left:0;margin-top:0}}
+.npnoslack{padding:10px 12px;border:1px dashed var(--line-strong);border-radius:var(--r-ctl)}
+.npnoslack .npslack{opacity:.55}
+.invrow{padding:6px 0}
+.invrow+.invrow{border-top:1px solid var(--line)}
+.audrow{display:flex;gap:12px;align-items:flex-start;padding:12px 16px}
+.audrow+.audrow{border-top:1px solid var(--line)}
+.audk{height:18px;font-size:11px;padding:0 6px;margin-right:4px}
+.hookrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.hookrow+.hookrow{border-top:1px solid var(--line)}
+.hookrow:hover{background:var(--hov)}
+.hookrow svg{transform:rotate(-90deg);color:var(--mut);flex:none}
+.hdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line-strong)}
+.hdot.ok{background:var(--ok-dot)}
+.hdot.warn{background:var(--warn-dot)}
+.hookoff{padding:12px 14px;border-radius:var(--r-ctl);background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--sub);font-size:13.5px;line-height:1.45}
+.hookoff b{color:var(--warn-ink)}
+.delrow{display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--line)}
+.delrow .chip{min-width:42px;justify-content:center}
+.dptbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.dptbl th,.dptbl td{text-align:left;padding:var(--s-xs) var(--s-sm);border-top:1px solid var(--line);vertical-align:top}
+.dptbl th{font-size:var(--fs-xs);color:var(--mut);font-weight:600;border-top:0}
+.dprow{display:flex;gap:var(--s-md);align-items:flex-start}
+.slugin{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:var(--r-ctl,8px);background:var(--panel);overflow:hidden}
+.slugin:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.slugin.bad{border-color:var(--bad)}
+.slugin .pre{display:flex;align-items:center;padding:0 var(--s-2xs) 0 var(--s-md);color:var(--mut);background:var(--sunk);font-family:var(--mono,ui-monospace,monospace);font-size:var(--fs-sm);white-space:nowrap;border-right:1px solid var(--line)}
+.slugin .in{border:0!important;box-shadow:none!important;border-radius:0;flex:1;min-width:0;padding-left:var(--s-sm)}
+.slugline{display:block;margin-top:2px}
+.slugf>span{display:block}
+/* ===== Build 10 (SPEC §11g item 16) · Settings › GitHub ===== */
+.ghbox{padding:var(--s-lg)}
+.ghrefused{display:flex;gap:var(--s-xs);align-items:flex-start;color:var(--bad-ink);font-size:var(--t2);line-height:1.45}
+.ghrefused svg{flex:none;margin-top:3px}
+.ghrepo{display:flex;align-items:center;gap:var(--s-md);padding:10px var(--s-lg);border-top:1px solid var(--line)}
+.ghrepo:first-child{border-top:0}
+
+/* Build 12 (SPEC §11i item 6) · Settings nav: "Your account", then the workspace's group */
+.setgrp{display:flex;align-items:center;gap:var(--s-xs);font-size:var(--fs-xs,11px);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:var(--s-md) 10px var(--s-3xs);min-width:0}
+.setgrp:first-child{padding-top:var(--s-3xs)}
+.setgrp .wsq{width:14px;height:14px;border-radius:4px}
+.set nav [role=group]{display:flex;flex-direction:column;gap:2px}
+@media (max-width:720px){.setgrp{flex-basis:100%}.set nav [role=group]{flex-direction:row;flex-wrap:wrap}}
+/* item 8 · notification rows in groups */
+.nptbl .npgrp th{text-align:left;width:auto;padding:var(--s-md) 6px var(--s-3xs);font-size:var(--fs-xs,11px);text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.nptbl tbody:first-of-type .npgrp th{padding-top:var(--s-xs)}
+.npchan{margin:0}
+/* item 7 · Slack channels list (the webhook rows' pattern) */
+.hooklist{list-style:none;margin:0;padding:0}
+.hookrow .ghrefused{margin-top:2px;font-size:var(--fs-sm)}

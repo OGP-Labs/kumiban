@@ -1,0 +1,1 @@
+DROP INDEX "dm_messages_conv_idx";

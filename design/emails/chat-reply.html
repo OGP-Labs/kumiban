@@ -1,0 +1,20 @@
+---
+subject: "{{agent}} replied"
+preheader: "{{#minimal}}Open Kumiban to read the reply.{{/minimal}}{{^minimal}}“{{excerpt}}”{{/minimal}}"
+footer: notify
+notify_for: "chat replies"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{agent}} replied</h1>
+<p class="meta">In your chat with {{agent}} in {{workspace}}.</p>
+{{> button label="Open chat" url=url}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{agent}} replied</h1>
+{{> quote initials=initials who=agent time=time text=text}}
+{{#more}}<p class="more">And {{more}}.</p>{{/more}}
+{{#from}}<p class="aside">Replying from {{from}}</p>{{/from}}
+{{> button label="Open chat" url=url}}
+{{/minimal}}

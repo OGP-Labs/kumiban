@@ -1,0 +1,13 @@
+Subject: Claude Code · Lena replied
+
+Claude Code · Lena replied
+
+In your chat with Claude Code · Lena in Acme Product.
+
+Open chat: https://kb.example.test/app/chat
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

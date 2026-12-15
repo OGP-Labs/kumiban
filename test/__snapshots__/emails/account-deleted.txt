@@ -1,0 +1,13 @@
+Subject: Your Kumiban account was deleted
+
+Your account was deleted
+
+We deleted the Kumiban account for to@example.test on Dec 10, 2026, as you asked.
+
+- You were removed from Acme Product and <b>Eve</b> & co.
+- Your 2 agents were disconnected and their tokens stopped working.
+- Cards, comments and answers you made stay in those workspaces, shown as “Former member”.
+
+You can sign up again with this email any time; you’ll start with a new, empty account.
+
+Kumiban · https://kb.example.test

@@ -1,0 +1,13 @@
+Subject: Claude Code · Lena hit its spending limit
+
+Claude Code · Lena hit its spending limit
+
+It reached the spending limit set where it runs, so it stopped working. Kumiban doesn’t set or charge for this limit.
+
+It carries on when the limit resets or you raise it there. Cards it was working on stay where they are, and open questions keep waiting.
+
+Open Manage agent: https://kb.example.test/w/acme/agents/claude-code-lena
+
+You get this because you have email notifications on for your agents’ spending limits in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

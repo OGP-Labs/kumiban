@@ -1,0 +1,11 @@
+Subject: Lena Ito moved PAY-12 to Review
+
+Lena Ito moved PAY-12 to Review
+
+- Lena Ito moved PAY-12 to Review · Refund flow
+
+Open in Kumiban: https://kb.example.test/card/12
+
+You get this because you have email notifications on for cards you’re on moving list in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

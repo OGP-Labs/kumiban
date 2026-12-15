@@ -1,0 +1,206 @@
+/* App styles. Only var(--*) tokens from design/tokens.css (SPEC §10); no hard-coded colours. */
+@import "../../../../design/tokens.css";
+
+/* Prototype values that design/tokens.css has no token for yet (shadow under buttons, dialog shadow, spring easing,
+   dialog scrim, the decision icon amber). Defined once here so components still use var(--*); move to tokens.css. */
+:root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh3:0 20px 60px rgba(10,12,20,.35);--spring:cubic-bezier(.2,.9,.3,1.2);--scrim:rgba(15,17,24,.5);--dec-ic:light-dark(#D97706,#F0B44C);--dec-bg:color-mix(in srgb,var(--warn-dot) 9%,var(--card));--dec-line:color-mix(in srgb,var(--warn-dot) 24%,var(--card))}
+/* card link kinds (SPEC §5.6, prototype .lk-*): the services' own colours for the icon tile; GitHub and Notion stay ink */
+:root{--gh-merged:#8250DF;--gh-merged-ink:light-dark(#6E40C9,#C9A8FF);--lk-trello:light-dark(#0C66E4,#579DFF);--lk-figma:light-dark(#A259FF,#C08BFF);--lk-linear:light-dark(#D93A3F,#FF6369);--lk-gdocs:light-dark(#1A73E8,#8AB4F8);--lk-slack:light-dark(#4A154B,#E8B4E9);--lk-github-tint:light-dark(#24292F,#F0F6FC)}
+/* Dark: one 60 px blur at low alpha over the dark scrim shows as visible rings (8-bit banding). Dark dialogs get a
+   hairline edge plus two short, denser layers instead, which read as one smooth shadow. */
+@media (prefers-color-scheme:dark){:root:not(.t-light){--sh1:0 1px 2px rgba(0,0,0,.3);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}}
+:root.t-dark{--sh1:0 1px 2px rgba(0,0,0,.3);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;cursor:default;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font-head);letter-spacing:-.01em;margin:0}
+h1{font-size:var(--fs-h1)}h2{font-size:16px}
+a{color:var(--acc-text);text-decoration:none;font-weight:500;cursor:pointer}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--mut)}.sub{color:var(--sub)}.small{font-size:12.5px}
+.row{display:flex;align-items:center;gap:var(--s2)}.wrap{flex-wrap:wrap}.grow{flex:1}.end{margin-left:auto}
+.stack{display:flex;flex-direction:column;gap:var(--s3)}
+
+/* buttons: primary, secondary, ghost, danger; sm; icon */
+/* prototype .btn: 32 px, --sh1 under secondary buttons, 600 on primary; .ib = .icon (16 px icon, 15 px when small) */
+.btn{height:32px;padding:0 var(--s-lg);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);box-shadow:var(--sh1);display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:var(--fs-sm);font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color var(--fast),border-color var(--fast),color var(--fast),box-shadow var(--fast),transform var(--d-press) var(--ease)}
+.btn svg,button svg{flex:none}
+.btn:hover{border-color:var(--line-strong)}.btn:active{transform:scale(.975)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600;box-shadow:none}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc) 88%,var(--ink));border-color:color-mix(in srgb,var(--acc) 88%,var(--ink))}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}.btn.ghost:hover{background:var(--hov);color:var(--ink);border-color:transparent}.btn.ghost:active{background:var(--hov2)}
+.btn.danger{color:var(--bad-ink)}.btn.danger.solid{background:var(--bad-solid);border-color:var(--bad-solid);color:var(--acc-ink);box-shadow:none}
+.btn.sm{height:28px;font-size:var(--fs-12-5);padding:0 var(--s-md)}.btn.big{height:44px;font-size:var(--fs-14-5);width:100%}
+.btn.icon{width:32px;padding:0;flex:none}.btn.sm.icon{width:30px}
+.btn.icon svg{width:16px;height:16px}.btn.sm.icon svg{width:15px;height:15px}
+.btn[disabled],.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.lnk{border:0;background:none;padding:0;color:var(--acc-text);font-size:13px;font-weight:500;cursor:pointer}.lnk:hover{text-decoration:underline}.lnk[disabled]{color:var(--mut);cursor:default;text-decoration:none}
+
+/* inputs */
+.in{width:100%;height:36px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);padding:var(--s-7) var(--s-md);font-size:var(--fs-md);outline:none;transition:border-color var(--fast),box-shadow .18s var(--ease),background-color var(--fast)}
+.in:hover:not(:focus){border-color:var(--line-strong)}.in:focus{border-color:var(--acc);box-shadow:var(--ring)}
+.in[readonly]{background:var(--sunk);color:var(--sub)}
+.in[aria-invalid=true]{border-color:var(--bad-ink)}
+/* workspace short name: /w/ before the input */
+/* §11f item 13: the host and /w/ as a fixed prefix inside the field */
+.slugin{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden}
+.slugin:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.slugin:has(.in[aria-invalid="true"]){border-color:var(--bad)}
+.slugpre{display:flex;align-items:center;padding:0 var(--s-3xs) 0 var(--s-md);color:var(--mut);background:var(--sunk);font-size:var(--fs-sm);white-space:nowrap;border-right:1px solid var(--line)}
+.slugin .in,.slugin .in:focus,.slugin .in:focus-visible{flex:1;min-width:0;border:0;border-radius:0;box-shadow:none;outline:none}
+label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-12-5);color:var(--sub);font-weight:500}
+.ferr{color:var(--bad-ink);font-size:var(--fs-12-5);font-weight:500;display:flex;gap:4px;align-items:center}
+.hint{font-size:12.5px;color:var(--mut);font-weight:400}
+.pw{position:relative;display:block}.pw .in{padding-right:58px}
+.pwt{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--sub);font-size:var(--fs-12-5);font-weight:600;cursor:pointer;padding:var(--s-xs) var(--s-sm);border-radius:var(--r-chip)}.pwt:hover{background:var(--hov);color:var(--ink)}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--sub);cursor:pointer}.check input{margin-top:2px;accent-color:var(--acc)}
+.formerr{padding:10px 12px;border-radius:var(--r-ctl);background:var(--bad-bg);color:var(--bad-ink);font-size:13px}
+.note{padding:10px 12px;border-radius:var(--r-ctl);background:var(--soft);border:1px solid var(--line);color:var(--sub);font-size:13px}
+
+/* custom select (never the native dropdown, SPEC §10) */
+.xsel{position:relative;display:inline-block}.xsel>button{justify-content:space-between;min-width:120px;width:100%}
+/* 1.8.2: the dropdown is a text-box control like the prototype's .in.xsel (design/shared.css .xsel), the same height as the text boxes beside it */
+.xsel>button.in{display:flex;align-items:center;gap:var(--s-sm);cursor:pointer;text-align:left;font:inherit;font-size:var(--fs-md);color:var(--ink)}.xsel>button.in>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xsel>button.in.sm{height:32px;font-size:13px;padding:4px 8px 4px 10px}.xsel>button.in:disabled{opacity:.5;cursor:default}
+.xmenu{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;z-index:50;margin:0;padding:var(--s-2xs);background:var(--card);border-radius:var(--r-pop);box-shadow:var(--sh2);transform-origin:top left;animation:pop var(--fast) var(--ease);max-height:min(320px,60vh);overflow-y:auto;max-width:calc(100vw - 32px)}
+.xmenu ul{list-style:none;margin:0;padding:0}
+.xmenu.rich{width:320px}.xmenu.rich li{align-items:flex-start;white-space:normal;padding:8px 10px}
+.xtx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}.xtx b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xtx>span{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.xhead{padding:6px 10px 4px;font-size:12px;font-weight:600;color:var(--mut)}
+/* a group heading inside the list (SelectOption.group), like the native optgroup label */
+.xmenu .xgrp{min-height:0;padding:10px 10px 4px;font-size:var(--fs-2xs);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;cursor:default}.xmenu .xgrp:first-child{padding-top:6px}
+.xfoot{padding:6px 10px 4px;font-size:12px;color:var(--mut);line-height:1.4}
+.xsel.bare{display:inline-block}.xsel.bare>button{min-width:0;width:auto}.xsel.bare .xmenu{min-width:200px}
+.xbare{display:inline-flex;align-items:center;gap:3px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0 2px;border-radius:4px}
+.xbare:hover{background:var(--hov)}.xbare:focus-visible{outline:2px solid var(--ring)}.xbare svg{color:var(--mut)}
+.xmenu.up{top:auto;bottom:calc(100% + 4px)}
+.xmenu li{min-height:32px;padding:var(--s-xs) var(--s-md);border-radius:var(--r-ctl);cursor:pointer;display:flex;gap:var(--s-md);align-items:center;white-space:nowrap;font-size:var(--fs-sm);color:var(--ink)}
+.xmenu li[aria-selected=true]{background:var(--hov2);color:var(--ink);font-weight:500}.xmenu li.act{background:var(--hov2)}
+
+/* menus / popovers */
+/* prototype .pop / .it: --r-pop (SPEC §11d item 14), 6 px padding, 34 px rows, icons in --mut, popIn .16s */
+.pop{position:absolute;z-index:45;background:var(--card);color:var(--ink);font-weight:400;text-align:left;border-radius:var(--r-pop);box-shadow:var(--sh2);padding:var(--s-xs);min-width:240px;transform-origin:top left;animation:pop .16s var(--ease)}
+.pop .lbl{padding:var(--s-xs) var(--s-md);font-size:var(--fs-11-5);color:var(--mut)}
+.mi{display:flex;align-items:center;gap:var(--s-md);width:100%;min-height:34px;padding:var(--s-sm) var(--s-md);border:0;background:none;border-radius:var(--r-ctl);font-size:var(--fs-sm);color:var(--ink);text-align:left;cursor:pointer;text-decoration:none;font-weight:400}
+.mi svg{flex:none;color:var(--mut)}.mi.danger,.mi.danger svg{color:var(--bad-ink)}
+.mi:hover{background:var(--hov);color:var(--ink);text-decoration:none}.mi.on,.mi[aria-checked=true]{background:var(--hov2)}
+.mi:focus-visible{outline:none;background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.sep{height:1px;background:var(--line);margin:var(--s-xs) 0}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+
+/* dialogs */
+/* prototype .scrim + .modal: dark scrim fading in (.18s), the dialog springs up (modalIn .26s) */
+dialog.dlg{border:0;padding:0;border-radius:var(--r-dlg);background:var(--panel);color:var(--ink);box-shadow:var(--sh3);width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);animation:modalIn .26s var(--spring)}
+dialog.dlg::backdrop{background:var(--scrim);animation:fadeIn .18s ease-out}
+dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 48px))}
+.dlgh{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-14) var(--s-22);border-bottom:1px solid var(--line);font-size:var(--fs-12-5);color:var(--mut);flex-wrap:wrap}
+.dlgh h2{font-size:var(--fs-md);font-weight:700;color:var(--ink);letter-spacing:0}
+.dlgb{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4)}
+
+/* toasts */
+.toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+/* prototype .toast: ink pill-ish bar, 40 px, action as a tinted button, springs up (toastIn .3s) */
+.toast .tact{border:0;background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;padding:var(--s-xs) var(--s-lg);border-radius:var(--r-chip)}
+.toast .tact:hover{background:color-mix(in srgb,var(--bg) 26%,transparent)}.toast .tact:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.toast{display:flex;align-items:center;gap:var(--s-lg);min-height:40px;background:var(--ink);color:var(--bg);padding:var(--s-sm) var(--s-sm) var(--s-sm) var(--s-xl);border-radius:var(--r-ctl);font-size:var(--fs-sm);box-shadow:var(--sh2);animation:toastIn .3s var(--spring);pointer-events:auto}
+.toast:has(.tact){padding-right:var(--s-sm)}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+
+/* chips, avatars */
+/* design/shared.css .chip (11 px, 600, radius --r1 = 6, 16 px line); the screen rules keep their own colours */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);font-size:var(--fs-2xs);font-weight:600;line-height:16px;white-space:nowrap;background:var(--sunk);color:var(--sub)}
+/* prototype .av (people: round) and .ag (agents: rounded square, neutral slate); initials are 40% of the size */
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:600;color:var(--on-fill);flex:none;transition:transform .18s var(--spring)}
+.av.agent{border-radius:var(--r-ctl);background:var(--agent-bg);color:var(--agent-ink)}
+.wsq{width:22px;height:22px;border-radius:var(--r-chip);display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:var(--on-fill);flex:none}
+.wsq.big{width:48px;height:48px;border-radius:12px;font-size:20px}
+
+/* empty states */
+.estate{margin:auto;max-width:360px;padding:40px var(--s-3xl);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.eico{width:44px;height:44px;border-radius:12px;background:var(--agent-bg);color:var(--agent-ink);display:grid;place-items:center;margin-bottom:var(--s-xs);animation:float 3.2s ease-in-out infinite}.eico svg{width:20px;height:20px}
+@keyframes float{50%{transform:translateY(-3px)}}
+
+.logo-dark{display:none}
+:root.t-dark .logo-light{display:none}:root.t-dark .logo-dark{display:inline}
+@media (prefers-color-scheme:dark){:root:not(.t-light) .logo-light{display:none}:root:not(.t-light) .logo-dark{display:inline}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* agent pictures (SPEC 7.2): fill the rounded square, initials hidden; the status dot stays on top */
+.av.agent:has(.agpic){border-radius:var(--r-chip);background:var(--sunk)}
+.agpic{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+
+/* tooltip (prototype .tipi): an info button whose data-tip shows as an ink bubble on hover or keyboard focus. 1.2.0: the
+   bubble is .kbtip, position:fixed in a portal (src/web/ui/components/tooltip.tsx), so scrolling panes can't clip it */
+.kbtip{position:fixed;z-index:1000;width:max-content;max-width:var(--tip-max);white-space:normal;text-align:left;background:var(--tip-bg);color:var(--tip-ink);font-size:var(--fs-xs);font-weight:500;line-height:1.4;padding:var(--s-xs) var(--s-md);border-radius:var(--r-ctl);box-shadow:var(--sh2);pointer-events:none;animation:kbtip var(--d-tip) var(--spring)}
+@keyframes kbtip{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+.kbtip.up{animation-name:kbtipUp}@keyframes kbtipUp{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kbtip{animation:none}}
+/* one thin scrollbar for every pane (SPEC §11e item 16): chat, decision list and detail, card lists, card dialog panes,
+   settings. No track, a 2 px clear border round the thumb. The board's sideways .cols keeps its larger bar. */
+.pscroll{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent;scrollbar-gutter:stable}
+.pscroll::-webkit-scrollbar{width:var(--sb-size);height:var(--sb-size)}
+.pscroll::-webkit-scrollbar-track{background:transparent}
+.pscroll::-webkit-scrollbar-thumb{background:var(--sb-thumb);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+.pscroll::-webkit-scrollbar-thumb:hover{background-color:var(--sb-thumb-hover)}
+.tipi{position:relative;border:0;background:none;color:var(--mut);cursor:help;padding:var(--s-3xs);border-radius:50%;display:inline-grid;place-items:center;margin-left:var(--s-xs)}
+.tipi:hover,.tipi:focus-visible{color:var(--ink);outline:none}
+@media (max-width:760px){.tipi{padding:var(--s-md);margin:calc(-1 * var(--s-md))}}
+
+/* Motion and layout as the prototype (SPEC §11e). The prototype's own durations
+   that --fast (.14s) and --med (.22s) don't cover, and its phone sheet radius, as tokens */
+:root{--d-press:.12s;--d-pop:.16s;--d-tip:.2s;--d-rise:.26s;--d-cbx:.28s;--d-bump:.3s;--d-glow:.6s;--r-sheet:16px}
+/* small dialogs sit 36 px from the top, not centred (prototype .scrim: align-items:flex-start, padding 36px); the big
+   card dialog and the file viewer (.lg) and the search palette keep their own place. Widths .narrow 620, .tiny 460 */
+@media (min-width:761px){
+  dialog.dlg:not(.lg):not(.palette){margin-top:36px;margin-bottom:auto;max-height:calc(100dvh - 72px)}
+  dialog.dlg.narrow{width:min(620px,calc(100vw - 32px))}
+  dialog.dlg.tiny{width:min(460px,calc(100vw - 32px))}
+}
+/* enter motion: a new card (prototype .card.enter, cardIn), the done ring (.ring.bump: bounce and a green glow), a
+   checked checklist box (.cbx.bump), a sidebar section opening (.sbody.enter, secOpen) and a count going up (popBadge) */
+.card.enter{animation:cardIn var(--med) var(--ease)}
+@keyframes cardIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ring.bump{animation:bump var(--d-bump) var(--ease),ringGlow var(--d-glow) ease-out}
+.cbx.bump{animation:bump var(--d-cbx) var(--ease)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes ringGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok-dot) 45%,transparent)}100%{box-shadow:0 0 0 10px color-mix(in srgb,var(--ok-dot) 0%,transparent)}}
+.sbody.enter{animation:secOpen var(--med) var(--ease)}
+.sbody.enter .sboards>li{animation:fadeUp var(--d-rise) var(--ease) backwards;animation-delay:calc(var(--i, 0) * 18ms)}
+@keyframes secOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.nbadge2.popin{animation:popBadge var(--d-bump) var(--spring)}
+@keyframes popBadge{from{transform:scale(.4)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.card.enter,.ring.bump,.cbx.bump,.sbody.enter,.sbody.enter .sboards>li,.nbadge2.popin,.kbtip.up{animation:none}}
+
+/* v1.3.0 session statuses (SPEC §11e item 21): Working = filled --work dot that pulses, Listening = --listen ring,
+   Idle = grey dot, Ended = grey ring. The word beside it carries the meaning; the dot only decorates. */
+.stdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--ended);vertical-align:middle}
+.stdot.st-working{background:var(--work)}
+.stdot.st-listening{background:transparent;box-shadow:inset 0 0 0 2px var(--listen)}
+.stdot.st-idle{background:var(--idle)}
+.stdot.st-ended{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ended)}
+@media (prefers-reduced-motion:no-preference){.stdot.st-working{animation:stpulse 2s ease-in-out infinite}.stdot.st-listening{animation:stlisten 2.4s ease-in-out infinite}}
+@keyframes stpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--work) 45%,transparent)}50%{box-shadow:0 0 0 4px transparent}}
+@keyframes stlisten{0%,100%{opacity:1}50%{opacity:.45}}
+.stline{display:inline-flex;align-items:center;gap:var(--s-xs);min-width:0}
+.stline b{font-weight:600}
+.sthint{color:var(--mut)}
+/* File type tiles (SPEC §11g item 9; design/shared.css .ftile, .ft-*, .ftmini): the type icon and extension, tinted by type */
+:root{--ft-image:#0E9F6E;--ft-video:#7C3AED;--ft-audio:#DB2777;--ft-pdf:#DC2626;--ft-archive:#B45309;--ft-doc:#2563EB;--ft-sheet:#15803D;--ft-slides:#EA580C;--ft-design:#9333EA;--ft-code:#0F766E;--ft-text:#475569;--ft-other:#64748B}
+.ftile{--fc:var(--mut);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:40px;height:44px;border-radius:8px;background:color-mix(in srgb,var(--fc) 12%,var(--card));color:var(--fc);flex:none}
+.ftile b{font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.04em}
+.ftile.big{width:84px;height:96px;border-radius:14px;gap:6px}
+.ftile.big b{font-size:12px}
+.ft-image{--fc:var(--ft-image)}.ft-video{--fc:var(--ft-video)}.ft-audio{--fc:var(--ft-audio)}.ft-pdf{--fc:var(--ft-pdf)}.ft-archive{--fc:var(--ft-archive)}.ft-doc{--fc:var(--ft-doc)}
+.ft-sheet{--fc:var(--ft-sheet)}.ft-slides{--fc:var(--ft-slides)}.ft-design{--fc:var(--ft-design)}.ft-code{--fc:var(--ft-code)}.ft-text{--fc:var(--ft-text)}.ft-other{--fc:var(--ft-other)}
+:root.t-dark .ftile,
+:root:not(.t-light) .ftile{background:color-mix(in srgb,var(--fc) 20%,var(--card))} /* as design/shared.css: System uses 20% in both schemes */
+.ftmini{--fc:var(--mut);display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:color-mix(in srgb,var(--fc) 14%,var(--card));color:var(--fc);flex:none}

@@ -1,0 +1,15 @@
+Subject: Acme Product switches to monthly on Dec 10, 2026
+
+Monthly billing starts Dec 10, 2026
+
+You keep yearly billing until Dec 10, 2026, the end of the year you paid for. Then it switches to monthly.
+
+From Dec 10, 2026: 3 people × $10 = $30.00 a month
+Due today: $0.00
+
+There’s no refund for the rest of this year. Changed your mind? Undo it in Billing any time before Dec 10, 2026.
+
+Keep yearly: https://kb.example.test/app?settings=workspace
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

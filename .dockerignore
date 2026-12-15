@@ -1,0 +1,23 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+.claude
+node_modules
+dist
+data
+internal
+prototype
+test
+e2e
+playwright.config.ts
+docs
+*.md
+!LICENSE.md
+!THIRD_PARTY_NOTICES.md
+# the agent playbook is served as the MCP resource kumiban://playbook
+!docs/agent-playbook.md
+.env
+.env.*
+*.pem
+*.key
+*.log

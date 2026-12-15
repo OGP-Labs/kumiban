@@ -1,0 +1,13 @@
+Subject: Lena Ito moved PAY-12
+
+Lena Ito moved PAY-12
+
+In Acme Product.
+
+Open in Kumiban: https://kb.example.test/card/12
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+You get this because you have email notifications on for cards you’re on moving list in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

@@ -1,0 +1,5 @@
+{{#decisions}}
+{{n}}. {{title}}
+   {{asker}} · {{board}} · waiting {{waiting}}
+   {{url}}
+{{/decisions}}

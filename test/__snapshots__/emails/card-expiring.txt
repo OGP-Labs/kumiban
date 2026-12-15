@@ -1,0 +1,10 @@
+Subject: The card for Kumiban Pro expires soon
+
+Your card expires soon
+
+Visa ending 4242, used for Acme Product, expires at the end of December 2026. Your next payment is on Dec 10, 2026.
+
+Update payment method: https://kb.example.test/app?settings=workspace#card
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

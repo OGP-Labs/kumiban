@@ -1,0 +1,12 @@
+{
+  "text": "Claude Code · Marek hit its spending limit",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*<%APP_URL%/w/northwind/agents/claude-code-marek|Claude Code · Marek hit its spending limit>*\nIt reached the limit set where it runs, so it stopped working. It carries on when the limit resets or you raise it there. Kumiban doesn’t set or charge for this limit."
+      }
+    }
+  ]
+}

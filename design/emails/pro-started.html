@@ -1,0 +1,16 @@
+---
+subject: "{{workspace}} is on Kumiban Pro"
+preheader: "Receipt: {{amount}} · {{card}}"
+footer: billing
+---
+<h1>{{workspace}} is on Pro</h1>
+<p>Thanks, {{firstName}}. Every board is editable again and there’s no card or file limit.</p>
+<dl>
+<dt>Pro · {{period}}</dt><dd>{{people}} people × {{price}}</dd>
+<dt>Card</dt><dd>{{card}}</dd>
+<dt>Next payment</dt><dd>{{next}}</dd>
+<dt>Total</dt><dd>{{amount}}</dd>
+</dl>
+{{> button label="View receipt" url="{{app}}/app?settings=workspace#invoices"}}
+{{> button-secondary label="Open {{workspace}}" url="{{app}}/app"}}
+<p class="small">Guests and agents are free. People you add later are charged for the days left in the period, on the next invoice.</p>

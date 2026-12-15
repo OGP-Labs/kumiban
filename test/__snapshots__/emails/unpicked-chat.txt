@@ -1,0 +1,18 @@
+Subject: No session of Design review has picked up your message
+
+No session of Design review has picked this up
+
+You wrote to Design review 15 minutes ago. It was last seen 2 h ago, so it may not be running.
+
+You · 15 min ago
+Can you check the new empty states against the brand colours?
+
+You can hand it to another agent that can see the board. It gets it as if it had been asked, and Design review is told. Or keep waiting: Design review reads it the next time it runs.
+
+Hand to another agent: https://kb.example.test/app/chat/design-review
+
+Nothing to do if you’d rather wait. We send this once.
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

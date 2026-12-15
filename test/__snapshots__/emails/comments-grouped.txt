@@ -1,0 +1,21 @@
+Subject: 3 new comments on PAY-12 and “Ship behind a flag?”
+
+3 new comments
+
+PAY-12 · Refund flow
+Lena Ito · 10:41
+First
+
+Sam Lee · 10:45
+Second
+
+Decision · Ship behind a flag?
+Sam Lee · 11:02
+Agree with the flag
+
+Open PAY-12: https://kb.example.test/card/12
+Open decision: https://kb.example.test/decision/1
+
+You get this because you have email notifications on for comments on things you own in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

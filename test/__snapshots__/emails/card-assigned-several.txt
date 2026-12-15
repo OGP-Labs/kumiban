@@ -1,0 +1,12 @@
+Subject: 2 cards assigned to you
+
+2 cards assigned to you
+
+- Lena Ito made you the owner of PAY-12 · Refund flow
+- Sam Lee added you to PAY-13 · Payout report
+
+Open in Kumiban: https://kb.example.test/w/acme
+
+You get this because you have email notifications on for cards assigned to you in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

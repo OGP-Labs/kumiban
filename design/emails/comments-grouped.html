@@ -1,0 +1,26 @@
+---
+subject: "{{count}} new comments on {{refs}}"
+preheader: "{{names}}"
+footer: notify
+notify_for: "comments on things you own"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{count}} new comments</h1>
+<p class="meta">On {{refs}} in {{workspace}}, from {{names}}.</p>
+{{> button label="Open in Kumiban" url="{{app}}/app?notifications=1"}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{count}} new comments</h1>
+{{#groups}}
+<p class="kicker">{{#card}}{{ref}} · {{title}}{{/card}}{{^card}}Decision · {{title}}{{/card}}</p>
+{{#shown}}{{> quote initials=initials who=actor time=time text=text}}{{/shown}}
+{{#more}}<p class="more">And {{more}} on {{#card}}{{ref}}{{/card}}{{^card}}this decision{{/card}}.</p>{{/more}}
+{{/groups}}
+{{#moreCards}}<p class="more">And {{moreCards}} in <a href="{{moreUrl}}">{{workspace}}</a>.</p>{{/moreCards}}
+{{#groups}}
+{{#primary}}{{> button label="{{#card}}Open {{ref}}{{/card}}{{^card}}Open decision{{/card}}" url=url}}{{/primary}}
+{{#secondary}}{{> button-secondary label="{{#card}}Open {{ref}}{{/card}}{{^card}}Open decision{{/card}}" url=url}}{{/secondary}}
+{{/groups}}
+{{/minimal}}

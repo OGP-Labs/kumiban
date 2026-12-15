@@ -1,0 +1,15 @@
+---
+subject: "Your Trello import stopped: {{done}} of {{total}} imported"
+preheader: "Trello stopped answering. You can try the rest again."
+---
+<p class="kicker">Import stopped</p>
+<h1>Your Trello import stopped</h1>
+<p>The import stopped partway through.{{#done}} {{doneList}} {{#oneDone}}was{{/oneDone}}{{^oneDone}}were{{/oneDone}} imported.{{/done}}{{#notImported}} {{notImported}} {{#done}}weren’t{{/done}}{{^done}}weren’t imported{{/done}}, and nothing from them was left half-done.{{/notImported}}</p>
+<dl>
+{{#first}}<dt>Imported</dt><dd>{{firstName}} · {{firstCards}}{{#moreBoards}} (+{{moreBoards}} more){{/moreBoards}}</dd>{{/first}}
+{{^first}}<dt>Imported</dt><dd>{{#done}}{{boardNames}}{{/done}}{{^done}}Nothing{{/done}}</dd>{{/first}}
+{{#notImported}}<dt>Not imported</dt><dd>{{notImportedNames}}</dd>{{/notImported}}
+</dl>
+{{> button label="Try the rest again" url="{{app}}/app/import{{#retry}}?retry={{retry}}{{/retry}}"}}
+{{#first}}{{> button-secondary label="Open {{firstName}}" url="{{app}}/app/boards/{{firstId}}"}}{{/first}}
+<p class="small">Trying again brings only the boards that didn’t come over.</p>

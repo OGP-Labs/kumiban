@@ -1,0 +1,15 @@
+---
+subject: "{{workspace}} switched to yearly billing"
+preheader: "Paid {{amount}} today. Next renewal {{renews}}."
+footer: billing
+---
+<h1>You’re on yearly billing</h1>
+<p>The switch happened now. Your new billing year started today.</p>
+<dl>
+<dt>Yearly · {{people}} people × {{price}}</dt><dd>{{full}}</dd>
+<dt>Credit for unused monthly time</dt><dd>−{{credit}}</dd>
+<dt>Card</dt><dd>{{card}}</dd>
+<dt>Renews</dt><dd>{{renews}}</dd>
+<dt>Paid today</dt><dd>{{amount}}</dd>
+</dl>
+{{> button label="View receipt" url="{{app}}/app?settings=workspace#invoices"}}

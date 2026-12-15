@@ -1,0 +1,20 @@
+---
+subject: "{{headline}}"
+preheader: "{{#minimal}}Open Kumiban to see {{#one}}it{{/one}}{{^one}}them{{/one}}.{{/minimal}}{{^minimal}}{{preview}}{{/minimal}}"
+footer: notify
+notify_for: "cards assigned to you"
+---
+{{! 1.12.0: built ahead of a design; one item or several from one sweep. minimal: the headline and a link only (SPEC §11d item 27). }}
+{{#minimal}}
+<h1>{{headline}}</h1>
+<p class="meta">In {{workspace}}.</p>
+{{> button label="Open in Kumiban" url=url}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{headline}}</h1>
+<ul>
+{{#items}}<li><a href="{{itemUrl}}">{{text}}</a>{{#title}} · {{title}}{{/title}}</li>{{/items}}
+</ul>
+{{> button label="Open in Kumiban" url=url}}
+{{/minimal}}

@@ -1,0 +1,17 @@
+Subject: Claude Code · Lena is waiting on you: Refund to card or <store> credit?
+
+Decision waiting on you
+
+Refund to card or <store> credit?
+
+D-12 · Claude Code · Lena asked on PAY-12 · Refund flow in Payments. It paused this card until you answer.
+
+A · Refund to card (agent's pick)
+B · Store credit
+
+Answer: https://kb.example.test/decision/x
+Open card: https://kb.example.test/card/k
+
+You get this because you have email notifications on for decisions for you in <b>Eve</b> & co. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

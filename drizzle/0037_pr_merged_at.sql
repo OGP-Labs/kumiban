@@ -1,0 +1,1 @@
+ALTER TABLE "github_pr_status" ADD COLUMN "merged_at" timestamp with time zone;

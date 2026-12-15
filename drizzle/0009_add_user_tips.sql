@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "tips_dismissed" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -1,0 +1,13 @@
+Subject: Claude Code · Lena hit its spending limit
+
+Claude Code · Lena hit its spending limit
+
+In Acme Product.
+
+Open in Kumiban: https://kb.example.test/w/acme/agents/claude-code-lena
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+You get this because you have email notifications on for your agents’ spending limits in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

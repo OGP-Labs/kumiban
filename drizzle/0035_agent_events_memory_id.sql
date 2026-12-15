@@ -1,0 +1,1 @@
+ALTER TABLE "agent_events" ADD COLUMN "memory_id" uuid;

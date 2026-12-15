@@ -1,0 +1,14 @@
+Subject: Your Trello import is done: 2 boards, 42 cards
+
+Your Trello import is done
+
+Boards: 2
+Cards: 42
+Comments: 17
+Invites sent: 2
+
+Skipped or changed: 2 custom fields moved to descriptions; 1 power-up.
+
+Open the boards: https://kb.example.test/app?settings=workspace#import
+
+Kumiban · https://kb.example.test

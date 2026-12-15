@@ -1,0 +1,12 @@
+Subject: Reminder: Sam Lee invited you to Acme Product
+
+Acme Product
+Your invite is still waiting
+
+Sam Lee invited you to Acme Product on Kumiban 3 days ago. The invite expires on Dec 14, 2026.
+
+Join Acme Product: https://kb.example.test/invite/tok
+
+This is the only reminder we’ll send. Not interested? Ignore this email and the invite expires by itself.
+
+Kumiban · https://kb.example.test

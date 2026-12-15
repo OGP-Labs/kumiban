@@ -1,0 +1,20 @@
+---
+subject: "{{#one}}1 decision is waiting on you{{/one}}{{^one}}{{count}} decisions are waiting on you{{/one}}"
+preheader: "{{#minimal}}Open Decisions to see them.{{/minimal}}{{^minimal}}Oldest: {{oldest}} · {{boards}}{{/minimal}}"
+footer: notify
+notify_for: "reminders"
+footer_lead: "We send this at most once an hour while decisions wait, inside your active hours."
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{#one}}1 decision is waiting on you{{/one}}{{^one}}{{count}} decisions are waiting on you{{/one}}</h1>
+<p class="meta">In {{workspace}}. The oldest has waited {{oldest}}.</p>
+{{> button label="Open Decisions" url="{{app}}/decisions"}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{#one}}1 decision is waiting on you{{/one}}{{^one}}{{count}} decisions are waiting on you{{/one}}</h1>
+<p class="meta">Oldest first. Agents that paused a card carry on as soon as you answer.</p>
+{{> decision-list}}
+{{> button label="Open Decisions" url="{{app}}/decisions"}}
+{{/minimal}}

@@ -1,0 +1,12 @@
+{
+  "text": "Claude Code · Marek replied: Failed events move to a dead-letter list the merchant can replay.",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Claude Code · Marek* replied in <%APP_URL%/chat/cc|chat>\n>Failed events move to a dead-letter list the merchant can replay. Nothing is dropped silently. PAY-142 has the details.\nFrom northwind/payments · mn/webhook-queue · just now"
+      }
+    }
+  ]
+}

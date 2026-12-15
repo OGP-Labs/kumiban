@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: FSL-1.1-MIT
+# Run Kumiban on one machine: the app, its background worker, Postgres, SeaweedFS (S3-compatible store for attachments) and Mailpit (catches
+# email until you set SMTP_URL). Put a .env next to this file (not the development one) with at least:
+#   APP_URL=https://kumiban.example.com   POSTGRES_PASSWORD=...   S3_SECRET_ACCESS_KEY=...
+# then: docker compose -f docker-compose.selfhost.yml up -d --build
+# Background jobs run in the worker service. Optional instead: Inngest's own server (profile "inngest", its image is
+# SSPL / delayed Apache-2.0 and not part of this repository); see docs/self-hosting.md "Background jobs".
+# Migrations run when the app starts. The first visit shows "Set up Kumiban". Full guide: docs/self-hosting.md.
+name: kumiban
+
+x-app: &app
+  build: .
+  image: ${KUMIBAN_IMAGE:-kumiban:local}
+  environment: &app_env
+    APP_URL: ${APP_URL:-http://localhost:3000}
+    SOURCE_URL: ${SOURCE_URL:-}
+    CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    # optional, off by default: Cloudflare Web Analytics on the public landing page only (never the app)
+    # CLOUDFLARE_ANALYTICS_TOKEN: ${CLOUDFLARE_ANALYTICS_TOKEN:-}
+    NODE_ENV: production
+    PORT: "3000"
+    DATABASE_URL: postgres://kumiban:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/kumiban
+    DB_SSL: "off"
+    STORAGE: s3
+    S3_ENDPOINT: http://s3:8333
+    # browsers upload and download straight from the store, so signed links use the address they can reach
+    S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:8333}
+    S3_BUCKET: kumiban
+    S3_REGION: us-east-1
+    S3_ACCESS_KEY_ID: kumiban
+    S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+    S3_FORCE_PATH_STYLE: "true"
+    SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+    EMAIL_FROM: ${EMAIL_FROM:-Kumiban <no-reply@localhost>}
+    ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+    FIRST_RUN_SETUP: ${FIRST_RUN_SETUP:-true}
+    MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-250}
+    MAINTENANCE: ${MAINTENANCE:-0}
+    MAINTENANCE_UNTIL: ${MAINTENANCE_UNTIL:-}
+    STATUS_URL: ${STATUS_URL:-}
+    CHAT_KEEP_DAYS: ${CHAT_KEEP_DAYS:-365}
+    ACTIVITY_KEEP_DAYS: ${ACTIVITY_KEEP_DAYS:-730}
+    PWNED_CHECK: ${PWNED_CHECK:-false}
+    PROXY_HOPS: ${PROXY_HOPS:-1}
+    TRUSTED_CLIENT_IP_HEADER: ${TRUSTED_CLIENT_IP_HEADER:-}
+    LOG_REQUESTS: ${LOG_REQUESTS:-true}
+    SENTRY_DSN: ${SENTRY_DSN:-}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    SLACK_CLIENT_ID: ${SLACK_CLIENT_ID:-}
+    SLACK_CLIENT_SECRET: ${SLACK_CLIENT_SECRET:-}
+    SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
+    TRELLO_API_KEY: ${TRELLO_API_KEY:-}
+    BILLING_ENABLED: "false"
+    # background jobs run in the worker service below, not in the app (docs/self-hosting.md "Background jobs").
+    # With the optional inngest profile set JOBS_DRIVER=inngest and the INNGEST_* keys in .env.
+    JOBS_DRIVER: ${JOBS_DRIVER:-worker}
+    INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:-}
+    INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:-}
+    INNGEST_BASE_URL: ${INNGEST_BASE_URL:-http://inngest:8288}
+
+services:
+  app:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage-setup: { condition: service_completed_successfully }
+    ports: ["${KUMIBAN_PORT:-3000}:3000"]
+
+  # background jobs (emails, Slack, webhooks, imports, exports, clean-up): same image, a second command. Waits for the
+  # app, which runs the migrations; add replicas if you like, each job and row still runs once.
+  worker:
+    <<: *app
+    command: ["node", "src/server/worker.ts"]
+    # with JOBS_DRIVER=inngest the worker exits cleanly (nothing to do) and stays down
+    restart: on-failure
+    depends_on:
+      app: { condition: service_healthy }
+    healthcheck: { disable: true } # no HTTP port; the image's check is the app's
+
+  # one-off: creates the private bucket and its CORS rule for APP_URL, then exits
+  storage-setup:
+    <<: *app
+    command: ["node", "src/server/storage-setup.ts"]
+    depends_on: [s3]
+    restart: "no"
+
+  # OPTIONAL (profile "inngest"): Inngest's self-hosted server instead of the worker. Not part of Kumiban: Inngest's own
+  # image, under its own licence (SSPL with a delayed Apache-2.0 grant). Enable with COMPOSE_PROFILES=inngest,
+  # JOBS_DRIVER=inngest, INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY (openssl rand -hex 32) in .env.
+  inngest:
+    image: inngest/inngest:v1.53.0
+    profiles: ["inngest"]
+    restart: unless-stopped
+    # syncs the app's functions from /api/inngest, and again every minute (the app may start after it)
+    command: ["inngest", "start", "--sdk-url", "http://app:3000/api/inngest", "--poll-interval", "60"]
+    environment:
+      # ":-" not ":?": compose reads every service's variables, profile or not, so a required one would break the default setup
+      INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:-}
+      INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:-}
+      # its own database on the same Postgres (inngest-db-setup creates it); queue state uses Inngest's embedded Redis
+      INNGEST_POSTGRES_URI: postgres://kumiban:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/inngest
+    depends_on:
+      inngest-db-setup: { condition: service_completed_successfully }
+    # its dashboard, on this machine only
+    ports: ["127.0.0.1:8288:8288"]
+
+  # one-off (profile "inngest"): creates the inngest database if it isn't there yet
+  inngest-db-setup:
+    image: postgres:17-alpine
+    profiles: ["inngest"]
+    restart: "no"
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        psql -h postgres -U kumiban -d kumiban -tAc "select 1 from pg_database where datname = 'inngest'" | grep -q 1 ||
+        psql -h postgres -U kumiban -d kumiban -c "create database inngest"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kumiban
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: kumiban
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kumiban"]
+      interval: 2s
+      retries: 30
+
+  # SeaweedFS (Apache-2.0): master, volume, filer and the S3 API on 8333, one access key from .env
+  s3:
+    image: chrislusf/seaweedfs:4.52
+    restart: unless-stopped
+    environment:
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"kumiban","credentials":[{"accessKey":"kumiban","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_SECRET_ACCESS_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    ports: ["${S3_PORT:-8333}:8333"]
+    volumes: [s3data:/data]
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  pgdata:
+  s3data:

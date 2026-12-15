@@ -1,0 +1,9 @@
+---
+subject: "Your export of {{workspace}} didn’t finish"
+preheader: "Nothing changed in the workspace. You can try again."
+---
+<p class="kicker">{{workspace}}</p>
+<h1>Your export didn’t finish</h1>
+<p>Something went wrong on our side while we were preparing the export of <b>{{workspace}}</b>. Nothing in the workspace changed, and no partial file was kept.</p>
+<p>Trying again usually works. If it fails again, it’s on us: the error is logged and we’ll look into it.</p>
+{{> button label="Try again" url="{{app}}/app?settings=workspace#data"}}

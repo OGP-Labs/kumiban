@@ -1,0 +1,236 @@
+/* The signed-in app: sidebar (236 px, --bg) + content column (--panel) with a 56 px top bar (SPEC §10 Layout, §7.1). */
+:root{--side-w:236px}
+.shell{display:flex;min-height:100vh}
+/* sidebar = prototype side(): .slogo, .wsbtn (ring, not border), .nav (34 px, 15 px icons in --mut, active = --hov2 +
+   ring + an ink bar in the sidebar gutter), the Boards .cap header with its chevron first */
+.side{flex:0 0 var(--side-w);background:var(--bg);border-right:1px solid var(--line);height:100vh;max-height:100vh;position:sticky;top:0;padding:14px var(--s-lg);display:flex;flex-direction:column;gap:var(--s-3xs);overflow-y:auto}
+.slogo{padding:var(--s-3xs) var(--s-xs) 14px;font-family:var(--font-head)}
+/* the prototype's logo is a <button> and keeps the browser's 1px 6px button padding: the mark starts 12 px in */
+.slogo .logo{padding:1px var(--s-xs)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:var(--fs-lg);letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}.logo:hover{text-decoration:none}.logo img{flex:none}
+.wsbtn{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:var(--s-sm) var(--s-md);border:0;border-radius:var(--r-ctl);background:var(--card);box-shadow:0 0 0 1px var(--line);color:var(--ink);cursor:pointer;text-align:left;margin-bottom:var(--s-lg);transition:background-color var(--fast),box-shadow var(--fast),transform .12s var(--ease)}
+/* new decisions waiting on you in another workspace (prototype .wsbtn .dot.d-new, 8 px accent) */
+.wsnew{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--acc)}
+.wsbtn:hover{box-shadow:var(--sh1)}.wsbtn:active{transform:scale(.975)}
+.wsbtn .wsq{width:26px;height:26px;font-size:var(--fs-xs)}
+.wsbtn .nm{display:block;font-size:var(--fs-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsbtn .rl{font-size:var(--fs-xs);color:var(--mut);text-transform:capitalize}
+.wsbtn>svg{color:var(--mut)}
+/* every .side child is its own stacking context (polish.css fadeUp, fill-mode both), so the switcher's menu needs a
+   z-index above the links after it, or they paint over it and take its clicks */
+.wsbox{position:relative;z-index:2}
+.wspop .mi .wsq{width:22px;height:22px;font-size:var(--fs-2xs)}.wspop .mi .grow{min-width:0}
+.nav{position:relative;display:flex;align-items:center;gap:var(--s-md);width:100%;height:34px;padding:0 var(--s-md);border:0;background:none;border-radius:var(--r-ctl);font-size:var(--fs-nav);font-weight:500;color:var(--sub);text-align:left;text-decoration:none;cursor:pointer}
+.nav svg{color:var(--mut);flex:none;transition:color var(--fast),transform .18s var(--spring)}
+.nav:hover{background:var(--hov);color:var(--ink);text-decoration:none}.nav:hover svg{transform:scale(1.08)}
+.nav.active{background:var(--hov2);color:var(--ink);box-shadow:var(--sh1),0 0 0 1px var(--line)}.nav.active svg{color:var(--ink)}
+.nav.active::before{content:"";position:absolute;left:calc(-1 * var(--s-md));top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ink);animation:grow var(--med) var(--ease)}
+@keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+.sech{display:flex;align-items:center}
+.cap{display:flex;align-items:center;gap:var(--s-2xs);flex:1;border:0;background:none;cursor:pointer;text-align:left;padding:var(--s-xl) var(--s-sm) var(--s-xs);font:inherit;font-size:var(--fs-11-5);font-weight:600;color:var(--mut)}
+.cap:hover{color:var(--ink)}.cap .chev{display:inline-grid;transition:transform .2s var(--ease)}.cap.closed .chev{transform:rotate(-90deg)}
+.sech .sadd{margin-left:auto;margin-top:var(--s-md);width:24px;height:24px;min-width:0;color:var(--mut)}.sech .sadd:hover{color:var(--ink)}
+.sboard{touch-action:none}.sboard .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sboard .bdot{width:8px;height:8px;border-radius:2px}
+/* the sidebar star stays amber (--warn-dot, prototype .sstar, 14 px): .nav svg would turn it --mut */
+.sslot{width:22px;height:22px;flex:none;margin:-2px -4px -2px 0}
+.staron{display:grid;place-items:center;width:22px;height:22px;color:var(--warn-dot);transition:opacity var(--fast)}.nav .staron svg,.nav.active .staron svg,.nav:hover .staron svg{fill:currentColor;color:var(--warn-dot);width:14px;height:14px;transform:none}
+.content{flex:1;min-width:0;background:var(--panel);display:flex;flex-direction:column;min-height:100vh}
+/* top bar = prototype top(): sidebar toggle, logo (only while the sidebar is hidden), search box (up to 480 px),
+   then chat, bell and the 30 px avatar 10 px apart */
+.top{height:56px;display:flex;align-items:center;gap:var(--s-lg);padding:0 var(--s-2xl);border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:30}
+.top .mlogo,.top .menu{display:none}
+.top .dmenu{margin-left:calc(-1 * var(--s-xs))}
+.shell.noside .top .mlogo{display:flex}
+.sbox{flex:1 1 200px;max-width:480px;margin-left:var(--s-sm);display:flex}
+.tright{gap:var(--s-md)}
+.chtop{position:relative}.chtop.on{background:var(--hov2);color:var(--ink)}
+.main{flex:1;padding:var(--s-2xl) var(--s-3xl) 40px;display:flex;flex-direction:column;gap:var(--s-xl);width:100%;min-width:0}
+.main h1{font-size:var(--fs-21);line-height:var(--lh-tight);letter-spacing:-.015em}.main h1.bh1{font-size:var(--fs-h1)}
+.vbanner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:var(--fs-12-5);color:var(--sub);flex-wrap:wrap}.vbanner b{color:var(--ink)}
+.avbtn{border:0;background:none;padding:0;border-radius:50%;cursor:pointer;display:inline-grid}
+.avbtn:hover .av{transform:scale(1.06)}
+.pop .ink{color:var(--ink)}
+/* account menu theme row (prototype .throw/.thsw/.thmini) */
+.throw{display:flex;gap:var(--s-xs);padding:var(--s-3xs) var(--s-md) var(--s-sm)}
+.thsw{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--s-2xs);padding:var(--s-xs) var(--s-3xs) 5px;border:1px solid transparent;border-radius:var(--r-card);background:none;cursor:pointer;font:inherit;font-size:var(--fs-11-5);color:var(--sub)}
+.thsw:hover{background:var(--hov);color:var(--ink)}.thsw.on{border-color:var(--ink);color:var(--ink);background:var(--hov)}
+.thmini{width:100%;height:30px;border-radius:var(--r-chip);display:flex;overflow:hidden;box-shadow:0 0 0 1px var(--line2)}
+.thmini .half{flex:1;display:flex}.thmini i{display:block}
+.thmini .s{width:12px;box-shadow:inset -1px 0 0 var(--line2)}.thmini .s.flat{box-shadow:none}
+.thmini .m{flex:1;padding:5px var(--s-2xs);display:flex;flex-direction:column;gap:3px}
+.thmini .c{height:6px;border-radius:2px}.thmini .a{height:4px;width:60%;border-radius:2px}
+/* Home = prototype homeView(): eyebrow + title + New board, Get started (.gs), the decisions box, board grids */
+.hhead{justify-content:space-between;align-items:flex-end}.hhead h1{margin-top:var(--s-2xs)}
+.eyebrow{font-size:var(--fs-12-5);color:var(--mut)}
+.hsec{font-size:var(--fs-12-5);font-weight:600;color:var(--mut);font-family:inherit;letter-spacing:0}
+.box.gs{display:flex;flex-direction:column;gap:var(--s-xs);padding:var(--s-xl) 18px}
+.gs h3{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--sub)}
+.gs .addc{border:0;background:none;color:var(--mut);cursor:pointer;padding:var(--s-xs);border-radius:var(--r-chip);font-size:var(--fs-sm)}.gs .addc:hover{background:var(--hov);color:var(--ink)}
+.gsbar{height:4px;border-radius:2px;background:var(--sunk);margin:var(--s-xs) 0 var(--s-2xs);overflow:hidden}.gsbar i{display:block;height:100%;background:var(--acc);border-radius:2px;transition:width var(--med) var(--ease)}
+.gsrow{display:flex;align-items:center;gap:var(--s-lg);padding:var(--s-md) var(--s-sm);border:0;background:none;border-radius:var(--r-ctl);text-align:left;cursor:pointer;color:var(--ink);font:inherit;transition:background-color var(--fast),transform .15s var(--ease)}
+.gsrow:hover:not([disabled]){background:var(--hov);transform:translateX(2px)}.gsrow[disabled]{cursor:default}
+.gsrow b{display:block;font-size:var(--fs-13-5);font-weight:600}.gsrow span span{font-size:var(--fs-12-5);color:var(--mut)}
+.gsrow.ok b{color:var(--mut);text-decoration:line-through}
+.gsck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none;color:var(--acc-ink)}
+.gsrow.ok .gsck{background:var(--ok-dot);border-color:var(--ok-dot)}
+.gschev{display:inline-grid;color:var(--mut);transform:rotate(-90deg)}
+/* board tiles (prototype .bgrid/.btile/.bd/.tfoot; no colour band) */
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--s-lg)}.bgrid.bnew{margin-top:calc(-1 * var(--s-2xs))}
+.btile{position:relative;display:flex;flex-direction:column;padding:0;font-weight:400;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh1);color:var(--ink);text-align:left;text-decoration:none;cursor:pointer;transition:box-shadow .2s var(--ease),transform .2s var(--ease),border-color .2s;animation:fadeUp .32s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
+.btile:hover{box-shadow:var(--shc2);border-color:transparent;transform:translateY(-2px);text-decoration:none}
+.btile .bd{flex:1;display:flex;flex-direction:column;gap:var(--s-xs);padding:14px var(--s-xl)}
+.tname{display:flex;align-items:center;gap:var(--s-sm);padding-right:30px;font-size:var(--fs-lg);font-weight:700;min-width:0}
+.btile .bd>.row{margin-top:var(--s-3xs)}
+.btile .bdot{width:10px;height:10px;border-radius:3px}
+.btile.new{flex-direction:row;align-items:center;justify-content:center;gap:var(--s-sm);min-height:118px;border-style:dashed;color:var(--mut);box-shadow:none;background:var(--panel);font:inherit;font-size:var(--fs-13-5)}
+.btw{position:relative;display:flex;flex-direction:column}.btw>.btile{flex:1}
+.tacts{position:absolute;top:10px;right:var(--s-sm);width:28px;height:28px;transition:transform .2s var(--ease)}
+.btw:has(.btile:hover) .tacts{transform:translateY(-2px)}
+.tstar{position:absolute;inset:0;display:grid;place-items:center;width:28px;height:28px;color:var(--warn-dot);pointer-events:none;transition:opacity var(--fast)}.tstar svg{fill:currentColor}
+/* the ⋯ board menu (prototype .tmore / .bnav .smore / .bmini): the star and ⋯ share one slot, star at rest and ⋯ on
+   hover, focus or while its menu is open; always ⋯ on touch screens (SPEC §10 "Board menu everywhere") */
+.tacts .rel{position:absolute;inset:0}
+.tmore{width:28px;height:28px;display:grid;place-items:center;border:0;padding:0 var(--s-xs);background:none;border-radius:var(--r-ctl);color:var(--mut);cursor:pointer;opacity:0;transition:opacity var(--fast),background-color var(--fast)}
+.btw:hover .tmore,.btw:focus-within .tmore,.tmore[aria-expanded=true]{opacity:1}
+.tmore:hover,.tmore[aria-expanded=true]{background:var(--hov2);color:var(--ink)}
+.btw:hover .tstar,.btw:focus-within .tstar,.tacts:has(.tmore[aria-expanded=true]) .tstar{opacity:0}
+.btw:has(.bmini){z-index:30}
+.bmini{right:0;left:auto;top:calc(100% + var(--s-2xs));width:250px;min-width:0;cursor:default;z-index:40}
+.sboards li{position:relative}
+.sboards .rel{position:absolute;right:var(--s-xs);top:50%;margin-top:-11px;width:22px;height:22px}
+.smore{display:grid;place-items:center;width:22px;height:22px;border:0;padding:0;background:none;font-weight:500;border-radius:var(--r-chip);color:var(--mut);cursor:pointer;opacity:0;transition:opacity var(--fast)}
+.sboards li:hover .smore,.sboards li:focus-within .smore,.smore[aria-expanded=true]{opacity:1}
+.smore:hover,.smore[aria-expanded=true]{background:var(--hov2);color:var(--ink)}
+.sboards li:hover .staron,.sboards li:focus-within .staron,.sboards li:has(.smore[aria-expanded=true]) .staron{opacity:0}
+.pop.sidepop{position:fixed;top:0;left:0;right:auto;width:250px;z-index:200}
+.pop.sidepop.measuring{visibility:hidden}
+.pop.sidepop.sheet{left:var(--s-sm);right:var(--s-sm);top:auto;bottom:calc(var(--s-sm) + env(safe-area-inset-bottom));width:auto;border-radius:var(--r-dlg)}
+.pop.sidepop.sheet .mi{min-height:44px}
+@media (hover:none){.tmore,.smore{opacity:1}.tstar,.sboards .staron{opacity:0}}
+.tfoot{margin-top:auto;padding-top:var(--s-sm);display:flex;flex-direction:column;gap:var(--s-sm);font-weight:400}
+.tline{gap:var(--s-sm);min-height:22px}
+.twork{display:flex;align-items:center;gap:var(--s-xs);color:var(--ok-ink)}.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--work);flex:none}
+.tavs{display:inline-flex}.tavs>*{margin-left:-5px;box-shadow:0 0 0 2px var(--panel)}.tavs>:first-child{margin-left:0}
+.badge2{display:inline-flex;align-items:center;gap:var(--s-2xs);height:22px;white-space:nowrap}
+.badge2.b-dec{background:var(--dec-bg);color:var(--sub);border-radius:var(--r-chip);padding:0 var(--s-xs);font-weight:500}.badge2.b-dec svg{color:var(--dec-ic)}
+.empty{padding:40px var(--s-2xl);text-align:center;color:var(--mut);font-size:var(--fs-13-5)}
+.harch{display:inline-flex;align-items:center;gap:var(--s-xs);border:0;background:none;color:var(--mut);cursor:pointer;padding:var(--s-xs);border-radius:var(--r-chip);font-size:var(--fs-sm)}.harch:hover{background:var(--hov);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.btile:hover,.gsrow:hover:not([disabled]){transform:none}}
+
+/* settings: src/web/ui/settings.css */
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.mrow:last-child{border-bottom:0}
+.mrow .who{flex:1;min-width:160px}.mrow .who b{display:block;font-weight:500}.mrow .who span{font-size:12.5px;color:var(--mut)}
+.colors{display:flex;gap:6px;flex-wrap:wrap}.colors button{width:28px;height:28px;border-radius:8px;border:2px solid transparent;cursor:pointer}.colors button[aria-pressed=true]{border-color:var(--ink)}
+
+@media (max-width:760px){
+  /* prototype (shared.css .shell .side, screens/shell.css .mscrim): the drawer is full height over the top bar, with a
+     full-screen scrim under it */
+  .side{position:fixed;left:0;top:0;bottom:0;height:100vh;max-height:none;z-index:60;width:280px;max-width:85vw;transform:translateX(-105%);visibility:hidden;transition:transform var(--med) var(--ease),visibility 0s var(--med)}
+  .shell.open .side{transform:none;visibility:visible;box-shadow:var(--sh2);transition:transform var(--med) var(--ease)}
+  .scrim{position:fixed;inset:0;z-index:59;background:color-mix(in srgb,var(--scrim) 70%,transparent);animation:fadeIn .18s ease-out}
+  .top{padding:0 var(--s-lg)}.top .mlogo,.top .menu{display:inline-flex}.top .menu{margin-left:calc(-1 * var(--s-xs))}
+  .main{padding:var(--s-xl) 14px 32px}
+  dialog.dlg.lg{width:100vw;height:100vh;max-height:100vh;max-width:100vw;border-radius:0}
+}
+@media (max-width:760px){dialog.dlg.sheet{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:var(--r-sheet) var(--r-sheet) 0 0}}
+
+/* top-bar search trigger: a button that looks like a search box; the shortcut shows on hover or keyboard focus */
+.search.sbtn{flex:1;width:100%;min-width:0;display:flex;align-items:center;gap:var(--s-sm);height:34px;padding:0 var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg);color:var(--mut);font:inherit;font-size:var(--fs-13-5);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+:root.th-warm .search.sbtn{border-radius:999px}
+.search.sbtn:hover{border-color:var(--line2);background:var(--card)}
+.search.sbtn:focus-visible{outline:none;box-shadow:var(--ring);border-color:var(--acc)}
+.search.sbtn kbd,.palf kbd{font-family:inherit;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--card)}
+.search.sbtn kbd{opacity:0;transition:opacity .15s}.search.sbtn:hover kbd,.search.sbtn:focus-visible kbd{opacity:1}
+.msearch{display:none}
+
+/* search palette */
+.ref{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs-2xs);color:var(--mut);white-space:nowrap}
+
+/* Home */
+.hbox{border:1px solid var(--line);border-radius:var(--r-card);padding:18px;display:flex;flex-direction:column;gap:var(--s-sm);background:var(--card)}
+.dico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:var(--r-ctl);background:var(--warn-bg);color:var(--warn-ink)}
+.arlist,.nylist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+/* prototype .arlist .arli (screens/home.css): 10 px rows, no rule under the last */
+.arlist>.mrow{gap:var(--s-md);padding:var(--s-md) 0}.arlist>.mrow:last-child{border-bottom:0}
+/* Cards that need you (SPEC §11g item 14, prototype screens/home.css) */
+.box.nylist{padding:0;overflow:hidden}
+.nyrow{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:10px 16px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13.5px;font-weight:400;min-height:44px}
+.nylist li:last-child .nyrow{border-bottom:0}
+.nylist .wfoot{border-top:1px solid var(--line)}
+.nyrow:hover{background:var(--hov);color:var(--ink);text-decoration:none}
+.nyrow:focus-visible{outline:none;box-shadow:inset var(--ring)}
+.nyref{color:var(--mut);flex:none;min-width:64px}
+.nytitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nywhere{flex:none;max-width:240px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nywhere .bsq{width:8px;height:8px;border-radius:2px;flex:none}
+.nyrow .chip{height:auto;font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-chip);line-height:16px;white-space:nowrap;gap:6px}
+.nyrow .c-bad{background:var(--bad-bg);color:var(--bad-ink)}
+.nyrow .c-w{background:var(--warn-bg);color:var(--warn-ink);box-shadow:inset 0 0 0 1px var(--warn-line)}
+.nyrow .c-n{background:var(--sunk);color:var(--mut)}
+.nyempty{padding:14px 16px;font-size:var(--fs-sm);color:var(--mut)}
+@media (prefers-reduced-motion:no-preference){.nyrow{animation:fadeUp .24s var(--ease) both;animation-delay:calc(var(--i)*30ms)}}
+
+@media (max-width:760px){
+  .search.sbtn{display:none}.msearch{display:inline-grid}
+  .nywhere.hide-m{display:none}
+}
+/* Settings › Workspace › Audit log */
+.auditlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-ctl)}
+.auditlist li{display:flex;flex-direction:column;gap:2px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.auditlist li:last-child{border-bottom:0}
+
+/* Settings › Workspace › Webhooks (SPEC §11c) */
+.hooklist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.hooklist>li+li{border-top:1px solid var(--line)}
+.hookrow{display:flex;align-items:center;gap:var(--s3);width:100%;padding:var(--s3) var(--s4);border:0;background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.hookrow:hover{background:var(--hov)}
+.hookrow svg{transform:rotate(-90deg);color:var(--mut);flex:none}
+.hookmain{display:flex;flex-direction:column;min-width:0}
+.hookmain .ell,.hookrow .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line-strong)}
+.hdot.ok{background:var(--ok-dot)}.hdot.warn{background:var(--warn-dot)}
+.chip.hookon{background:var(--ok-bg);color:var(--ok-ink)}
+.chip.hookoff{background:var(--bad-bg);color:var(--bad-ink)}
+.hookalert{padding:var(--s3) var(--s3);border-radius:var(--r-ctl);background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--sub);font-size:13.5px;line-height:1.45}
+.hookalert b{color:var(--warn-ink)}
+.hookbox{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-card)}
+.hookdels{list-style:none;margin:0;padding:0}
+.hookdels li{display:flex;align-items:center;gap:var(--s2);padding:6px 0;border-top:1px solid var(--line)}
+.hookdels .chip{min-width:42px;justify-content:center}
+.hooksecret{padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-card)}
+.hooktok{display:flex;align-items:center;gap:var(--s2);padding:8px 8px 8px 12px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--sunk)}
+.hooktok code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.hookwarn{padding:10px 12px;border-radius:var(--r-ctl);background:var(--warn-bg);color:var(--warn-ink);line-height:1.5}
+.hookadd .perms label{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+@media (max-width:760px){.hookdels li{flex-wrap:wrap}}
+
+/* sidebar Chat: the panel icon (SPEC "Chat panel"): hidden until hover, faint on touch, text colour while open */
+.snchat .pico{margin-left:auto;display:inline-flex;opacity:0;color:var(--mut);transition:opacity .12s}
+.snchat .nbadge2+.pico{margin-left:var(--s-xs)}
+.snchat:hover .pico,.snchat:focus-visible .pico{opacity:1}
+.snchat.on .pico{opacity:1;color:var(--ink)}
+.snchat .npf{opacity:0}.snchat.on .npf{opacity:.35}
+@media (hover:none){.snchat .pico{opacity:.7}}
+
+/* docked side panel frame (prototype .chatpanel): fixed right, 1 px --line border, 320 px to 60vw (400 by default,
+   set by the chat), slides in 12 px with a fade (.18s); full screen on phones without motion. Content is chat.css. */
+aside.chatp{z-index:56;border-left:1px solid var(--line);background:var(--panel)}
+@keyframes cpIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@media (max-width:760px){aside.chatp{z-index:70;border:0;animation:none}}
+
+/* workspace menu: each workspace's new decisions as a badge (prototype wspop .badge.b) */
+.wspop .wsbadge{flex:none;font-size:var(--fs-2xs);font-weight:600;padding:1px 7px;border-radius:10px;line-height:16px;background:var(--acc-bg);color:var(--acc-text)}
+/* B · Switch board (earlier prototype switchModal: .modal.tiny, 14 px around the field, .it rows) */
+.swin{padding:var(--s-14)}.swin .in{width:100%}
+.swlist{padding:0 var(--s-sm) var(--s-md);max-height:50vh;overflow-y:auto}
+.swit{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:var(--s-sm) var(--s-md);border:0;border-radius:var(--r-ctl);background:none;color:var(--ink);font:inherit;font-size:var(--fs-13-5);text-align:left;cursor:pointer}
+.swit:hover,.swit.on{background:var(--sunk)}
+.swit .bdot{border-radius:2px}.swstar{display:inline-flex;color:var(--mut)}
+.swnone{padding:var(--s-xl)}
+/* Create workspace: the address line under the name (prototype .slugline, --t1) */
+.nwname{gap:var(--s-2xs)}.slugline{font-size:var(--fs-11-5)}
+/* the alert confirm (prototype confirmModal: .modal.tiny, 22 px padding, --t4 bold title, .sub text) */
+/* the confirm sits at the root in the prototype, so it takes the page type even when opened inside a card */
+dialog.cfdlg{font:var(--fs-md)/1.45 Inter,system-ui,sans-serif}
+.cfbox{padding:var(--s-22)}.cft{font-size:var(--fs-lg);font-weight:700}.cfacts{justify-content:flex-end;margin-top:var(--s-xs)}
+.cfacts .btn.danger.solid{font-weight:600;color:var(--on-fill)}

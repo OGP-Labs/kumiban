@@ -1,0 +1,21 @@
+---
+subject: "{{#minimal}}{{answerer}} answered your{{#agentName}} agent’s{{/agentName}} question{{#card}} on {{cardRef}}{{/card}}{{/minimal}}{{^minimal}}{{answerer}} answered: {{title}}{{/minimal}}"
+preheader: "{{#minimal}}Open Kumiban to see the answer.{{/minimal}}{{^minimal}}{{summary}}{{/minimal}}"
+footer: notify
+notify_for: "answers"
+---
+{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{#minimal}}
+<h1>{{answerer}} answered your{{#agentName}} agent’s{{/agentName}} question</h1>
+<p class="meta">{{#dnum}}{{dnum}} · {{/dnum}}{{#card}}On {{cardRef}} in {{workspace}}.{{/card}}{{^card}}In {{workspace}}.{{/card}}{{#agentName}} {{agentName}} picked up the answer.{{/agentName}}</p>
+{{> button label="Open in Kumiban" url=decisionUrl}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{answerer}} answered your{{#agentName}} agent’s{{/agentName}} question</h1>
+<p class="meta"><b>{{title}}</b><br>{{#dnum}}{{dnum}} · {{/dnum}}Asked by {{asker}}{{#card}} on {{cardRef}}{{/card}} · {{board}}</p>
+{{#answered}}{{> answer option=option note=note}}{{/answered}}
+{{#agentName}}<p class="aside">{{agentName}} picked this up and carried on.</p>{{/agentName}}
+{{> button label="Open decision" url=decisionUrl}}
+{{#card}}{{> button-secondary label="Open card" url=cardUrl}}{{/card}}
+{{/minimal}}

@@ -1,0 +1,18 @@
+Subject: Acme Product is on Kumiban Pro
+
+Acme Product is on Pro
+
+Thanks, Ana. Every board is editable again and there’s no card or file limit.
+
+Pro · monthly: 3 people × $10
+Card: Visa ending 4242
+Next payment: Dec 10, 2026
+Total: $30.00
+
+View receipt: https://kb.example.test/app?settings=workspace#invoices
+Open Acme Product: https://kb.example.test/app
+
+Guests and agents are free. People you add later are charged for the days left in the period, on the next invoice.
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

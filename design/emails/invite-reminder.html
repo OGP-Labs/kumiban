@@ -1,0 +1,9 @@
+---
+subject: "Reminder: {{inviter}} invited you to {{workspace}}"
+preheader: "Your invite expires in {{daysLeft}}."
+---
+<p class="kicker">{{workspace}}</p>
+<h1>Your invite is still waiting</h1>
+<p>{{inviter}} invited you to <b>{{workspace}}</b> on Kumiban {{daysAgo}} ago. The invite expires on {{expires}}.</p>
+{{> button label="Join {{workspace}}" url="{{app}}/invite/{{token}}"}}
+<p class="small">This is the only reminder we’ll send. Not interested? Ignore this email and the invite expires by itself.</p>

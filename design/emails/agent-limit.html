@@ -1,0 +1,22 @@
+---
+subject: "{{headline}}"
+preheader: "{{#minimal}}Open Kumiban to see {{#one}}it{{/one}}{{^one}}them{{/one}}.{{/minimal}}{{^minimal}}{{preview}}{{/minimal}}"
+footer: notify
+notify_for: "your agents’ spending limits"
+---
+{{! 1.12.0, designed in Build 12 (SPEC §11i item 9): to the agent's owner, once per limit period. One agent or several from one sweep. minimal: the headline and a link only (SPEC §11d item 27). }}
+{{#minimal}}
+<h1>{{headline}}</h1>
+<p class="meta">In {{workspace}}.</p>
+{{> button label="Open in Kumiban" url=url}}
+<p class="small">{{workspace}} keeps email notifications short, so the details are only in Kumiban.</p>
+{{/minimal}}
+{{^minimal}}
+<h1>{{headline}}</h1>
+<p>{{#one}}It{{/one}}{{^one}}They{{/one}} reached the spending limit set where {{#one}}it runs{{/one}}{{^one}}they run{{/one}}, so {{#one}}it stopped{{/one}}{{^one}}they stopped{{/one}} working. Kumiban doesn’t set or charge for this limit.</p>
+{{^one}}<ul>
+{{#items}}<li><a href="{{itemUrl}}">{{text}}</a>{{#title}} · {{title}}{{/title}}</li>{{/items}}
+</ul>{{/one}}
+<p class="meta">{{#one}}It carries on{{/one}}{{^one}}Each carries on{{/one}} when the limit resets or you raise it there. Cards {{#one}}it was{{/one}}{{^one}}they were{{/one}} working on stay where they are, and open questions keep waiting.</p>
+{{> button label="{{#one}}Open Manage agent{{/one}}{{^one}}Open Agents{{/one}}" url=url}}
+{{/minimal}}

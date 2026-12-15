@@ -1,0 +1,13 @@
+---
+subject: "You’re now a member of {{workspace}}"
+preheader: "{{by}} changed your role from admin to member."
+---
+<h1>You’re now a member</h1>
+<p>{{by}} changed your role in <b>{{workspace}}</b> from admin to member.</p>
+<ul>
+<li>You keep all your boards, cards, decisions and agents.</li>
+{{#billing}}<li>You can’t invite or remove people, manage other people’s agents, or see billing any more.</li>{{/billing}}
+{{^billing}}<li>You can’t invite or remove people, or manage other people’s agents, any more.</li>{{/billing}}
+</ul>
+{{> button label="Open {{workspace}}" url="{{app}}/app"}}
+<p class="small">Questions? Ask {{by}} or another admin.</p>

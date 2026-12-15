@@ -1,0 +1,233 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Settings, the bell, the search palette and the board dialogs, as prototype/index.html draws them (docs/fidelity/settings.md).
+   Tokens only. Prototype sizes are snapped to the §11d scales (--s-*, --fs-*); the inventory lists each one. */
+
+/* ---------- Settings dialog: prototype settingsModal() = .modal.md (920 wide) › .set › nav (210, --soft) + .pane ---------- */
+dialog.dlg.setdlg{width:min(920px,calc(100vw - 32px));height:min(820px,calc(100dvh - 72px))}
+dialog.dlg.setdlg[open]{display:flex;flex-direction:column}
+dialog.dlg.setdlg>.dlgh{flex:none}
+.set{display:flex;flex:1;min-height:0}
+.set>nav{flex:0 0 210px;background:var(--soft);border-right:1px solid var(--line);padding:14px var(--s-md);display:flex;flex-direction:column;gap:var(--s-3xs);overflow-y:auto}
+.set>nav .nav{flex:none}
+.set .pane{flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 28px 28px;display:flex;flex-direction:column;gap:var(--s-xl);animation:fadeIn .18s ease-out}
+.set .pane>h2,.set .pane .ph{font-size:var(--fs-lg);font-weight:700;margin:0}
+.set .ph-row{display:flex;align-items:center;gap:var(--s-sm)}.set .ph-row>h2{flex:1;min-width:0}
+/* .box = prototype .box: --card, 1px --line, --r-card, 18 px; a box title is b.t2 (12.5 bold → --fs-sm) */
+.set .box{display:flex;flex-direction:column;gap:var(--s-md);background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-18)}
+.set .box.flush{padding:0;gap:0;overflow:hidden}
+.set .box.danger{border-color:var(--bad-bg)}
+.set .box.rowbox{flex-direction:row;flex-wrap:wrap;align-items:center}
+.set .bt{font-family:inherit;font-size:var(--fs-12-5);font-weight:700;color:var(--ink);letter-spacing:0;margin:0}
+.set .t2{font-size:var(--fs-12-5)}.set .t1{font-size:var(--fs-11-5)}
+.set p{margin:0}
+.set .sample{font-size:var(--fs-xs);color:var(--mut)}
+.set .flabel{font-size:var(--fs-12-5);font-weight:500;color:var(--sub)}
+.set .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-lg) var(--s-xl);align-items:end}
+.set .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-lg);max-width:560px}
+.set .grid2 .full{grid-column:1/-1}
+.set .inl{display:flex;gap:var(--s-sm);align-items:flex-end}.set .inl>.grow{min-width:0}
+/* prototype chips (11 px, 600, 2×8, --r-chip); scoped to these screens so the board keeps its own */
+.set .chip,.npop .chip{height:auto;font-size:var(--fs-2xs);font-weight:600;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);line-height:16px;white-space:nowrap}
+.set .c-n{background:var(--sunk);color:var(--mut)}.set .c-ok{background:var(--ok-bg);color:var(--ok-ink)}.set .c-bad{background:var(--bad-bg);color:var(--bad-ink)}.set .c-ag{background:var(--agent-bg);color:var(--agent-ink)}
+.set .mono{font-size:var(--fs-sm)}
+.set .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set .stack{gap:var(--s-md)}
+
+/* theme picker = prototype .thgrid (5 across, 64 px previews) */
+.thgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-md);max-width:620px}
+.thgrid .thsw{border:1px solid var(--line);padding:var(--s-sm) var(--s-xs);font-size:var(--fs-12-5);gap:var(--s-xs);align-items:stretch;text-align:left}
+.thgrid .thsw.on{border-color:var(--ink);background:var(--hov);box-shadow:none}
+.thgrid .thmini{width:100%;height:64px}.thgrid .thmini .s{width:26%}.thgrid .thmini .c{height:10px}.thgrid .thmini .m{padding:var(--s-sm) 7px;gap:5px}
+.thgrid .thsw b{font-weight:600;color:var(--ink)}.thgrid .thsw span:not(.thmini):not(.half){color:var(--mut);font-size:var(--fs-11-5);line-height:1.3}
+
+/* workspace colour swatches = prototype .sw (26 px, radius 6, 2 px ring when on) */
+.swrow{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-top:var(--s-xs)}
+.swrow .sw{width:26px;height:26px;border-radius:var(--r-chip);border:2px solid transparent;cursor:pointer;display:block;padding:0}
+.swrow .sw[aria-pressed=true]{border-color:var(--ink)}
+.swrow .sw:disabled{cursor:default;opacity:.5}
+
+/* Members and roles = prototype .tbl inside a flush box */
+.set .tbl{width:100%;border-collapse:collapse;background:var(--card)}
+.set .tbl th{font-size:var(--fs-2xs);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:9px var(--s-lg);border-bottom:1px solid var(--line)}
+.set .tbl td{padding:var(--s-md) var(--s-lg);border-bottom:1px solid var(--line);font-size:var(--fs-sm);vertical-align:middle}
+.set .tbl tr:last-child td{border-bottom:0}
+.set .tbl th:first-child,.set .tbl td:first-child{padding-left:var(--s-xl)}
+.set .tbl td.acts{text-align:right;white-space:nowrap}
+.set .tbl .who{display:flex;align-items:center;gap:var(--s-sm);min-width:0}
+.set .tbl .who b{font-weight:600}
+.set .tblwrap{overflow-x:auto}
+.set .invform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s-md);align-items:end}
+.set .invform>.bt,.set .invform>.full{grid-column:1/-1}
+.set .invform .xsel{width:100%}
+.invrow{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-xs) 0}.invrow+.invrow{border-top:1px solid var(--line)}
+
+/* Webhooks = prototype .hookrow / .hdot / .hookoff / .tokbox / .tokwarn / .delrow */
+.set .hooklist{list-style:none;margin:0;padding:0}
+.set .hookrow{display:flex;align-items:center;gap:var(--s-lg);width:100%;padding:var(--s-lg) var(--s-xl);border:0;background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:background-color var(--fast)}
+.set .hooklist>li+li .hookrow{border-top:1px solid var(--line)}
+.set .hookrow:hover{background:var(--hov)}
+.set .hookrow>svg{transform:rotate(-90deg);color:var(--mut);flex:none}
+.set .hookmain{display:flex;flex-direction:column;min-width:0;flex:1}
+.set .hookoff{padding:var(--s-lg) 14px;border-radius:var(--r-ctl);background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--sub);font-size:var(--fs-13-5);line-height:1.45}
+.set .hookoff b{color:var(--warn-ink)}
+.set .tokbox{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-md) var(--s-md) var(--s-md) var(--s-lg);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--soft)}
+.set .tokbox code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-12-5)}
+.set .tokwarn{padding:var(--s-md) var(--s-lg);border-radius:var(--r-ctl);background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--sub);font-size:var(--fs-sm);line-height:1.45}
+.set .tokwarn b{color:var(--warn-ink)}
+.set .dellbl{padding:var(--s-lg) var(--s-xl) var(--s-2xs);font-size:var(--fs-xs);color:var(--mut)}
+.set .delrow{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-sm) var(--s-xl);border-top:1px solid var(--line)}
+.set .delrow .chip{min-width:42px;justify-content:center}
+.set .hookev{display:flex;align-items:center;gap:var(--s-sm);font-size:var(--fs-sm);color:var(--ink);font-weight:400}
+.set .hookev input{accent-color:var(--acc)}
+
+/* Audit log = prototype .audrow / .audk */
+.set .audrow{display:flex;gap:var(--s-lg);align-items:flex-start;padding:var(--s-lg) var(--s-xl)}
+.set .audrow+.audrow{border-top:1px solid var(--line)}
+.set .audk{height:18px;font-size:var(--fs-2xs);padding:0 var(--s-xs);margin-right:var(--s-2xs)}
+.set .audav{flex:none;display:inline-grid}
+.set .sysav{width:30px;height:30px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--agent-bg);color:var(--agent-ink)}
+
+/* Notifications = prototype .npbox / .nptbl / .npslack */
+.set .nptbl{width:100%;border-collapse:collapse;font-size:var(--fs-13-5)}
+.set .nptbl th{font-size:var(--fs-11-5);font-weight:600;color:var(--mut);text-align:center;padding:var(--s-2xs) var(--s-xs);width:84px;border:0}
+.set .nptbl th:first-child{width:auto}
+.set .nptbl td{padding:var(--s-sm) var(--s-xs);border-top:1px solid var(--line);border-bottom:0;text-align:center}
+.set .nptbl td:first-child{text-align:left;color:var(--ink)}
+.set .nptbl input{accent-color:var(--acc);width:16px;height:16px}
+.set .npslack-ic{width:32px;height:32px;border-radius:var(--r-ctl)}
+.set .npslackhint{padding-left:38px;margin-top:calc(-1 * var(--s-2xs))}
+.set .npnoslack{border:1px dashed var(--line-strong);border-radius:var(--r-ctl);padding:var(--s-md) var(--s-lg);font-size:var(--fs-sm)}
+.set .npmin{padding:var(--s-sm) 0;border-bottom:1px solid var(--line)}
+.set .lnk2{border:0;background:none;padding:0;color:var(--acc-text);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer}
+
+/* Data and privacy and Import keep their own boxes inside the pane */
+.set .dprow{display:flex;gap:var(--s-md);align-items:flex-start}
+.set details summary{list-style-position:inside}
+
+@media (max-width:760px){
+  dialog.dlg.setdlg{width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;border-radius:0}
+  .set{flex-direction:column}
+  .set>nav{flex:none;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-right:0;border-bottom:1px solid var(--line);padding:var(--s-sm) var(--s-md)}
+  .set>nav .nav{width:auto}
+  .set>nav .nav.active::before{display:none}
+  .set .pane{padding:var(--s-xl) var(--s-xl) var(--s-3xl)}
+  .thgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set .grid2{grid-template-columns:1fr}
+  .set .nptbl th{width:56px}
+  .set .npslackhint{padding-left:0;margin-top:0}
+  .swrow .sw{width:32px;height:32px}
+}
+
+/* ---------- Bell = prototype .nfpop: header (title, All/Unread, Mark all as read), rows .nf with a 30 px avatar and a type dot ---------- */
+.npop{right:0;left:auto;top:calc(100% + 6px);width:380px;max-width:calc(100vw - 24px);padding:0;overflow:hidden}
+.nfhead{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-lg) 14px;border-bottom:1px solid var(--line)}
+.nfhead>b{font-size:var(--fs-md);font-weight:700}
+.nfseg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden;background:var(--panel)}
+.nfseg button{border:0;background:none;cursor:pointer;font:inherit;padding:var(--s-2xs) var(--s-md);font-size:var(--fs-12-5);color:var(--sub);white-space:nowrap;transition:background-color var(--fast),color var(--fast)}
+.nfseg button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:500}
+.nfseg button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.nfread{border:0;background:none;padding:var(--s-2xs) var(--s-sm);border-radius:var(--r-chip);color:var(--acc-text);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer;white-space:nowrap}
+.nfread:hover{background:var(--hov)}
+.nflist{list-style:none;margin:0;max-height:440px;overflow-y:auto;padding:var(--s-2xs)}
+.nf{display:flex;gap:var(--s-lg);align-items:flex-start;width:100%;padding:var(--s-md);border:0;border-radius:var(--r-ctl);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit;animation:fadeUp .22s var(--ease) both;animation-delay:calc(var(--i, 0) * 20ms)}
+.nf:hover{background:var(--hov)}.nf.un{background:var(--soft)}.nf.un:hover{background:var(--hov)}
+.nf:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.nfav{position:relative;flex:none;display:inline-grid}
+.nfic{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;color:var(--acc-ink);border:2px solid var(--panel)}
+.nfic svg{width:9px;height:9px}
+.nfic.t-ask{background:var(--warn-dot)}.nfic.t-answer{background:var(--ok-dot)}.nfic.t-mention{background:var(--ink);color:var(--card)}.nfic.t-reply{background:var(--c-violet)}.nfic.t-assign{background:var(--c-slate)}.nfic.t-comment{background:var(--c-sky)}.nfic.t-import{background:var(--c-blue)}.nfic.t-unpicked{background:var(--warn-dot)}.nfic.t-card_moved{background:var(--c-slate)}.nfic.t-due{background:var(--c-slate)}.nfic.t-limit{background:var(--bad-solid)}
+.nftext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-sm);line-height:1.4;margin-bottom:var(--s-3xs)}
+.nf.un .nftext{font-weight:500}
+.nfmeta{display:block;font-size:var(--fs-xs);color:var(--mut)}
+.nf .ddot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none;margin-top:var(--s-xs)}
+.nfsys{width:30px;height:30px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--agent-bg);color:var(--agent-ink)}
+.npop .estate{padding:28px var(--s-xl)}
+@media (max-width:760px){.npop{position:fixed;left:var(--s-sm);right:var(--s-sm);top:56px;width:auto;max-width:none}.nfseg button{min-height:34px}}
+
+/* ---------- Search palette = prototype #cmdHost .cmbox: 54 px head, two-line rows, ↵ hint, footer on --soft ---------- */
+dialog.dlg.palette{width:min(640px,calc(100vw - 32px));margin:12vh auto auto;padding:0;border-radius:var(--r-dlg);background:var(--card);box-shadow:var(--sh3),0 0 0 1px var(--line);overflow:hidden;animation:cmIn .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes cmIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+.pal{display:flex;flex-direction:column;max-height:min(560px,76vh)}
+.palin{display:flex;align-items:center;gap:var(--s-md);padding:0 14px;height:54px;border-bottom:1px solid var(--line);color:var(--mut)}
+.palin>svg{width:18px;height:18px;flex:none}
+.palin input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:var(--fs-lg);color:var(--ink);padding:0;height:auto;box-shadow:none}
+.palin input::placeholder{color:var(--mut)}
+.palx{border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:var(--r-chip);font:inherit;font-size:var(--fs-11-5);padding:var(--s-3xs) 7px;cursor:pointer}
+.palx:hover{color:var(--ink)}
+.pallist{overflow-y:auto;padding:var(--s-xs);flex:1}
+.palg{font-size:var(--fs-11-5);font-weight:600;color:var(--mut);padding:var(--s-md) var(--s-md) var(--s-2xs);letter-spacing:.02em;text-transform:none}
+.palr{width:100%;display:flex;align-items:center;gap:var(--s-md);min-height:44px;padding:var(--s-xs) var(--s-md);border-radius:var(--r-ctl);cursor:pointer;color:var(--ink);font-size:var(--fs-md)}
+.palr[aria-selected=true]{background:var(--hov2)}
+.palr .cmt{flex:1;min-width:0;display:flex;flex-direction:column}
+.palr .nm{font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.palr .cms{font-size:var(--fs-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.palr mark{background:color-mix(in srgb,var(--acc) 18%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.palr .cmid{flex:none;width:64px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs-11-5);color:var(--mut)}
+.palr .cmdec,.palr .cmico{flex:none;width:22px;height:22px;display:grid;place-items:center}
+.palr .cmdec{color:var(--dec-ic)}.palr .cmico{color:var(--mut)}
+.palr .cmdec svg,.palr .cmico svg{width:16px;height:16px}
+.palr .cmsq{flex:none;width:12px;height:12px;border-radius:3px;margin:0 5px}
+.palr .cmav{flex:none;display:inline-grid}
+.palr .cment{font-size:var(--fs-xs);color:var(--mut);opacity:0}.palr[aria-selected=true] .cment{opacity:1}
+.palr kbd,.palf kbd{font-family:inherit;font-size:var(--fs-2xs);color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;min-width:18px;text-align:center;background:var(--soft)}
+.palnone{display:flex;flex-direction:column;gap:var(--s-2xs);align-items:center;text-align:center;padding:36px var(--s-xl);color:var(--mut);font-size:var(--fs-sm)}
+.palnone b{color:var(--ink);font-size:var(--fs-md)}
+.palf{display:flex;gap:var(--s-xl);padding:var(--s-sm) 14px;border-top:1px solid var(--line);font-size:var(--fs-11-5);color:var(--mut);background:var(--soft)}
+.palf span{display:flex;gap:var(--s-2xs);align-items:center}.palf kbd{margin-right:0}
+@media (max-width:760px){
+  dialog.dlg.palette{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;animation:none}
+  .pal{max-height:100dvh;height:100%}.palf{display:none}.palin{height:56px}.palr{min-height:52px}
+  .palx{font-size:var(--fs-sm);padding:var(--s-xs) var(--s-md);border:0;background:none;color:var(--acc-text)}
+}
+@media (prefers-reduced-motion:reduce){dialog.dlg.palette,.nf{animation:none}}
+
+/* ---------- Share board = prototype shareModal(): 20/22 padding, the people in a box, "Agents that can see it" ---------- */
+.shb{padding:var(--s-2xl) var(--s-2xl);display:flex;flex-direction:column;gap:var(--s-xl)}
+.shb .shppl{padding:var(--s-2xs) var(--s-xl)}
+.shb .shrow{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) 0;border-bottom:1px solid var(--line)}
+.shb .shrow:last-child{border-bottom:0}
+.shb .shrow b{font-size:var(--fs-sm);font-weight:600}
+.shb .shrow .t1{font-size:var(--fs-11-5);color:var(--mut)}
+.shb .sec{font-size:var(--fs-xs);font-weight:600;color:var(--mut);margin-bottom:var(--s-xs)}
+.shb .lastmem{gap:var(--s-2xs);padding:var(--s-lg) var(--s-xl);background:var(--warn-bg);border-color:var(--warn-line)}.shb .lastmem b{color:var(--warn-ink)}
+.shb .addrow{display:flex;flex-wrap:wrap;gap:var(--s-sm);align-items:flex-end}
+.shb .addrow>.grow{flex:1 1 200px;min-width:0}
+.shb .addrow .xsel{width:100%}
+
+/* ---------- Move to another workspace = prototype moveWsModal(): padding 16/20/20, ids box 10/12 ---------- */
+.mvws.dlgb{padding:var(--s-xl) var(--s-2xl) var(--s-2xl)}
+.mvws .mvids{padding:var(--s-md) var(--s-lg)}
+dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
+.shb .chip{height:auto;font-size:var(--fs-2xs);font-weight:600;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);line-height:16px;background:var(--sunk);color:var(--mut)}
+.shb .sample{font-size:var(--fs-xs);color:var(--mut)}
+.shb .t2{font-size:var(--fs-12-5)}
+.shb .chipbtn{border:0;background:var(--sunk);color:var(--ink);border-radius:var(--r-chip);padding:5px var(--s-md) 5px 5px;font-size:var(--fs-sm);display:inline-flex;gap:var(--s-xs);align-items:center}
+/* Settings › GitHub (SPEC §11g item 16, prototype screens/settings.css) */
+.set .ghbox{padding:var(--s-lg)}
+.set .lki.gh{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--sunk);color:var(--sub)}
+.set .lki.gh svg{width:18px;height:18px}
+.set .ghrefused{display:flex;gap:var(--s-xs);align-items:flex-start;color:var(--bad-ink);font-size:var(--fs-12-5);line-height:1.45}
+.set .ghrefused svg{flex:none;margin-top:3px}
+.set .ghrepo{display:flex;align-items:center;gap:var(--s-md);padding:10px var(--s-lg);border-top:1px solid var(--line)}
+.set .ghrepo:first-child{border-top:0}
+.set .ghempty{padding:var(--s-md) var(--s-lg)}
+.set .ghrepos .ctxlink{color:var(--acc-text);text-decoration:underline;text-underline-offset:2px}
+.set .lnk2 svg{vertical-align:-2px}
+/* §11g: Account's Name + Job title form (prototype acctName), the Google mark in Sign-in methods (GICON),
+   the invite button sits at the start of its row as drawn */
+.set .acctname{gap:var(--s-md)}
+.set .gsign .gmark{vertical-align:-4px}
+.set .invform>.btn.pri{justify-self:start}
+
+/* SPEC §11i item 6 · Settings nav: "Your account", then the workspace's group */
+.setgrp{display:flex;align-items:center;gap:var(--s-xs);font-size:var(--fs-xs,11px);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:var(--s-md) 10px var(--s-3xs);min-width:0}
+.setgrp:first-child{padding-top:var(--s-3xs)}
+.setgrp .wsq{width:14px;height:14px;border-radius:4px}
+.set nav [role=group]{display:flex;flex-direction:column;gap:2px}
+@media (max-width:720px){.setgrp{flex-basis:100%}.set nav [role=group]{flex-direction:row;flex-wrap:wrap}}
+/* item 8 · notification rows in groups */
+.nptbl .npgrp th{text-align:left;width:auto;padding:var(--s-md) 6px var(--s-3xs);font-size:var(--fs-xs,11px);text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.nptbl tbody:first-of-type .npgrp th{padding-top:var(--s-xs)}
+.npchan{margin:0}
+/* item 7 · a broken Slack channel's reason in its row (prototype .hookrow .ghrefused) */
+.set .hookrow .ghrefused{margin-top:2px;font-size:var(--fs-sm)}

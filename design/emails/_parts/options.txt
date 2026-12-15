@@ -1,0 +1,2 @@
+{{#options}}{{key}} · {{label}}{{#pick}} (agent's pick){{/pick}}
+{{/options}}

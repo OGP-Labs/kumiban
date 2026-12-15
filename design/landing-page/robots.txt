@@ -1,0 +1,9 @@
+# Landing and public pages are indexable; the signed-in app is not.
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /mcp/
+Disallow: /authorize
+
+Sitemap: %APP_URL%/sitemap.xml

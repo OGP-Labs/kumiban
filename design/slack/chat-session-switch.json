@@ -1,0 +1,12 @@
+{
+  "text": "Claude Code · Marek replied (now from northwind/web · main)",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Claude Code · Marek* replied in <%APP_URL%/chat/cc|chat>\n>Yes. The new welcome copy is on ONB-21, ready for review.\nNow replying from *northwind/web · main* (before: northwind/payments · mn/webhook-queue)"
+      }
+    }
+  ]
+}

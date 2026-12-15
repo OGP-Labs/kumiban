@@ -1,0 +1,12 @@
+Subject: Lena Ito joined Acme Product
+
+Lena joined Acme Product
+
+Lena Ito (lena@example.com) accepted your invite and joined as a member.
+
+Add them to a card, or share a private board with them.
+
+Open Kumiban: https://kb.example.test/app
+Members: https://kb.example.test/app?settings=workspace
+
+Kumiban · https://kb.example.test

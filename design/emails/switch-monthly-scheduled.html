@@ -1,0 +1,13 @@
+---
+subject: "{{workspace}} switches to monthly on {{date}}"
+preheader: "You keep yearly until then. Nothing is charged today."
+footer: billing
+---
+<h1>Monthly billing starts {{date}}</h1>
+<p>You keep yearly billing until {{date}}, the end of the year you paid for. Then it switches to monthly.</p>
+<dl>
+<dt>From {{date}}</dt><dd>{{people}} people × {{price}} = {{amount}} a month</dd>
+<dt>Due today</dt><dd>$0.00</dd>
+</dl>
+<p>There’s no refund for the rest of this year. Changed your mind? Undo it in Billing any time before {{date}}.</p>
+{{> button label="Keep yearly" url="{{app}}/app?settings=workspace"}}

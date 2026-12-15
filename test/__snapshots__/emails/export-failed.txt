@@ -1,0 +1,12 @@
+Subject: Your export of <b>Eve</b> & co didn’t finish
+
+<b>Eve</b> & co
+Your export didn’t finish
+
+Something went wrong on our side while we were preparing the export of <b>Eve</b> & co. Nothing in the workspace changed, and no partial file was kept.
+
+Trying again usually works. If it fails again, it’s on us: the error is logged and we’ll look into it.
+
+Try again: https://kb.example.test/app?settings=workspace#data
+
+Kumiban · https://kb.example.test

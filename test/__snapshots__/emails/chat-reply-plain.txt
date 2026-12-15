@@ -1,0 +1,12 @@
+Subject: <b>Eve</b> & co replied
+
+<b>Eve</b> & co replied
+
+<b>Eve</b> & co · 11:02
+Done
+
+Open chat: https://kb.example.test/app/chat
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

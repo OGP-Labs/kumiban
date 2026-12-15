@@ -1,0 +1,14 @@
+Subject: Receipt from Kumiban: $30.00 for Acme Product
+
+Receipt #INV-1 · Paid Dec 10, 2026
+Thanks for your payment
+
+Pro · monthly: 3 × $10
+Tax: $0.00
+Card: Visa ending 4242
+Paid: $30.00
+
+Billing settings: https://kb.example.test/app?settings=workspace
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

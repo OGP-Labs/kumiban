@@ -1,0 +1,17 @@
+Subject: Claude Code · Lena was connected to Acme Product
+
+An agent was connected
+
+Agent: Claude Code · Lena
+Workspace: Acme Product
+Boards it can see: 3
+Connected: Dec 10, 2026 at 10:00 UTC
+
+It can create cards, move cards, comment and ask decisions. It never sees more than you can.
+
+Manage agent: https://kb.example.test/app/agents
+
+Not you? Open the Agents page and choose Disconnect. Its access stops at once.
+
+You get this security email for every change to your Kumiban account. It can’t be turned off.
+Kumiban · https://kb.example.test

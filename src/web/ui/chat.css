@@ -1,0 +1,270 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Chat panel (SPEC "Chat panel", §7.2): fixed on the right, full height; the page shrinks by --chat-w on desktop.
+   Markup and values follow prototype/index.html chatView() and its "chat panel v2" layer (.chatpanel …), final cascaded
+   values; docs/fidelity/chat.md lists each one. Everything is scoped to .chatp. Tokens only. */
+:root{--chat-w:0px}
+@media (min-width:761px){.shell .content{margin-right:var(--chat-w)}}
+.chatp{position:fixed;top:0;right:0;bottom:0;z-index:40;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:320px;max-width:60vw;overscroll-behavior:contain}
+/* it slides in when it opens, not again when it moves into the card dialog (prototype .chatpanel.enter) */
+.chatp.enter{animation:cpIn .18s var(--ease) both}
+@keyframes cpIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+/* .cpsplit: a 9 px grip over the left edge; a 3 px accent line on hover, drag and focus */
+.chgrip{position:absolute;left:-5px;top:0;bottom:0;width:9px;cursor:col-resize;z-index:3;touch-action:none}
+.chgrip::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;transition:background .15s,width .15s,left .15s}
+.chgrip:hover::after,.chgrip:focus-visible::after{background:var(--acc);width:3px;left:3px}
+.chgrip:focus-visible{outline:none}
+.chatp .t1{font-size:var(--fs-11-5)}.chatp .t2{font-size:var(--fs-12-5)}.chatp .t4{font-size:var(--fs-lg)}
+.chatp .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chatp .rel{position:relative}
+.chatp .av.s30{width:30px;height:30px;font-size:var(--fs-2xs)}.chatp .av.s36{width:36px;height:36px;font-size:var(--fs-xs)}
+.chatp .av{position:relative}
+.pres{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:var(--line2);border:2px solid var(--panel);z-index:1}
+.pres.on{background:var(--ok-dot)}
+.chatp .tipcard{margin:0 12px 10px}
+.chatp .composer .tipcard{margin:var(--s-md) var(--s-3xs)}
+
+/* conversation list (.cphead, .crow) */
+.cphead{display:flex;align-items:center;justify-content:space-between;gap:var(--s-sm);padding:14px var(--s-lg) var(--s-md) var(--s-xl)}
+.cphead h1{margin:0;font-size:var(--fs-17);line-height:var(--lh-tight)}
+.chatp .list{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.cpload{padding:var(--s-lg) var(--s-xl);margin:0}
+.chatp .cpnone{padding:28px var(--s-xl)}
+.crow{display:flex;gap:var(--s-md);align-items:center;margin:1px var(--s-sm);width:calc(100% - 16px);padding:var(--s-md);border:0;border-radius:var(--r-card);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit;transition:background-color .15s}
+.crow:hover{background:var(--hov)}
+.crowt{display:flex;flex-direction:column;gap:var(--s-3xs);min-width:0}
+.crowl{justify-content:space-between;min-width:0}
+.crowl b{font-size:var(--fs-md)}
+.crowp{gap:var(--s-sm)}
+.typingtxt{color:var(--sub);font-style:italic}
+.chatp .badge{flex:none;font-size:var(--fs-2xs);font-weight:600;padding:1px 7px;border-radius:10px;line-height:16px;background:var(--acc-bg);color:var(--acc-text)}
+
+/* conversation header (.chead) */
+.chead{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-lg) var(--s-lg) var(--s-lg) 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mback{display:inline-grid;place-items:center;width:34px;height:34px;margin:-4px 0 -4px -6px;border:0;background:none;border-radius:var(--r-ctl);color:var(--ink);flex:none;cursor:pointer}
+.mback:hover{background:var(--hov)}
+.chwho{min-width:0}
+.chname{display:block;font-size:var(--fs-14-5)}
+.chstat{display:block}
+.chead .wdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--work);vertical-align:middle;margin-right:var(--s-3xs);animation:wpulse 1.8s ease-in-out infinite}
+.ctxlink{border:0;background:none;padding:0;font:inherit;color:var(--acc-text);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* the thread (.msgs2 > .cin) */
+.msgs2{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-lg) var(--s-md) var(--s-sm)}
+/* scrollbars: the shared .pscroll (base.css, SPEC §11e item 16) */
+:where(.msgs2 .mcol>*){max-width:100%;box-sizing:border-box} /* cards and files never run to the edge */
+.cin{display:flex;flex-direction:column;padding:0 var(--sb-gap) 0 var(--s-3xs)}
+.daysep{display:flex;align-items:center;gap:var(--s-lg);margin:20px 0 var(--s-sm);font-size:var(--fs-11-5);color:var(--mut);font-weight:500}
+.daysep::before,.daysep::after{content:"";flex:1;height:1px;background:var(--line)}
+.chatsys{display:flex;align-items:center;gap:var(--s-lg);margin:var(--s-lg) 0 var(--s-sm);font-size:var(--fs-11-5);color:var(--mut);font-weight:500;text-align:center}
+.chatsys::before,.chatsys::after{content:"";flex:1;height:1px;background:var(--line)}
+/* a long note wraps as one left-aligned block between full rules, never two centred lines with stub rules */
+.chatsys span{flex:0 1 auto;max-width:80%;text-align:left;text-wrap:balance;overflow-wrap:anywhere}
+.chatsys::before,.chatsys::after{min-width:var(--s-xl)}
+.chatsys.long{display:block;text-align:left;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:var(--s-xs) 0;margin:var(--s-md) 0 var(--s-sm);line-height:1.5}
+.chatsys.long::before,.chatsys.long::after{display:none}
+.chatsys.long span{max-width:none;display:block}
+.chatp .mrow{display:flex;gap:var(--s-sm);align-items:flex-start;margin-top:3px;padding:0;border-bottom:0;flex-wrap:nowrap}
+.mrow.gtop{margin-top:var(--s-xl)}
+.mrow.me{justify-content:flex-end}
+.mrow:focus{outline:none}
+.avslot{width:26px;flex:none;padding-top:calc((var(--fs-md) * var(--lh-md) + 2 * var(--s-sm) - 26px) / 2)} /* centred on the first line of the bubble */
+.avslot .av.s30{width:26px;height:26px;font-size:10px}
+.mcol{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:calc(100% - 34px)}
+.mrow.me .mcol{align-items:flex-end;max-width:88%}
+.mcol>*{margin:0}
+.bb{padding:var(--s-sm) var(--s-lg);border-radius:18px;font-size:var(--fs-14-5);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bub-in);color:var(--ink);transition:background-color var(--fast),box-shadow var(--fast)}
+.mrow.me .bb{background:var(--bub-me);color:var(--bub-me-ink)}
+.mrow:not(.me):not(.gtop) .bb{border-top-left-radius:6px}
+.mrow:not(.me):not(.gbot) .bb{border-bottom-left-radius:6px}
+.mrow.me:not(.gtop) .bb{border-top-right-radius:6px}
+.mrow.me:not(.gbot) .bb{border-bottom-right-radius:6px}
+/* time and copy: hidden until the row is hovered or focused */
+.mmeta{display:flex;align-items:center;gap:var(--s-3xs);height:0;overflow:hidden;opacity:0;font-size:var(--fs-2xs);color:var(--mut);padding:0 var(--s-2xs);transition:opacity .15s,height .15s}
+.mrow:hover .mmeta,.mrow:focus-within .mmeta,.mrow:focus .mmeta{height:22px;opacity:1}
+.mrow.me .mmeta{flex-direction:row-reverse}
+.mcopy{width:22px;height:22px;border:0;background:none;border-radius:5px;display:grid;place-items:center;color:var(--mut);cursor:pointer;padding:0}
+.mcopy:hover{background:var(--hov2);color:var(--ink)}
+.mtime{font-size:var(--fs-2xs);color:var(--mut);padding:var(--s-3xs) var(--s-2xs) 0;line-height:1.3;transition:opacity .2s}
+.mrow.me .mtime{text-align:right}
+.mtime.sending{opacity:.6}
+/* references (.mrefs > .mref), what you were viewing (.mctx) */
+.mrefs{display:flex;flex-direction:column;gap:3px}
+.mrow.me .mrefs{align-items:flex-end}
+.mref{display:flex;align-items:center;gap:var(--s-sm);max-width:340px;padding:var(--s-sm) var(--s-lg);border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--ink);font-size:var(--fs-sm);text-align:left;text-decoration:none;box-shadow:var(--shc);transition:border-color var(--fast)}
+a.mref:hover{border-color:var(--line-strong)}
+.mref b{font-size:var(--fs-xs);color:var(--sub);flex:none}
+.mref b.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.mref .ell{color:var(--sub)}
+.mref.nope{border-style:dashed;box-shadow:none;color:var(--mut)}
+.mri{display:inline-grid;place-items:center;color:var(--mut);flex:none}
+.mctx{display:flex;align-items:center;gap:var(--s-2xs);font-size:var(--fs-11-5);color:var(--mut);padding:0 var(--s-2xs);justify-content:flex-end;white-space:nowrap}
+.mrow:not(.me) .mctx{justify-content:flex-start}
+.mctx .ctxlink{color:var(--mut)}.mctx .ctxlink:hover{color:var(--ink)}
+/* files (.mfiles > .mimg | .mfile) */
+.mfiles{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.mrow.me .mfiles{align-items:flex-end}
+.mimg{border:0;padding:0;border-radius:16px;overflow:hidden;cursor:pointer;width:280px;max-width:100%;height:auto;max-height:240px;aspect-ratio:4/3;background:var(--bub-in);flex:none;transition:box-shadow .18s var(--ease)}
+.mimg img{display:block;width:100%;height:100%;object-fit:cover}
+.mfile{display:flex;align-items:center;gap:var(--s-lg);width:280px;max-width:100%;padding:var(--s-md) var(--s-lg);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:box-shadow .18s var(--ease),border-color var(--fast)}
+.mfile:hover{border-color:var(--line-strong);box-shadow:var(--sh1)}.mimg:hover{box-shadow:var(--sh1)}
+.mfilet{display:flex;flex-direction:column;min-width:0}
+.mfilet b{max-width:220px;font-size:var(--fs-sm)}
+.mfile .ftile{width:34px;height:38px} /* design/shared.css; the tile itself is in base.css */
+.mfile .ftile b{font-size:7.5px} /* prototype chat.css */
+.chatp .aglinks{align-items:flex-start}.mrow.me .aglinks{align-items:flex-end}
+/* typing bubble and the slow-reply lines (prototype waitRow) */
+.bb.typing{display:flex;gap:5px;padding:var(--s-lg) 14px;align-self:flex-start}
+.bb.typing i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--mut) 80%,transparent);animation:dotBounce 1.1s infinite ease-in-out}
+.bb.typing i:nth-child(2){animation-delay:.14s}.bb.typing i:nth-child(3){animation-delay:.28s}
+@keyframes dotBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+.typingrow .mcol{align-items:flex-start}
+.waitinfo{display:flex;flex-direction:column;gap:var(--s-2xs);max-width:320px;padding:var(--s-2xs) var(--s-2xs) 0;font-size:var(--fs-xs);line-height:1.4;color:var(--mut)}
+.waitinfo:empty{display:none}
+.waitinfo .wnote{color:var(--sub)}
+.waitinfo .wt{font-variant-numeric:tabular-nums}
+/* new conversation (.chatempty) */
+.chatempty{display:flex;flex-direction:column;align-items:center;gap:var(--s-xs);text-align:center;margin:18vh auto 0;max-width:360px}
+.starters{display:flex;flex-wrap:wrap;gap:var(--s-xs);justify-content:center;margin-top:var(--s-xs)}
+.chipbtn{border:0;background:var(--sunk);color:var(--ink);border-radius:var(--r-chip);padding:5px var(--s-md);font:inherit;font-size:var(--fs-sm);cursor:pointer;display:inline-flex;gap:var(--s-xs);align-items:center;transition:transform .15s var(--spring),background-color .14s}
+.chipbtn:hover{background:var(--hov);color:var(--ink)}
+.starters .chipbtn{height:30px;border-radius:999px}
+.newbelow{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s-xs);border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:var(--fs-12-5);font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:var(--sh2);cursor:pointer;z-index:5;animation:typIn .2s ease-out both}
+
+/* the composer (.composer > .cwrap > .cbox) */
+/* files dragged over the chat (prototype .detail.chat.dropping .dropzone) */
+.dropzone{display:none}
+.dropzone.on{display:flex;position:absolute;inset:var(--s-md);background:color-mix(in srgb,var(--acc) 10%,var(--panel) 85%);border:2px dashed var(--acc);border-radius:var(--r-pop);align-items:center;justify-content:center;gap:var(--s-sm);font-weight:600;color:var(--acc);z-index:5;pointer-events:none}
+.composer{position:relative;padding:var(--s-sm) var(--s-md) var(--s-lg)}
+.staged{display:flex;flex-wrap:wrap;gap:var(--s-xs);margin:0 0 var(--s-sm)}
+.staged .chipbtn .ell{max-width:180px}
+.refstage{background:var(--acc-bg)}
+.refstage b{font-size:var(--fs-xs)}.refstage .ell{max-width:200px}
+.chipbtn .addc{border:0;background:none;color:var(--mut);cursor:pointer;padding:0 var(--s-3xs);border-radius:var(--r-chip);display:inline-grid;place-items:center}
+.chipbtn .addc:hover{background:var(--hov);color:var(--ink)}
+.offnote{display:flex;align-items:center;gap:var(--s-sm);margin:0 0 var(--s-sm);padding:var(--s-sm) var(--s-lg);border-radius:var(--r-card);background:var(--sunk);color:var(--sub);font-size:var(--fs-sm)}
+.offnote svg{flex:none;color:var(--mut)}
+.ctxauto{display:flex;align-items:center;gap:var(--s-xs);margin:0 var(--s-3xs) var(--s-xs);font-size:var(--fs-xs);color:var(--mut);min-width:0}
+.ctxauto svg{flex:none}.ctxauto b{font-weight:600;color:var(--sub)}
+.ctxauto .ctxx{border:0;background:none;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:var(--mut);cursor:pointer;flex:none;padding:0}
+.ctxauto .ctxx:hover{background:var(--hov2);color:var(--ink)}
+.ctxauto.off{opacity:.8}
+.ctxauto .ctxlink{font-size:var(--fs-xs);flex:none}
+.ansline{display:flex;align-items:center;gap:7px;margin:0 var(--s-3xs) var(--s-sm);font-size:var(--fs-xs);color:var(--mut);min-width:0}
+.ansline.live{color:var(--sub)}
+.livedot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok-dot);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-dot) 20%,transparent)}
+.livedot.off{background:var(--line2);box-shadow:none}
+.cbox{display:flex;align-items:flex-end;gap:0;border:1px solid var(--line2);border-radius:22px;padding:var(--s-2xs);background:var(--panel);transition:border-color .15s,box-shadow .15s}
+.cbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.cbox textarea{flex:1;min-width:0;border:0;outline:none;resize:none;background:transparent;font:inherit;font-size:var(--fs-md);line-height:20px;padding:7px 0 7px var(--s-xs);max-height:140px;color:var(--ink);field-sizing:content}
+.cbox textarea:focus,.cbox textarea:focus-visible{box-shadow:none;outline:none}
+.cbox textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbox .attach{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mut);cursor:pointer;border:0;background:none;flex:none;margin:0;padding:0}
+.cbox .attach+.attach{margin-left:-2px}
+.cbox .attach:hover,.cbox .attach[aria-expanded=true]{background:var(--sunk);color:var(--ink)}
+.cbox .attach:focus-visible,.send:focus-visible{outline:none;box-shadow:var(--ring)}
+.send{width:34px;height:34px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.3),background-color .16s}
+.send:not([data-empty]):hover{filter:brightness(1.08)}
+.send:active{transform:scale(.9)}
+.send[data-empty]{opacity:.35;transform:scale(.88);pointer-events:none}
+/* # picker (.refpop): opens upwards from the composer */
+.chatp .refpop{position:absolute;bottom:calc(100% + 8px);left:0;top:auto;width:min(420px,100%);max-height:360px;overflow:auto;padding:var(--s-2xs);z-index:30}
+.rsearch{display:flex;align-items:center;gap:var(--s-sm);height:34px;margin:var(--s-2xs) var(--s-2xs) var(--s-xs);padding:0 var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg);color:var(--mut)}
+.rsearch input{border:0;background:transparent;outline:none;flex:1;min-width:0;font:inherit;font-size:var(--fs-md);color:var(--ink)}
+.refpop .lbl{padding:var(--s-sm) var(--s-md) var(--s-2xs)}
+.refpop .it{gap:var(--s-sm);cursor:pointer}
+.refpop .it.act{background:var(--hov2);color:var(--ink)}
+.refpop .it b{font-size:var(--fs-sm)}.refpop .it .ell{font-size:var(--fs-sm)}
+.refpop .empty{padding:14px;text-align:center;color:var(--mut);font-size:var(--fs-sm)}
+
+/* motion (prototype "chat panel v2"): new rows rise in; the typing bubble pops in once */
+@keyframes bubIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes typIn{from{opacity:0;transform:translateY(6px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes swapIn{from{opacity:0}to{opacity:1}}
+.mrow.enter-r .mcol>*{animation:bubIn .26s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:bottom right}
+.mrow.enter-l .mcol>*{animation:bubIn .28s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:bottom left}
+.mrow.enter-l .avslot,.typingrow.tnew .avslot{animation:swapIn .2s ease-out both}
+.mrow.enter-r .mcol>*:nth-child(2),.mrow.enter-l .mcol>*:nth-child(2){animation-delay:.04s}
+.mrow.enter-r .mcol>*:nth-child(3),.mrow.enter-l .mcol>*:nth-child(3){animation-delay:.08s}
+.typingrow.tnew .bb.typing{animation:typIn .22s cubic-bezier(.2,.9,.3,1.2) both;transform-origin:bottom left}
+@media (prefers-reduced-motion:reduce){.chatp,.mrow .mcol>*,.mrow .avslot,.typingrow .bb,.bb.typing i,.newbelow,.chead .wdot{animation:none!important}.cbox textarea,.send{transition:none}}
+/* phones: over everything, and the page behind it holds still (shared.css .chatpanel z 70, html.cp-open) */
+@media (max-width:760px){.chatp{z-index:70}html.cp-open{overflow:hidden}}
+@media (max-width:760px){.chatp,.chatp.enter{animation:none}.chatp{left:0;width:100vw!important;max-width:none;min-width:0;border-left:0}.chgrip{display:none}.mback{width:40px;height:40px}.cbox textarea{font-size:var(--fs-lg)}.mimg,.mfile{width:240px}}
+/* "To <project> <branch> ▾" (SPEC §11b), opening upwards above the composer */
+/* the To pill and the status share one line and never overlap: the pill gives way first (its branch, down to nothing;
+   the board name keeps up to 150 px), then the status text ellipsizes (prototype .ansline) */
+.ansline>.xsel.tosel{display:flex;flex:0 100 auto;max-width:none}
+.ansline>.ell{flex:1 1 auto;min-width:40px}
+.xsel.tosel>button.in{display:inline-flex;align-items:center;gap:5px;min-width:0;width:auto;max-width:min(260px,100%);height:24px;padding:0 var(--s-xs) 0 var(--s-sm);border:1px solid var(--line);border-radius:var(--r-chip);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-xs);cursor:pointer;min-height:24px}
+.xsel.tosel>button.in:hover{background:var(--hov)}
+.xsel.tosel>button.in b{font-weight:600;flex:none;max-width:150px}
+.xsel.tosel>button.in>.muted:first-child{flex:none}
+.xsel.tosel>button.in .mono{font-size:var(--fs-11-5);min-width:0;flex:0 1000 auto}
+.xsel.tosel>button.in .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xsel.tosel>button.in svg{flex:none;width:12px;height:12px;color:var(--mut)}
+.tosel .xmenu{top:auto;bottom:calc(100% + 6px)}
+.tosel .xmenu li .livedot{margin-top:6px}
+/* board header pill and the Working badge on cards */
+.bpill{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.bpill i,.wbadge i{width:7px;height:7px;border-radius:50%;background:var(--work);display:inline-block}
+.wbadge{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:var(--r-chip);background:var(--ok-bg);color:var(--ok-ink);font-size:12px;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.wbadge i,.bpill i{animation:wpulse 1.6s ease-in-out infinite}@keyframes wpulse{50%{opacity:.35}}}
+.chtop{position:relative}
+.chtop .adot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+button.nav{border:0;background:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
+/* the card dialog and drawers make room for the panel (desktop) */
+/* SPEC §11c: the card dialog centres in the space left of the panel and the dimmed backdrop stops at the panel; at
+   ≤ 760 px the chat is full screen over the card */
+@media (min-width:761px){
+  .chat-open dialog[open]:modal{right:var(--chat-w);margin-left:auto;margin-right:auto;max-width:calc(100vw - var(--chat-w) - 32px)}
+  .chat-open dialog[open]:modal::backdrop{right:var(--chat-w)}
+  /* with the sidebar showing, the free area starts after it: centre between the sidebar and the panel, not over it */
+  .chat-open:has(.shell:not(.noside)) dialog[open]:modal{left:var(--side-w);max-width:calc(100vw - var(--side-w) - var(--chat-w) - 32px)}
+}
+
+/* pasted Kumiban links as chips (src/web/ui/links.tsx): inline in the text, one line, ellipsis */
+.lchip{vertical-align:baseline;margin:0 1px}
+.lchipt{overflow:hidden;text-overflow:ellipsis}
+.chatp .bb a,.cbody a,.dbody a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
+
+.filenote{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--soft);font-size:var(--fs-12-5);color:var(--sub)}
+.filenote select{max-width:100%}
+/* board header: session pill popover (SPEC §11c) */
+.bwpop{width:min(420px,calc(100vw - 24px));padding:0}
+.bwhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.bwrow{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bwrow .btn{flex:none}
+.bwtext{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bwtext>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bwfoot{margin:8px 14px 10px}
+/* Kumiban link chips (SPEC §11c): card, decision, board; dashed and locked when private */
+.kbchip{display:inline-flex;align-items:center;gap:5px;max-width:280px;height:22px;padding:0 8px 0 6px;margin:0 1px;border:1px solid var(--line);border-radius:var(--r-chip);background:var(--card);color:var(--ink);font-size:12.5px;text-decoration:none;vertical-align:middle;white-space:nowrap}
+a.kbchip:hover{background:var(--hov)}
+.kbchip .kbt{overflow:hidden;text-overflow:ellipsis}
+.kbchip b.code{font-weight:600;font-size:var(--fs-11-5);flex:none}
+.kbchip svg{width:12px;height:12px;flex:none;color:var(--mut)}
+.kbchip.dec svg{color:var(--warn-ink)}
+.kbsw{width:10px;height:10px;border-radius:2px;flex:none}
+.kbchip.nope{color:var(--mut);background:var(--soft);border-style:dashed;cursor:default}
+/* "Not picked up yet · Hand to another agent" under the last message */
+.mstat .linkbtn{border:0;background:none;padding:0;color:var(--acc);cursor:pointer;font:inherit;text-decoration:underline}
+
+/* v1.3.0 session chats (SPEC §11e item 22): threads under their agent, the session header, the ended bar and
+   the not-listening hint */
+.sthread{display:flex;align-items:center;gap:var(--s-sm);margin:0 var(--s-sm) 1px;width:calc(100% - 16px);padding:var(--s-xs) var(--s-md) var(--s-xs) 58px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.sthread:hover{background:var(--hov)}
+.sthread .t1{color:var(--mut)}
+.schead{display:flex;flex-direction:column;gap:2px;min-width:0}
+.schead .scmeta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2xs) var(--s-sm);font-size:var(--fs-xs);color:var(--mut);min-width:0}
+.schead .chip{flex:none}
+.chstat .stline{vertical-align:middle}
+.endedbar{display:flex;flex-wrap:wrap;gap:var(--s-sm);align-items:center;padding:var(--s-md) var(--s-lg);border-top:1px solid var(--line);background:var(--soft);font-size:var(--fs-sm)}
+.endedbar span{flex:1;min-width:200px;color:var(--sub)}
+.listenhint{display:flex;gap:var(--s-sm);align-items:flex-start;font-size:var(--fs-sm);background:var(--sunk);border-radius:8px;padding:var(--s-sm) var(--s-md);margin:0 0 var(--s-sm)}
+.listenhint .stdot{margin-top:4px}
+.listenhint code{font-size:var(--fs-xs);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.schead .scname{display:flex;align-items:center;gap:var(--s-xs);min-width:0}
+
+/* SPEC §11h item 6 · sessions the Kumiban plugin wakes (prototype agents.css .pushl) */
+.pushl{display:inline-flex;align-items:center;gap:3px;color:var(--ok-ink)}
+.pushl svg{flex:none}

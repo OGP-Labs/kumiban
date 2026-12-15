@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: FSL-1.1-MIT
+// Dialogs (prototype components/dialogs.js): the modal dialog and the alert confirm.
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode } from "react";
+import { Icon } from "./icons.tsx";
+
+/* ---------- Dialog: native <dialog> (traps focus, Esc closes), focus restored on close ---------- */
+// Esc closes only the top dialog: React passes cancel up its tree, so a dialog opened from another (Edit labels over a
+// card) must not close its parent too
+export function Dialog({ open, onClose, title, children, className = "", label, role }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; className?: string; label?: string; role?: "alertdialog" }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const prev = useRef<Element | null>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    // showModal focuses the first control (often Close); a field marked data-autofocus takes the focus instead
+    if (open && !d.open) { prev.current = document.activeElement; d.showModal(); d.querySelector<HTMLElement>("[data-autofocus]")?.focus(); }
+    if (!open && d.open) { d.close(); if (prev.current instanceof HTMLElement) prev.current.focus(); prev.current = null; }
+  }, [open]);
+  const titleId = useId();
+  return (
+    <dialog ref={ref} role={role} className={`dlg ${className}`} aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}
+      onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}>
+      {open && (<>
+        {title && <div className="dlgh"><h2 id={titleId}>{title}</h2><button type="button" className="btn ghost icon end" aria-label="Close" onClick={onClose}><Icon n="x" /></button></div>}
+        {children}
+      </>)}
+    </dialog>
+  );
+}
+
+/* ---------- ConfirmDialog: the alert confirm (prototype confirmModal) ---------- */
+// no header bar and no ×: the bold title, the text, Cancel and the action (red unless `safe`); the action has the focus
+export function ConfirmDialog({ open, title, body, okLabel, onOk, onCancel, safe, busy, children }: { open: boolean; title: string; body: ReactNode; okLabel: string; onOk: () => void; onCancel: () => void; safe?: boolean; busy?: boolean; children?: ReactNode }) {
+  return (
+    <Dialog open={open} onClose={onCancel} label={title} role="alertdialog" className="tiny cfdlg">
+      <div className="stack cfbox">
+        <b className="cft">{title}</b>
+        <div className="sub">{body}</div>
+        {children}
+        <div className="row cfacts"><button type="button" className="btn" onClick={onCancel}>Cancel</button><button type="button" data-autofocus className={`btn ${safe ? "pri" : "danger solid"}`} aria-busy={busy || undefined} disabled={busy} onClick={onOk}>{okLabel}</button></div>
+      </div>
+    </Dialog>
+  );
+}

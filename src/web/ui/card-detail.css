@@ -1,0 +1,370 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Card detail (SPEC §7 Card detail, "Card detail layout") and the Activity drawer. Tokens only. The card dialog itself
+   is ported from the prototype (.modal.cardm) at the end of this file. */
+.in.sm{height:32px;padding:var(--s-2xs) var(--s-sm);font-size:13px}
+.sm{font-size:12.5px}
+.mut{color:var(--mut)}
+.linkish{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.linkish:hover{text-decoration:underline}.linkish:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.linkish.sm{color:var(--sub)}
+/* description */
+.md{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.md :first-child{margin-top:0}.md :last-child{margin-bottom:0}
+/* headings, task lists and quotes as design/shared.css .mdx (markdown.ts renders # as h3, ## as h4, ### as h5) */
+.md h3{font-size:17px;margin:14px 0 6px;font-weight:650}
+.md h4{font-size:15px;margin:12px 0 6px;font-weight:650}
+.md h5{font-size:14px;margin:10px 0 4px;font-weight:650;color:var(--sub)}
+.md h6{font-size:13px;margin:10px 0 4px;font-weight:650;color:var(--sub)}
+.md ul.mdtask{list-style:none;padding-left:2px}
+.md ul.mdtask li{display:flex;gap:8px;align-items:flex-start}
+.md ul.mdtask li>p{margin:0}
+.md .mdck{flex:none;width:15px;height:15px;margin-top:3px;border:1.5px solid var(--line2);border-radius:4px;display:grid;place-items:center;font-size:10px;color:var(--acc-ink)}
+.md li.on .mdck{background:var(--ok-dot);border-color:var(--ok-dot)}
+.md li.on{color:var(--mut);text-decoration:line-through}
+.md code{font-family:var(--font-mono,monospace);font-size:12.5px;background:var(--sunk);padding:1px 4px;border-radius:4px}
+.md pre{background:var(--sunk);padding:var(--s3);border-radius:var(--r-ctl);overflow:auto}.md pre code{background:none;padding:0}
+.md blockquote{margin:0;padding-left:var(--s3);border-left:3px solid var(--line2);color:var(--sub)}
+.md hr{border:0;border-top:1px solid var(--line)}
+/* the description editor (prototype card-detail.css .mded, .mdbar, .mdb, .mdsep, .mdta, .mdprev, .mdfoot; design/shared.css .mdseg) */
+.mded{border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.mded:focus-within{border-color:var(--acc);box-shadow:var(--ring)}
+.mdbar{display:flex;align-items:center;gap:2px;padding:5px 6px;border-bottom:1px solid var(--line);background:var(--soft);flex-wrap:wrap}
+.mdb{width:30px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--sub);cursor:pointer;padding:0}
+.mdb svg{width:16px;height:16px}
+.mdb:hover:not(:disabled){background:var(--hov2);color:var(--ink)}
+.mdb:disabled{opacity:.35;cursor:default}
+.mdb:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.mdsep{width:1px;height:18px;background:var(--line2);margin:0 4px}
+.mdseg{display:flex;background:var(--sunk);border-radius:7px;padding:2px}
+.mdseg button{border:0;background:none;font:inherit;font-size:12.5px;padding:4px 10px;border-radius:5px;color:var(--sub);cursor:pointer}
+.mdseg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh1)}
+.mdseg button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.mdta{display:block;width:100%;min-height:150px;border:0;outline:0;resize:vertical;padding:12px 14px;font:inherit;font-size:14px;line-height:1.55;background:transparent;color:var(--ink);box-shadow:none}
+.mdprev{padding:12px 14px;min-height:150px}
+.mdfoot{margin-top:8px;gap:8px}
+@media (max-width:760px){.mdfoot .t1{display:none}.mdb{width:34px;height:34px}.mdta{font-size:16px}}
+.hint{font-size:12px;color:var(--mut)}
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tab{border:0;background:none;padding:8px 10px;font-size:13px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:550} /* SPEC §10: tabs are neutral */
+.tab:hover{color:var(--ink)}.tab:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.tabs.sm .tab{padding:4px 8px}
+.tab .cnt{color:var(--mut);font-size:12px;margin-left:2px}
+/* attachments */
+.fopen{border:0;padding:0;background:none;cursor:pointer;border-radius:var(--r-chip)}.fopen:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* picture thumbnails (images only, SPEC §11g item 9); other files get the type tile (.ftile, base.css) */
+.fthumb{width:72px;height:52px;border-radius:var(--r-chip);object-fit:cover;display:block;flex:none;border:1px solid var(--line)}
+dialog.dlg.viewer{display:flex;flex-direction:column}
+dialog.dlg.viewer[open]{display:flex}
+.vbody{flex:1;min-height:0;display:grid;place-items:center;padding:var(--s4);overflow:auto;background:var(--sunk)}
+.vbody img{max-width:100%;max-height:100%;object-fit:contain}
+.vfile{display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+/* viewer header (prototype viewerModal .mh): name, size, then ‹ n / m ›, Copy link and × */
+.vhead{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-14) var(--s-22);border-bottom:1px solid var(--line);font-size:var(--fs-12-5);color:var(--mut);flex:none}
+.vhead>b{color:var(--ink);min-width:0}
+.vhead .vctl{gap:var(--s-sm);flex:none}
+.viewer .vbody{background:var(--soft);padding:24px}
+/* checklists */
+/* comments and activity */
+/* the @ picker (prototype menPop: design/shared.css .menpop) and a mention in a comment (.men) */
+.menpop{left:0;right:auto;top:calc(100% + 4px);bottom:auto;width:300px;padding:4px;z-index:30}
+.menpop .mi{display:flex;align-items:center;gap:var(--s-sm);cursor:pointer}
+.menpop .mi.act{background:var(--hov)}
+.menpop .menn{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menpop .menlbl{margin:0;padding:var(--s-xs) var(--s-md) var(--s-3xs);font-size:var(--fs-xs);color:var(--mut)}
+.men{color:var(--acc-text);font-weight:600;background:var(--acc-bg);border-radius:4px;padding:0 3px}
+.refbtn{border:0;background:var(--sunk);border-radius:var(--r-chip);padding:0 6px;font-family:var(--font-mono,monospace);font-size:11.5px;color:var(--ink);cursor:pointer}
+.refbtn:hover{background:var(--hov)}.refbtn:focus-visible{outline:2px solid var(--acc)}
+/* Activity drawer: one row per event */
+.drawer .acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-lg)}
+.drawer .act{display:flex;gap:var(--s-sm);font-size:var(--fs-sm);line-height:1.45}
+.drawer .act .av{flex:none;font-size:10px}
+.drawer .meta{font-size:var(--fs-xs);color:var(--mut)}
+/* Activity drawer */
+/* the board's Activity drawer (prototype .drawer): under the top bar, 400 px, slides in from the right, and sits left of
+   an open chat panel instead of covering it */
+.drawer{position:fixed;top:56px;right:0;bottom:0;width:min(400px,100vw);z-index:35;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--sh2);display:flex;flex-direction:column;animation:slideIn var(--med) var(--ease)}
+@keyframes slideIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:761px){.chat-open .drawer{right:var(--chat-w,0px)}}
+@media (prefers-reduced-motion:reduce){.drawer{animation:none}}
+/* drawer head and segmented control (prototype board.js drawer, board.css .actseg, design/shared.css .seg) */
+.drawer .acthd{padding:16px 18px 10px}
+.drawer .acthd h2{margin:0;gap:var(--s-sm);font-size:var(--fs-lg);font-weight:600}
+.drawer .actsegw{padding:0 18px 12px;border-bottom:1px solid var(--line)}
+.drawer .actseg{display:flex;width:100%;border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden;background:var(--panel)}
+.drawer .actseg button{flex:1;white-space:nowrap;font-size:12.5px;border:0;padding:7px 12px;background:none;cursor:pointer;color:var(--sub)}
+.drawer .actseg button.on{background:var(--ink);color:var(--bg);font-weight:500}
+.drawer .actseg button.on .muted{color:inherit;opacity:.7}
+.drawer .actseg button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.drawer .evdec{display:inline-flex;vertical-align:-2px;margin-right:var(--s-2xs);color:var(--dec-ic)}
+.drawerb{flex:1;overflow:auto;padding:var(--s4)}
+/* upload progress (card files and comment files) */
+.upbar{display:flex;align-items:center;gap:var(--s2)}
+.upbar progress{flex:1;min-width:60px;height:6px;accent-color:var(--ink);background:var(--sunk)} /* SPEC §11c: --ink on --sunk */
+/* a comment's own files under it (prototype mFiles; screens/chat.css .mfiles/.mimg, design/shared.css .mfile); chat.css
+   draws chat's own bigger bubbles, so these are scoped to the card's stream */
+.stream .mfiles{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:flex-start}
+.stream .mimg{width:240px;height:160px;max-height:none;aspect-ratio:auto;border-radius:14px;background:var(--sunk)}
+.stream .mfile{width:auto;gap:10px;padding:8px 12px;border-radius:14px;background:var(--panel)}
+.stream .mfile:hover{border-color:var(--acc);box-shadow:none}
+.stream .mfname{display:block;max-width:220px}
+/* a resolved decision in the stream: the whole row opens it */
+.stream .evli{list-style:none}
+.ev.evdecr{color:var(--ink);text-decoration:none;cursor:pointer;border-radius:var(--r-chip)}
+.ev.evdecr:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.evdecm{gap:6px;margin-top:4px;flex-wrap:wrap}
+/* 1.6.2: a long answer label wraps the date to the next line instead of squeezing it into three */
+.evdecm .meta2{white-space:nowrap}
+/* SPEC §11i item 2: a long answer label wraps inside its chip */
+.evdecm .chip{white-space:normal;text-align:left}
+.av.tav{background:var(--card);color:var(--sub);box-shadow:inset 0 0 0 1.5px var(--line-strong);border:0}
+/* Move to another board (SPEC §11c) */
+.mvlist{display:flex;flex-direction:column;max-height:320px;overflow:auto}
+.mvlist .mi{display:flex;align-items:center;gap:var(--s2);width:100%}
+.mvsw{width:10px;height:10px;border-radius:2px;flex:none}
+.mvq{padding:2px 6px 6px}.mvq .in{width:100%}
+.mvboard .mvnone{padding:8px 10px}
+.mvboard .mvhint{margin:6px 10px}
+/* Upload chips (SPEC §11c): thumbnail or type, name, "41%" + 3 px bar, or "Upload failed" + Retry; × cancels */
+.staged{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.upwrap{display:block}
+.upchip{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;max-width:100%;height:32px;padding:0 2px 0 5px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);font-size:12.5px}
+.upchip.upfailed{border-color:var(--bad-ink)}
+.upthumb{width:22px;height:22px;border-radius:4px;object-fit:cover;flex:none}
+.upname{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upfail{color:var(--bad-ink);font-weight:500}
+.upchip .upbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--sunk);display:block}
+.upchip .upbar b{display:block;height:100%;background:var(--ink);transition:width .25s}
+@media (prefers-reduced-motion:reduce){.upchip .upbar b{transition:none}}
+
+/* ===== Card detail, ported from prototype/index.html .modal.cardm (§11d fidelity pass, docs/fidelity/board.md) ===== */
+dialog.dlg.carddlg{width:min(1120px,calc(100vw - 32px));max-width:none;height:calc(100dvh - 48px);max-height:none;background:var(--panel);border-radius:var(--r-dlg);overflow:hidden;box-shadow:var(--sh3);animation:cardmIn .26s var(--spring)}
+dialog.dlg.carddlg::backdrop{animation:cardmFade .18s ease-out}
+@keyframes cardmIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes cardmFade{from{opacity:0}to{opacity:1}}
+dialog.dlg.carddlg:focus{outline:none}
+.cd{position:relative;display:flex;flex-direction:column;height:100%}
+.cd>.dlgb{padding:var(--s-xl) var(--s-3xl)}
+/* chips inside the card as design/shared.css .chip, .c-ok, .c-n (and .c-bad for Urgent, prototype priChip) */
+.cd .chip{height:auto;font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-chip);gap:6px;white-space:nowrap;line-height:16px}
+.cd .chip.c-ok{background:var(--ok-bg);color:var(--ok-ink)}.cd .chip.c-n{background:var(--sunk);color:var(--mut)}.cd .chip.c-bad{background:var(--bad-bg);color:var(--bad-ink)}
+/* header: list button, "formerly", Archived · ⋯ and × */
+.cd .mh{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-md);padding:var(--s-14) var(--s-22);border-bottom:1px solid var(--line);font-size:var(--fs-12-5);color:var(--mut);flex:none}
+.mhlistbtn{font-weight:600}
+.formerly{font-size:var(--fs-xs);color:var(--mut)}
+/* two columns: the card on the left, comments and activity on the right; the divider resizes the right one */
+.cm{position:relative;flex:1;min-height:0;display:flex;flex-wrap:nowrap;align-items:stretch}
+.cm>.l{--cm-gut:calc(26px + var(--s-sm));flex:999 1 520px;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-2xl) var(--s-28) var(--s-28);display:flex;flex-direction:column;gap:var(--s-22)}
+.cm>.r{flex:0 0 var(--asideW,380px);min-width:300px;overflow-y:auto;overscroll-behavior:contain;background:var(--soft);border-left:1px solid var(--line);padding:var(--s-18) var(--s-2xl);display:flex;flex-direction:column;gap:var(--s-xl)}
+.cmsplit{flex:none;width:9px;margin:0 calc(-1 * var(--s-2xs));z-index:2;cursor:col-resize;position:relative;touch-action:none}
+.cmsplit::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;transition:background .15s,width .15s,left .15s}
+.cmsplit:hover::after,.cmsplit.drag::after,.cmsplit:focus-visible::after{background:var(--acc);width:3px;left:3px}
+.cmsplit:focus-visible{outline:none}
+.dropzone2{display:none;position:absolute;inset:var(--s-sm);z-index:5;align-items:center;justify-content:center;gap:var(--s-sm);border:2px dashed var(--acc);border-radius:12px;background:color-mix(in srgb,var(--acc) 8%,transparent);color:var(--acc);font-weight:600;pointer-events:none}
+.cm.dropping .dropzone2{display:flex}
+/* title row: the done ring and the title */
+.ttlrow{display:flex;gap:var(--s-md);align-items:flex-start}
+.ttlrow .cdone{flex:none;width:26px;height:26px;margin:var(--s-xs) var(--s-2xs) 0 0;opacity:1;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+.ttlrow .cdone:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ttlrow .ring{box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--mut);display:grid;place-items:center;color:var(--acc-ink);transition:background var(--med),border-color var(--med)}
+.ttlrow .ring svg{opacity:0;transform:scale(.5);transition:opacity var(--fast),transform var(--med) var(--ease)}
+.ttlrow.done .ring{background:var(--ok-dot);border-color:var(--ok-dot)}.ttlrow.done .ring svg{opacity:1;transform:none}
+.ttlrow .cdt{flex:1;height:auto;min-height:0;letter-spacing:-.01em;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-xs));padding:var(--s-3xs) var(--s-xs);resize:none;font-family:var(--font-head);font-size:var(--fs-title);font-weight:700;line-height:var(--lh-title);field-sizing:content}
+.in.plain{border-color:transparent;background:transparent}
+.in.plain:hover{border-color:var(--line2)}.in.plain:focus{border-color:var(--acc);background:var(--panel)}
+/* actions and fields line up with the title (past the ring) */
+.cm .acts{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-left:var(--cm-gut)}
+.rel{position:relative}
+.cm .fields{display:flex;flex-wrap:wrap;gap:var(--s-18) var(--s-26);margin-left:var(--cm-gut)}
+.field>span:first-child{display:block;margin-bottom:var(--s-xs);font-size:var(--fs-xs);font-weight:600;color:var(--sub)}
+.chipbtn{display:inline-flex;align-items:center;gap:var(--s-xs);border:0;background:var(--sunk);color:var(--ink);border-radius:var(--r-chip);padding:5px var(--s-md);font:inherit;font-size:var(--fs-sm);cursor:pointer;transition:background-color var(--fast),transform .15s var(--spring)}
+.chipbtn:hover{background:var(--hov);color:var(--ink)}.chipbtn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ownbtn{height:30px;border-radius:999px;padding:0 var(--s-md) 0 3px;gap:var(--s-xs)}
+.ownbtn .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.duerow{gap:var(--s-xs)}
+.duerow .chipbtn{height:32px}
+.duerow .badge2.pill{height:20px;display:inline-flex;align-items:center;padding:0 var(--s-xs);border-radius:var(--r-chip);font-size:10px;font-weight:500;letter-spacing:.03em}
+.duerow .b-bad{background:var(--bad-bg);color:var(--bad-ink)}.duerow .b-ok{background:var(--ok-bg);color:var(--ok-ink)}
+/* priority: a grey pill like the prototype's chip button, with the level as on the card face */
+.prib{height:32px}
+.ckpop{gap:var(--s-sm);padding:4px 8px 8px}
+.pchip{font-size:var(--fs-2xs);font-weight:600;letter-spacing:.03em;color:var(--sub)}
+.pchip.p-urgent{color:var(--bad-ink)}
+.duepop{display:flex;flex-direction:column;gap:var(--s-sm);padding:var(--s-2xs) var(--s-sm) var(--s-sm)}
+.duepop .row{gap:var(--s-xs)}
+/* the native date field (the prototype has no designed calendar): tokens for type, colour and the picker icon; its
+   calendar follows the theme through color-scheme (Dark gets a dark calendar) */
+.duepop input[type=date]{color-scheme:inherit;font-family:inherit;font-size:var(--fs-md);font-variant-numeric:tabular-nums;color:var(--ink);cursor:text}
+.duepop input[type=date]::-webkit-datetime-edit-fields-wrapper{padding:0}
+.duepop input[type=date]::-webkit-datetime-edit-text{color:var(--mut)}
+.duepop input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;border-radius:var(--r-chip);padding:var(--s-3xs);opacity:.7;transition:opacity var(--fast),background-color var(--fast)}
+.duepop input[type=date]::-webkit-calendar-picker-indicator:hover{opacity:1;background-color:var(--hov)}
+.pop .ck{margin-left:auto;color:var(--ink)}
+/* labels: bars on the card, a + that opens the picker */
+.lblfield{gap:var(--s-2xs)}
+:root .cm .lbar.lbig{height:32px;min-width:48px;padding:0 var(--s-lg);border:0;border-radius:4px;font-size:var(--fs-sm);font-weight:600;line-height:32px;cursor:pointer}
+.lbar.lbig:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lbladd{height:32px;width:32px;justify-content:center;padding:0}
+.lblpop .mi{gap:var(--s-sm)}
+:root .lblpop .lbar.lpick{display:flex;align-items:center;flex:1;min-width:0;width:100%;height:28px;padding:0 var(--s-md);border-radius:var(--r-chip);font-size:var(--fs-sm);font-weight:600;line-height:28px}
+.lck{width:16px;flex:none;text-align:center;color:var(--ink)}
+.lblpop .lnew{padding:var(--s-2xs) var(--s-xs)}.lblpop .lnew .in{width:100%}
+/* sections: an icon column, then the body */
+.sec2{display:flex;gap:var(--s-lg)}
+.sec2>.ico{width:24px;flex:none;color:var(--sub);padding-top:3px}
+.sec2>.bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s-sm)}
+.sec2 h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.sec2 .hd{display:flex;align-items:center;gap:var(--s-sm);min-height:32px}
+.descv{cursor:pointer;border-radius:var(--r-ctl);padding:var(--s-sm) var(--s-md);margin:calc(-1 * var(--s-sm)) calc(-1 * var(--s-md))}
+.descv:hover{background:var(--hov)}
+.mdx{line-height:1.55;font-size:var(--fs-md);overflow-wrap:anywhere}
+.descempty{width:100%;min-height:56px;border:0;background:var(--sunk);border-radius:var(--r-chip);padding:var(--s-md) var(--s-lg);text-align:left;color:var(--sub);font:inherit;font-size:var(--fs-md);cursor:pointer}
+.descempty:hover{background:var(--hov);color:var(--ink)}.descempty:focus-visible{outline:2px solid var(--acc)}
+/* attachments: prototype screens/card-detail.js puts each .arow straight in the section's .bd (8 px apart); the list
+   keeps that gap. Not .files: that is the prototype's tile grid, which the app uses for decision files (.dfiles.files). */
+.arows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-sm)}
+.arow{display:flex;gap:var(--s-lg);align-items:center;padding:var(--s-2xs);border-radius:var(--r-chip)}
+.arow:hover{background:var(--hov)}
+.arow .th{width:88px;height:60px;flex:none;display:grid;place-items:center;overflow:hidden;border:0;padding:0;border-radius:4px;background:var(--sunk);color:var(--mut);cursor:pointer}
+.arow .th:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.arow .th .fthumb{width:100%;height:100%;border:0;border-radius:0}
+.arow .grow{min-width:0}
+.aname{display:block;max-width:100%;padding:0;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aname:hover{background:none;text-decoration:underline}
+.ameta{font-size:var(--fs-xs);color:var(--mut)}
+.ameta .lnk,.ev .lnk{color:var(--mut);font-size:var(--fs-xs);font-weight:400;text-decoration:underline}
+/* checklists: title, % bar, items with the animated box, click to edit, drag */
+.cktitle{font-weight:600;font-size:var(--fs-lg);height:32px;padding:var(--s-2xs) var(--s-xs);margin-left:calc(-1 * var(--s-xs))}
+.prog{display:flex;align-items:center;gap:var(--s-md);margin:0 0 var(--s-3xs) calc(-1 * var(--cm-gut))}
+.prog .n{width:32px;text-align:right;padding-right:var(--s-xs);font-size:var(--fs-2xs);color:var(--mut)}
+.prog .bar{flex:1;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .35s var(--ease),background .3s}
+.prog .bar.full i{background:var(--ok-dot)}
+.items{list-style:none;margin:0 0 0 calc(-1 * var(--cm-gut));padding:0;min-height:6px;display:flex;flex-direction:column}
+.ci{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-3xs) var(--s-xs);border-radius:var(--r-chip);cursor:grab;touch-action:manipulation}
+.ci:hover{background:var(--hov)}.ci:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+/* dragging an item (prototype .ci.dragghost): a lifted copy, tilted 1.5°, that straightens as it lands */
+.ci.dragghost{background:var(--panel);border-radius:var(--r-chip);box-shadow:var(--sh2);rotate:1.5deg;cursor:grabbing;transition:rotate .18s var(--ease)}
+.landing .ci.dragghost{rotate:0deg}
+@media (prefers-reduced-motion:reduce){.ci.dragghost{rotate:none}}
+.ci.ph{min-height:36px;background:color-mix(in srgb,var(--ink) 7%,transparent);outline:1.5px dashed color-mix(in srgb,var(--ink) 18%,transparent);outline-offset:-1.5px}
+.ci.ph>*{visibility:hidden}
+.cm .cbx{width:18px;height:18px;flex:none;display:grid;place-items:center;padding:0;border:1.5px solid var(--line2);border-radius:5px;background:var(--panel);color:var(--acc-ink);cursor:pointer;transition:background var(--med),border-color var(--med),transform var(--fast)}
+.cm .cbx svg{opacity:0}.cm .cbx svg path{stroke-dasharray:18;stroke-dashoffset:18;transition:stroke-dashoffset .25s .04s var(--ease)}
+.cm .cbx:hover{border-color:var(--line-strong)}.cm .cbx:active{transform:scale(.85)}
+.cm .cbx.on{background:var(--ok-dot);border-color:var(--ok-dot)}.cm .cbx.on svg{opacity:1}.cm .cbx.on svg path{stroke-dashoffset:0}
+.cm .cbx:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.itxt{flex:1;min-width:0;min-height:32px;margin-left:var(--s-xs);padding:var(--s-xs);border:0;background:none;border-radius:var(--r-chip);font:inherit;line-height:20px;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere;transition:color var(--med)}
+.itxt:hover{background:var(--sunk)}.itxt:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.ci.done .itxt{color:var(--mut);text-decoration:line-through}
+.ciedit{flex:1;height:32px;margin-left:var(--s-xs);padding:var(--s-2xs) var(--s-sm)}
+.ci .x{display:grid;place-items:center;border:0;background:none;color:var(--mut);cursor:pointer;opacity:0;padding:3px;border-radius:5px}
+.ci:hover .x,.ci .x:focus-visible{opacity:1}.ci .x:hover{background:var(--hov);color:var(--ink)}
+.chip.c-dec{background:var(--dec-bg);color:var(--sub);font-weight:500;display:inline-flex;align-items:center;gap:var(--s-2xs);text-decoration:none;white-space:nowrap}
+.chip.c-dec svg{color:var(--dec-ic)}
+.ckall{font-size:var(--fs-sm);color:var(--mut)}
+.additem{display:flex;flex-direction:column;gap:var(--s-sm)}.additem textarea{height:auto;resize:none}
+/* comments and activity */
+.rcol{display:flex;flex-direction:column;gap:var(--s-xl)}
+.rhead h3{margin:0;gap:var(--s-sm);font-size:var(--fs-lg);font-weight:600}
+.cform{position:relative;display:flex;flex-direction:column;gap:var(--s-sm)}
+.cform textarea{min-height:40px;height:40px;padding:var(--s-sm) var(--s-md);resize:none;transition:height var(--fast)}
+.cform:focus-within textarea,.cform.has textarea{height:92px}
+.cform textarea:focus-visible{box-shadow:none;outline:none}
+.cform .cbtns{display:none;align-items:center;gap:var(--s-sm)}
+.cform:focus-within .cbtns,.cform.has .cbtns{display:flex}
+.cform .cbtns .hint{margin-left:auto;font-size:var(--fs-xs);color:var(--mut)}
+.cattach{position:relative;width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;background:none;border-radius:var(--r-ctl);color:var(--mut);cursor:pointer}
+.cattach:hover{background:var(--hov);color:var(--ink)}.cattach:focus-visible{box-shadow:0 0 0 2px var(--acc);outline:none}
+.stream{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.ev{display:flex;gap:var(--s-md);font-size:var(--fs-sm)}
+.ev .grow{min-width:0}
+.ev>.av{width:30px;height:30px;font-size:11px}
+.ev .bubble{margin:var(--s-2xs) 0;padding:var(--s-sm) var(--s-lg);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-ctl);box-shadow:var(--sh1);white-space:pre-line;overflow-wrap:anywhere}
+.ev .meta2{font-size:var(--fs-xs);color:var(--mut)}
+.ev .cacts{gap:var(--s-md)}
+.ev.log{align-items:flex-start}
+.evico{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:var(--r-ctl);background:var(--sunk);border:1px solid var(--line);color:var(--mut)}
+.evt{font-size:var(--fs-sm);color:var(--ink)}
+.evnone{font-size:var(--fs-sm);color:var(--mut)}
+@media (prefers-reduced-motion:reduce){dialog.dlg.carddlg,dialog.dlg.carddlg::backdrop{animation:none}.cm .cbx svg path,.prog .bar i{transition:none}}
+/* below 900 px the card is one scrolling column, full screen (SPEC §7.1) */
+@media (max-width:899px){
+  dialog.dlg.carddlg{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;margin:0}
+  .cd{overflow:auto;display:block}
+  .cm{display:block}
+  .cm>.l,.cm>.r{overflow:visible}
+  .cm>.r{border-left:0;border-top:1px solid var(--line)}
+  .cmsplit{display:none}
+}
+@media (max-width:760px){
+  .cd .mh,.cm>.l{padding-left:var(--s-xl);padding-right:var(--s-xl)}
+  .ttlrow .cdone{min-width:32px;min-height:32px}
+  .ci .x{min-width:36px;min-height:36px;opacity:1}
+  .ev .lnk{padding:var(--s-xs) var(--s-3xs);min-height:32px;display:inline-flex;align-items:center}
+}
+
+/* ===== Decisions on the card (prototype decSection / pinBlock / pinFull) ===== */
+.decsec>.ico{color:var(--dec-ic)}
+.decsec-n{margin-left:var(--s-xs);font-size:var(--fs-sm);font-weight:500;color:var(--mut)}
+.decsec .pin{display:flex;flex-direction:column;gap:var(--s-sm);padding:var(--s-lg);border:1px solid var(--dec-line);border-radius:var(--r-card);background:color-mix(in srgb,var(--dec-ic) 4%,var(--card))}
+.pinlist{display:flex;flex-direction:column;gap:var(--s-xs)}
+.pinrow{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.pinhd{display:flex;align-items:flex-start}
+.pinhd:hover{background:var(--hov)}
+.pinx{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:var(--s-sm);flex:1;min-width:0;padding:9px var(--s-xs) 9px var(--s-md);cursor:pointer}
+.pinx:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.pint{min-width:0}
+.pinrt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-sm);font-weight:600;line-height:1.35;color:var(--ink)}
+.pinrow.on .pinrt{display:block;-webkit-line-clamp:unset}
+.pinrt .ddot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);vertical-align:2px;margin-right:var(--s-xs)}
+.pinrm{display:block;margin-top:var(--s-3xs);font-size:var(--fs-xs);color:var(--mut)}
+.pinchev{flex:none;margin-top:var(--s-3xs);color:var(--mut);transition:transform .15s}
+.pinrow.on .pinchev{transform:rotate(180deg)}
+.pinbody{display:flex;flex-direction:column;gap:var(--s-sm);padding:var(--s-3xs) var(--s-md) var(--s-md)}
+.pinctx{margin:0;font-size:var(--fs-12-5);line-height:1.45;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pinfull{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--s-2xs);font-size:var(--fs-12-5);font-weight:500;color:var(--ink);text-decoration:none}
+.pinfull:hover{text-decoration:underline}
+.pinopts{display:flex;flex-direction:column;gap:var(--s-xs)}
+.toggle.pinopt{display:flex;align-items:center;border:1px solid var(--line);cursor:pointer;font:inherit;font-size:var(--fs-sm);color:var(--ink);text-align:left;width:100%;justify-content:flex-start;gap:var(--s-xs);padding:var(--s-sm) var(--s-md);background:var(--panel);border-radius:var(--r-ctl)}
+.toggle.pinopt.on{border-color:var(--ink);background:var(--hov)}
+.pinopt .grow{min-width:0}
+.pinopt .rec{margin-left:auto;font-size:var(--fs-2xs);font-weight:600;color:var(--ok-ink);white-space:nowrap}
+.pinfiles{gap:var(--s-xs)}
+.pinfiles .chipbtn{background:var(--panel);text-decoration:none}
+.pinacts{gap:var(--s-sm)}
+.pinmore{align-self:flex-start;font-size:var(--fs-12-5)}
+.decdone-t{display:inline-flex;align-items:center;gap:var(--s-xs);align-self:flex-start;margin-top:var(--s-md);padding:var(--s-2xs) var(--s-3xs);border:0;background:none;border-radius:var(--r-chip);font:inherit;font-size:var(--fs-sm);font-weight:500;color:var(--sub);cursor:pointer}
+.decdone-t:hover{color:var(--ink)}.decdone-t:focus-visible{outline:2px solid var(--acc)}
+.decdone-t .chev{display:inline-flex;transition:transform .15s}.decdone-t .chev.up{transform:rotate(180deg)}
+.decdone{display:flex;flex-direction:column;gap:var(--s-xs);margin-top:var(--s-xs)}
+.decdone-r{display:flex;gap:var(--s-md);align-items:flex-start;width:100%;box-sizing:border-box;padding:var(--s-md) var(--s-lg);border:1px solid var(--line);background:var(--panel);border-radius:var(--r-card);color:var(--ink);text-decoration:none}
+.decdone-r:hover{background:var(--hov)}
+.decdone-q{display:block;font-size:var(--fs-13-5);font-weight:600;line-height:1.35}
+.decdone-a{display:inline-flex;gap:5px;align-items:center;margin-top:var(--s-2xs);padding:1px 7px;border-radius:var(--r-chip);background:var(--ok-bg);color:var(--ok-ink);font-size:var(--fs-12-5);font-weight:500}
+.decdone-n{display:block;margin-top:var(--s-2xs);font-size:var(--fs-sm);color:var(--sub)}
+.decdone-m{display:block;margin-top:var(--s-2xs);font-size:var(--fs-xs);color:var(--mut)}
+.decdone-go{flex:none;margin-top:var(--s-3xs);color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.pinchev,.decdone-t .chev{transition:none}}
+@media (max-width:760px){.pinfull,.decdone-t,.pinmore{min-height:32px}}
+
+/* SPEC §11e item 11: the card's People field and picker (.addppl matches the Agents field's .addag) */
+.addppl{height:32px}
+.pplpop .pplq{display:block;margin:4px 8px 6px;width:calc(100% - 16px)}
+/* prototype peopleField: .pchips / .pchip with its .x (card-detail.css); .pchip here is scoped so the priority .pchip is untouched */
+.pchips{display:flex;flex-wrap:wrap;gap:var(--s-2xs);align-items:center}
+.pchips .pchip{display:inline-flex;align-items:center;gap:var(--s-xs);height:32px;padding:0 var(--s-2xs);border:1px solid var(--line);border-radius:99px;background:var(--panel);font-size:var(--fs-sm);font-weight:400;letter-spacing:0;color:var(--ink)}
+.pchips .pchip .x{border:0;background:none;color:var(--mut);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
+.pchips .pchip .x:hover{background:var(--hov);color:var(--ink)}
+.pchips .pchip .x svg{width:12px;height:12px}
+.pplpop .pguest{color:var(--mut);font-size:var(--fs-xs);font-weight:400}
+.pplpop .pplnone{margin:var(--s-xs) var(--s-md)}
+.pplpop .pplnote{margin:6px 10px 8px;font-size:var(--fs-xs);color:var(--mut)}
+.pplpop .pplnote b{color:var(--ink);font-weight:600}
+
+/* SPEC §11e item 18: a comment's or an agent activity row's author line; the name truncates before the time */
+.evhd{display:flex;align-items:baseline;gap:var(--s-xs);min-width:0}
+.evhd>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evhd>.meta2{flex:none;white-space:nowrap}
+.pplpop .mi .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

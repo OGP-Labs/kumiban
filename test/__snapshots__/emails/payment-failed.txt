@@ -1,0 +1,13 @@
+Subject: Payment failed for Acme Product: update your card by Dec 10, 2026
+
+Action needed
+We couldn’t take your payment
+
+The $30.00 charge for Kumiban Pro on Visa ending 4242 was declined (insufficient funds). Pro keeps working while we try again.
+
+Update the card by Dec 10, 2026, or Acme Product moves to Free and boards beyond 3 become read-only.
+
+Update payment method: https://kb.example.test/app?settings=workspace#card
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

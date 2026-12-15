@@ -1,0 +1,11 @@
+---
+subject: "{{agent}} is back in {{workspace}}, paused"
+preheader: "{{by}} removed it, then undid that. Reconnect it to carry on."
+---
+<p class="kicker">{{workspace}}</p>
+<h1>{{agent}} is back, paused</h1>
+<p>{{by}} removed your agent from <b>{{workspace}}</b>, then undid that. Its cards, comments and questions are where they were. It stays paused until you resume it.</p>
+{{#token}}<p><b>To reconnect it:</b> its old token was revoked when it was removed, and stays revoked. Make a new token on the Agents page, put it where the agent runs, then resume the agent.</p>{{/token}}
+{{^token}}<p><b>To reconnect it:</b> its sign-in was revoked when it was removed. Sign in again from the agent (in Claude Code: type /mcp, pick kumiban, choose Authenticate), then resume it on the Agents page.</p>{{/token}}
+{{> button label="Open Agents" url="{{app}}/app/agents"}}
+<p class="small">Didn’t expect this? Ask {{by}} or another admin of {{workspace}}.</p>

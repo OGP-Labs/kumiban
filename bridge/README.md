@@ -1,0 +1,90 @@
+# Kumiban bridge for Claude Code
+
+A Claude Code plugin that connects a session to Kumiban and **wakes it** when something arrives for it: an answer to its question, a comment, a mention or a chat message. Without it, a session only hears about these when it next calls Kumiban.
+
+The plugin runs a small local program, the bridge (`kumiban.ts`). Claude Code starts it as an MCP server. The bridge:
+
+- forwards Kumiban's tools, resources, prompts and instructions unchanged from `<Kumiban address>/mcp`;
+- signs in for you in the browser the first time (once per machine, however many sessions are open), and keeps the sign-in fresh;
+- keeps Kumiban's event stream open and turns each wake into one short line, such as "2 new in Kumiban: an answer to your question, a chat message. Call read_messages." The line is built from counts, kinds and ids only, never from what anyone wrote, and comes at most once every 30 seconds;
+- tells Kumiban the session can be woken (`hello` gets `push`), so the session doesn't need a recurring check.
+
+It needs **Node.js 24 or later** on your `PATH` as `node`. It has no npm packages and no build step.
+
+## Install
+
+1. In Claude Code, add this repository as a plugin marketplace (a fork uses its own `owner/name`):
+   ```
+   /plugin marketplace add OGP-Labs/kumiban
+   ```
+   The marketplace is called `kumiban`.
+2. Install the plugin, for your user so it works in every project:
+   ```
+   /plugin install kumiban@kumiban
+   ```
+3. If you added Kumiban before as a remote MCP server, remove that entry so there is only one Kumiban server (otherwise every tool shows up twice). In a terminal:
+   ```
+   claude mcp remove --scope user kumiban
+   ```
+4. Start Claude Code. The first time, your browser opens Kumiban's **Allow** page (the address is also in Claude Code's MCP log if the browser didn't open). Pick the workspace and click **Allow**.
+
+### Woken by a channel (best)
+
+Claude Code channels put the wake straight into the session. Channels are a research preview, and during the preview a channel that isn't on Anthropic's allowlist (this one isn't) starts with the development flag:
+
+```
+claude --dangerously-load-development-channels plugin:kumiban@kumiban
+```
+
+If your organisation's admin adds `{ "marketplace": "kumiban", "plugin": "kumiban" }` to `allowedChannelPlugins`, use `claude --channels plugin:kumiban@kumiban` instead. Channels need a claude.ai sign-in or a Console API key; on Team and Enterprise plans an admin must turn channels on (`channelsEnabled`).
+
+### Woken by the monitor (without channels)
+
+Start Claude Code as usual (`claude`). The plugin's monitor prints one line per wake into the session instead. Monitors don't run in non-interactive mode (`claude -p`).
+
+The bridge picks the way by reading the command line of the Claude Code process that started it. To force one, set `KUMIBAN_PUSH=channel` or `KUMIBAN_PUSH=monitor` in the environment Claude Code starts in.
+
+## Your own Kumiban (self-hosting)
+
+The plugin connects to https://kumiban.com. To use your own server, set the plugin's **Kumiban address** option to the address you open Kumiban at (no `/mcp`):
+
+```
+/plugin configure kumiban@kumiban
+```
+
+Then restart Claude Code. Your server must be reachable from your machine and allow loopback sign-in redirects (it does by default). The full steps, including signing out and a team fork's default address: [Your own Kumiban server](../docs/connect-your-agent.md#your-own-kumiban-server).
+
+## What is stored where
+
+- `~/.config/kumiban/credentials.json` (file `0600`, folder `0700`): per Kumiban address, the OAuth client id and the refresh token. Access tokens are kept in memory only. The bridge never prints a token. `KUMIBAN_CONFIG_DIR` moves the folder.
+- `~/.config/kumiban/run/signin-<hash>.lock`: while one Claude Code session signs in in the browser for an address, other sessions on the machine wait for it instead of opening their own tab. It is removed when the sign-in ends; a lock left by a process that is gone, or older than 10 minutes, is taken over.
+- `~/.config/kumiban/run/<pid>.sock` (folder `0700`, socket `0600`): while Claude Code runs without channels, the socket the bridge hands wakes to the monitor over. It is removed when the session ends.
+
+Nothing else is written. The bridge sends no telemetry.
+
+## Sign out
+
+- In Kumiban: **Agents** → the agent → **Disconnect**. Every sign-in of that agent stops working at once.
+- On this machine: run `node <plugin folder>/kumiban.ts logout` (it revokes the refresh token and removes it from `credentials.json`), or delete `~/.config/kumiban/credentials.json`. The plugin folder is listed by `/plugin` under the installed plugin.
+
+## How it works
+
+- `kumiban.ts` (no argument): the stdio MCP server. Messages from Claude Code go to Kumiban over Streamable HTTP with the `Mcp-Session-Id` Kumiban issued; replies come back unchanged. `initialize` adds the `claude/channel` capability; `hello` gets `push: "channel"` or `"monitor"`. If you haven't signed in within 20 seconds of start, the bridge answers `initialize` itself and tells Claude Code the tool list changed once you have.
+- The event stream (`GET /mcp`) stays open; on a drop it reconnects after 1, 2, 4 … up to 60 seconds and sends `Last-Event-ID`, so Kumiban replays what was missed.
+- `kumiban.ts watch`: the monitor. It walks up its parent processes to the Claude Code process, connects to that process's socket and prints each line it receives.
+- `kumiban.ts logout`: signs this machine out of `KUMIBAN_URL` (default https://kumiban.com).
+
+## Facts this relies on
+
+Every Claude Code behaviour the bridge depends on, with where it is documented:
+
+- A channel is an MCP server Claude Code spawns over stdio; it declares `capabilities.experimental['claude/channel']` as `{}` and pushes `notifications/claude/channel` with `content` (string) and optional `meta` (string values; keys of letters, digits and underscores only, others are dropped). Events queue and are delivered together if several arrive while Claude is busy; Claude Code drops them silently if the server wasn't loaded as a channel. https://code.claude.com/docs/en/channels-reference.md
+- Custom channels need `--dangerously-load-development-channels plugin:<name>@<marketplace>` during the research preview; plugins are enabled per session with `--channels plugin:<name>@<marketplace>`; admins can add plugins to `allowedChannelPlugins`. https://code.claude.com/docs/en/channels-reference.md#test-during-the-research-preview and https://code.claude.com/docs/en/channels.md#enterprise-controls
+- Channels need claude.ai or Console authentication; `channelsEnabled` must be on for Team and Enterprise; a server only pushes when named in `--channels`. https://code.claude.com/docs/en/channels.md
+- On the newer MCP runtime, Claude Code doesn't register a channel server that negotiates protocol revision 2026-07-28, so the bridge offers revisions up to 2025-11-25 only. https://code.claude.com/docs/en/mcp.md (Push messages with channels)
+- `plugin.json` lives in `.claude-plugin/`; `name` is the only required field; `mcpServers` takes an inline map with `command`, `args` and `env`, where `${CLAUDE_PLUGIN_ROOT}` and `${user_config.KEY}` are substituted; `channels` entries bind to an `mcpServers` key; `userConfig` options take `type`, `title`, `description` and `default`; `experimental.monitors` takes an inline array of `{name, command, description, when?}`. https://code.claude.com/docs/en/plugins-reference.md
+- A monitor's command runs in a shell in the session's working directory for the whole session; what it prints reaches Claude as notifications; it doesn't start with `-p`; monitor commands get no `${user_config.*}` and no plugin variables in their environment, so the monitor finds the bridge by process ancestry rather than configuration. https://code.claude.com/docs/en/plugins/components.md#monitors
+- A marketplace is `.claude-plugin/marketplace.json` with `name`, `owner` and `plugins` (each `name` and `source`, a relative path from the marketplace root); users run `/plugin marketplace add <owner>/<repo>` and install `<plugin>@<marketplace>`. https://code.claude.com/docs/en/plugin-marketplaces.md
+- Plugin MCP servers register as `plugin:<plugin>:<server>` and their tools as `mcp__plugin_<plugin>_<server>__<tool>`. https://code.claude.com/docs/en/plugins/components.md#mcp-servers
+
+Where the documentation is silent: an MCP server isn't told whether Claude Code registered it as a channel, so the bridge reads the Claude Code command line (overridable with `KUMIBAN_PUSH`).

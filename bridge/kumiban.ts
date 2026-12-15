@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: FSL-1.1-MIT
+// The Kumiban bridge for Claude Code. Node 24 runs this TypeScript directly (type stripping); no build, no packages.
+//   node kumiban.ts            the stdio MCP server (the plugin's MCP server entry)
+//   node kumiban.ts watch      prints one line per wake for this Claude Code process (the plugin's monitor)
+//   node kumiban.ts logout     signs this machine out of KUMIBAN_URL
+// KUMIBAN_URL (default https://kumiban.com) picks the Kumiban; KUMIBAN_PUSH=channel|monitor overrides how wakes are
+// delivered; KUMIBAN_CONFIG_DIR moves ~/.config/kumiban. See README.md.
+import readline from "node:readline";
+import { Auth, CredentialStore, configDir, listenLoopback, normBase, openBrowser, pidAlive } from "./lib/auth.ts";
+import { Broadcaster, claudePid, ps, pushMode, watch } from "./lib/handoff.ts";
+import { Proxy } from "./lib/proxy.ts";
+import { Remote, type Json } from "./lib/remote.ts";
+import { Coalescer, wakeMeta, wakeText } from "./lib/wake.ts";
+
+const log = (line: string) => process.stderr.write(line + "\n");
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const env = process.env;
+const dir = configDir(env);
+
+function base() {
+  const raw = normBase(env.KUMIBAN_URL || "https://kumiban.com");
+  let u: URL;
+  try { u = new URL(raw); } catch { log(`Kumiban: KUMIBAN_URL is not an address: ${raw}`); process.exit(2); }
+  if (u.protocol !== "https:" && u.protocol !== "http:") { log("Kumiban: KUMIBAN_URL must start with https://"); process.exit(2); }
+  return raw;
+}
+
+function auth(b: string) {
+  return new Auth(b, { fetch: (i, init) => fetch(i, init), store: new CredentialStore(dir), listen: listenLoopback, openBrowser, log, now: () => Date.now(), pid: process.pid, alive: pidAlive, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
+}
+
+async function serve() {
+  const b = base();
+  const a = auth(b);
+  const remote = new Remote(b, { fetch: (i, init) => fetch(i, init), auth: a, sleep, now: () => Date.now(), log });
+  const owner = claudePid(process.ppid);
+  const mode = pushMode(env, ps(owner, "args"));
+  let broadcaster: Broadcaster | null = null;
+  if (mode === "monitor") {
+    try { broadcaster = new Broadcaster(dir, owner); await broadcaster.listen(); }
+    catch (e) { log(`Kumiban: no monitor hand-off (${e instanceof Error ? e.message : "error"}); wakes won't reach this session.`); broadcaster = null; }
+  }
+  const send = (m: Json) => { process.stdout.write(JSON.stringify(m) + "\n"); };
+  const wakes = new Coalescer((w) => {
+    if (mode === "channel") send({ jsonrpc: "2.0", method: "notifications/claude/channel", params: { content: wakeText(w), meta: wakeMeta(w) } });
+    else broadcaster?.send(wakeText(w));
+  });
+  const proxy = new Proxy({ remote, mode, send, onWake: (w) => wakes.add(w), log, sleep });
+
+  let ending = false;
+  const end = async () => {
+    if (ending) return;
+    ending = true;
+    wakes.stop();
+    broadcaster?.close();
+    await Promise.race([proxy.close(), sleep(3e3)]);
+    process.exit(0);
+  };
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on("line", (line) => {
+    if (!line.trim()) return;
+    let msg: unknown;
+    try { msg = JSON.parse(line); } catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); return; }
+    const all = Array.isArray(msg) ? msg : [msg];
+    for (const m of all) if (m && typeof m === "object") void proxy.handle(m as Json);
+  });
+  rl.on("close", () => void end());
+  process.on("SIGTERM", () => void end());
+  process.on("SIGINT", () => void end());
+}
+
+async function main() {
+  const cmd = process.argv[2] ?? "serve";
+  if (cmd === "serve") return serve();
+  if (cmd === "watch") return watch({ configDir: dir, ppid: process.ppid, out: (line) => process.stdout.write(line + "\n") });
+  if (cmd === "logout") {
+    const b = base();
+    const had = await auth(b).signOut();
+    log(had ? `Signed out of ${b} on this machine.` : `Not signed in to ${b} on this machine.`);
+    return;
+  }
+  log("Usage: kumiban.ts [serve | watch | logout]");
+  process.exit(2);
+}
+
+main().catch((e: unknown) => { log(`Kumiban: ${e instanceof Error ? e.message : String(e)}`); process.exit(1); });

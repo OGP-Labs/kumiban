@@ -1,0 +1,11 @@
+Subject: PAY-12 is due tomorrow
+
+PAY-12 is due tomorrow
+
+- PAY-12 is due tomorrow · Refund flow
+
+Open in Kumiban: https://kb.example.test/card/12
+
+You get this because you have email notifications on for due dates in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

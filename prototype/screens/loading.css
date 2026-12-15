@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Kumiban prototype · screens/loading styles · see prototype/README.md */
+.skwrap{display:flex;flex-direction:column;gap:var(--s-xl);padding:var(--s-3xl);min-height:100%}
+.sk{display:block;background:var(--sk);border-radius:var(--sk-r)}
+.skcirc{border-radius:50%}
+@media (prefers-reduced-motion:no-preference){.sk{background:linear-gradient(90deg,var(--sk) 0%,var(--sk-hi) 40%,var(--sk) 80%);background-size:300% 100%;animation:skmove 1.4s ease-in-out infinite}}
+.skrow{display:flex;gap:var(--s-md);align-items:center}
+.skcols{display:flex;gap:var(--s-lg);align-items:flex-start;overflow:hidden}
+.skcol{flex:0 0 272px;background:var(--soft);border-radius:var(--r-list,14px);padding:var(--s-md);display:flex;flex-direction:column;gap:var(--s-sm)}
+.skcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,10px);padding:var(--s-lg);display:flex;flex-direction:column;gap:var(--s-sm)}
+.sktiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s-lg)}
+.skbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,10px);padding:var(--s-xl);display:flex;flex-direction:column;gap:var(--s-md)}
+.sksplit{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:0;height:100%}
+.sksplit>div{padding:var(--s-xl);display:flex;flex-direction:column;gap:var(--s-lg)}
+.sksplit>div+div{border-left:1px solid var(--line)}
+.skbub{max-width:70%;border-radius:16px;padding:var(--s-md) var(--s-lg);display:flex;flex-direction:column;gap:var(--s-xs);background:var(--sunk)}
+.skbub.me{align-self:flex-end}
+.skbub .sk{background:var(--sk-hi)}
+.skslow{font-size:var(--fs-sm);color:var(--mut);display:flex;align-items:center;gap:var(--s-sm)}
+.skerr{margin:auto;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:var(--s-md);align-items:center;padding:var(--s-4xl) var(--s-xl)}
+.skerr .aico{margin-bottom:var(--s-xs)}
+@media (max-width:760px){.sksplit{grid-template-columns:1fr}}
+@media (max-width:760px){.sksplit>div+div{display:none}}
+@media (max-width:760px){.skwrap{padding:var(--s-xl)}}
+@media (max-width:760px){.skcol{flex-basis:84vw}}

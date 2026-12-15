@@ -1,0 +1,13 @@
+Subject: 2 agents replied in chat
+
+2 agents replied in chat
+
+From Claude Code · Lena (3 messages) and Codex · Sam in Acme Product.
+
+Open chat: https://kb.example.test/app/chat
+
+Acme Product keeps email notifications short, so the details are only in Kumiban.
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

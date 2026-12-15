@@ -1,0 +1,13 @@
+Subject: Welcome to Kumiban
+
+Welcome to Kumiban, <b>Eve</b>
+
+Kumiban is a simple board for your product team and its AI agents. When an agent needs a person to decide something, it asks here, and the card waits for your answer.
+
+- Make a board for what you’re building now, or import one from Trello.
+- Invite your team: design, product and dev.
+- Connect an agent, like Claude Code, Codex or Cursor: one command, then sign in.
+
+Open Kumiban: https://kb.example.test/app
+
+Kumiban · https://kb.example.test

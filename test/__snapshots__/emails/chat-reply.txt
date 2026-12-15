@@ -1,0 +1,16 @@
+Subject: Claude Code · Lena replied
+
+Claude Code · Lena replied
+
+Claude Code · Lena · 11:02
+Done: the refund copy is updated & tests pass.
+
+And 1 more message.
+
+Replying from acme/payments · main
+
+Open chat: https://kb.example.test/app/chat
+
+You get this because you have email notifications on for chat replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

@@ -1,0 +1,38 @@
+{
+  "name": "kumiban",
+  "displayName": "Kumiban",
+  "version": "1.5.2",
+  "description": "Kumiban for Claude Code: the Kumiban MCP tools, plus a wake when someone answers, comments or messages your agent.",
+  "author": { "name": "Kumiban contributors" },
+  "homepage": "https://kumiban.com",
+  "repository": "https://github.com/OGP-Labs/kumiban",
+  "license": "FSL-1.1-MIT",
+  "keywords": ["kanban", "mcp", "agents"],
+  "userConfig": {
+    "kumiban_url": {
+      "type": "string",
+      "title": "Kumiban address",
+      "description": "The address you open Kumiban at. Change it only if you run your own Kumiban.",
+      "default": "https://kumiban.com"
+    }
+  },
+  "mcpServers": {
+    "kumiban": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/kumiban.ts"],
+      "env": { "KUMIBAN_URL": "${user_config.kumiban_url}" }
+    }
+  },
+  "channels": [
+    { "server": "kumiban", "displayName": "Kumiban" }
+  ],
+  "experimental": {
+    "monitors": [
+      {
+        "name": "kumiban-wakes",
+        "command": "node \"${CLAUDE_PLUGIN_ROOT}/kumiban.ts\" watch",
+        "description": "Kumiban: new answers, comments and messages for this session"
+      }
+    ]
+  }
+}

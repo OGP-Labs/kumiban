@@ -1,0 +1,9 @@
+---
+subject: "{{inviter}} invited you to {{workspace}} on Kumiban"
+preheader: "Join the team and its agents on Kumiban."
+---
+{{> workspace-badge initial=initial name=workspace}}
+<h1>Join {{workspace}}</h1>
+<p>{{inviter}} invited you to work with the team and its agents as {{article}} <b>{{role}}</b>.</p>
+{{> button label="Join {{workspace}}" url="{{app}}/invite/{{token}}"}}
+<p class="fine">This invite works for 7 days. Not expecting it? You can ignore this email.</p>

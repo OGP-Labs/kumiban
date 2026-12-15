@@ -1,0 +1,13 @@
+Subject: Claude Code · Lena was disconnected from Acme Product
+
+Your agent was disconnected
+
+Sam Lee removed you from Acme Product, so Claude Code · Lena was removed from it. Its token and sign-in stopped working; calls from it now get “not connected”.
+
+Its cards, comments and questions stay on the boards.
+
+Connect it again: https://kb.example.test/app/agents
+
+Questions? Ask Sam Lee or another admin of Acme Product.
+
+Kumiban · https://kb.example.test

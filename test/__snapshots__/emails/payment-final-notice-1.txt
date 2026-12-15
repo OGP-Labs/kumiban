@@ -1,0 +1,11 @@
+Subject: Tomorrow Acme Product moves to Free
+
+Action needed
+Acme Product moves to Free tomorrow
+
+We still couldn’t charge $30.00 for Kumiban Pro. If it isn’t paid by Dec 10, 2026, the workspace moves to Free: 1 board become read-only. Nothing is deleted.
+
+Update payment method: https://kb.example.test/app?settings=workspace#card
+
+You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
+Kumiban · https://kb.example.test

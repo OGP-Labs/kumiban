@@ -1,0 +1,42 @@
+{
+  "text": "No session of Claude Code · Marek has picked up your answer",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*No session of Claude Code · Marek has picked this up*\nYou answered *D-12* on *PAY-142* 15 minutes ago. It was last seen 40 min ago."
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": ">A · Exponential, cap 8 over 24h"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "Hand to another agent"
+          },
+          "url": "%APP_URL%/app/decisions/D-12",
+          "style": "primary"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Nothing to do if you’d rather wait. We send this once."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "text": "Priya Shah commented on PAY-137",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Priya Shah* commented on *<%APP_URL%/card/PAY-137|PAY-137 3-D Secure challenge modal>*\n>Layout B tested better with the 3 people I asked. Screens are in the attachments.\nPayments v2 · 1 file attached · just now"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "Reply"
+          },
+          "url": "%APP_URL%/card/PAY-137?comment=c92",
+          "action_id": "reply",
+          "style": "primary"
+        }
+      ]
+    }
+  ]
+}

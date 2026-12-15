@@ -1,0 +1,16 @@
+Subject: Your Trello import stopped: 1 of 3 boards imported
+
+Import stopped
+Your Trello import stopped
+
+The import stopped partway through. Payments v2 was imported. Marketing site and Hiring weren’t, and nothing from them was left half-done.
+
+Imported: Payments v2 · 88 cards
+Not imported: Marketing site, Hiring
+
+Try the rest again: https://kb.example.test/app/import?retry=imp7
+Open Payments v2: https://kb.example.test/app/boards/b1
+
+Trying again brings only the boards that didn’t come over.
+
+Kumiban · https://kb.example.test

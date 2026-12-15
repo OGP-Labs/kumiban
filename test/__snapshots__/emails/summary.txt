@@ -1,0 +1,55 @@
+Subject: While you were away: 6 decisions waiting on you, 2 answers, 4 mentions and 28 comments
+
+While you were away: 6 decisions waiting on you, 2 answers, 4 mentions and 28 comments
+
+Since yesterday 18:00 in Acme Product.
+
+6 decisions are waiting on you
+1. <b>Eve</b> & co
+   Claude Code · Lena · Payments · waiting 2 h
+   https://kb.example.test/decision/1
+2. Question 2
+   Claude Code · Lena · Payments · waiting 4 h
+   https://kb.example.test/decision/2
+3. Question 3
+   Claude Code · Lena · Payments · waiting 6 h
+   https://kb.example.test/decision/3
+4. Question 4
+   Claude Code · Lena · Payments · waiting 8 h
+   https://kb.example.test/decision/4
+5. Question 5
+   Claude Code · Lena · Payments · waiting 10 h
+   https://kb.example.test/decision/5
+
+And 1 more in Decisions.
+
+2 answers to your questions
+- Sam answered Ship behind a flag?: Behind a flag
+- <b>Eve</b> answered Copy for the empty state
+
+4 mentions and replies
+<b>Eve</b> & co · 08:01
+<b>Eve</b> & co
+
+Lena Ito · 08:02
+Mention 2
+
+Lena Ito · 08:03
+Mention 3
+
+And 1 more.
+
+New comments on 7 cards you own
+- PAY-1 · <b>Eve</b> & co · 1 comment from Sam Lee
+- PAY-2 · Card 2 · 2 comments from Sam Lee
+- PAY-3 · Card 3 · 3 comments from Sam Lee
+- PAY-4 · Card 4 · 4 comments from A, B, C and 2 more
+- PAY-5 · Card 5 · 5 comments from Sam Lee
+
+And 2 more cards in Acme Product.
+
+Open Decisions: https://kb.example.test/decisions
+
+We send this once, when your active hours start, for what arrived while they were over. You get it because you have email notifications on for decisions, answers, mentions or comments in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

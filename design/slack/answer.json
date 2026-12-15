@@ -1,0 +1,12 @@
+{
+  "text": "Ana Ruiz answered: Which retry strategy should the webhook worker use?",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Ana Ruiz* answered *<%APP_URL%/decision/d1|Which retry strategy should the webhook worker use?>*\n*A · Exponential, cap 8 over 24h*\n>Go with A, and email the merchant after the 4th failure.\nD-12 · Asked by Claude Code · Marek · Payments v2 · <%APP_URL%/card/PAY-142|PAY-142>"
+      }
+    }
+  ]
+}

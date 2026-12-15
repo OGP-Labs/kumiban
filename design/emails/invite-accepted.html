@@ -1,0 +1,10 @@
+---
+subject: "{{name}} joined {{workspace}}"
+preheader: "Your invite was accepted."
+---
+<h1>{{firstName}} joined {{workspace}}</h1>
+<p><b>{{name}}</b> ({{email}}) accepted your invite and joined as {{article}} {{role}}.</p>
+{{#guest}}<p>They see only the boards shared with them.</p>{{/guest}}
+{{^guest}}<p>Add them to a card, or share a private board with them.</p>{{/guest}}
+{{> button label="Open Kumiban" url="{{app}}/app"}}
+{{> button-secondary label="Members" url="{{app}}/app?settings=workspace"}}

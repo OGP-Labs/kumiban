@@ -1,0 +1,27 @@
+Subject: 7 new mentions and replies
+
+PAY-1 · T
+7 new mentions and replies
+
+P7 · 10:07
+x7
+
+P6 · 10:06
+x6
+
+P5 · 10:05
+x5
+
+P4 · 10:04
+x4
+
+P3 · 10:03
+x3
+
+And 2 more.
+
+Open notifications: https://kb.example.test/app?notifications=1
+
+You get this because you have email notifications on for mentions and replies in Acme Product. Notification settings: https://kb.example.test/settings/notifications
+Unsubscribe: https://kb.example.test/unsubscribe/tok
+Kumiban · https://kb.example.test

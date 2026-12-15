@@ -1,0 +1,10 @@
+---
+subject: "Payment failed for {{workspace}}: update your card by {{by}}"
+preheader: "We couldn’t charge {{card}} for {{amount}}."
+footer: billing
+---
+<p class="kicker">Action needed</p>
+<h1>We couldn’t take your payment</h1>
+<p>The {{amount}} charge for Kumiban Pro on {{card}} was declined ({{reason}}). Pro keeps working while we try again.</p>
+<p>Update the card by <b>{{by}}</b>, or {{workspace}} moves to Free and boards beyond 3 become read-only.</p>
+{{> button label="Update payment method" url="{{app}}/app?settings=workspace#card"}}
