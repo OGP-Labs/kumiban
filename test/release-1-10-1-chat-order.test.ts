@@ -36,8 +36,10 @@ async function world() {
   assert.equal(a.status, 201, JSON.stringify(a.json));
   const agentId = a.json.agent.id as string;
   const at = h.clock.now().getTime() - 60_000;
+  // the last one is unread, so the session's first read_messages has news and returns the conversation (read ones
+  // aren't offered again)
   for (let i = 0; i < 130; i++) {
-    await h.db.insert(dmMessages).values({ workspaceId: ws, agentId, userId: user.id, sender: "user", body: `m${i}`, createdAt: new Date(at + Math.min(i, 20)), fetchedAt: new Date(at + 20) });
+    await h.db.insert(dmMessages).values({ workspaceId: ws, agentId, userId: user.id, sender: "user", body: `m${i}`, createdAt: new Date(at + Math.min(i, 20)), fetchedAt: i === 129 ? null : new Date(at + 20) });
   }
   return { h, owner, ws, user, agentId, token: a.json.token as string };
 }

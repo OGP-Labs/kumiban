@@ -249,3 +249,38 @@ test("Listening is the session's listened_at, so another replica sees it (no per
   assert.equal((await agentOnB()).sessions[0].status, "idle");
   await w.h.close();
 });
+
+// a new session's first read_messages (no since) gets only what is new: a main-chat message another session of the
+// agent already took and answered is not offered again; one it took and left unanswered still is (§6.2a)
+test("main chat: a message another session took and answered is not replayed to a new session's first read", async () => {
+  const w = await world();
+  const s1 = await session(w.h, w.token, "main");
+  assert.equal((await w.owner.post(w.base + "/messages", { body: "what are you waiting for?", boardId: w.boardId })).status, 201);
+  const got = await s1.call("read_messages", {});
+  assert.deepEqual(texts(got), ["what are you waiting for?"]);
+  w.h.clock.advance(1000);
+  assert.equal((await s1.call("send_message", { body: "On it", reply_to: got.out.direct_messages[0].id })).error, null);
+  // the same session reading again from the start still sees what it took
+  assert.deepEqual(texts(await s1.call("read_messages", {})), ["what are you waiting for?"]);
+  w.h.clock.advance(86400e3);
+  const s2 = await session(w.h, w.token, "next");
+  assert.deepEqual(texts(await s2.call("read_messages", {})), [], "answered by a live session: not s2's");
+  await s1.end();
+  const s3 = await session(w.h, w.token, "later");
+  assert.deepEqual(texts(await s3.call("read_messages", {})), [], "answered by an ended session: not replayed");
+  assert.deepEqual(texts(await s2.call("read_messages", {})), []);
+  // the agent answered first (no read): the message is read, so no later session gets it either
+  assert.equal((await w.owner.post(w.base + "/messages", { body: "and this?", boardId: w.boardId })).status, 201);
+  w.h.clock.advance(1000);
+  assert.equal((await s3.call("send_message", { body: "Yes, that too" })).error, null);
+  await s3.end();
+  const s4 = await session(w.h, w.token, "last");
+  assert.deepEqual(texts(await s4.call("read_messages", {})), []);
+  // taken but never answered before its session ended: the next session still gets it
+  assert.equal((await w.owner.post(w.base + "/messages", { body: "still there?", boardId: w.boardId })).status, 201);
+  assert.deepEqual(texts(await s4.call("read_messages", {})), ["still there?"]);
+  await s4.end();
+  const s5 = await session(w.h, w.token, "after");
+  assert.deepEqual(texts(await s5.call("read_messages", {})), ["still there?"]);
+  await w.h.close();
+});
