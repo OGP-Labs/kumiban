@@ -216,7 +216,7 @@ Every variable in [`.env.example`](../.env.example):
 | `INNGEST_BASE_URL` | empty | `JOBS_DRIVER=inngest` only: a self-hosted Inngest server (`http://inngest:8288` in the compose file); empty = Inngest Cloud |
 | `INNGEST_GROUPS` | every group | `JOBS_DRIVER=inngest` only: the groups Inngest runs, from `crons,queues,notify,timers`; the others stay on the server's timers |
 | `SOURCE_URL` | the project repository | "Source code" link in the app; when set, the landing footer's Docs, MCP server, REST API and Security link to this repository's `docs/` and `SECURITY.md` |
-| `CONTACT_EMAIL` | empty | Address for the landing page's "Book a demo" and "Contact" links; empty removes both |
+| `CONTACT_EMAIL` | empty | Address for the landing page's "Book a demo" and "Contact" links, and also the Reply-To of every email Kumiban sends; empty removes both links and sends no Reply-To |
 | `CLOUDFLARE_ANALYTICS_TOKEN` | empty | Opt-in Cloudflare Web Analytics: the site token (public, not a secret). Empty = no analytics. When set, the server adds Cloudflare's beacon to the public landing page only, and that page's Content-Security-Policy allows `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect). The app, its sign-in and system pages, the API and OAuth pages never load it and keep their policy. In Cloudflare, set the site to manual setup (JS snippet), not automatic injection, which the app's policy blocks |
 | `NODE_ENV` | — | `production` in production (the image sets it) |
 | `PORT` | `3000` | Port the server listens on |

@@ -8,7 +8,7 @@ import type { DB } from "./db/index.ts";
 import { readEnv } from "./env.ts";
 import type { Env } from "./env.ts";
 import { createApp } from "./app.ts";
-import { ConsoleMailer, smtpMailer } from "./email/index.ts";
+import { ConsoleMailer, smtpMailer, withReplyTo } from "./email/index.ts";
 import { setTemplatesDir } from "./email/render.ts";
 import type { Mailer } from "./email/index.ts";
 import { PgRateLimiter } from "./ratelimit.ts";
@@ -48,7 +48,7 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
     else if ("job" in sig && inngest) void inngest.relay(sig.job, sig.data);
   }, hub.reconnected);
   setTemplatesDir(env.emailTemplatesDir);
-  const mailer = o.mailer ?? (env.smtpUrl ? await smtpMailer(env.smtpUrl, env.emailFrom) : new ConsoleMailer());
+  const mailer = withReplyTo(o.mailer ?? (env.smtpUrl ? await smtpMailer(env.smtpUrl, env.emailFrom) : new ConsoleMailer()), env.contactEmail);
   if (!env.smtpUrl && env.production) console.warn("SMTP_URL is not set: emails are printed to the log instead of sent");
   const google = env.google ? googleOAuth(env.google.clientId, env.google.clientSecret) : null;
   const webDir = path.join(path.dirname(new URL(import.meta.url).pathname), "../../dist/web"); // npm run build:web
