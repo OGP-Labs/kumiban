@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board proposals (SPEC §11d item 30): agents can't create boards; an agent proposes one with propose_board and its
+// Board proposals: agents can't create boards; an agent proposes one with propose_board and its
 // owner answers in their chat with that agent (Create board, Edit first, Decline). A proposal is a decision of kind
 // 'board' with no board and no card, always to the agent's owner and seen by nobody else. Outcomes: resolved
 // (answer_option 'created' or 'declined'), expired (7 days without an answer) or closed (the owner can no longer
@@ -112,7 +112,7 @@ async function memoryScopeStands(db: DB, dec: Decision) {
 export const closeProposalsOf = (d: D & Pick<Deps, "now">, workspaceId: string, userId: string) => sweepProposals(d, d.now(), { workspaceId, userId });
 
 /* ---------- the agent's side: propose_board, get_decision, read_messages ---------- */
-// what the agent reads back (SPEC §11d item 30): pending, resolved created/declined, expired or closed
+// what the agent reads back: pending, resolved created/declined, expired or closed
 export function proposalOut(dec: Decision) {
   if (dec.kind === "memory") return memoryProposalOut(dec);
   const p = asBoardProposal(dec.proposal);
@@ -206,7 +206,7 @@ export async function proposeBoard(ag: Ag, x: Record<string, unknown>) {
       const [dec] = await tx.insert(decisions).values({ workspaceId: a.workspaceId, kind: "board", boardId: null, cardId: null, fromType: "agent", fromId: a.id, toId: a.ownerId, title: name, context: reason ?? "", proposal,
         origin: ag.session ? { session_id: ag.session.id, repo: ag.session.repo, branch: ag.session.branch } : null, lastActivityAt: now, createdAt: now, updatedAt: now }).returning();
       if (!dec) throw new Error("proposal insert returned nothing");
-      // the card in the owner's chat with this agent (unread until opened), and the bell (SPEC §11d item 30)
+      // the card in the owner's chat with this agent (unread until opened), and the bell
       await tx.insert(dmMessages).values({ workspaceId: a.workspaceId, agentId: a.id, userId: a.ownerId, sender: "agent", body: `Proposed a new board: ${name}`, decisionId: dec.id, fromSessionId: ag.session?.id ?? null, createdAt: now });
       await publish(tx, { type: "proposal.created", ws: a.workspaceId, actor: { type: "agent", id: a.id }, decisionId: dec.id, now });
       return dec;
@@ -317,7 +317,7 @@ export async function createFromProposal(tx: Tx, dec: Decision, by: { id: string
     await emit(tx, { type: "agents", ws: dec.workspaceId, agent: agent.id });
   }
   await boardLog(tx, { board: b, user: by }, "board_created", { name: b.name, fromProposal: agent.name, agentId: agent.id, proposalId: dec.id, edited: v.edited }, null, now);
-  // the session that proposed it works there now (SPEC §11d item 30, 1.2.0)
+  // the session that proposed it works there now (1.2.0)
   if (dec.origin?.session_id) {
     const moved = await tx.update(agentSessions).set({ boardId: b.id, boardFrom: v.repo ? "repo" : "picked" }).where(and(eq(agentSessions.id, dec.origin.session_id), eq(agentSessions.workspaceId, dec.workspaceId), eq(agentSessions.agentId, agent.id))).returning({ id: agentSessions.id });
     if (moved.length) await emit(tx, { type: "agents", ws: dec.workspaceId, agent: agent.id });

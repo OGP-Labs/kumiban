@@ -154,7 +154,7 @@ const button = (text: string, url: string, action_id: string, primary = false) =
 const meta = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 const actions = (...els: Record<string, unknown>[]) => ({ type: "actions", elements: els });
 
-// num: the decision number, "D-12" (SPEC §11e item 13), first in the context line; empty when there is none
+// num: the decision number, "D-12", first in the context line; empty when there is none
 // id: the decision's uuid, carried in the option buttons' values (never in a link); without it, no buttons
 // waitingOn: who it waits on, for a channel post (1.14.1); left out in the DM to that person, which says "you"
 export interface AskItem { waitingOn?: string; id?: string; num?: string; url: string; title: string; asker: string; board: string; card: { ref: string; title: string; url: string } | null; options: { key: string; label: string; recommended?: boolean }[]; ago: string }
@@ -168,7 +168,7 @@ export function questionOne(q: AskItem): SlackMessage {
   // either: a decision without options, and "Something else" on one with them, is answered through the title link.
   return { text: `${q.asker} is waiting on ${q.waitingOn ?? "you"}: ${q.title}`, blocks };
 }
-// decisionsUrl: the workspace's Decisions page (/w/<short>/decisions, SPEC §11g item 12)
+// decisionsUrl: the workspace's Decisions page (/w/<short>/decisions)
 export function questionSeveral(list: AskItem[], decisionsUrl: string): SlackMessage {
   const head = `${list.length} new questions for you`;
   // 1.12.0: one section per question, each followed by its option buttons
@@ -235,7 +235,7 @@ export function takeoverPost(m: { agent: string; url: string; title: string; whe
   };
 }
 
-/* ---------- minimal content (design/slack/minimal.json, SPEC §11d item 27) ---------- */
+/* ---------- minimal content (design/slack/minimal.json) ---------- */
 // Who did what, card ids, counts and a link button; never titles, card or board names, quotes, answers, options or
 // repositories. takeover and chat-session-switch aren't sent in this mode; test.json is unchanged.
 // 1.14.1: one section, no Open button: "Kumiban" in the last line is the link
@@ -274,7 +274,7 @@ export function minimalReminder(m: { count: number; oldest: string; url: string;
   const line = m.count === 1 ? `*1 decision* is waiting on you. It has waited ${mx(m.oldest)}.` : `*${m.count} decisions* are waiting on you. The oldest has waited ${mx(m.oldest)}.`;
   return minimalPost(head, line, m.workspace, m.url);
 }
-// design/slack/unpicked.json (SPEC §11e item 12): nobody picked up your answer or chat message in 15 minutes. Link buttons
+// design/slack/unpicked.json: nobody picked up your answer or chat message in 15 minutes. Link buttons
 // only; the hand-off itself happens in Kumiban. minimal (minimal.json "unpicked"): who, D-12 or "your message", a link.
 export function unpickedPost(u: { agent: string; decision: boolean; num: string; card: string | null; since: string; lastSeen: string; text: string; url: string }): SlackMessage {
   const what = u.decision ? `You answered ${[u.num ? `*${mx(u.num)}*` : "", u.card ? `on *${mx(u.card)}*` : ""].filter(Boolean).join(" ") || "a decision"}` : `You wrote to *${mx(u.agent)}*`;
@@ -288,7 +288,7 @@ export function minimalUnpicked(u: { agent: string; decision: boolean; ref: stri
   const what = u.decision ? `your answer${u.ref ? ` on *${mx(u.ref)}*` : ""}` : "your message";
   return minimalPost(`No session of ${u.agent} has picked this up`, `*No session of ${mx(u.agent)}* has picked up ${what}`, u.workspace, u.url);
 }
-// design/slack/board-proposal.json: your own agent proposes a board (SPEC §11d item 30). A link button only: creating
+// design/slack/board-proposal.json: your own agent proposes a board. A link button only: creating
 // it needs Kumiban (Edit first is a form). minimal (design/slack/minimal.json "board-proposal"): who, and a link.
 export function boardProposalPost(m: { agent: string; name: string; prefix: string; reason: string | null; lists: string[]; repo: string | null; expires: string; url: string; workspace: string; minimal?: boolean }): SlackMessage {
   const btn = (text: string) => actions({ type: "button", text: { type: "plain_text", text }, url: m.url, style: "primary" });
@@ -312,7 +312,7 @@ export function boardProposalPost(m: { agent: string; name: string; prefix: stri
 export function channelPost(m: { label: string; where: string; url: string; context: string[] }): SlackMessage {
   return { text: `${m.label}: ${m.where}`, blocks: [section(`*${mx(m.label)}*\n*${link(m.url, m.where)}*${m.context.length ? "\n" + meta(m.context.map(mx)) : ""}`)] };
 }
-// minimal content for the workspace (SPEC §11d item 27): the event's name, the card id, and a link
+// minimal content for the workspace: the event's name, the card id, and a link
 export function minimalChannelPost(m: { label: string; ref: string | null; url: string; workspace: string }): SlackMessage {
   return minimalPost(m.ref ? `${m.label}: ${m.ref}` : m.label, `*${mx(m.label)}*${m.ref ? ` · *${mx(m.ref)}*` : ""}`, m.workspace, m.url);
 }
@@ -350,7 +350,7 @@ export function noticePost(m: { headline: string; items: { text: string; title: 
   // 1.14.1: the headline links where the Open in Kumiban button went; the list stays in the same section
   return { text: m.headline, blocks: [section(`*${link(m.url, m.headline)}*${m.items.length > 1 || m.items[0]?.title ? "\n" + rows.join("\n") : ""}`)] };
 }
-// SPEC §11i item 9: the spending-limit DM (design/slack/agent-limit.json): what happened, that Kumiban doesn't
+// the spending-limit DM (design/slack/agent-limit.json): what happened, that Kumiban doesn't
 // set the limit; the headline links Manage agent, or for several agents Agents above a list (as the agent-limit email)
 export function limitPost(m: { headline: string; items: { text: string; url: string }[]; url: string }): SlackMessage {
   if (m.items.length <= 1) return { text: m.headline, blocks: [section(`*${link(m.url, m.headline)}*\nIt reached the limit set where it runs, so it stopped working. It carries on when the limit resets or you raise it there. Kumiban doesn’t set or charge for this limit.`)] };

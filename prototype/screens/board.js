@@ -186,7 +186,7 @@ Object.assign(act,{delColGo(){const o=ui.delcol,b=board(o.b),col=b.cols.find(c=>
   if(o.mode==='move'){const to=b.cols.find(c=>c.id===o.to);cs.forEach(c=>{c.col=o.to;if(!c.archived)log(c,`Moved to ${to.name} (list “${col.name}” deleted)`)})}else cs.forEach(c=>{if(!c.archived){c.archived=true;decArchiveWithCard(c);log(c,'Archived')}c.col=b.cols.find(x=>x.id!==o.col).id});
   b.cols=b.cols.filter(c=>c.id!==o.col);blog(b,`${me().name} deleted list “${col.name}”`);ui.delcol=null;commit();toast(o.mode==='move'?`List deleted. ${pl(cs.length,'card')} moved to ${b.cols.find(c=>c.id===o.to).name}.`:`List deleted. ${pl(cs.length,'card')} archived.`,s)}});
 
-/* ---------- §11d item 15 · board background presets follow the theme ---------- */
+/* ---------- board background presets follow the theme ---------- */
 BGS.forEach(g=>{if(g.id)g.css=`var(--bgp-${g.id})`});
 const isDarkUI=()=>{const h=document.documentElement;return h.classList.contains('t-dark')||(!h.classList.contains('t-light')&&matchMedia('(prefers-color-scheme: dark)').matches)};
 BGS.forEach(g=>{if(g.id&&!g.dark)Object.defineProperty(g,'dark',{get:()=>isDarkUI()?1:0,enumerable:true})});
@@ -219,11 +219,11 @@ act.colShift=function(v){const[id,d]=v.split(':');const b=board(ui.board),i=b.co
 /* ---------- item 18 · board activity names the agent and its session ---------- */
 (function(){Object.values(S.data||{}).forEach(w=>{const pay=(w.boards||[]).find(b=>b.id==='pay');const c=(w.cards||[]).find(x=>x.id==='PAY-142');if(c&&c.log&&!c.log.some(l=>l.b8)){c.log.push({b8:1,t:'Claude Code · Marek · Payments v2 moved this from Doing to AI Review (self-review, Agent workflow)',at:Date.now()-30*M})}})})();
 
-/* ---------- Build 10 (SPEC §11g item 7) · board menu: a stored workflow that blocks agents reads "Needs fixing" ---------- */
+/* ---------- Build 10 · board menu: a stored workflow that blocks agents reads "Needs fixing" ---------- */
 {const _bm=boardMenu;boardMenu=function(b){let h=_bm(b);const err=b&&flowProblem(b,flowOf(b));if(!err)return h;
  return h.replace(/(data-a="flowOpen" data-v="[^"]*">[\s\S]*?Agent workflow)<span class="t1 muted end">On<\/span>/,`$1<span class="t1 end needfix" title="${esc(err)}">Needs fixing</span>`)}}
 
-/* ---------- Build 11 (SPEC §11h item 3) · Board menu: Archive board; list menu: Archive list, more sorts; background; status line ---------- */
+/* ---------- Build 11 · Board menu: Archive board; list menu: Archive list, more sorts; background; status line ---------- */
 {const _bm=boardMenu;boardMenu=function(b){let h=_bm(b);if(!b)return h;
  if(ui.popSub==='bg'){h=h.replace(/<label class="it">(\$\{I\.clip\}|[\s\S]*?) Upload a photo(<input[^>]*>)<\/label>/,(m0,ic,inp)=>`<label class="it">${I.clip} ${b.bgImg?'Change photo':'Upload a photo'}<span class="t1 muted end">max 5 MB</span>${inp}</label>`);
   return h}

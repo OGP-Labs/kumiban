@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Undo toasts (SPEC §11d item 11): every one lasts 7 s, has an Undo button and answers ⌘Z / Ctrl+Z, and says
+// Undo toasts: every one lasts 7 s, has an Undo button and answers ⌘Z / Ctrl+Z, and says
 // "<thing> <past verb>". Pure, so test/move-workspace-undo.test.ts checks the copy against the SPEC's table.
 
 export const UNDO_MS = 7000; // how long an undo toast stays (the server keeps a little slack: src/server/removals.ts)
@@ -33,7 +33,7 @@ export const undoCopy = {
   // Delete list with cards (prototype board.js delete list): a full sentence each
   listDeletedMoved: (n: number, to: string) => `List deleted. ${cards(n)} moved to ${to}.`,
   listDeletedArchived: (n: number) => `List deleted. ${cards(n)} archived.`,
-  // SPEC §11h item 4: name what went
+  // name what went
   fileRemoved: (file: string) => `“${file}” removed`,
   checklistDeleted: (title: string) => `Checklist “${title}” deleted`,
   itemDeleted: () => "Checklist item deleted",

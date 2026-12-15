@@ -1,15 +1,15 @@
 # UI fidelity: chat panel, board proposals, Agents page
 
-> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped (SPEC §11d items 12–14). Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
+> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped. Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
 
 Reference: `prototype/index.html`. Prototype values are the **final cascaded** values: chat is styled by the
 first `chatView()` block, then "chat v2" (lines ~979–1007), then the panel layers ("Chat: one right-side panel" and
-"chat panel v2", ~1331–1400), then the §11d theme layer (~1454, ~1635–1690). Each value below is the rule that wins
+"chat panel v2", ~1331–1400), then the theme layer (~1454, ~1635–1690). Each value below is the rule that wins
 inside the panel, not the first one you find. Prototype tokens: `--r1` 6, `--r2` 8, `--r3` 10, `--t1` 11.5, `--t2`
 12.5, `--t3` 14, `--t4` 16.
 
 App values cite the file after this change. "Fixed" = yes when the app now matches; "kept" = a difference left on
-purpose (reason in the row or under "Left on purpose"). Type and spacing literals snap to the §11d scales as in
+purpose (reason in the row or under "Left on purpose"). Type and spacing literals snap to the design scales as in
 `docs/fidelity/shell.md`: 11.5 → `--fs-xs` (12), 12.5 → `--fs-sm` (13), 14.5 → `--fs-card`, 7 px → `--s-sm`, and so on.
 Bubble radii (18/6), the 22 px composer pill, the 34 px send button, 280 px file tiles and 340 px reference chips are
 component sizes, not spacing, and stay as numbers.
@@ -46,7 +46,7 @@ Code · Marek, Spec writer, Test runner, Design review), conversation and propos
 | Preview line | `t2 muted ell`; "You: …", "You sent a file" / "Sent a file"; no message → "Ana’s agent"; typing → `.typingtxt` italic `--sub` "typing…" | "File", working line or state | prototype copy; typing italic | yes |
 | Unread | `.badge.b`: 11 / 600, padding 1 7, radius 10, lh 16, `--acc-bg` / `--acc-text` | `.nbadge2` (`--hov2` / ink) | `.badge` prototype colours | yes |
 | Empty (no agents) | `.estate` padding 28 16, eico `I.chat`, "No conversations yet", "Connect an agent and you can message it here.", `btn pri` + plus "Connect an agent" | same text, no icon in button | prototype, plus icon 15 | yes |
-| Empty (no messages yet) | — (prototype lists every agent) | estate | estate, prototype padding | kept (SPEC §11c) |
+| Empty (no messages yet) | — (prototype lists every agent) | estate | estate, prototype padding | kept |
 
 ## Conversation header
 
@@ -80,7 +80,7 @@ Code · Marek, Spec writer, Test runner, Design review), conversation and propos
 | Image `.mimg` | 280 wide, max 240 tall, 4/3, radius 16, `--bub-in` | `.chfile` with image | prototype | yes |
 | File `.mfile` | 280, padding 10 12, gap 12, radius 16, `--card`, 1px `--line`; hover `--line-strong` + `--sh1`; type tile 34×38 with `FT_IC` icon + 7.5 px extension; name 220 max + size | 40×40 grey extension tile, name only | prototype layout, `FT_IC` paths, size (`fsize()`) | yes |
 | File tile colours | per type hex (`#DC2626` pdf, `#0E9F6E` image…) mixed 12 % (20 % dark) into `--card` | — | `--bad-*`, `--ok-*`, `--warn-*`, `--agent-*` pairs as on the card | kept (no hex; tokens) |
-| Links an agent sends | — (SPEC §11d item 21; no prototype design in chat) | `.aglinks` | unchanged, aligned with the bubble side | n/a |
+| Links an agent sends | — (no prototype design in chat) | `.aglinks` | unchanged, aligned with the bubble side | n/a |
 | System line `.chatsys` | centred 11.5 / 500 `--mut` between 1px rules, margin 12 0 8, text max 80 % (takeover "Now replying from …", "was told …") | small muted paragraph | prototype | yes |
 | "Messages older than 12 months are deleted." | wording only (Settings › Data, "Kumiban says so where it was") | `.gone` centred line | `.chatsys` line | yes (styled like the prototype's system lines) |
 | Typing bubble | `.typingrow` `gtop gbot`, avatar, `.bb.typing` 12×14, gap 5, dots 7 px `--mut` 80 %, `dotBounce` 1.1s, delays .14/.28; pops in with `typIn` .22s | dots 6 px, own `tdot` keyframes, outside the scroller | prototype, inside `.cin` | yes |
@@ -157,7 +157,7 @@ Code · Marek, Spec writer, Test runner, Design review), conversation and propos
 |---|---|---|---|---|
 | Back | `btn sm ghost` "‹ Agents" | small text link "← Agents" | prototype | yes |
 | Header | `ag s56` (radius 14, 17 px) with camera badge `.agcam` 22 round; `h2` name; `t2 muted` line: status dot + label · client · connected date · token ••••abcd | 44 avatar, link-style picture actions, status pill right | s56 + `.agcam`, Upload / Remove `btn sm` / `btn sm ghost`, one meta line | yes |
-| Where | inside the Settings dialog | page `/app/agents/:id` | page | kept (SPEC §11d item 9: "Manage opens from the agent's row (`/agents/:id`)") |
+| Where | inside the Settings dialog | page `/app/agents/:id` | page | kept ("Manage opens from the agent's row (`/agents/:id`)") |
 | Sections | `.box` with `h3` 13 / 600 `--sub` | `.hbox` with `h2` | `.box` + `h3` | yes |
 | Form | grid auto-fit minmax(220, 1fr), gap 14; labels `label.f`; Instructions full width with `sample` hint | stacked | grid | yes |
 | Permissions `.perms` | bordered fieldset, radius 8, 10 14 12, gap 10 18, 13; legend `t2 --sub` 500 | borderless | prototype | yes |
@@ -169,7 +169,7 @@ Code · Marek, Spec writer, Test runner, Design review), conversation and propos
 
 | Element · state | Prototype (`connUrlView`) | App before | App now | Fixed |
 |---|---|---|---|---|
-| Where | a pane of the Settings dialog | dialog over the Agents page | dialog | kept (SPEC §11d item 9: Connect opens from the Agents page) |
+| Where | a pane of the Settings dialog | dialog over the Agents page | dialog | kept (Connect opens from the Agents page) |
 | Steps | "1 · Choose › 2 · Connect" at the right, 12.5 `--mut`, current ink 600; "‹ Back" `btn sm ghost` at the left | none | prototype | yes |
 | Title / intro | `h2` "Connect an agent"; `t2 muted` "Your agent keeps running where it runs today. You add Kumiban's address to it, it opens your browser, and you approve it. No token to copy." | "Connect your agent" h1 | prototype | yes |
 | Client tiles `.gtile` | grid auto-fill minmax(220), gap 8; tile 12 padding, gap 12, `--r-card`, `--card`; `.gico` 36 radius 10, 12 / 800 initials on `--agent-bg`; name 14 / 600, line 12 `--mut`; on: ink border + `--hov` | 3-column radio tiles, name only | prototype tiles with initials and lines (`GUIDE_META`) | yes |
@@ -187,7 +187,7 @@ Code · Marek, Spec writer, Test runner, Design review), conversation and propos
 
 - **No `--work` token**: the "Working" dot uses `--ok-dot`, as elsewhere in the app.
 - **File-type and code-block colours** are hex in the prototype; the app uses the token pairs the card already uses.
-- **Manage is a page** (SPEC §11d item 9) and lets an agent see several boards; the prototype is a Settings pane with one board.
+- **Manage is a page** and lets an agent see several boards; the prototype is a Settings pane with one board.
 - **Agents table data**: the prototype lists the boards of the agent's cards and the owner's colour; the agents API has
   neither, so the app shows the boards of its sessions and current card, and a neutral owner avatar.
 - **Copy**: the declined line keeps its full stop; the 2-minute wait line replaces the 15-second one; client setup
@@ -199,9 +199,9 @@ Code · Marek, Spec writer, Test runner, Design review), conversation and propos
 
 ## Prototype vs SPEC (for a human)
 
-- The prototype lists every agent in the conversation list; SPEC §11c adds a "No conversations yet / Pick an agent to
+- The prototype lists every agent in the conversation list; the SPEC adds a "No conversations yet / Pick an agent to
   message it." state when there are agents but no messages. The app keeps the SPEC state.
-- The prototype's Manage sits in Settings; SPEC §11d item 9 says the Agents page row opens `/agents/:id`.
-- The prototype's chat "last called Kumiban 14m ago" vs SPEC §11c "14 min ago": the app follows the SPEC.
+- The prototype's Manage sits in Settings; the SPEC says the Agents page row opens `/agents/:id`.
+- The prototype's chat "last called Kumiban 14m ago" vs SPEC "14 min ago": the app follows the SPEC.
 - The prototype's later `.lnk2` rule (link cards) also matches the address box's "Connect an agent" button, which would
   render it as a bordered card; the app treats it as a link.

@@ -22,7 +22,7 @@
 .lgfixed{border-left:3px solid var(--line2);padding-left:var(--s-lg);margin:var(--s-md) 0}
 .lgtoc a[aria-current=true]{color:var(--ink);font-weight:600}
 @media (max-width:560px){.lghead .btn.ghost{display:none}}
-/* Build 12 (SPEC §11i item 5): grey with a dashed border, as the app; amber is for decisions only (SPEC §10 Rules) */
+/* Build 12: grey with a dashed border, as the app; amber is for decisions only (SPEC §10 Rules) */
 mark.lggap{background:var(--sunk);color:var(--ink);border:1px dashed var(--line2);border-radius:var(--r-chip);padding:0 var(--s-3xs)}
 .lgart ul{padding-left:var(--s-xl);margin:var(--s-sm) 0}
 .lgart li+li{margin-top:var(--s-2xs)}

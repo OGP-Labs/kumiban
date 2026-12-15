@@ -15,7 +15,7 @@ import { PI, colorVar } from "./components/icons.tsx";
 import type { CSSProperties } from "react";
 import { createLabel, deleteLabel, restoreLabel, updateLabel } from "../integration/boards.ts";
 
-// the label colours: eight palette keys (SPEC §11d item 10; no free colour picker); new labels take the next one
+// the label colours: eight palette keys (no free colour picker); new labels take the next one
 export const LABEL_COLORS: readonly string[] = LABEL_KEYS;
 const nextColor = (ls: Label[]) => LABEL_COLORS[ls.length % LABEL_COLORS.length] as string;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

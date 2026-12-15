@@ -88,7 +88,7 @@ export function writeCookie(c: C, token: string) {
 }
 export const clearCookie = (c: C) => { const env = c.get("deps").env; deleteCookie(c, cookieName(env), { path: "/", secure: env.appUrl.startsWith("https://") }); };
 
-// SPEC §11c: the audit log keeps an IP only for sign-ins and agent connections (cleared after 90 days, src/server/purge.ts)
+// the audit log keeps an IP only for sign-ins and agent connections (cleared after 90 days, src/server/purge.ts)
 export const AUDIT_IP_ACTIONS = new Set(["signin", "signin_google", "signin_failed", "signup", "signup_google", "agent.connected", "agent.reconnected"]);
 export async function audit(c: C, action: string, o: { workspaceId?: string | null; actorId?: string | null; target?: string | null } = {}) {
   await c.get("deps").db.insert(auditLog).values({ workspaceId: o.workspaceId ?? null, actorType: o.actorId === undefined || o.actorId ? "user" : "system", actorId: o.actorId ?? c.get("user")?.id ?? null, action, target: o.target ?? null, ip: AUDIT_IP_ACTIONS.has(action) ? ip(c) : null, createdAt: c.get("deps").now() });

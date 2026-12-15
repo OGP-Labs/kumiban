@@ -8,7 +8,7 @@ The prototype is a visual and behavioural reference only. It keeps state in `loc
 
 Browsers can't load HTML partials from file:// without `fetch`, which file:// blocks. So each screen is a script that renders its HTML, plus its own stylesheet. The scripts are classic scripts that share one global scope, so the load order matters: a file may only use, while loading, what an earlier file defines. Inside functions anything can be used.
 
-Many screens grew in layers, one per design update (SPEC §11b to §11g). A later layer wraps an earlier function, e.g. `{const _r=render;render=function(){…}}`. Every wrapper sits in the same file as the function it wraps, in the original order.
+Many screens grew in layers, one per design update. A later layer wraps an earlier function, e.g. `{const _r=render;render=function(){…}}`. Every wrapper sits in the same file as the function it wraps, in the original order.
 
 ## Styles
 
@@ -66,23 +66,23 @@ Real data never waits in the prototype, so the dev panel (wrench) shows each sta
 
 | Screen | Empty | Loading and error | Read-only |
 |---|---|---|---|
-| Home (`home.js`) | No boards; Cards that need you empty (dev panel › §11g · Home · no cards of yours) | dev panel › §11d · loading › Home | Guests: no New board, no Get started |
-| Board (`board.js`) | Empty lists, "+ Add a card" | dev panel › §11d · loading › board | Free plan read-only boards (`isRO`): Read-only tag, no editing |
-| Card detail (`card-detail.js`) | No description, checklist, files or comments | dev panel › §11d · loading › card | Read-only board or no edit rights: fields disabled |
-| Decisions (`decisions.js`) | "No decisions yet", empty views | dev panel › §11d · loading › Decisions | Not yours to answer: options disabled, "Waiting on <name>" |
-| Chat (`chat.js`) | First chat with an agent: starters | dev panel › §11d · loading › chat, loading older messages | Guests can't message agents they can't see |
-| Agents (`agents.js`) | No agents yet; no sessions yet | dev panel › §11d · loading › Agents | Not the agent's owner: Listen for messages and Callback URL read-only; members see "View" |
-| Memory (`memory.js`) | "Nothing here yet" | dev panel › §11g · Memory · loading / couldn’t load | Members: switches and edit hidden or disabled |
-| Settings (`settings.js`) | No webhooks, no invoices, GitHub not connected | dev panel › §11d · loading › settings | Members: Workspace fields disabled; Webhooks, GitHub and Audit hidden |
+| Home (`home.js`) | No boards; Cards that need you empty (dev panel › Home · no cards of yours) | dev panel › loading › Home | Guests: no New board, no Get started |
+| Board (`board.js`) | Empty lists, "+ Add a card" | dev panel › loading › board | Free plan read-only boards (`isRO`): Read-only tag, no editing |
+| Card detail (`card-detail.js`) | No description, checklist, files or comments | dev panel › loading › card | Read-only board or no edit rights: fields disabled |
+| Decisions (`decisions.js`) | "No decisions yet", empty views | dev panel › loading › Decisions | Not yours to answer: options disabled, "Waiting on <name>" |
+| Chat (`chat.js`) | First chat with an agent: starters | dev panel › loading › chat, loading older messages | Guests can't message agents they can't see |
+| Agents (`agents.js`) | No agents yet; no sessions yet | dev panel › loading › Agents | Not the agent's owner: Listen for messages and Callback URL read-only; members see "View" |
+| Memory (`memory.js`) | "Nothing here yet" | dev panel › Memory · loading / couldn’t load | Members: switches and edit hidden or disabled |
+| Settings (`settings.js`) | No webhooks, no invoices, GitHub not connected | dev panel › loading › settings | Members: Workspace fields disabled; Webhooks, GitHub and Audit hidden |
 | Board settings (`board-settings.js`) | No labels, no repository | Board settings open in a dialog over a loaded board | Members can't change workflow or sharing |
 | Search (`search.js`) | No results | Instant (local) | — |
 | Notifications (`notifications.js`) | "You’re all caught up" | Instant (local) | — |
 | Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
 | Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
 
-## Additions for SPEC §11i
+## Additions for the 2026-12-14 design update
 
-Dev panel → the §11i section has one demo per item (SPEC §11i):
+Dev panel → the 2026-12-14 section has one demo per item:
 - `screens/decisions.js`: Pass to someone else (header button, answer-bar line, ⋯ item, `P10M.passDec` dialog).
 - `screens/card-detail.js`: the answered-decision row wraps (`.evdecm`).
 - `screens/emails.js`: gallery entries for the summary, comments-grouped "And N more cards", card assigned/moved/due, agent limit; the spending-limit Slack DM.
@@ -92,7 +92,7 @@ Dev panel → the §11i section has one demo per item (SPEC §11i):
 - `screens/shell.js`: bell marks for card moved, due and spending limit.
 - `screens/agents.js`: the app's tool list. `screens/legal.css`: grey gap highlight. `components/toasts.js`: no demo photo cap.
 
-## Additions for SPEC §11h
+## Additions for the 2026-12-13 design update
 
 - `P10M` (`app.js`): a dialog drawn in the shared modal slot by key (`ui.modal='import'`, `ui.p10m={k:'<key>'}`); `screens/import.js` looks the key up. Used by Home › Archived boards and the connect wizard.
-- Dev panel → the §11h section (catch-up): one demo per item of SPEC §11h.
+- Dev panel → the 2026-12-13 section (catch-up): one demo per item of that design update.

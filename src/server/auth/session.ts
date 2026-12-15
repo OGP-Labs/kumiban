@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Sessions (SPEC §11): httpOnly, Secure, SameSite=Lax cookie, 30 days, a new session on every sign-in,
+// Sessions: httpOnly, Secure, SameSite=Lax cookie, 30 days, a new session on every sign-in,
 // sign-out revokes it. The cookie holds a random token; the database holds its hash.
 import { and, eq, gt, ne } from "drizzle-orm";
 import type { DB } from "../db/index.ts";

@@ -7,7 +7,7 @@ import { slugify } from "./slug.ts";
 export const WS_SLUG_MIN = 2, WS_SLUG_MAX = 32;
 export const WS_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 
-// why a short name can't be used, or null when it's well formed. SPEC §11f item 13 wording: "At least 2
+// why a short name can't be used, or null when it's well formed. SPEC wording: "At least 2
 // characters." and "Lowercase letters, digits and dashes only." (also for a leading, trailing or double dash, as the
 // prototype does).
 export const WS_SLUG_SHORT = `At least ${WS_SLUG_MIN} characters.`, WS_SLUG_LONG = `At most ${WS_SLUG_MAX} characters.`, WS_SLUG_CHARS = "Lowercase letters, digits and dashes only.";

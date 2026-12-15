@@ -21,7 +21,7 @@ ALTER TABLE "recent_items" ADD CONSTRAINT "recent_items_workspace_id_workspaces_
 ALTER TABLE "recent_items" ADD CONSTRAINT "recent_items_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "board_prefix_aliases_ws_idx" ON "board_prefix_aliases" USING btree ("workspace_id","prefix");--> statement-breakpoint
 CREATE INDEX "recent_items_user_idx" ON "recent_items" USING btree ("user_id","workspace_id","opened_at");--> statement-breakpoint
--- SPEC §11d item 10: label and board colours are palette keys (src/shared/palette.ts), not hex. An old hex maps to the key
+-- label and board colours are palette keys (src/shared/palette.ts), not hex. An old hex maps to the key
 -- with the same light value; any other hex (Trello imports, custom values) to the nearest allowed key; anything else to blue.
 -- Labels use eight keys (no rose), boards eight (no slate).
 UPDATE "labels" SET "color" = p.k FROM (VALUES ('blue', '#3343B8'), ('teal', '#0F766E'), ('amber', '#B45309'), ('violet', '#7C3AED'), ('red', '#BE123C'), ('sky', '#0369A1'), ('green', '#4D7C0F'), ('slate', '#475569'), ('slate', '#64748B')) AS p(k, h) WHERE upper("labels"."color") = p.h;--> statement-breakpoint

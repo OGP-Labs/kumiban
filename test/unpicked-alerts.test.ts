@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11e item 12: the unpicked Slack DM matches design/slack/unpicked.json and its minimal.json entry, the
+// the unpicked Slack DM matches design/slack/unpicked.json and its minimal.json entry, the
 // unpicked notification follows Answers / Chat replies, and the picked-up lines.
 import { test } from "node:test";
 import assert from "node:assert/strict";

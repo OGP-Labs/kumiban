@@ -74,7 +74,7 @@ export function usePoll(fn: () => void) {
 }
 
 /* ---------- views ---------- */
-// SPEC §11c empty states per view
+// empty states per view
 // a custom view set to open + waiting on me reads like For me (prototype decViewEmpty)
 const viewKey = (v: DecView | undefined) => (!v ? "" : ["for-me", "all-open", "resolved", "archived"].includes(v.id) ? v.id : v.status === "open" && v.waitingOn === "me" ? "for-me" : "");
 const emptyView = (id: string | undefined): [string, string] => ({
@@ -170,7 +170,7 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
   const [err, setErr] = useState("");
   const [viewId, setViewId] = useState(() => { try { return sessionStorage.getItem(`kb-dv-${ws.id}`) ?? ""; } catch { return ""; } });
   const [manage, setManage] = useState(false);
-  // SPEC §11c search: titles, card ids and who asked; changing it clears the selection (§5.6)
+  // search: titles, card ids and who asked; changing it clears the selection (§5.6)
   const [dq, setDq] = useState("");
   const needle = useDebounced(dq.trim(), 200);
   // the server filters by the view, the board and the search, pages newest first and counts every view; a refresh
@@ -253,7 +253,7 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
           {rows.map((r) => { const m = rowMeta(r, data?.me ?? "", !board); return (
             <li key={r.id}><Link to={decisionHref(r, board ? `?board=${board}` : "")} className={`drow${r.unread ? " unread" : ""}${r.id === id ? " sel" : ""}`} aria-current={r.id === id ? "true" : undefined} aria-label={`${r.title}. ${m.label}`}>
               {r.unread ? <span className="udot" aria-label="Unread" /> : <span className="udot off" aria-hidden="true" />}
-              {/* SPEC §11f item 1: the asking agent is its avatar, named in the tooltip */}
+              {/* the asking agent is its avatar, named in the tooltip */}
               <span className="dav" title={m.tip}><Avatar u={av(r.from)} size={22} agent={r.from.type === "agent"} /></span>
               <span className="grow dtx">
                 <span className="dtl">{r.title}</span>
@@ -411,7 +411,7 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
   const [handingSess, setHandingSess] = useState(false);
   const [passing, setPassing] = useState(false);
   const prs = usePrStatus("decisions", d?.pr ? id : null, d?.pr ?? "");
-  const [waitOk, keepWaiting] = useKeepWaiting(`decision.${id}`); // Keep waiting, remembered in this browser (SPEC §11e item 12)
+  const [waitOk, keepWaiting] = useKeepWaiting(`decision.${id}`); // Keep waiting, remembered in this browser
   const marked = useRef(false);
   useSetViewing("decision", d ? { type: "decision", id, label: d.title, code: d.card?.ref ?? d.board.prefix, boardId: d.board.id, boardName: d.board.name } : null);
   const opened = !!d;
@@ -446,7 +446,7 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
     } catch (e) { toast(errMsg(e, "Couldn't do that.")); }
   };
   const copy = async () => { setMenu(false); try { await navigator.clipboard.writeText(absHref(decisionHref(d))); toast(linkCopied(decisionHref(d))); } catch { toast("Couldn't copy the link."); } };
-  // SPEC §11i item 1 Pass to someone else: the existing reassign (PATCH toId); the toast's Undo passes it back
+  // Pass to someone else: the existing reassign (PATCH toId); the toast's Undo passes it back
   const reassign = async (toId: string, undo?: boolean) => {
     const prev = d.to;
     try {
@@ -468,7 +468,7 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
       <header className="dhd">
       <div className="ddh1">
         <button type="button" className="dback" aria-label="Back to decisions" onClick={onBack}><Icon n="back" size={15} /></button>
-        {/* SPEC §11f item 1: the product before D-12 and the card (board decisions too), unless the list is filtered to one board */}
+        {/* the product before D-12 and the card (board decisions too), unless the list is filtered to one board */}
         {!oneBoard && <span className="dbrd ddbrd" title={`Board: ${d.board.name}`}><BoardDot color={d.board.color} /><span className="ell">{d.board.name}</span></span>}
         {dnum(d.number) && <span className="mono dnum chip" title={`Short link: /decisions/${dnum(d.number)}`}>{dnum(d.number)}</span>}
         {d.card ? (ws.decisionsOnly ? <span className="dcard" title="Boards are turned off in this workspace"><span className="mono">{d.card.ref}</span><span className="ell">{d.card.title}</span></span>
@@ -588,7 +588,7 @@ function BlockImage({ item, src }: { item: Record<string, unknown>; src: string 
     {cap && <figcaption>{cap}</figcaption>}
   </figure>;
 }
-// SPEC §5.2 chart block, §10 Rules, §11e item 14: neutral bars, the highlighted one in --ink; each bar or point carries
+// SPEC §5.2 chart block, §10 Rules: neutral bars, the highlighted one in --ink; each bar or point carries
 // its value with the unit, a value axis (0, half, rounded top) sits on the left, and "Values in <unit> · <subtitle>" under it
 function Chart({ b }: { b: Record<string, unknown> }) {
   const data = arr(b.data).slice(0, 60).map((p) => { const x = p as Record<string, unknown>; return { x: str(x.x), y: Math.max(0, Number(x.y) || 0) }; });
@@ -626,7 +626,7 @@ function Chart({ b }: { b: Record<string, unknown> }) {
 // prototype decDetail: the settled options keep the chosen row marked "Chosen", with the person's note under it
 // ("“note” — Ana Ruiz, 2 h"); "Something else" shows its note under its own row. Who answered is the green chip at the
 // end of the Discussion (answerChip).
-// SPEC §11i item 1: "Pass to someone else", the people who can see the board as radio rows (the person asked
+// "Pass to someone else", the people who can see the board as radio rows (the person asked
 // now disabled, "Asked now"), a find field above 6 people, Cancel and "Pass to <first name>". The server checks the rule.
 function PassDialog({ d, me, onClose, onPass }: { d: DecisionDetail; me: string; onClose: () => void; onPass: (toId: string) => Promise<void> }) {
   const [pick, setPick] = useState<string | null>(null);
@@ -832,7 +832,7 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
 export function CardDecisions({ cardId, me }: { cardId: string; me: string }) {
   const [exp, setExp] = useState<string | null | undefined>(undefined);
   const [more, setMore] = useState(false);
-  const fk = `kb-dfold-${me}-${cardId}`; // per person and per card, never part of the card data (SPEC §11b)
+  const fk = `kb-dfold-${me}-${cardId}`; // per person and per card, never part of the card data
   const [fold, setFold] = useState(() => { try { return localStorage.getItem(fk) !== "0"; } catch { return true; } });
   const toast = useToast();
   const { data: list, failed, reload: load } = useLoad(() => loadCardDecisions<{ decisions: DecisionDetail[] }>(cardId).then((r) => r.decisions), [cardId]);

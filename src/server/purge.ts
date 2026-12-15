@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Soft delete (SPEC §11): deleted boards, lists, cards, checklists, items, comments and attachments keep deleted_at for 30 days
+// Soft delete: deleted boards, lists, cards, checklists, items, comments and attachments keep deleted_at for 30 days
 // (undo restores them), then go for good; so do deleted decision-thread messages. Attachment files (and their thumbnails)
 // leave storage with their rows: they are queued in the same transaction (src/server/storage-deletions.ts) and removed
 // right after, or by the job if the store fails.
@@ -10,7 +10,7 @@ import type { Storage } from "./storage.ts";
 import { queueFiles, removeQueued } from "./storage-deletions.ts";
 
 export const KEEP_DELETED_MS = 30 * 86400e3;
-export const KEEP_AUDIT_IP_MS = 90 * 86400e3; // SPEC §11c: IPs in the audit log are deleted after 90 days
+export const KEEP_AUDIT_IP_MS = 90 * 86400e3; // IPs in the audit log are deleted after 90 days
 const PENDING_MS = 86400e3; // an upload never confirmed within a day is abandoned
 
 export async function purgeDeleted(db: DB, now: Date, storage?: Storage): Promise<{ boards: number; cards: number; rows: number }> {

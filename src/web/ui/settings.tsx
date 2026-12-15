@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Settings dialog (SPEC §7 Settings modal, "Settings layout"; prototype settingsModal()): "Settings", a
 // left menu (Account, Workspace, Members and roles, Webhooks, Audit log) and a pane of boxes. Guests see Account only;
-// Webhooks and the Audit log are for the owner and admins (SPEC §11c). The server decides every permission; the UI
+// Webhooks and the Audit log are for the owner and admins. The server decides every permission; the UI
 // only hides what can't work.
 import { InlineLoad, LoadError, Pending } from "./loading.tsx";
 import { useLive } from "../integration/live.ts";
@@ -56,8 +56,8 @@ const ROLE_HINT: Record<Role, string> = {
 
 interface Confirm { title: string; body: string; action: string; run: () => Promise<void> }
 
-// githubRefused: back from GitHub with ?github=not_admin; the GitHub tab says so inline (SPEC §11g item 16)
-// SPEC §11i item 6: the title is "Settings"; the nav has two labelled groups: "Your account" (Account,
+// githubRefused: back from GitHub with ?github=not_admin; the GitHub tab says so inline
+// the title is "Settings"; the nav has two labelled groups: "Your account" (Account,
 // Notifications), the same in every workspace, then the workspace (colour square and name) with what it sets
 const MINE: Tab[] = ["account", "notifications"];
 export function Settings({ ws, me, tab, onTab, onClose, onChanged, githubRefused }: { ws: WorkspaceRef; me: Me; tab: Tab; onTab: (t: Tab) => void; onClose: () => void; onChanged: () => Promise<unknown>; githubRefused?: boolean }) {
@@ -109,14 +109,14 @@ function ConfirmBox({ c, onClose }: { c: Confirm; onClose: () => void }) {
 const AdminNote = ({ ws }: { ws: WorkspaceRef }) => isStaff(ws.role) ? null : <span className="chip c-n" style={{ alignSelf: "flex-start" }}>Only the owner and admins can change this. You’re a {ROLE_LABEL[ws.role].toLowerCase()}.</span>;
 
 // Account (prototype settingsModal 'account' + accountExtra()): name, job title and theme on top; then boxes for Email,
-// Tips, Password, Sign-in methods and Delete account (§11i: Notifications is its own tab)
+// Tips, Password, Sign-in methods and Delete account (Notifications is its own tab)
 function Account({ ws, me, onChanged, ask }: { ws: WorkspaceRef; me: Me; onChanged: () => Promise<unknown>; ask: (c: Confirm) => void }) {
   const toast = useToast();
   const { config } = useSession();
   const nameF = useForm(), emailF = useForm(), pwF = useForm();
   const [show, setShow] = useState(false);
   const u = me.user;
-  // prototype acctName: one form, Name and Job title, one Save (SPEC §11g item 13). The job title is kept per
+  // prototype acctName: one form, Name and Job title, one Save. The job title is kept per
   // workspace (workspace_members.title); agents read it in `hello` to match a question to the right person (§5.1)
   const saveName = () => {
     const el = nameF.ref.current, name = val(el, "name"), title = val(el, "title");
@@ -259,7 +259,7 @@ function DeleteAccount({ me }: { me: Me }) {
 // Workspace (prototype settingsModal 'workspace'): name and colour, Layout, Import, Data and privacy, Leave, Danger zone.
 // With billing off (BILLING_ENABLED=false) there is no plan box (SPEC §6b "self-hosted").
 // Settings › Workspace › Short name (1.3.0): owner and admins; old links keep working after a change
-// §11f item 13: others see it disabled; Save and Cancel show only once it changed
+// others see it disabled; Save and Cancel show only once it changed
 function ShortName({ ws, onChanged, disabled }: { ws: WorkspaceRef; onChanged: () => Promise<unknown>; disabled?: boolean }) {
   const toast = useToast();
   const nav = useNavigate();
@@ -343,7 +343,7 @@ function WorkspaceTab({ ws, me, onChanged, ask, onClose }: { ws: WorkspaceRef; m
   </>);
 }
 
-// SPEC §11h item 7, prototype Members › invite a guest: the boards grouped "Workspace boards" / "Private boards"
+// prototype Members › invite a guest: the boards grouped "Workspace boards" / "Private boards"
 const guestBoardOpts = (bs: { id: string; name: string; visibility: "workspace" | "private" }[]) => [
   ...bs.filter((b) => b.visibility !== "private").map((b) => ({ value: b.id, label: b.name, group: "Workspace boards" })),
   ...bs.filter((b) => b.visibility === "private").map((b) => ({ value: b.id, label: b.name, group: "Private boards" })),
@@ -368,7 +368,7 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
       const r = await sendInvitation<{ emailSent?: boolean }>(ws.id, { email, role: newRole, ...(newRole === "guest" ? { boardId: guestBoard } : {}) });
       f.ref.current?.reset();
       // the invite stands even when its email failed: say so, and Resend on its row sends it again
-      // SPEC §11h item 7: a guest's invite names the board
+      // a guest's invite names the board
       const gb = newRole === "guest" ? (boards ?? []).find((b) => b.id === guestBoard)?.name : null;
       toast(r.emailSent === false ? `Invited ${email}, but the email couldn't be sent. Use Resend to try again.` : gb ? `Invited ${email} to ${gb}.` : `Invite sent to ${email}`);
       await load();
@@ -459,7 +459,7 @@ function ImportSection({ ws, onClose, disabled }: { ws: WorkspaceRef; onClose: (
   );
 }
 
-// Settings › Audit log (owner and admins; prototype setAudit(), SPEC §11c): filters, Export CSV, rows with the actor's
+// Settings › Audit log (owner and admins; prototype setAudit()): filters, Export CSV, rows with the actor's
 // avatar (the Kumiban gear for the system), "<actor> <what happened>", a category chip and the full date. Plain text only.
 interface AuditEntry { id: string; action: string; category: string; actorType: string; createdAt: string; ip: string | null; actor: { id: string; name: string } | null; board: { id: string | null; name: string | null; hidden: boolean } | null; agent: string | null; person: string | null; target: string | null }
 const AUDIT_VERB: Record<string, string> = {
@@ -490,7 +490,7 @@ function AuditSection({ ws }: { ws: WorkspaceRef }) {
   const [busy, setBusy] = useState(false);
   const [people, setPeople] = useState<Member[]>([]);
   useEffect(() => { void loadMembers<{ members: Member[] }>(ws.id).then((r) => setPeople(r.members), () => {}); }, [ws.id]);
-  // SPEC §11c filters: actor, category, period; Export CSV downloads the same filtered list
+  // filters: actor, category, period; Export CSV downloads the same filtered list
   const [actor, setActor] = useState<"everyone" | "people" | "agents">("everyone");
   const [cat, setCat] = useState<"all" | "members" | "agents" | "boards" | "billing" | "webhooks" | "security">("all");
   const [period, setPeriod] = useState<"day" | "week" | "month" | "year">("month");
@@ -528,7 +528,7 @@ function AuditSection({ ws }: { ws: WorkspaceRef }) {
   </>);
 }
 
-// Settings › GitHub (owner and admins; v1.3.0, SPEC §11g item 16, prototype ghPane): not set up on
+// Settings › GitHub (owner and admins; v1.3.0, prototype ghPane): not set up on
 // this server; not connected with Connect GitHub ("Waiting for GitHub…" while it hands over); refused (back from GitHub
 // with ?github=not_admin); connected with Disconnect, then the repositories the app can see and the board each is
 // linked to, with "Choose repositories on GitHub ↗" (the installation's settings page; the server builds the address).
@@ -596,7 +596,7 @@ function GitHubSection({ ws, refused, ask, onClose }: { ws: WorkspaceRef; refuse
   </>);
 }
 
-// Settings › Slack (owner and admins; 1.12.0; built ahead of the §11i design update from the GitHub and Webhooks
+// Settings › Slack (owner and admins; 1.12.0; built ahead of the latest design update from the GitHub and Webhooks
 // tabs' parts, audited against the design after): not set up on this server; not connected with Connect Slack ("Waiting
 // for Slack…" while it hands over); connected with Disconnect (a confirm), then the channels: rows like the webhook list
 // (status dot, #channel, the board or All boards, how many events; a broken one shows Slack's reason in red with an icon),
@@ -717,7 +717,7 @@ function SlackMapForm({ ws, d, m, onBack, ask, toast }: { ws: WorkspaceRef; d: S
   );
 }
 
-// Settings › Webhooks (owner and admins, SPEC §6.3, §11c): the list (status dot, URL, "3 events · last
+// Settings › Webhooks (owner and admins, SPEC §6.3): the list (status dot, URL, "3 events · last
 // delivery 6 min ago · OK" or "Turned off … · why", On/Off), Add endpoint, the signing secret shown once, and an endpoint
 // page (turned-off alert with Send a test event / Turn back on, Events, Signing secret with Roll secret, Recent
 // deliveries with Resend, Turn off, Delete endpoint). Without WEBHOOK_SECRET_KEY the server can't add endpoints: a note.
@@ -828,7 +828,7 @@ function HookPage({ ws, h, reload, onBack, onRolled, toast }: { ws: WorkspaceRef
           ))}</ul>
         )}</div>
       <div className="row">{h.active && <><button type="button" className="btn" disabled={busy} onClick={() => void test()}>Send a test event</button><button type="button" className="btn" disabled={busy} onClick={() => void act(() => updateWebhook(ws.id, h.id, { active: false }), "Webhook turned off")}>Turn off</button></>}
-        {/* no confirm dialog (SPEC §11d item 11): it goes at once, Undo for 7 s; events meanwhile are held and sent if undone */}
+        {/* no confirm dialog: it goes at once, Undo for 7 s; events meanwhile are held and sent if undone */}
         <span className="grow" /><button type="button" className="btn ghost danger" disabled={busy} onClick={() => void act(async () => { const r = await deleteWebhook<{ undo?: UndoRef }>(ws.id, h.id); undoToast(toast, undoCopy.webhook(h.url), r.undo, reload, "Webhook is back"); }).then(onBack)}>Delete endpoint</button></div>
     </div>
   );

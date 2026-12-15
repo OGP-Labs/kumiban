@@ -37,7 +37,7 @@ const KEYS: Record<string, Action> = {
 };
 
 export function shortcutFor(e: KeyLike): Hit | null {
-  // ⌘Z / Ctrl+Z undoes like Z (SPEC §11d item 11); in a text field it stays the browser's text undo
+  // ⌘Z / Ctrl+Z undoes like Z; in a text field it stays the browser's text undo
   if (isUndoKey(e)) return isTyping(e.target) ? null : { action: "undo" };
   if (e.metaKey || e.ctrlKey || e.altKey) return null; // ⌘K, ⌘Enter and Alt+↑/↓ are handled where they apply
   if (isTyping(e.target)) return null;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11d: move a board to another workspace (item 7), search › Recent (item 8), undo toasts (item 11),
+// move a board to another workspace (item 7), search › Recent (item 8), undo toasts (item 11),
 // the comment and import bell types (item 23) and the one colour set for labels and boards (item 10).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -312,7 +312,7 @@ test("undo toasts: 7 s, the SPEC's '<thing> <past verb>' copy, and ⌘Z / Ctrl+Z
   assert.equal(UNDO_MS, 7000);
   assert.ok(TOAST_MS < UNDO_MS);
   assert.equal(TOAST_MS, 2800, "prototype components/toasts.js");
-  // the table in SPEC §11d item 11
+  // the undo table in the SPEC
   assert.equal(undoCopy.boardMember("Lena", "Payments v2"), "Lena removed from Payments v2");
   assert.equal(undoCopy.invite("tom@example.test"), "Invite for tom@example.test revoked");
   assert.equal(undoCopy.decisionWithdrawn(), "Decision withdrawn");

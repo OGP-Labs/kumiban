@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Loading states (SPEC §11d item 31, §11e item 32) on a throttled network:
+// Loading states on a throttled network:
 // nothing for 300 ms, then the skeleton for at least 300 ms with aria-busy and a hidden status; a failed load shows
 // "Couldn’t load this board" with Try again; a refused edit rolls back with a toast saying why. The 300 ms minimum
 // is unit-tested with a fake clock (test/loading-states.test.ts), so no test here races a fast server.

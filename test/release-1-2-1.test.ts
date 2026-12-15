@@ -126,7 +126,7 @@ test("people on a card get the owner's comment and decision notifications, never
   assert.equal(r.error, null, String(r.error));
   const asked = (await notes(w, pat.id)).filter((n) => n.decisionId === r.out.decision_id);
   assert.equal(asked.length, 1);
-  // SPEC §11f item 3: a bell note only, "<agent> asked a decision on PAY-1"
+  // a bell note only, "<agent> asked a decision on PAY-1"
   assert.match(asked[0]!.text, /asked a decision on PAY-1$/);
   assert.equal(asked[0]!.type, "decision_on_card");
   assert.equal((await notes(w, w.user.id)).filter((n) => n.decisionId === r.out.decision_id && n.type === "comment").length, 0);
@@ -284,7 +284,7 @@ test("MCP prompt listen: advertised, listed, returned; instructions and hello su
   await w.h.close();
 });
 
-test("card detail marks guests for the People picker, and never for a guest viewer (SPEC §11e item 11)", async () => {
+test("card detail marks guests for the People picker, and never for a guest viewer", async () => {
   const w = await world();
   const pat = await join(w.h, w.owner, w.ws, "sam@example.com", "member");
   const guest = await join(w.h, w.owner, w.ws, "gina@example.com", "guest", w.board.id);

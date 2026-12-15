@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board menu › Move to another workspace (SPEC §11d item 7): what the dialog shows, the move, and its 7 s Undo.
+// Board menu › Move to another workspace: what the dialog shows, the move, and its 7 s Undo.
 // The server checks createBoard (§3.1) in both workspaces, and that the caller can see the board (§3.2).
 import { Hono } from "hono";
 import { z } from "zod";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Motion and layout (SPEC §11e): a checklist item drags as a lifted copy
+// Motion and layout: a checklist item drags as a lifted copy
 // and lands in another checklist, the Activity drawer sits left of the chat panel, and a small dialog sits 36 px from
 // the top of the viewport.
 import { expect, test } from "@playwright/test";

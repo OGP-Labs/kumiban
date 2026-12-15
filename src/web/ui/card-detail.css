@@ -53,7 +53,7 @@
 .tab .cnt{color:var(--mut);font-size:12px;margin-left:2px}
 /* attachments */
 .fopen{border:0;padding:0;background:none;cursor:pointer;border-radius:var(--r-chip)}.fopen:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* picture thumbnails (images only, SPEC §11g item 9); other files get the type tile (.ftile, base.css) */
+/* picture thumbnails (images only); other files get the type tile (.ftile, base.css) */
 .fthumb{width:72px;height:52px;border-radius:var(--r-chip);object-fit:cover;display:block;flex:none;border:1px solid var(--line)}
 dialog.dlg.viewer{display:flex;flex-direction:column}
 dialog.dlg.viewer[open]{display:flex}
@@ -101,7 +101,7 @@ dialog.dlg.viewer[open]{display:flex}
 .drawerb{flex:1;overflow:auto;padding:var(--s4)}
 /* upload progress (card files and comment files) */
 .upbar{display:flex;align-items:center;gap:var(--s2)}
-.upbar progress{flex:1;min-width:60px;height:6px;accent-color:var(--ink);background:var(--sunk)} /* SPEC §11c: --ink on --sunk */
+.upbar progress{flex:1;min-width:60px;height:6px;accent-color:var(--ink);background:var(--sunk)} /* --ink on --sunk */
 /* a comment's own files under it (prototype mFiles; screens/chat.css .mfiles/.mimg, design/shared.css .mfile); chat.css
    draws chat's own bigger bubbles, so these are scoped to the card's stream */
 .stream .mfiles{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:flex-start}
@@ -116,17 +116,17 @@ dialog.dlg.viewer[open]{display:flex}
 .evdecm{gap:6px;margin-top:4px;flex-wrap:wrap}
 /* 1.6.2: a long answer label wraps the date to the next line instead of squeezing it into three */
 .evdecm .meta2{white-space:nowrap}
-/* SPEC §11i item 2: a long answer label wraps inside its chip */
+/* a long answer label wraps inside its chip */
 .evdecm .chip{white-space:normal;text-align:left}
 .av.tav{background:var(--card);color:var(--sub);box-shadow:inset 0 0 0 1.5px var(--line-strong);border:0}
-/* Move to another board (SPEC §11c) */
+/* Move to another board */
 .mvlist{display:flex;flex-direction:column;max-height:320px;overflow:auto}
 .mvlist .mi{display:flex;align-items:center;gap:var(--s2);width:100%}
 .mvsw{width:10px;height:10px;border-radius:2px;flex:none}
 .mvq{padding:2px 6px 6px}.mvq .in{width:100%}
 .mvboard .mvnone{padding:8px 10px}
 .mvboard .mvhint{margin:6px 10px}
-/* Upload chips (SPEC §11c): thumbnail or type, name, "41%" + 3 px bar, or "Upload failed" + Retry; × cancels */
+/* Upload chips: thumbnail or type, name, "41%" + 3 px bar, or "Upload failed" + Retry; × cancels */
 .staged{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .upwrap{display:block}
 .upchip{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;max-width:100%;height:32px;padding:0 2px 0 5px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);font-size:12.5px}
@@ -138,7 +138,7 @@ dialog.dlg.viewer[open]{display:flex}
 .upchip .upbar b{display:block;height:100%;background:var(--ink);transition:width .25s}
 @media (prefers-reduced-motion:reduce){.upchip .upbar b{transition:none}}
 
-/* ===== Card detail, ported from prototype/index.html .modal.cardm (§11d fidelity pass, docs/fidelity/board.md) ===== */
+/* ===== Card detail, ported from prototype/index.html .modal.cardm (fidelity pass, docs/fidelity/board.md) ===== */
 dialog.dlg.carddlg{width:min(1120px,calc(100vw - 32px));max-width:none;height:calc(100dvh - 48px);max-height:none;background:var(--panel);border-radius:var(--r-dlg);overflow:hidden;box-shadow:var(--sh3);animation:cardmIn .26s var(--spring)}
 dialog.dlg.carddlg::backdrop{animation:cardmFade .18s ease-out}
 @keyframes cardmIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
@@ -349,7 +349,7 @@ dialog.dlg.carddlg:focus{outline:none}
 @media (prefers-reduced-motion:reduce){.pinchev,.decdone-t .chev{transition:none}}
 @media (max-width:760px){.pinfull,.decdone-t,.pinmore{min-height:32px}}
 
-/* SPEC §11e item 11: the card's People field and picker (.addppl matches the Agents field's .addag) */
+/* the card's People field and picker (.addppl matches the Agents field's .addag) */
 .addppl{height:32px}
 .pplpop .pplq{display:block;margin:4px 8px 6px;width:calc(100% - 16px)}
 /* prototype peopleField: .pchips / .pchip with its .x (card-detail.css); .pchip here is scoped so the priority .pchip is untouched */
@@ -363,7 +363,7 @@ dialog.dlg.carddlg:focus{outline:none}
 .pplpop .pplnote{margin:6px 10px 8px;font-size:var(--fs-xs);color:var(--mut)}
 .pplpop .pplnote b{color:var(--ink);font-weight:600}
 
-/* SPEC §11e item 18: a comment's or an agent activity row's author line; the name truncates before the time */
+/* a comment's or an agent activity row's author line; the name truncates before the time */
 .evhd{display:flex;align-items:baseline;gap:var(--s-xs);min-width:0}
 .evhd>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evhd>.meta2{flex:none;white-space:nowrap}

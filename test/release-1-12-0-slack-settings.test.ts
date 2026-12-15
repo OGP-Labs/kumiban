@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.12.0: Settings › Slack, built ahead of the §11i design update from the GitHub and Webhooks tabs' parts.
+// 1.12.0: Settings › Slack, built ahead of the latest design update from the GitHub and Webhooks tabs' parts.
 // Like the other settings tests, these read the source: the tab shows for owners and admins only (the server refuses
 // the rest, test/release-1-12-0-slack-channels.test.ts), each state is there, Slack's text is never HTML, and the data
 // calls live in integration/ with the API's exact paths.
@@ -13,7 +13,7 @@ const section = src.slice(src.indexOf("function SlackSection("), src.indexOf("//
 
 test("the Slack tab sits in the workspace group next to Webhooks and GitHub, for owners and admins only", () => {
   const tabs = /const tabs: \[Tab, string\]\[\] = (.*);/.exec(src)![1]!;
-  // 1.13.0 (SPEC §11i item 6): guests see Your account only (Account and Notifications)
+  // 1.13.0: guests see Your account only (Account and Notifications)
   assert.match(tabs, /\[\["account", "Account"\], \["notifications", "Notifications"\], \.\.\.\(guest \? \[\] :/, "guests see Your account only");
   assert.match(tabs, /\.\.\.\(staff \? \[\["webhooks", "Webhooks"\], \["github", "GitHub"\], \["slack", "Slack"\], \["audit", "Audit log"\]\]/, "only staff (owner, admin) get it");
   assert.match(src, /const guest = ws\.role === "guest", staff = isStaff\(ws\.role\);/);

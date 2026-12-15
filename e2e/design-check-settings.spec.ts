@@ -43,7 +43,7 @@ test("design check: settings", async ({ browser }) => {
       { id: "Change email button", proto: "form[data-f=acctEmail] .btn.sm", app: "section[aria-labelledby=s-email] .btn.sm", props: P("height") },
       { id: "reset link", proto: "form[data-f=changePw] .lnk2", app: "section[aria-labelledby=s-pw] .lnk2" },
     ] },
-    // SPEC §11g item 16: Settings › GitHub on a server without the GitHub App (the e2e server has none)
+    // Settings › GitHub on a server without the GitHub App (the e2e server has none)
     { name: "github not set up", files: { ui: "src/web/ui/settings.tsx", proto: "prototype/screens/settings.js" }, proto: async (p) => { await protoGo(p, "home"); await protoAction(p, "devHost", "self"); await protoAction(p, "settings", "github"); await protoKb(p, "k.ui.ghServer=false;k.render()"); },
       app: (p) => appGo(p, "/app?settings=github", "dialog[open].setdlg .ghnone"), probes: [
       { id: "GitHub heading", proto: ".pane h2", app: ".pane h2" },

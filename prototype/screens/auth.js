@@ -144,7 +144,7 @@ authView=function(){const r=ui.auth;
  if(r==='signup'&&S.prefs.selfHost&&!S.prefs.openSignup)return `<div class="auth"><div class="acard${fr('view')}"><a href="#home" class="alogo" aria-label="Kumiban">${LOGO.replace('width="22" height="22"','width="28" height="28"')}<b>Kumiban</b></a><span class="aico">${sv(SYS_ICON.lock,22)}</span><h1>Sign-up is by invite</h1><p class="asub">This Kumiban server only lets people in by invite. Ask an admin to invite you.</p><a class="btn big" href="#signin">Sign in</a></div></div>`;
  return _authView()};
 
-/* ---------- Build 11 (SPEC §11h item 7) · Check your email: Continue to Kumiban, resend countdown; invite says the role ---------- */
+/* ---------- Build 11 · Check your email: Continue to Kumiban, resend countdown; invite says the role ---------- */
 {const _av=authView;authView=function(){let h=_av();const r=ui.auth;
  if(r==='verify'){const left=ui.resendAt?Math.max(0,30-Math.floor((Date.now()-ui.resendAt)/1000)):0;
   h=h.replace('<button class="btn pri big" data-a="authVerified">Open the link (demo)</button>','<button class="btn pri big" data-a="authContinue">Continue to Kumiban</button>')

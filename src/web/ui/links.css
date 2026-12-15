@@ -1,4 +1,4 @@
-/* links an agent sent (SPEC §11d item 21): plain links with the host, never previews. Tokens only. */
+/* links an agent sent: plain links with the host, never previews. Tokens only. */
 .aglinks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-2xs)}
 .aglinks a{display:inline-flex;align-items:center;gap:var(--s-xs);max-width:100%;padding:var(--s-2xs) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);text-decoration:none;font-size:var(--fs-sm)}
 .aglinks a:hover{background:var(--hov)}
@@ -10,7 +10,7 @@
 .mdc{white-space:normal;font-size:inherit;line-height:inherit}
 .mdc p,.mdc ul,.mdc ol,.mdc pre,.mdc blockquote,.mdc table{margin:0 0 var(--s-xs)}
 .mdc ul,.mdc ol{padding-left:var(--s-xl)}
-/* SPEC §11e item 17: 16 px list indent, 2 px between items, code on a 10% currentColor tint, a 2 px quote rule, accent
+/* 16 px list indent, 2 px between items, code on a 10% currentColor tint, a 2 px quote rule, accent
    links in others' bubbles and comments; in your own bubble links keep its text colour and code takes an --acc-ink tint */
 .mdc li+li{margin-top:var(--s-3xs)}
 .md.mdc code{font-size:.92em;padding:1px 4px;border-radius:4px;background:color-mix(in srgb,currentColor 10%,transparent)}

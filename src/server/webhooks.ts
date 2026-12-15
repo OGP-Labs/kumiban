@@ -30,7 +30,7 @@ import { emit } from "./live.ts";
 import { anySlackChannel, queueSlackPosts } from "./slack-channels.ts";
 
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
-// the events Settings › Webhooks offers, in SPEC's order (§11c). card.updated isn't offered for new endpoints; endpoints
+// the events Settings › Webhooks offers, in SPEC's order. card.updated isn't offered for new endpoints; endpoints
 // that already have it keep it (LEGACY_EVENTS). 1.10.1: four more, opt-in: an endpoint gets only the events it
 // lists, so existing endpoints hear nothing new until someone ticks them.
 export const WEBHOOK_EVENTS: WebhookEvent[] = ["decision.created", "decision.answered", "card.created", "card.moved", "comment.created", "message.created",
@@ -40,7 +40,7 @@ export const MAX_WEBHOOKS = 10;
 // retry schedule after a failed attempt: 1 min, 5 min, 30 min, 2 h, 6 h, 15 h (about 24 h in all, SPEC §6.3)
 export const BACKOFF_MS = [60e3, 5 * 60e3, 30 * 60e3, 2 * 3600e3, 6 * 3600e3, 15 * 3600e3];
 export const MAX_ATTEMPTS = BACKOFF_MS.length + 1;
-// an endpoint whose deliveries have all failed for this long is switched off (SPEC §6.3, §11c)
+// an endpoint whose deliveries have all failed for this long is switched off (SPEC §6.3)
 export const DISABLE_AFTER_MS = 3 * 86400e3;
 const LEASE_MS = 2 * 60e3, TIMEOUT_MS = 10e3, BATCH = 50;
 
@@ -99,7 +99,7 @@ export function isPrivateAddress(ip: string): boolean {
 export function checkUrl(raw: string, allowPrivate: boolean): string | null {
   let u: URL;
   try { u = new URL(raw); } catch { return "Enter a full URL, starting with https://."; }
-  // https only (SPEC §11c); plain http only where self-hosting allows private targets (one network, no TLS)
+  // https only; plain http only where self-hosting allows private targets (one network, no TLS)
   if (u.protocol !== "https:" && !(allowPrivate && u.protocol === "http:")) return "Use an https:// URL.";
   if (u.username || u.password) return "Leave the user name and password out of the URL.";
   if (allowPrivate) return null;
@@ -235,7 +235,7 @@ async function sendDelivery(sender: WebhookSender, h: typeof webhooks.$inferSele
   return { status, error, timedOut, ms: Math.round(performance.now() - t0) };
 }
 
-// Send test on an agent's callback URL (SPEC §11g item 5): the "webhook.test" delivery is sent now, in the request,
+// Send test on an agent's callback URL: the "webhook.test" delivery is sent now, in the request,
 // once, and its result comes back: "Test delivered · 200 OK in 180 ms" or "Test failed · 502 from ci.example.com".
 // The row is inserted already leased, so the sweep never sends it as well.
 export type TestResult = { ok: true; status: number; ms: number } | { ok: false; status: number | null; reason: string };
@@ -274,7 +274,7 @@ export async function deliverWebhooks(db: DB, sender: WebhookSender, appUrl: str
     const [h] = await db.select().from(webhooks).where(and(eq(webhooks.id, d.webhookId), eq(webhooks.workspaceId, d.workspaceId)));
     const testing = d.event === "webhook.test";
     if (!h || (!h.active && !testing)) { await db.update(webhookDeliveries).set({ status: "failed", error: "Endpoint disabled" }).where(eq(webhookDeliveries.id, d.id)); continue; }
-    // deleted, but Undo is still offered (SPEC §11d item 11): hold it until the window ends; Undo sends it, otherwise the
+    // deleted, but Undo is still offered: hold it until the window ends; Undo sends it, otherwise the
     // endpoint and its deliveries are deleted
     const [held] = await db.select({ until: removals.undoUntil }).from(removals).where(and(eq(removals.subjectId, h.id), eq(removals.workspaceId, h.workspaceId), sql`${removals.data}->>'kind' = 'webhook'`)).limit(1);
     if (held) { await db.update(webhookDeliveries).set({ nextAt: new Date(Math.max(held.until.getTime(), now.getTime()) + 5000) }).where(eq(webhookDeliveries.id, d.id)); continue; }
@@ -303,7 +303,7 @@ export async function deliverWebhooks(db: DB, sender: WebhookSender, appUrl: str
       // Settings › Audit log: "turned off the webhook <url> after 3 days of failed deliveries" (target "<id>:<url>")
       await db.insert(auditLog).values({ workspaceId: h.workspaceId, actorType: "system", actorId: null, action: "webhook.disabled", target: `${h.id}:${h.url}`, ip: null, createdAt: now });
       log("warn", "webhook disabled", { webhook: h.id, workspace: h.workspaceId });
-      // SPEC §11h item 6: the endpoint-turned-off email, once per turn-off (only this sweep got `off`)
+      // the endpoint-turned-off email, once per turn-off (only this sweep got `off`)
       if (mailer) await sendTurnedOff(db, mailer, appUrl, h, now, failReason(h.url, status, sent.timedOut, error));
     }
   }
@@ -311,7 +311,7 @@ export async function deliverWebhooks(db: DB, sender: WebhookSender, appUrl: str
   return { ok, failed };
 }
 
-// endpoint-turned-off (SPEC §11h item 6, an always-sent account email): to whoever set the webhook or callback
+// endpoint-turned-off (an always-sent account email): to whoever set the webhook or callback
 // URL up, or the workspace owner when that person is no longer a member. A workspace webhook links to Settings ›
 // Webhooks, a callback URL to Manage agent.
 async function sendTurnedOff(db: DB, mailer: Mailer, appUrl: string, h: typeof webhooks.$inferSelect, now: Date, reason: string) {

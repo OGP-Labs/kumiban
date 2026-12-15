@@ -36,7 +36,7 @@ export const githubRoutes = new Hono<AppEnv>()
     const m = await staff(c);
     const row = await installationOf(c, m.workspaceId);
     const [by] = row?.connectedBy ? await c.get("deps").db.select({ name: users.name }).from(users).where(eq(users.id, row.connectedBy)) : [];
-    // SPEC §11g item 16: "Choose repositories on GitHub ↗" opens the installation's settings page; its id is
+    // "Choose repositories on GitHub ↗" opens the installation's settings page; its id is
     // sealed at rest, so the server builds the address
     const g = configured(c);
     let settingsUrl: string | null = null;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Observability (SPEC §11): a request id on every request (X-Request-Id, kept when a proxy sends a sane one), one JSON
+// Observability: a request id on every request (X-Request-Id, kept when a proxy sends a sane one), one JSON
 // log line per request, per-agent request metrics in Postgres, and opt-in error tracking. Nothing leaves the server
 // unless SENTRY_DSN is set: no telemetry by default.
 import crypto from "node:crypto";

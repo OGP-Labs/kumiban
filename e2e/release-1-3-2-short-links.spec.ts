@@ -41,7 +41,7 @@ test("the address bar never shows a uuid on board, card, decision and chat pages
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
-// 1.3.3 (SPEC §11g item 12): Copy link toasts show the address; a file's Copy link is the card's link with ?file=<name>,
+// 1.3.3: Copy link toasts show the address; a file's Copy link is the card's link with ?file=<name>,
 // and opening it shows that file's viewer; an old /b/PREFIX/<slug> address still opens the board.
 test("Copy link shows the short address; a file link opens its viewer", async ({ browser }) => {
   const { owner, ws } = await team(browser);

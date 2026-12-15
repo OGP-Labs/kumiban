@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board proposals for people (SPEC §11d item 30): only the agent's owner sees and answers one, in their chat with
+// Board proposals for people: only the agent's owner sees and answers one, in their chat with
 // that agent. Create board (as proposed), Edit first (the same call with the edited fields) and Decline (an
 // optional one-line reason, returned to the agent as `note`). Anyone else gets 404, admins included.
 // v1.3.0: memory proposals use the same routes plus /add-memory. Those with editMemory for the scope add them

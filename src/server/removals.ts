@@ -219,7 +219,7 @@ export async function finishRemovals(d: D & Partial<Pick<Deps, "storage">>, now:
     const gone = ids.length ? await tx.delete(agents).where(and(inArray(agents.id, ids), isNotNull(agents.removedAt))).returning() : [];
     // deleted webhook endpoints go now (their deliveries with them)
     for (const r of rs) if (r.data.kind === "webhook") await tx.delete(webhooks).where(and(eq(webhooks.id, r.subjectId), eq(webhooks.workspaceId, r.workspaceId)));
-    // a withdraw nobody undid: the asking agent's waits pick it up now (SPEC §11d item 22)
+    // a withdraw nobody undid: the asking agent's waits pick it up now
     // 1.10.0: and the asking agent gets decision.withdrawn (push, callback, read_messages decision_updates)
     for (const r of rs.filter((x) => x.data.kind === "decision_withdrawn")) {
       const [dec] = await tx.select({ id: decisions.id, workspaceId: decisions.workspaceId, fromType: decisions.fromType, fromId: decisions.fromId }).from(decisions).where(and(eq(decisions.id, r.subjectId), eq(decisions.workspaceId, r.workspaceId)));

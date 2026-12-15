@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.13.0 (SPEC §11i item 3): what waits outside a person's active hours (decisions waiting on them, answers,
+// 1.13.0: what waits outside a person's active hours (decisions waiting on them, answers,
 // mentions and replies, comments on what they own) goes as one summary email when the hours start; what arrives after
 // that goes as before. The clock starts Tuesday 12:00 UTC; Ana's hours are the default 09:00 to 18:00 UTC.
 import { test, after } from "node:test";

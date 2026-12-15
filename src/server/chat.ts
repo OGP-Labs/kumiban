@@ -131,13 +131,14 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const db = ag.d.db, a = ag.agent, sess = ag.session, now = ag.d.now();
   const rows = await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "user"), isNull(dmMessages.handedToId),
     gt(dmMessages.createdAt, new Date(now.getTime() - CLAIM_DAYS * 86400e3)),
-    or(gt(dmMessages.createdAt, new Date(since)), isNull(dmMessages.fetchedAt), sql`${dmMessages.claimedSessionId} is not null`))).orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(300);
+    // the same cases as the filter below, so read messages after `since` don't fill the 300 rows ahead of unread ones
+    or(isNull(dmMessages.fetchedAt), sql`${dmMessages.claimedSessionId} is not null`, and(gt(dmMessages.createdAt, new Date(since)), sess ? eq(dmMessages.threadSessionId, sess.id) : isNull(dmMessages.claimedSessionId))))).orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(300);
   if (!rows.length) return [];
   const sids = [...new Set(rows.flatMap((m) => [m.targetSessionId, m.claimedSessionId]).filter((x): x is string => !!x))];
   const ss = sids.length ? await db.select().from(agentSessions).where(and(inArray(agentSessions.id, sids), eq(agentSessions.agentId, a.id))) : [];
   const live = (id: string | null) => !!id && isOpen(ss.find((s) => s.id === id), now);
   const replies = await db.select({ u: dmMessages.userId, at: sql<string>`max(${dmMessages.createdAt})` }).from(dmMessages)
-    .where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "agent"))).groupBy(dmMessages.userId);
+    .where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "agent"), isNull(dmMessages.threadSessionId))).groupBy(dmMessages.userId);
   const answered = (m: Dm) => { const r = replies.find((x) => x.u === m.userId); return !!r && new Date(r.at).getTime() > m.createdAt.getTime(); };
   const mine = (m: Dm) => !!sess && m.claimedSessionId === sess.id;
   const ok = rows.filter((m) => {
@@ -148,7 +149,9 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
     if (sess?.boardId && m.boardId && m.boardId !== sess.boardId && !(m.targetSessionId && m.targetSessionId === sess.id)) return false;
     if (sess?.repo && !sess.boardId && m.boardId && m.targetSessionId !== sess.id) return false;
     if (m.claimedSessionId && !mine(m) && live(m.claimedSessionId)) return false;
-    const isNew = m.createdAt.getTime() > since || !m.fetchedAt;
+    // new: never read by any session; `since` only repeats what this caller itself took (a session its own claims,
+    // a client without sessions what it fetched), never a message another session read or answered
+    const isNew = !m.fetchedAt || (m.createdAt.getTime() > since && (mine(m) || (!sess && !m.claimedSessionId)));
     // taken by a session that stopped before answering: the next session gets it
     const orphan = !!m.claimedSessionId && !mine(m) && !live(m.claimedSessionId) && !answered(m);
     return isNew || orphan;
@@ -183,7 +186,7 @@ export async function chatHistory(ag: Ag, personId: string, before: string) {
   return { person_id: personId, history: await messagesOut(ag, rows.reverse()), more: rows.length === 50 };
 }
 
-// SPEC §11d item 18: an agent may message its owner and people who share a board with it (can see a board the agent
+// an agent may message its owner and people who share a board with it (can see a board the agent
 // can see). People can message any agent in the workspace; that doesn't widen who the agent can reach.
 export async function canReach(ag: Pick<Ag, "d" | "agent" | "owner">, userId: string) {
   if (userId === ag.owner.userId) return true;
@@ -194,7 +197,7 @@ export async function canReach(ag: Pick<Ag, "d" | "agent" | "owner">, userId: st
   return false;
 }
 
-// send_message without decision_id: a reply in the chat, with files and links (SPEC §11d items 18, 21)
+// send_message without decision_id: a reply in the chat, with files and links
 export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; user_id?: unknown; attachments?: unknown; links?: unknown }) {
   notPaused(ag); perm(ag, "post");
   const db = ag.d.db, a = ag.agent, sess = ag.session, now = ag.d.now();
@@ -273,7 +276,7 @@ export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; us
   return { id: m.id, to: { id: to, name: nm.get(to) ?? null }, body: m.body, at: m.createdAt.toISOString(), chat: thread ? "session" : "main", ...(blobs.length ? { attachments: blobs.map((f) => ({ name: f.name, mime: f.mime, size: f.bytes.byteLength })) } : {}), ...(links.length ? { links } : {}), ...(line ? { note: line } : {}) };
 }
 
-/* ---------- working on a reply (SPEC §11b "Waiting for a slow reply") ---------- */
+/* ---------- working on a reply (SPEC "Waiting for a slow reply") ---------- */
 // The agent is working on a reply to a person while it has fetched a message of theirs and not answered since. busy
 // since = when it fetched the first unanswered message. After BUSY_MAX_MS without a reply it no longer counts.
 export const BUSY_MAX_MS = 15 * 60e3;

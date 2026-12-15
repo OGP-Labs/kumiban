@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Shared agent memory in the web app (v1.3.0, SPEC §6.2d and §11e item 25): the payload shapes of
+// Shared agent memory in the web app (v1.3.0, SPEC §6.2d): the payload shapes of
 // GET /api/workspaces/:id/memory and the pure helpers the Memory tab, the board menu and the proposal card share.
 // No React here, so test/release-1-3-0-memory-ui.test.ts runs it directly.
 
@@ -51,7 +51,7 @@ export const typeLabel = (t: string) => TYPE_LABEL[t as MemoryType] ?? t;
 export const scopeName = (x: { scope: MemoryScope; board: { name: string } | null }) => (x.scope === "workspace" ? "Whole workspace" : x.board?.name ?? "A board");
 
 // the meta line under an entry: "Whole workspace · added by Lena" / "Payments · proposed by Claude Code · Lena, approved
-// by Ana" (SPEC §11h item 6: the approver's first name; "approved" alone when that person is gone)
+// by Ana" (the approver's first name; "approved" alone when that person is gone)
 export function whoLine(m: Pick<MemoryEntry, "author" | "addedBy">) {
   if (m.author.type === "agent") return `proposed by ${m.author.name}, approved${m.addedBy ? ` by ${firstName(m.addedBy.name)}` : ""}`;
   return `added by ${m.author.name}`;
@@ -69,7 +69,7 @@ export function draftBody(d: MemoryDraft) {
   return { title: title.slice(0, TITLE_MAX), type: d.type, why: d.why.trim().slice(0, WHY_MAX), ...scopeBody(d.scope) };
 }
 
-// the answered memory proposal's footer line (SPEC §11e item 25)
+// the answered memory proposal's footer line
 export function proposalResult(p: Pick<MemoryProposalView, "status" | "edited" | "note" | "scope" | "board">, agent: string) {
   switch (p.status) {
     case "added": return `Added to memory${p.edited ? " after editing" : ""}. Agents on ${scopeName(p)} see it from their next start.`;

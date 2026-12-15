@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: FSL-1.1-MIT */
 /* Settings, the bell, the search palette and the board dialogs, as prototype/index.html draws them (docs/fidelity/settings.md).
-   Tokens only. Prototype sizes are snapped to the §11d scales (--s-*, --fs-*); the inventory lists each one. */
+   Tokens only. Prototype sizes are snapped to the design scales (--s-*, --fs-*); the inventory lists each one. */
 
 /* ---------- Settings dialog: prototype settingsModal() = .modal.md (920 wide) › .set › nav (210, --soft) + .pane ---------- */
 dialog.dlg.setdlg{width:min(920px,calc(100vw - 32px));height:min(820px,calc(100dvh - 72px))}
@@ -202,7 +202,7 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 .shb .sample{font-size:var(--fs-xs);color:var(--mut)}
 .shb .t2{font-size:var(--fs-12-5)}
 .shb .chipbtn{border:0;background:var(--sunk);color:var(--ink);border-radius:var(--r-chip);padding:5px var(--s-md) 5px 5px;font-size:var(--fs-sm);display:inline-flex;gap:var(--s-xs);align-items:center}
-/* Settings › GitHub (SPEC §11g item 16, prototype screens/settings.css) */
+/* Settings › GitHub (prototype screens/settings.css) */
 .set .ghbox{padding:var(--s-lg)}
 .set .lki.gh{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--sunk);color:var(--sub)}
 .set .lki.gh svg{width:18px;height:18px}
@@ -213,13 +213,13 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 .set .ghempty{padding:var(--s-md) var(--s-lg)}
 .set .ghrepos .ctxlink{color:var(--acc-text);text-decoration:underline;text-underline-offset:2px}
 .set .lnk2 svg{vertical-align:-2px}
-/* §11g: Account's Name + Job title form (prototype acctName), the Google mark in Sign-in methods (GICON),
+/* Account's Name + Job title form (prototype acctName), the Google mark in Sign-in methods (GICON),
    the invite button sits at the start of its row as drawn */
 .set .acctname{gap:var(--s-md)}
 .set .gsign .gmark{vertical-align:-4px}
 .set .invform>.btn.pri{justify-self:start}
 
-/* SPEC §11i item 6 · Settings nav: "Your account", then the workspace's group */
+/* Settings nav: "Your account", then the workspace's group */
 .setgrp{display:flex;align-items:center;gap:var(--s-xs);font-size:var(--fs-xs,11px);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:var(--s-md) 10px var(--s-3xs);min-width:0}
 .setgrp:first-child{padding-top:var(--s-3xs)}
 .setgrp .wsq{width:14px;height:14px;border-radius:4px}

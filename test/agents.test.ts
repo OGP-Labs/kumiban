@@ -266,7 +266,7 @@ test("sign-in by address: metadata, registration, PKCE, consent with workspace p
   for (let i = 0; i < 50 && !heard.includes(ws); i++) await new Promise((r) => setTimeout(r, 10));
   assert.ok(heard.includes(ws));
   assert.equal(t1.agent.name, "Claude Code · Ana");
-  assert.equal(t1.expires_in, 3600); // SPEC §11d item 16: access tokens last 1 hour
+  assert.equal(t1.expires_in, 3600); // access tokens last 1 hour
   const m = mcp(h, t1.access_token, "/mcp/northwind");
   assert.equal((await m.rpc("initialize", {})).status, 200);
   assert.equal((await m.call("list_my_cards")).error, null);

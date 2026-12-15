@@ -150,7 +150,7 @@ test("a question by email: waits until 10 min away, follows the matrix and activ
   assert.equal(sent.length, 1);
   assert.equal(sent[0]!.subject, "Claude Code · Ana is waiting on you: Which retry strategy?");
   assert.match(sent[0]!.text, /http:\/\/kumiban\.test\/w\/[a-z0-9-]+\/decisions\/D-\d+/); // 1.3.0: /w/<short-name>/…
-  assert.match(sent[0]!.html, /<span class="c-mut">D-\d+<\/span> · /, "the decision number reaches the email (SPEC §11e item 13)");
+  assert.match(sent[0]!.html, /<span class="c-mut">D-\d+<\/span> · /, "the decision number reaches the email");
   await w.sweep();
   assert.equal(mailsTo(w.h, "ana@example.test").filter((x) => /waiting on you/.test(x.subject)).length, 1, "sent once");
 
@@ -175,7 +175,7 @@ test("a question by email: waits until 10 min away, follows the matrix and activ
   assert.equal(mailsTo(w.h, "ana@example.test").filter((x) => /Third question/.test(x.subject)).length, 0, "held outside hours");
   w.h.clock.advance(8 * 3600e3);
   await w.sweep();
-  // 1.13.0 (SPEC §11i item 3): it waited, so it comes in the summary when the hours start
+  // 1.13.0: it waited, so it comes in the summary when the hours start
   const sum = mailsTo(w.h, "ana@example.test").filter((x) => /While you were away/.test(x.subject));
   assert.equal(sum.length, 1, "sent when hours start");
   assert.equal(sum[0]!.subject, "While you were away: 1 decision waiting on you");
@@ -505,7 +505,7 @@ test("nothing goes out about a board the person can no longer see", async () => 
   await w.h.close();
 });
 
-/* ---------- SPEC §11e item 12: the unpicked alert ---------- */
+/* ---------- the unpicked alert ---------- */
 test("unpicked: its own notification type, the unpicked email and Slack DM (not chat-reply or mention), gated by Answers / Chat replies, once", async () => {
   const { sweepUnpicked } = await import("../src/server/pickup.ts");
   const w = await world(true);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Decision numbers and charts (SPEC §11e items 13 and 14): D-12 in the Decisions row meta, emails and Slack; the chart axis and unit line.
+// Decision numbers and charts: D-12 in the Decisions row meta, emails and Slack; the chart axis and unit line.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dnum, rowMeta } from "../src/web/ui/lib/decision-meta.ts";

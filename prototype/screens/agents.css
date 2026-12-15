@@ -94,7 +94,7 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
 .pbprompts dt{margin:0}
 .pbprompts dd{margin:0;color:var(--sub)}
 .pbprompts code,.how9 code{font-family:var(--mono,ui-monospace,monospace);font-size:var(--fs-xs);background:var(--sunk);border-radius:4px;padding:1px 5px}
-/* ===== Build 10 (SPEC §11g) · Listen for messages, callback URL, session lines ===== */
+/* ===== Build 10 · Listen for messages, callback URL, session lines ===== */
 .lbox,.cbbox{gap:var(--s-sm)}
 .lmodes{display:grid;gap:var(--s-2xs);margin:var(--s-2xs) 0}
 .lopt{display:flex;gap:var(--s-sm);align-items:flex-start;padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r2);cursor:pointer}
@@ -116,7 +116,7 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
 .cbtest.ok{color:var(--ok-ink)}
 .cbtest.bad{color:var(--bad-ink)}
 .cbtest .spin{width:12px;height:12px}
-/* ===== Build 11 (SPEC §11h item 6) · Manage agent boxes, calls chart, push, scope, wizard ===== */
+/* ===== Build 11 · Manage agent boxes, calls chart, push, scope, wizard ===== */
 .agwork{display:inline-flex;align-items:center;gap:6px;color:var(--ok-ink);margin:0}
 .agwork i{width:8px;height:8px;border-radius:50%;background:var(--work);flex:none;animation:agpulse 1.6s ease-in-out infinite}
 @keyframes agpulse{50%{opacity:.45}}

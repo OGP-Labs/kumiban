@@ -146,7 +146,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.c==
 const _dmSend6=forms.dmSend;forms.dmSend=function(f){const a=agent(ui.dm);if(upBusy(ui.dmFiles)){toast('Wait for the upload to finish');return}
  if(a&&(ui.dmFiles||[]).length&&!chatCtx()&&!chatTo(a)&&!(ui.dmRefs||[]).some(r=>r.type==='board'||r.type==='card')){toast('Pick the board these files are about first');$('[data-c=chatFileBoard]')?.focus();return}return _dmSend6.apply(this,arguments)};
 
-/* ---------- §11d item 6 · daily spending limit ---------- */
+/* ---------- daily spending limit ---------- */
 const capAt=a=>a.capReset||null;
 const capWhen=a=>{const t=capAt(a);if(!t)return null;const d=new Date(t);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function capHead(a){const w=capWhen(a);return w?`Spending limit reached · back around ${w}`:'Spending limit reached'}
@@ -156,7 +156,7 @@ function capChip(a){const w=capWhen(a);return `<span class="capchip"><i aria-hid
 // clears at resets_at, or as soon as the agent makes any other call
 setInterval(()=>{if(!curWs())return;let ch=false;W.agents.forEach(a=>{if(a.capped&&a.capReset&&Date.now()>=a.capReset){a.capped=false;delete a.capReset;delete a.capNote;ch=true}});if(ch)commit()},15000);
 
-/* ================= Build 7 · §11d item 30: agents propose boards, people approve ================= */
+/* ================= Build 7 · agents propose boards, people approve ================= */
 // W.props: [{id, agent, name, prefix, lists[], repo, reason, at, status:'pending'|'created'|'declined'|'expired'|'closed', edited, board, note, limit}]
 const PROP_DAYS=7;
 const props=()=>W.props||(W.props=[]);
@@ -281,12 +281,12 @@ function handModal(){const m=ui.p10m,[kind,aid,sid]=m.v.split(':');const from=ki
 {const _pc=propCard;propCard=function(id,a){const h=_pc(id,a);if(!h)return h;const p=prop(id);
  return `<div class="propsender">${av(A(a.id),'s30')}<b>${esc(a.name)}</b><span class="t1 muted">${hm(p.at)}</span></div>`+h.replace(/<span class="(dtag|ntag)">/,'<span class="dtag" style="'+(p.status==='pending'?'':'background:var(--sunk);color:var(--sub)')+'">').replace(/was added to it and carries on there\./,'was added and told to add its cards there. Its first card showing up is your confirmation.')}}
 
-/* ---------- Build 10 (SPEC §11g item 3) · "Not listening" only when listening is off or hasn't started ---------- */
+/* ---------- Build 10 · "Not listening" only when listening is off or hasn't started ---------- */
 listenHint=function(a,s){if(!a||!s||!/claude code/i.test(a.client||'')||sessStatus(s)==='ended'||sessChecks(a,s))return'';const m=listenOf(a).mode;
  const lead=m==='off'?'Listening is off for this agent, so replies wait for its next turn.':m==='ask'?'Not listening yet: it asks its user first. Replies wait for its next turn.':'Not listening yet, so replies wait for its next turn.';
  const how=m==='off'?'You can still start it in Claude Code with':'In Claude Code,';const tail=m==='off'?'.':' starts it.';
  return `<div class="listenhint" role="note">${stDot('listening')}<span class="grow">${lead} ${how} <code>/mcp__kumiban__listen</code>${tail}${m==='off'&&agOwn(a)?` <button type="button" class="lnk" data-a="manageAgent" data-v="${a.id}">Change in Manage agent</button>`:''}</span><button type="button" class="lnk" data-a="copy" data-v="/mcp__kumiban__listen">Copy</button></div>`};
 
-/* ---------- Build 11 (SPEC §11h item 5) · chat: unpicked alert in a session chat offers another session of the same agent; "No conversations yet" ---------- */
+/* ---------- Build 11 · chat: unpicked alert in a session chat offers another session of the same agent; "No conversations yet" ---------- */
 {const _u=MSGK.unpicked;MSGK.unpicked=function(m,a){const s=sessChat(a);if(m.done||!s)return _u(m,a);const own=isAdmin()||a.owner===S.me;
  return `<div class="unpk" role="alert"><b class="t2">No session of ${esc(a.name)} has picked this up</b><span class="t2 muted">This session was last seen ${ago(s.lastSeen)}. Your message waits until it checks again${own?', or another open session can take it':''}.</span><div class="row wrap" style="gap:var(--s-xs)">${own?`<button class="btn sm pri" data-a="handOpen" data-v="sess:${a.id}:${s.id}">Hand to another session</button>`:''}<button class="btn sm ghost" data-a="unpkWait" data-v="${a.id}">Keep waiting</button></div></div>`}}

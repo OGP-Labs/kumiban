@@ -19,10 +19,10 @@ export interface Env {
   firstRunSetup: boolean; // false: no "Set up Kumiban" page; the first person signs up like anyone else (hosted service)
   billingEnabled: boolean;
   maintenance: boolean;
-  // the maintenance page (SPEC §11d item 5): MAINTENANCE_UNTIL is free text ("14:00 UTC"), STATUS_URL an http(s) address; both optional
+  // the maintenance page: MAINTENANCE_UNTIL is free text ("14:00 UTC"), STATUS_URL an http(s) address; both optional
   maintenanceUntil: string;
   statusUrl: string;
-  // retention of chat with agents and of activity history, in days (SPEC §11d item 28): 365 and 730 unless a self-hoster sets them
+  // retention of chat with agents and of activity history, in days: 365 and 730 unless a self-hoster sets them
   chatKeepDays: number;
   activityKeepDays: number;
   emailFrom: string;
@@ -40,7 +40,7 @@ export interface Env {
   github: GitHubEnv | null;
   logRequests: boolean; // one JSON line per request (LOG_REQUESTS, on by default)
   sentryDsn: string; // opt-in error tracking: a Sentry-compatible DSN; empty = nothing is sent anywhere
-  // per-minute budgets (SPEC §11): the session API per IP, each agent, and all agent calls from one IP
+  // per-minute budgets: the session API per IP, each agent, and all agent calls from one IP
   rate: { apiPerIp: number; agent: number; agentPerIp: number };
   webhookKey: Buffer | null; // WEBHOOK_SECRET_KEY: encrypts webhook signing secrets at rest (32 bytes); without it, endpoints can't be added
   webhooksAllowPrivate: boolean; // WEBHOOKS_ALLOW_PRIVATE: let webhooks reach private/loopback addresses (self-hosting on one network)

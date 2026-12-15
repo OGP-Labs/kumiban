@@ -4,7 +4,7 @@ preheader: "{{names}}"
 footer: notify
 notify_for: "chat replies"
 ---
-{{! minimal: the workspace or person turned on "Minimal email content" (SPEC §11d item 27). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{! minimal: the workspace or person turned on "Minimal email content". No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
 {{#minimal}}
 <h1>{{#one}}{{agent}} replied in chat{{/one}}{{^one}}{{count}} agents replied in chat{{/one}}</h1>
 <p class="meta">From {{names}} in {{workspace}}.</p>

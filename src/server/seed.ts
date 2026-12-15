@@ -18,7 +18,7 @@ const PEOPLE: { key: string; name: string; initials: string; color: string; titl
   { key: "lena", name: "Lena Fischer", initials: "LF", color: "#B45309", title: "Payments contractor", role: "guest" },
 ];
 
-const LABELS = [["Backend", "blue"], ["Frontend", "teal"], ["Security", "red"], ["UX", "violet"], ["Ops", "slate"]] as const; // palette keys (SPEC §11d item 10)
+const LABELS = [["Backend", "blue"], ["Frontend", "teal"], ["Security", "red"], ["UX", "violet"], ["Ops", "slate"]] as const; // palette keys
 
 const BOARDS: { key: string; name: string; prefix: string; color: string; private?: string[]; members?: string[]; lists: [string, number?][] }[] = [
   { key: "pay", name: "Payments v2", prefix: "PAY", color: "blue", members: ["lena"], lists: [["Backlog"], ["In progress", 4], ["Review"], ["Done"]] },

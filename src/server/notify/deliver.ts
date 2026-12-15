@@ -40,12 +40,12 @@ const MIN = 60e3, HOUR = 60 * MIN;
 export const AWAY_MS = 10 * MIN, MENTION_GROUP_MS = 5 * MIN, ASK_GROUP_MS = 2 * MIN, REMIND_AFTER_MS = HOUR, REMIND_SECOND_MS = 3 * HOUR, REMIND_DAILY_MS = 24 * HOUR;
 
 // a reply with neither a decision nor a card is an agent's chat reply (src/server/chat.ts): its own setting and email
-// unpicked (SPEC §11e item 12) follows Answers for a decision and Chat replies for a chat
+// unpicked follows Answers for a decision and Chat replies for a chat
 // 1.12.0: assign (made owner of, or added to, a card), card_moved, due and limit have their own rows
 export const eventOf = (t: Row["type"], r?: Pick<Row, "agentId" | "decisionId" | "cardId">): NotifyEvent | null =>
   t === "assign" ? "assign" : t === "card_moved" ? "moved" : t === "due" ? "due" : t === "limit" ? "limit" : t === "unpicked" ? (r?.decisionId ? "answer" : "chat") : t === "ask" ? "ask" : t === "answer" ? "answer" : t === "comment" ? "comment" : t === "reply" && r?.agentId && !r.decisionId && !r.cardId ? "chat" : t === "mention" || t === "reply" ? "mention" : null;
 export const CHAT_EMAIL_MS = 10 * MIN; // chat-reply: one email per conversation per 10 minutes
-// the one time wording (SPEC §11e item 3, src/shared/ago.ts): "just now", "14 min ago", "3 h ago", then a date
+// the one time wording (src/shared/ago.ts): "just now", "14 min ago", "3 h ago", then a date
 export const ago = (ms: number, now?: Date) => agoMs(ms, now ? new Date(now.getTime() - ms) : undefined);
 export const waited = (ms: number) => (ms < HOUR ? `${Math.max(1, Math.floor(ms / MIN))} min` : `${Math.floor(ms / HOUR)} h`);
 const clock = (at: Date, tz: string) => { try { return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at); } catch { return at.toISOString().slice(11, 16); } };
@@ -89,7 +89,7 @@ export function visibility(db: DB | Tx, userId: string) {
     return p;
   };
 }
-// Minimal email content (SPEC §11d item 27): on for a workspace when an owner or admin turned it on for everyone there,
+// Minimal email content: on for a workspace when an owner or admin turned it on for everyone there,
 // or when this person turned it on for themselves there. Emails and Slack DMs about that workspace then carry no content.
 export async function minimalIn(db: DB | Tx, userId: string, wsIds: string[]): Promise<Map<string, boolean>> {
   const ids = [...new Set(wsIds)];
@@ -147,7 +147,7 @@ async function context(db: DB | Tx, appUrl: string, rows: Row[], userId: string)
   };
 }
 type Ctx = ReturnType<Awaited<ReturnType<typeof context>>["of"]>;
-// a board proposal from your own agent (SPEC §11d item 30): email board-proposed, Slack board-proposal; both link to the
+// a board proposal from your own agent: email board-proposed, Slack board-proposal; both link to the
 // proposal in the chat with that agent
 const isProposal = (x: Ctx) => x.dec?.kind === "board";
 const day = (at: Date, tz: string) => { try { return new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" }).format(at); } catch { return at.toISOString().slice(0, 10); } };
@@ -157,7 +157,7 @@ export function proposalData(appUrl: string, x: Ctx, tz: string): BoardProposalD
     chatUrl: chatLink(appUrl, x.ws, x.asker?.slug ?? ""), time: clock(dec.createdAt, tz), expires: day(expiresAt(dec), tz) };
 }
 const decisionUrl = (appUrl: string, dec: { id: string; number: number | null; ws: string }) => decisionLink(appUrl, dec.ws, dec);
-// "D-12" for Slack (SPEC §11e item 13); the emails take the number itself as `num`
+// "D-12" for Slack; the emails take the number itself as `num`
 const dnum = (dec: { number: number | null }) => (dec.number ? `D-${dec.number}` : "");
 function askItem(appUrl: string, r: Row, x: Ctx, now: Date, place: string | null): AskItem {
   const dec = x.dec as NonNullable<Ctx["dec"]>;
@@ -176,7 +176,7 @@ function mentionItem(appUrl: string, r: Row, x: Ctx, tz: string): MentionItem {
   return { kind: r.type === "reply" ? "reply" : "mention", actor: x.actor.name, initials: x.actor.initials, where, safeWhere, place, time: clock(r.createdAt, tz), excerpt: r.excerpt ?? r.text, url };
 }
 
-/* ---------- the summary when active hours start (SPEC §11i item 3) ---------- */
+/* ---------- the summary when active hours start ---------- */
 const SUMMARY_EV = new Set<NotifyEvent>(["ask", "answer", "mention", "comment"]);
 // "08:00", "yesterday 18:00", "Friday 18:00", then "Dec 4 18:00": when the person's last active hours ended
 export function sinceLabel(at: Date, now: Date, tz: string) {
@@ -210,7 +210,7 @@ function summaryData(appUrl: string, rows: { r: Row; x: Ctx; ev: NotifyEvent }[]
   return { since: sinceLabel(since, now, tz), url: decisions.length ? wsLink(appUrl, x0.ws, "decisions") : wsLink(appUrl, x0.ws), decisions, answers, mentions, comments: [...items.values()] };
 }
 
-/* ---------- unpicked alerts (SPEC §11e item 12) ---------- */
+/* ---------- unpicked alerts ---------- */
 interface UnpInfo { ref: string; num: string; lastSeen: string; at: Date; url: string }
 type Unp = { r: Row; x: Ctx; ev: NotifyEvent; u: UnpInfo };
 // still nobody picked it up (and it wasn't handed on)? Then what the email and DM say: the decision's number and card,
@@ -273,7 +273,7 @@ async function deliverFor(d: D, userId: string, now: Date) {
     for (const r of rows) {
       const ev = eventOf(r.type, r), x = ctx.of(r);
       const boardId = x.dec?.boardId ?? x.card?.boardId ?? null;
-      // unpicked alerts (SPEC §11e item 12): their own email and DM, and only while still nobody has picked it up
+      // unpicked alerts: their own email and DM, and only while still nobody has picked it up
       if (r.type === "unpicked") {
         const u = ev && !r.readAt && (await sees(r.workspaceId, boardId)) ? await stillUnpicked(tx, d.env.appUrl, r, x, userId, now) : null;
         if (r.emailAt === null) { if (!u || !user.verified || !wants(prefs, ev as NotifyEvent, "email")) skipE.push(r.id); else unpE.push({ r, x, ev: ev as NotifyEvent, u }); }
@@ -311,7 +311,7 @@ async function deliverFor(d: D, userId: string, now: Date) {
         try { await d.mailer.send(e); emails++; return true; }
         catch (err) { console.error(JSON.stringify({ level: "error", msg: "notification email failed", user: userId, error: safeError(err) })); return false; }
       };
-      // SPEC §11i item 3: decisions, answers, mentions and comments that arrived before these active hours
+      // decisions, answers, mentions and comments that arrived before these active hours
       // started go as one summary per workspace instead of one email each; the rest below is what arrived since
       const win = email.some((e) => SUMMARY_EV.has(e.ev)) ? activeSince(prefs, now) : null;
       if (win) {
@@ -425,7 +425,7 @@ async function deliverFor(d: D, userId: string, now: Date) {
       if (asks.length && !(pr?.slackAskAt && now.getTime() - pr.slackAskAt.getTime() < ASK_GROUP_MS)) {
         const places = await Promise.all(asks.map(async ({ x }) => (x.dec?.origin?.repo ? (await projectNames(tx, x.dec.workspaceId, [x.dec.origin.repo]))(x.dec.origin.repo) : null)));
         const items = asks.map(({ r, x }, i) => askItem(d.env.appUrl, r, x, now, places[i] ?? null));
-        // minimal (SPEC §11d item 27): who asked, the card id or the count, and a link; nothing from the decision
+        // minimal: who asked, the card id or the count, and a link; nothing from the decision
         const min = asks.find((a) => a.x.minimal)?.x;
         const decisionsUrl = wsLink(d.env.appUrl, (asks[0] as (typeof asks)[number]).x.ws, "decisions");
         const msg = min

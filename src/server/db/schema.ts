@@ -84,7 +84,7 @@ export const workspaces = pgTable("workspaces", {
   seats: integer("seats").notNull().default(0),
   decisionsOnly: boolean("decisions_only").notNull().default(false), // onboarding "Decisions only for now"
   startPage: text("start_page").$type<"home" | "decisions">().notNull().default("home"), // Settings › Layout "Open the workspace on"
-  minimalEmail: boolean("minimal_email").notNull().default(false), // Data and privacy › Minimal email content, for everyone (SPEC §11d item 27)
+  minimalEmail: boolean("minimal_email").notNull().default(false), // Data and privacy › Minimal email content, for everyone
   decisionSeq: integer("decision_seq").notNull().default(0), // the last decision number handed out here (D-12, 1.2.0)
   createdAt: created(),
   updatedAt: updated(),
@@ -102,7 +102,7 @@ export const workspaceMembers = pgTable("workspace_members", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   role: roleEnum("role").notNull(),
   title: text("title"), // the job role picked in onboarding ("Developer", "Designer", "Product manager"…)
-  minimalEmail: boolean("minimal_email").notNull().default(false), // Settings › Notifications › Minimal email content, just for this person here (SPEC §11d item 27)
+  minimalEmail: boolean("minimal_email").notNull().default(false), // Settings › Notifications › Minimal email content, just for this person here
   createdAt: created(),
 }, (t) => [
   primaryKey({ columns: [t.workspaceId, t.userId] }),
@@ -144,7 +144,7 @@ export const boards = pgTable("boards", {
   visibility: visibilityEnum("visibility").notNull().default("workspace"),
   createdBy: uuid("created_by").notNull().references(() => users.id),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
-  deletedAt: timestamp("deleted_at", { withTimezone: true }), // soft delete: purged after 30 days (SPEC §11)
+  deletedAt: timestamp("deleted_at", { withTimezone: true }), // soft delete: purged after 30 days
   position: text("position").notNull(),
   repo: text("repo"), // linked repository, "owner/name" lower-case: agent sessions in that repo work on this board
   trelloId: text("trello_id"), // set on boards imported from Trello: re-importing the same board asks before making a copy
@@ -204,7 +204,7 @@ export const cards = pgTable("cards", {
   done: boolean("done").notNull().default(false),
   position: text("position").notNull(),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
-  deletedAt: timestamp("deleted_at", { withTimezone: true }), // soft delete: purged after 30 days (SPEC §11)
+  deletedAt: timestamp("deleted_at", { withTimezone: true }), // soft delete: purged after 30 days
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: created(),
   updatedAt: updated(),
@@ -217,8 +217,7 @@ export const cardAliases = pgTable("card_aliases", {
   cardId: uuid("card_id").notNull().references(() => cards.id, { onDelete: "cascade" }),
 }, (t) => [primaryKey({ columns: [t.boardId, t.number] })]);
 
-// a board's old card-id prefix after it moved to another workspace that already had that prefix (PAY → PAY2, SPEC §11d
-// item 7): old ids like PAY-142 still find the card there, after any board that has PAY now
+// a board's old card-id prefix after it moved to another workspace that already had that prefix (PAY → PAY2): old ids like PAY-142 still find the card there, after any board that has PAY now
 export const boardPrefixAliases = pgTable("board_prefix_aliases", {
   boardId: uuid("board_id").notNull().references(() => boards.id, { onDelete: "cascade" }),
   workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
@@ -243,7 +242,7 @@ export const boardViews = pgTable("board_views", {
   lastViewedAt: timestamp("last_viewed_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.boardId, t.userId] }), index("board_views_user_idx").on(t.userId, t.lastViewedAt)]);
 
-// Search palette › Recent (SPEC §11d item 8): what a person opened, per person and per workspace (never shared, never
+// Search palette › Recent: what a person opened, per person and per workspace (never shared, never
 // across workspaces); the newest 20 are kept, 8 shown. item_id is the board, card, decision or agent (a chat with it).
 // "Listen for messages" (agents.listen_mode)
 export const LISTEN_MODES = ["automatic", "ask", "off"] as const;
@@ -380,10 +379,10 @@ export const agents = pgTable("agents", {
   workingSessionId: uuid("working_session_id"),
   // uploaded picture (SPEC 7.2 "Agent pictures"): a 128 px WebP in the file store; null shows the initials
   pictureKey: text("picture_key"),
-  // the agent's own one-line progress note while it works on a chat reply (SPEC §11b "Waiting for a slow reply")
+  // the agent's own one-line progress note while it works on a chat reply (SPEC "Waiting for a slow reply")
   replyNote: text("reply_note"),
   replyNoteAt: timestamp("reply_note_at", { withTimezone: true }),
-  // the provider's daily spending limit stopped it (report_limit, SPEC §11d item 6): capped until cap_resets_at (else 24 h
+  // the provider's daily spending limit stopped it (report_limit): capped until cap_resets_at (else 24 h
   // after capped_at), or until its next other call
   cappedAt: timestamp("capped_at", { withTimezone: true }),
   capResetsAt: timestamp("cap_resets_at", { withTimezone: true }),
@@ -450,7 +449,7 @@ export const oauthTokens = pgTable("oauth_tokens", {
   workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
   agentId: uuid("agent_id").notNull().references(() => agents.id, { onDelete: "cascade" }),
   clientId: text("client_id").notNull().references(() => oauthClients.id, { onDelete: "cascade" }),
-  // one sign-in: every access and refresh token issued from the same authorization code (SPEC §11d item 16)
+  // one sign-in: every access and refresh token issued from the same authorization code
   family: text("family"),
   // a refresh token that was exchanged; presenting it again revokes the whole family
   usedAt: timestamp("used_at", { withTimezone: true }),
@@ -531,7 +530,7 @@ export const memories = pgTable("memories", {
   check("memories_scope_check", sql`(${t.scope} = 'workspace' and ${t.boardId} is null) or (${t.scope} = 'board' and ${t.boardId} is not null)`),
   check("memories_type_check", sql`${t.type} in ('rule', 'convention', 'fact', 'preference', 'feedback', 'lesson')`)]);
 
-// Idempotency-Key on agent writes (SPEC §11): the first response is replayed for 24 h
+// Idempotency-Key on agent writes: the first response is replayed for 24 h
 export const idempotencyKeys = pgTable("idempotency_keys", {
   agentId: uuid("agent_id").notNull().references(() => agents.id, { onDelete: "cascade" }),
   key: text("key").notNull(),
@@ -547,12 +546,12 @@ export const idempotencyKeys = pgTable("idempotency_keys", {
 export interface SessionRef { session_id: string; repo: string | null; branch: string | null; at?: string }
 export interface AgentLink { title: string; url: string }
 export interface DecisionOption { key: string; label: string; values?: Record<string, string>; recommended?: boolean }
-// a board proposal (SPEC §11d item 30): what the agent proposed, and once created, the board and whether it was edited.
+// a board proposal: what the agent proposed, and once created, the board and whether it was edited.
 // limit: the owner pressed Create while the Free plan had no board left (the card shows the note until it is created).
 export interface BoardProposal { name: string; prefix: string; lists: string[]; repo: string | null; reason: string | null; boardId?: string | null; edited?: boolean; limit?: boolean; visibility?: "workspace" | "private" }
 // a memory proposal (v1.3.0): the entry an agent proposes; once added, the entry's id and whether it was edited.
 // The scope board lives here, never in decisions.board_id (that would put it in Decisions views, counts and exports).
-// feedback and lesson: 1.3.2; a lesson's why holds what happened and what to do instead. Order: SPEC §11g item 10
+// feedback and lesson: 1.3.2; a lesson's why holds what happened and what to do instead. Order: as the SPEC lists them
 export { MEMORY_TYPES };
 export type { MemoryType };
 export type MemoryScope = "workspace" | "board";
@@ -581,7 +580,7 @@ export const decisions = pgTable("decisions", {
   blocks: jsonb("blocks").$type<Record<string, unknown>[]>().notNull().default([]),
   columns: jsonb("columns").$type<{ key: string; name: string }[]>().notNull().default([]),
   options: jsonb("options").$type<DecisionOption[]>().notNull().default([]),
-  // links the asking agent attached (SPEC §11d item 21): shown as links, never fetched by the server
+  // links the asking agent attached: shown as links, never fetched by the server
   links: jsonb("links").$type<AgentLink[]>().notNull().default([]),
   pr: text("pr"), // 1.3.2: a GitHub pull request URL the decision is about; the header shows its status chip
   answerOption: text("answer_option"), // 'A'…, 'other', or null (answered without options / closed by the agent)
@@ -608,7 +607,7 @@ export const decisions = pgTable("decisions", {
   createdAt: created(),
   updatedAt: updated(),
 }, (t) => [index("decisions_ws_idx").on(t.workspaceId, t.status), index("decisions_board_idx").on(t.boardId), index("decisions_card_idx").on(t.cardId), index("decisions_to_idx").on(t.toId), index("decisions_from_idx").on(t.fromId), index("decisions_owner_session_idx").on(t.ownerSessionId),
-  // one pending board proposal per agent (SPEC §11d item 30)
+  // one pending board proposal per agent
   uniqueIndex("decisions_one_pending_proposal").on(t.fromId).where(sql`${t.kind} = 'board' and ${t.status} = 'open'`),
   uniqueIndex("decisions_ws_number_key").on(t.workspaceId, t.number).where(sql`${t.number} is not null`)]);
 // the discussion thread; kind 'system' lines are written by Kumiban (e.g. a session picking the decision up)
@@ -648,7 +647,7 @@ export const notifications = pgTable("notifications", {
   id: id(),
   workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  type: text("type").$type<NotificationType>().notNull(), // unpicked: SPEC §11e item 12; decision_on_card: §11f item 3, bell only; 1.12.0: card_moved, due, limit (text column, no migration)
+  type: text("type").$type<NotificationType>().notNull(), // decision_on_card: bell only; 1.12.0: card_moved, due, limit (text column, no migration)
   actorType: actorEnum("actor_type").notNull(),
   actorId: uuid("actor_id"),
   decisionId: uuid("decision_id").references(() => decisions.id, { onDelete: "cascade" }),
@@ -811,7 +810,7 @@ export const dmMessages = pgTable("dm_messages", {
   body: text("body").notNull(),
   refs: jsonb("refs").$type<ChatRef[]>().notNull().default([]),
   context: jsonb("context").$type<ChatRef | null>(),
-  // links an agent sent (SPEC §11d item 21): shown as links, never fetched by the server
+  // links an agent sent: shown as links, never fetched by the server
   links: jsonb("links").$type<AgentLink[]>().notNull().default([]),
   boardId: uuid("board_id").references(() => boards.id, { onDelete: "set null" }),
   targetSessionId: uuid("target_session_id"),
@@ -820,7 +819,7 @@ export const dmMessages = pgTable("dm_messages", {
   claimedSessionId: uuid("claimed_session_id"),
   // v1.3.0: sent in that session's own chat; only that session reads it (never re-offered). null = the main chat
   threadSessionId: uuid("thread_session_id"),
-  // a board proposal shown as a card in this chat (SPEC §11d item 30)
+  // a board proposal shown as a card in this chat
   decisionId: uuid("decision_id").references(() => decisions.id, { onDelete: "cascade" }),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }),
   // 1.2.0: the one unpicked alert and a hand-off to another agent. 1.6.3: the receipt is fetched_at
@@ -859,7 +858,7 @@ export const imports = pgTable("imports", {
   watchedAt: timestamp("watched_at", { withTimezone: true }),
 }, (t) => [index("imports_ws_idx").on(t.workspaceId, t.createdAt), index("imports_queued_idx").on(t.createdAt).where(sql`${t.status} in ('queued', 'running')`)]);
 
-// Hardening (SPEC §11). Rate-limit windows shared by every server process: one row per key, a fixed window.
+// Hardening. Rate-limit windows shared by every server process: one row per key, a fixed window.
 export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),
   hits: integer("hits").notNull(),
@@ -1029,7 +1028,7 @@ export type RemovalData =
   | { kind: "decision_withdrawn"; items: string[]; notifications: string[] }
   | { kind: "agent_picture"; key: string }
   | { kind: "webhook"; active: boolean }
-  // a board moved to another workspace (SPEC §11d item 7); subject_id is the board, workspace_id the one it went to.
+  // a board moved to another workspace; subject_id is the board, workspace_id the one it went to.
   // Undo moves it back and puts back what the move changed, where nothing changed since.
   | { kind: "board_move"; from: string; prefix: string; position: string; repo: string | null; members: string[]; owners: [string, string][]; deciders: [string, string][]; cardAgents: [string, string][]; withdrawn: string[]; invites: string[] };
 export const removals = pgTable("removals", {

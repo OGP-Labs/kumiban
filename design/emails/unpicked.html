@@ -4,7 +4,7 @@ preheader: "{{#minimal}}Hand it to another agent, or keep waiting.{{/minimal}}{{
 footer: notify
 notify_for: "{{#decision}}answers{{/decision}}{{^decision}}chat replies{{/decision}}"
 ---
-{{! Unpicked alert (SPEC §11e item 12): 15 minutes after a person's answer or chat message that no session of the agent has read. One per decision, one per conversation. minimal: no question title, no message text. }}
+{{! Unpicked alert: 15 minutes after a person's answer or chat message that no session of the agent has read. One per decision, one per conversation. minimal: no question title, no message text. }}
 {{#minimal}}
 <h1>No session of {{agent}} has picked this up</h1>
 <p class="meta">{{#decision}}Your answer on {{ref}}{{/decision}}{{^decision}}Your message to {{agent}}{{/decision}} in {{workspace}}, 15 minutes ago.</p>

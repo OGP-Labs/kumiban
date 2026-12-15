@@ -99,7 +99,7 @@ test("a JSON export imports fully: counts, order, labels, checklists, comment au
 
   const [n] = await h.db.select().from(notifications).where(and(eq(notifications.userId, user.id), eq(notifications.type, "import")));
   assert.match(n!.text, /^Your Trello import is done: 1 board and 4 cards are ready\.$/);
-  // SPEC §11d item 23: it shows in the bell as its own type, from the system, unread
+  // it shows in the bell as its own type, from the system, unread
   const bell = (await b.get(`/api/workspaces/${ws}/notifications`)).json.notifications.filter((x: { type: string }) => x.type === "import");
   assert.equal(bell.length, 1);
   assert.equal(bell[0].read, false);

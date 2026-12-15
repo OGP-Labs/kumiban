@@ -1,8 +1,12 @@
 {
   "allowed": [
     {
-      "area": "pages", "probe": "client tile", "props": ["height"],
-      "reason": "Depends on the container: the prototype draws the Connect wizard inside the wide Settings modal, the app in its own narrower dialog, so the auto-fill grid gives narrower tiles and a long name like Claude (web & desktop) wraps beside the Sign in tag. Padding, gap, type, radius and colours match."
+      "area": "settings", "probe": "theme tile", "props": ["height"],
+      "reason": "Depends on the font: the check blocks the prototype's web fonts, so the prototype draws in the fallback font, 5-8% wider than the app's self-hosted Inter (the same button and link text measures 103 px against 108 px, 186 px against 202 px). In a 102 px tile the System hint wraps to one more line (11.5 px at 1.3 = 15 px). Width, padding, gap, type and colours match."
+    },
+    {
+      "area": "pages", "probe": "row cell", "props": ["height"],
+      "reason": "Depends on data and the font: the prototype's sample agents have other owners, boards and session lines, so its table gives the Agent column 266 px where the app's gives 417 px, and the agent's lines wrap more in the fallback font (see the theme tile entry). Padding, type, border and colours match."
     },
     {
       "area": "pages", "probe": "needs-you due chip", "props": ["color", "background-color"],

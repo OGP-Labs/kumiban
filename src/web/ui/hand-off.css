@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: FSL-1.1-MIT */
-/* SPEC §11e item 12 (prototype "item 12 · picked up, unpicked, hand-off"): the picked-up line, the amber unpicked alert,
+/* (prototype "item 12 · picked up, unpicked, hand-off"): the picked-up line, the amber unpicked alert,
    the hand-off rows and the arrow on hand-over thread lines */
 .pickst{display:flex;align-items:center;gap:var(--s-2xs);justify-content:flex-end;min-width:0}
 .pickst svg{flex:none;color:var(--ok-ink)}

@@ -2,9 +2,9 @@
 // Linked repository (1.2.0; v1 has no GitHub integration): a combobox of the repositories this workspace's agent
 // sessions reported with hello, newest first, still taking a typed owner/name or git address. A repository already
 // linked to another board is shown disabled, "Linked to <board>": one repository per board, one board per repository
-// (the server refuses it too, 409 repo_taken). 1.2.3 (SPEC §11e item 9): free rows read "Seen from <agent> · 14 min ago"
+// (the server refuses it too, 409 repo_taken). 1.2.3: free rows read "Seen from <agent> · 14 min ago"
 // (the agent of the repository's latest session, only one the viewer can see; the server decides), and the inline
-// errors use the SPEC copy. 1.3.0, SPEC §11g item 16: with GitHub connected (Settings › GitHub), the
+// errors use the SPEC copy. 1.3.0: with GitHub connected (Settings › GitHub), the
 // organisation's repositories that agents haven't reported follow under "From GitHub · <org>", "Not linked yet" or
 // "Linked to <board>" (disabled). Without GitHub, or for people who can't link (403), nothing changes.
 import { useEffect, useId, useMemo, useRef, useState } from "react";

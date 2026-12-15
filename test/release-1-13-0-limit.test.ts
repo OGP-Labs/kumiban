@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.13.0 (SPEC §11i item 9): the spending-limit DM follows design/slack/agent-limit.json; several agents at
+// 1.13.0: the spending-limit DM follows design/slack/agent-limit.json; several agents at
 // once go as one email and one DM with a list and Open Agents. On by default (item 8).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

@@ -47,15 +47,15 @@ Mustache-style and logic-less. The code works out every value and flag (billing,
 
 ## Decision numbers
 
-`decision-waiting` and `decision-answered` take an optional `dnum` slot ("D-12", SPEC §11e item 13). It shows at the
+`decision-waiting` and `decision-answered` take an optional `dnum` slot ("D-12"). It shows at the
 start of the meta line, in the full and the minimal version, and is empty for decisions created before numbering.
 
 ## Minimal email content
 
 The notification emails (`unpicked`, `board-proposed`, `decision-waiting`, `decision-answered`, `mention`, `mentions-grouped`, `comment`,
 `comments-grouped`, `chat-reply`, `chat-replies-grouped`, `reminder-hourly`, the 1.12.0 `card-assigned`, `card-moved`,
-`card-due`, `agent-limit`, and the §11i design's `summary`) have a `{{#minimal}}` version, shown when
-the workspace or the person turned on **Minimal email content** (SPEC §11d item 27). It names who did what, card ids
+`card-due`, `agent-limit`, and the latest design's `summary`) have a `{{#minimal}}` version, shown when
+the workspace or the person turned on **Minimal email content**. It names who did what, card ids
 (`PAY-12`), counts, the workspace and a link, and nothing else: no decision titles, card or board names, quotes,
 comments, answers, options or repository names, in the subject and preheader too. It ends with the line
 “<workspace> keeps email notifications short, so the details are only in Kumiban.” The code passes `minimal` (false
@@ -148,8 +148,8 @@ are empty hide their `{{#…}}` block.
 | `chat-reply` | {{agent}} replied | An agent replies to your chat message while you’re not active in Kumiban (no open tab for 10 min). One email per conversation per 10 min. | `workspace`, `agent`, `initials`, `time`, `text`, `excerpt`, `more`, `from`, `url` | `minimal` |
 | `chat-replies-grouped` | {{#one}}{{agent}} replied in chat{{/one}}{{^one}}{{count}} agents replied in chat{{/one}} | Agents replied more than once while you were away. One email per 10 minutes, one block per agent with its latest reply. | `workspace`, `agent`, `count`#, `url`, `names` | `minimal`; `one`; `agents` (agent, initials, time, text, messages) |
 | `reminder-hourly` | {{#one}}1 decision is waiting on you{{/one}}{{^one}}{{count}} decisions are waiting on you{{/one}} | Only when decisions have waited on you for 1 h or more and you have not opened Kumiban in that hour. At most once an hour, and only inside your active hours. | `workspace`, `count`#, `oldest`, `boards` | `minimal`; `one`; `decisions` (n, url, title, asker, board, waiting, last) |
-| `board-proposed` | {{agent}} proposes a board: {{name}} | Your own agent calls `propose_board` (SPEC §11d item 30). Goes to the agent’s owner only, under “Decisions for me”, when not active in Kumiban for 10 min. Links to the proposal in the chat with the agent. | `agent`, `initials`, `name`, `prefix`, `lists`, `repo`, `reason`, `chatUrl`, `time`, `expires` | `minimal` |
-| `unpicked` | No session of {{agent}} has picked up your answer / your message | 15 minutes after a person’s answer or chat message that no session of the agent has read (SPEC §11e item 12). Once per decision, once per conversation; under “Answers” (decisions) or “Chat replies” (chat). The button opens Kumiban with **Hand to another agent**. | `agent`, `decision` (flag), `ref`, `lastSeen`, `you`, `initials`, `time`, `text`, `url` | `minimal` |
+| `board-proposed` | {{agent}} proposes a board: {{name}} | Your own agent calls `propose_board`. Goes to the agent’s owner only, under “Decisions for me”, when not active in Kumiban for 10 min. Links to the proposal in the chat with the agent. | `agent`, `initials`, `name`, `prefix`, `lists`, `repo`, `reason`, `chatUrl`, `time`, `expires` | `minimal` |
+| `unpicked` | No session of {{agent}} has picked up your answer / your message | 15 minutes after a person’s answer or chat message that no session of the agent has read. Once per decision, once per conversation; under “Answers” (decisions) or “Chat replies” (chat). The button opens Kumiban with **Hand to another agent**. | `agent`, `decision` (flag), `ref`, `lastSeen`, `you`, `initials`, `time`, `text`, `url` | `minimal` |
 
 ### Billing
 

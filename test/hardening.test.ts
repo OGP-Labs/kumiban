@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Hardening (SPEC §11): the Postgres rate limiter, per-IP and per-agent limits, maintenance on MCP, idempotency on
+// Hardening: the Postgres rate limiter, per-IP and per-agent limits, maintenance on MCP, idempotency on
 // agent writes, the audit log and its view, per-agent metrics, scheduled jobs, request ids and opt-in error tracking.
 import { test } from "node:test";
 import assert from "node:assert/strict";

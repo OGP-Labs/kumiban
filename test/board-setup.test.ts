@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Board setup (SPEC §11e items 7–10): the Agent workflow activity sentence
+// Board setup: the Agent workflow activity sentence
 // and list map, the repository picker's row lines and errors, and the Move list Undo copy. Pure; no database.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -57,7 +57,7 @@ test("Move list left / right: the Undo toast copy", () => {
   assert.equal(undoCopy.listMoved("Doing", "right"), "Moved “Doing” right");
   assert.equal(undoCopy.listDeletedMoved(3, "Done"), "List deleted. 3 cards moved to Done.");
   assert.equal(undoCopy.listDeletedArchived(1), "List deleted. 1 card archived.");
-  // SPEC §11h item 4: the toasts name what went
+  // the toasts name what went
   assert.equal(undoCopy.fileRemoved("retry.diff"), "“retry.diff” removed");
   assert.equal(undoCopy.itemDeleted(), "Checklist item deleted");
 });

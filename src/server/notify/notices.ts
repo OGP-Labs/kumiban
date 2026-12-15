@@ -56,7 +56,7 @@ export function noticeGroups<T extends NoticeRow>(appUrl: string, list: T[], now
     const one = shown.length === 1;
     const minimal = rows.some((e) => e.x.minimal);
     const headline = one ? (minimal && ev === "moved" ? movedShort(first) : (items[0] as NoticeLine).text) : HEADLINE[ev](shown.length);
-    // several agents: the email's and DM's Open Agents (SPEC §11i item 9)
+    // several agents: the email's and DM's Open Agents
     out.push({ ev, workspace: x.workspace, minimal, headline, url: one ? (items[0] as NoticeLine).url : wsLink(appUrl, x.ws, ev === "limit" ? "agents" : undefined), items, ids: rows.map((e) => e.r.id), rows });
   }
   return out;
@@ -65,7 +65,7 @@ const HEADLINE: Record<NoticeEvent, (n: number) => string> = {
   assign: (n) => `${n} cards assigned to you`,
   moved: (n) => `${n} cards you’re on moved`,
   due: (n) => `${n} cards are due soon or overdue`,
-  limit: (n) => `${n} agents hit their spending limit`, // SPEC §11i item 9; the agent-limit-several sample
+  limit: (n) => `${n} agents hit their spending limit`, // the agent-limit-several sample
 };
 // "Ana Ruiz moved PAY-1" (minimal content names no list)
 const movedShort = (e: NoticeRow) => (e.x.card ? `${e.x.actor.name} moved ${e.x.card.ref}` : e.r.text.replace(/ to .*$/, ""));

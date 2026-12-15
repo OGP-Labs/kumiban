@@ -208,7 +208,7 @@ act.unpkDec=function(v){const d=dec(v);if(d){d.unpicked=false;commit()}};
 barChart=function(b){const max=Math.max(...b.data.map(d=>d.y)),top=Math.ceil(max/10)*10||max,hl=b.highlight,u=esc(b.unit||'');
  return `<div class="vchart"><div class="vaxis" aria-hidden="true"><span>${top}${u}</span><span>${Math.round(top/2)}${u}</span><span>0</span></div><div class="vbars" role="img" aria-label="${esc(b.title||'Chart')}: ${b.data.map(d=>esc(d.x)+' '+d.y+u).join(', ')}">${b.data.map(d=>`<div class="vb ${d.x===hl?'hl':''}"><span class="bv">${d.y}${u}</span><span class="bt"><i style="height:${Math.max(3,Math.round(d.y/top*100))}%"></i></span><span class="bx">${esc(d.x)}</span></div>`).join('')}</div>${b.unit?`<span class="vunit">Values in ${u==='%'?'percent':u}${b.sub?' · '+esc(b.sub):''}</span>`:''}</div>`};
 
-/* ================= Build 9 (2026-12-11, SPEC §11f) ================= */
+/* ================= Build 9 (2026-12-11) ================= */
 
 /* ---------- item 1 · Decisions page: product on every row and the header, person first, one list width with a divider ---------- */
 const prodChip=(b,cls='')=>b?`<span class="dprod ${cls}"><i style="background:${esc(b.color)}" aria-hidden="true"></i>${esc(b.name)}</span>`:'';
@@ -234,7 +234,7 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest?.('.dlsplit
 document.addEventListener('dblclick',e=>{if(!e.target.closest?.('.dlsplit'))return;delete S.prefs.dlw;save();document.documentElement.style.setProperty('--dlw','420px')});
 document.addEventListener('keydown',e=>{if(!e.target.closest?.('.dlsplit')||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();setDlw((S.prefs.dlw||420)+(e.key==='ArrowRight'?24:-24));save()});
 
-/* ---------- Build 10 (SPEC §11g item 12) · short addresses in every copied or shared link ---------- */
+/* ---------- Build 10 · short addresses in every copied or shared link ---------- */
 // The prototype copies its own #hash so links work here; the toast shows the address the app copies.
 const APP_HOST='kumiban.com';
 const appPath=p=>`${APP_HOST}/w/${wsShort(curWs())}${p}`;
@@ -249,7 +249,7 @@ const decPath=d=>appPath(`/decisions/${dno(d)||d.id}`);
 {const _cm=cardModal;cardModal=function(c){const h=_cm(c);return c?h.replace(`<button class="it" data-a="dupCard">${I.dup} Copy card</button>`,`<button class="it" data-a="dupCard">${I.dup} Copy card</button><button class="it" data-a="cardLink" data-v="${c.id}">${sv('<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>')} Copy link</button>`):h}}
 Object.assign(act,{cardLink(v){try{navigator.clipboard?.writeText(location.href.split('#')[0]+'#card-'+v)?.catch(()=>{})}catch(_){}ui.pop=null;render();toast(`Link copied · ${cardPath(v)}`)}});
 
-/* ---------- Build 11 (SPEC §11h item 5) · Decisions: own search field, Hand to another agent, Withdrawn, Links, no-options hint ---------- */
+/* ---------- Build 11 · Decisions: own search field, Hand to another agent, Withdrawn, Links, no-options hint ---------- */
 // the list's own search; Escape clears it; no match shows Clear search
 {const _dl=decList;decList=function(){const q=(ui.dq||'').trim().toLowerCase();const L=_dl();return q?L.filter(d=>(d.title+' '+(d.card||'')+' '+decRefLabel(d)+' '+(dno(d)||'')+' '+who(d.from).name).toLowerCase().includes(q)):L}}
 {const _ve=decViewEmpty;decViewEmpty=function(cv){const h=_ve(cv);return (ui.dq||'').trim()?h.replace('</p></div>','</p><button class="btn sm" data-a="dqClear">Clear search</button></div>'):h}}
@@ -271,7 +271,7 @@ Object.assign(act,{dqClear(){ui.dq='';render();$('#dq')?.focus()}});
  return h}}
 act.withdraw=function(v){const d=dec(v);if(!d)return;const s=snap();d.status='withdrawn';d.withdrawn={by:S.me,at:Date.now()};W.cards.forEach(c=>items(c).forEach(x=>{if(x.blocked===v)delete x.blocked}));ui.pop=null;commit();toast('Decision withdrawn',s)};
 
-/* ---------- Build 12 (SPEC §11i item 1) · Pass to someone else: a visible button instead of the borderless "asked Person ▾" select ---------- */
+/* ---------- Build 12 · Pass to someone else: a visible button instead of the borderless "asked Person ▾" select ---------- */
 // The rule is unchanged (SPEC §5): anyone who can see the board passes an open, unarchived decision to another person who can see it.
 // Where: the header line reads "<asker> asked <b>Person</b>" with a small "Pass on" button after it; the answer bar (the person it's
 // for) ends with "Not yours to decide? Pass it on"; the ⋯ menu has "Pass to someone else…". All three open one dialog.

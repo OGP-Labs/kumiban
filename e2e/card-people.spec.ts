@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// People on cards (SPEC §11e item 11): add a person through the People
+// People on cards: add a person through the People
 // picker by searching, the guest marker and footer note, the add toast, and the card face's owner + 2 people + "+n".
 import { expect, test } from "@playwright/test";
 import { board, card, invite, team } from "./helpers.ts";

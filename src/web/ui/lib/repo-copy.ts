@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The linked repository picker's pure parts (src/web/ui/repo-field.tsx), kept free of React so they can be unit-tested:
-// row order for what is typed, the line under each row and the inline errors (SPEC §11e item 9).
+// row order for what is typed, the line under each row and the inline errors.
 import { ago } from "./activity-text.ts";
 import { normRepo } from "../../../shared/repo.ts";
 
 export interface KnownRepo { repo: string; lastSeenAt: string; board: { id: string | null; name: string } | null; seenBy?: { name: string; at: string } | null; gh?: { private: boolean } }
 // a row of GET /workspaces/:id/github/repos: a repository of the connected GitHub organisation or account
 export interface GhRepoRow { repo: string; private: boolean; board: { id: string | null; name: string } | null }
-// SPEC §11g item 16: what agents reported with hello first ("Repositories your agents work in"), then the
+// what agents reported with hello first ("Repositories your agents work in"), then the
 // connected organisation's repositories that aren't listed there ("From GitHub · <org>"). A hello row GitHub also lists
 // takes GitHub's board when hello has none.
 export function mergeRepos(hello: KnownRepo[], gh: GhRepoRow[]): KnownRepo[] {
@@ -24,7 +24,7 @@ export function takenProblem(all: KnownRepo[], v: string, boardId: string | null
 }
 // the line under a row's name: "Linked to Payments v2", "Seen from Claude Code · Marek · 14 min ago", or "Linked earlier"
 export function repoSub(o: KnownRepo & { taken: boolean }): string {
-  // GitHub rows (SPEC §11g item 16): "Not linked yet", or "Linked to <board>" and disabled
+  // GitHub rows: "Not linked yet", or "Linked to <board>" and disabled
   if (o.gh) return o.taken && o.board ? `Linked to ${o.board.name}` : "Not linked yet";
   if (o.taken && o.board) return `Linked to ${o.board.name}`;
   if (o.seenBy) return `Seen from ${o.seenBy.name} · ${ago(o.seenBy.at)}`;

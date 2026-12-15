@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// §11d item 30: an agent proposes a board; its owner answers on the card in their chat with it. Create board, Edit
+// an agent proposes a board; its owner answers on the card in their chat with it. Create board, Edit
 // first (the pre-filled New board dialog) and Decline with a reason; the bell opens the chat.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";

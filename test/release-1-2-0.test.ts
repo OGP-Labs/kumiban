@@ -348,7 +348,7 @@ test("New board: lists, prefix and repository; one repository per board; members
   assert.deepEqual((await w.owner.get(`/api/boards/${b.json.board.id}`)).json.lists.map((l: { name: string }) => l.name), ["Inbox", "Now"]);
   const dup = await w.owner.post(`/api/workspaces/${w.ws}/boards`, { name: "Web 2", repo: "acme/web" });
   assert.equal(dup.status, 409);
-  // 1.2.3 (SPEC §11e item 9): the SPEC's inline error copy, naming the board the person can see
+  // 1.2.3: the SPEC's inline error copy, naming the board the person can see
   assert.equal(dup.json.error.message, "Already linked to Web. One repository belongs to one board.");
   assert.equal((await w.owner.post(`/api/workspaces/${w.ws}/boards`, { name: "Bad", repo: "not a repo" })).json.error.message, "Type it as owner/name, like northwind/payments.");
   assert.equal((await w.owner.post(`/api/workspaces/${w.ws}/boards`, { name: "Empty", lists: [""] })).status, 400);
@@ -413,7 +413,7 @@ test("instructions say keep listening and acknowledge; a chat message is picked 
   assert.equal(r1.out.direct_messages.length, 1);
   await w.m.call("read_messages", {});
   const conv = (await w.owner.get(`/api/workspaces/${w.ws}/chat/${w.agentId}`)).json.messages as { sender: string; pickedUp: string | null; pickedWhere: string | null }[];
-  // SPEC §11e item 12: "Picked up by <agent> · <board>", the repo and branch on hover
+  // "Picked up by <agent> · <board>", the repo and branch on hover
   assert.equal(conv.find((m) => m.sender === "user")!.pickedUp, "Picked up by Claude Code · Ana · Payments");
   assert.equal(conv.find((m) => m.sender === "user")!.pickedWhere, "acme/pay");
   assert.equal((await pickupNotes(w)).length, 1);
@@ -451,7 +451,7 @@ test("hand a decision to another agent; the old one is told; agents that can't s
   const other = await w.owner.post(`/api/workspaces/${w.ws}/boards`, { name: "Other", prefix: "OTH" });
   const blind = await second(w, "Blind agent", { boardScope: [other.json.board.id] });
   const b2 = await second(w, "Codex · Ana");
-  // §11e: agents that can't see the board are listed, disabled (canSee false); the asking agent isn't listed
+  // agents that can't see the board are listed, disabled (canSee false); the asking agent isn't listed
   const t = (await w.owner.get(`/api/decisions/${a.out.decision_id}/hand-targets`)).json as { agents: { id: string; canSee: boolean; live: boolean }[]; board: { name: string } };
   assert.equal(t.board.name, "Payments");
   assert.equal(t.agents.find((x) => x.id === b2.id)?.canSee, true);

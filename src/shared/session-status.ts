@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1.3.0 (SPEC §11e items 21–22): the four session statuses, their words and one-line hints, and the pure helpers
+// v1.3.0: the four session statuses, their words and one-line hints, and the pure helpers
 // the web uses to show them (chat header and To row, conversation list, Agents page, card working line, board pill).
 // 1.6.0: the status rules live here too; the server computes with them and the web recomputes on a tick.
 import { ago } from "./ago.ts";
@@ -24,7 +24,7 @@ export function sessionState(s: SessionTimes | null | undefined, now: T): Sessio
   const quiet = ms(now)! - (ms(s.lastSeenAt) ?? -Infinity);
   return quiet < LIVE_MS ? "live" : quiet < endsAfter(s) ? "idle" : "ended";
 }
-// v1.3.0 (SPEC §11e item 21): Listening = a read_messages call within the check interval plus a minute (1.3.3);
+// v1.3.0: Listening = a read_messages call within the check interval plus a minute (1.3.3);
 // Working = another tool call in the last 5 minutes; when both, the newer one wins. Idle = open and quiet.
 // The open GET stream bumps last_seen_at only, so it keeps a session open (Idle) but never makes it Working.
 export const LISTEN_DEFAULT_MIN = 5;
@@ -56,7 +56,7 @@ export function sessionStatus(s: SessionTimes | null | undefined, now: T, everyM
 export interface SessionClock extends SessionTimes { every?: number | null }
 // a row from the API with its status worked out again at `now` (server time, corrected for the client's clock); rows
 // without a clock keep what the server said
-// woken (SPEC §11h item 6): the Kumiban plugin wakes this session (push, its stream open)
+// woken: the Kumiban plugin wakes this session (push, its stream open)
 export function restatus<S extends { clock?: SessionClock | null; status?: SessionStatus | null; hint?: string; checks?: boolean; live?: boolean; state?: SessionState | null; woken?: boolean }>(s: S, now: number): S {
   const c = s.clock;
   if (!c) return s;
@@ -71,7 +71,7 @@ export const STATUS_HINT: Record<SessionStatus, string> = {
   idle: "It reads this when it next checks",
   ended: "Closed. Continue in the main chat or hand it over",
 };
-// SPEC §11g item 2: a Listening session replies within its agent's check interval; unknown: "at its next check"
+// a Listening session replies within its agent's check interval; unknown: "at its next check"
 export const statusHint = (st: SessionStatus, everyMinutes?: number | null) => (st === "listening" && everyMinutes ? `Replies within ${everyMinutes} minutes` : STATUS_HINT[st]);
 // busiest first: the order sessions are listed in, and which status a group shows
 export const STATUS_ORDER: SessionStatus[] = ["working", "listening", "idle", "ended"];
@@ -115,7 +115,7 @@ export function statusText(st: SessionStatus, o: { lastSeenAt?: string | null; n
   return `${STATUS_WORD[st]}${seen}${o.hint === false ? "" : ` · ${statusHint(st, o.every)}`}`;
 }
 
-// SPEC §11f item 8: a session that hasn't said hello shows as Starting and isn't counted
+// a session that hasn't said hello shows as Starting and isn't counted
 export const saidHello = (s: StatusIn) => s.hello !== false;
 export const STARTING_LINE = "No repository yet · Shows once it says hello";
 
@@ -160,13 +160,13 @@ export function pillText(ss: (StatusIn & { agent: string })[]) {
 // "This session ended 3 h ago. It won’t read new messages here."
 export const endedLine = (at: string | null | undefined, now?: number | string) => `This session ended ${at ? ago(at, now) : "a while ago"}. It won’t read new messages here.`;
 
-// SPEC §11e item 22 "Listening": a Claude Code session that is open but not listening gets the /mcp__kumiban__listen hint
+// SPEC "Listening": a Claude Code session that is open but not listening gets the /mcp__kumiban__listen hint
 export const needsListenHint = (client: string | null | undefined, st: SessionStatus) => (st === "idle" || st === "working") && /claude[ _]?code/i.test(client ?? "");
 
 // the session's project: its board's name, else the repository's last part ("northwind/web" → "web")
 export const sessProject = (boardName: string | null | undefined, repo: string | null | undefined) => boardName ?? (repo ? repo.split("/").pop() ?? repo : "No board");
 
-/* ---------- SPEC §11g items 2-3 and 1.3.3: how each session hears people ---------- */
+/* ---------- 1.3.3: how each session hears people ---------- */
 // checks: the server's signal (read_messages within its agent's interval + 1 min, Working included); older payloads
 // without it fall back to Listening
 export const checksOf = (s: StatusIn) => isOpen(s) && (s.checks ?? statusOf(s) === "listening");
@@ -179,7 +179,7 @@ export const NOT_LISTEN_TIP: Record<ListenMode, string> = {
 // a session row's second line (prototype listenSub): "now · checks every 5 min", "last seen 6 min ago", or
 // "now · " + "Not listening · Off" (with its tooltip)
 // 1.6.0: "checks every N min" is the session's own interval (clock.every, stored at hello), else its agent's
-// SPEC §11h item 6: a session the Kumiban plugin wakes reads "now · woken by push" (push: true; the web adds
+// a session the Kumiban plugin wakes reads "now · woken by push" (push: true; the web adds
 // the bolt and the words)
 export function listenSub(s: StatusIn & { lastSeenAt?: string | null; live?: boolean; woken?: boolean; clock?: { every?: number | null } | null }, listen: { mode: ListenMode; everyMinutes: number } | null | undefined, now?: number | string) {
   const st = statusOf(s), seen = `last seen ${s.lastSeenAt ? ago(s.lastSeenAt, now) : "a while ago"}`;
@@ -197,7 +197,7 @@ export function listenCount(all: StatusIn[]) {
   const ss = all.filter(saidHello), n = ss.length, l = ss.filter(isActive).length, k = ss.filter(checksOf).length;
   return `${n} session${n === 1 ? "" : "s"} · ${l} live${k ? ` · ${k} listening` : ss.some(isOpen) ? " · not listening" : ""}`;
 }
-// the chat's "Not listening" banner (SPEC §11g item 3): only a Claude Code session that is open and doesn't check;
+// the chat's "Not listening" banner: only a Claude Code session that is open and doesn't check;
 // the reason picks the text. null: no banner.
 export function listenBanner(client: string | null | undefined, s: StatusIn | null | undefined, mode: ListenMode | null | undefined): ListenMode | null {
   if (!s || !/claude[ _]?code/i.test(client ?? "") || !isOpen(s) || checksOf(s)) return null;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Agents › Memory (v1.3.0, SPEC §6.2d and §11e item 25, prototype memoryView): what every agent here is told
+// Agents › Memory (v1.3.0, SPEC §6.2d, prototype memoryView): what every agent here is told
 // before it starts. Filter chips (All, Whole workspace, each board; ?show=), pending memory proposals for the people
 // who can answer them, entry rows (type tag, title, why, scope · who · when, edit, delete, on/off), Add an entry.
 // Controls follow the server's canAdd / canEdit flags; the server enforces editMemory either way. Plain text only.
@@ -85,7 +85,7 @@ export function MemoryPage({ ws }: { ws: WorkspaceRef }) {
   const fk = filterKey(f);
   // a board filter for a board that isn't listed (archived, or opened from an old link) still gets its chip
   if (typeof f !== "string" && !chips.some(([k]) => k === fk)) chips.push([fk, data?.memories.find((m) => m.board?.id === fk)?.board?.name ?? "This board"]);
-  // the type chips (SPEC §11g item 10): Any and each type in use, when two or more are; ?type= in the address
+  // the type chips: Any and each type in use, when two or more are; ?type= in the address
   const used = typesInUse(data?.memories ?? []);
   const tq = q.get("type");
   const t: MemoryType | "all" = used.length > 1 && used.some((x) => x === tq) ? (tq as MemoryType) : "all";
