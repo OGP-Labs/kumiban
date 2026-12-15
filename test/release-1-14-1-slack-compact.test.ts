@@ -96,10 +96,10 @@ test("the meta line ends the item's section: no context block straight after it"
   assert.equal(ch, `*Question withdrawn*\n*<${dec}|Retry?>*\nD-12 · Payments · PAY-142`);
 });
 
-test("buttons that do something stay: option buttons, Answer without options, Reply, Hand to another agent", () => {
+test("buttons that do something stay: option buttons, Reply, Hand to another agent; no Answer button (1.15.5)", () => {
   const ids = (n: string) => buttons(single.find(([x]) => x === n)![1]).map((e) => e.action_id);
   assert.deepEqual(ids("question-one"), ["answer_A", "answer_B"]);
-  assert.deepEqual(ids("question-one, no options"), ["answer"]);
+  assert.deepEqual(ids("question-one, no options"), []);
   assert.deepEqual(ids("mention"), ["reply"]);
   assert.deepEqual(ids("comment, card"), ["reply"]);
   assert.deepEqual(ids("unpicked"), ["hand_over"]);

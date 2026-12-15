@@ -1,22 +1,24 @@
-# Release: publishing a GitHub release (tag vX.Y.Z on main) publishes the Docker image and deploys that
-# tag to the maintainers' hosted service. Nothing deploys from branches. Rollback = run this workflow by hand from an
-# older release tag ("Use workflow from" → the tag); that skips the image (it was published with that release) and
-# deploys. See docs/releases.md.
+# Release: publishes the Docker image for a release tag vX.Y.Z on main, then sends the optional release dispatch.
+# Runs when a release is published by hand, and when auto-release.yml calls it after creating a release (a release a
+# workflow creates doesn't trigger other workflows, so auto-release calls this file directly). See docs/releases.md.
 #
-# The gate: the tag's commit is on main and passed CI's `check` there (not `e2e`, which also runs on main). The
-# image build below is the Docker check: deploy waits for it, so a release whose image fails to build never deploys.
+# The gate: the tag's commit is on main and passed CI's `check` there.
 #
-# Repository setup (admins only; nothing here works on a fork):
-# - Environment "production": required reviewer, deployments allowed from tags v* only,
-#   secret RAILWAY_TOKEN (a Railway project token for the production environment),
-#   variable RAILWAY_SERVICE (the service name or id).
-# - That service has GitHub auto-deploys disabled, so this workflow is its only way in.
+# Optional, for maintainers who deploy releases elsewhere: when the secrets RELEASE_HOOK_TOKEN (a token that may
+# send repository_dispatch to that repo) and RELEASE_HOOK_REPO (owner/name) are set, the `notify` job sends a
+# `kumiban-release` dispatch with {"tag": "vX.Y.Z"} once the image is published. Without them it does nothing,
+# so forks need no setup.
 name: Release
 
 on:
   release:
     types: [published]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    if: '!github.event.release.prerelease'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -44,7 +46,7 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          REF: ${{ github.ref }}
+          REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -52,6 +54,7 @@ jobs:
             refs/tags/v[0-9]*.[0-9]*.[0-9]*) tag="${REF#refs/tags/}" ;;
             *) echo "::error::Run this from a release tag (vX.Y.Z), not $REF"; exit 1 ;;
           esac
+          git fetch -q --force origin "+$REF:$REF"
           sha=$(git rev-parse "$REF^{commit}")
           git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$tag is not on main"; exit 1; }
           c=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[].conclusion] | map(select(. == "success")) | length')
@@ -61,7 +64,6 @@ jobs:
 
   image:
     needs: verify
-    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -69,6 +71,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ needs.verify.outputs.version }}
       - name: Build and push to GitHub Container Registry
         env:
           VERSION: ${{ needs.verify.outputs.version }}
@@ -83,26 +87,18 @@ jobs:
           docker push "$image:$VERSION"
           docker push "$image:latest"
 
-  # after the image on a release; a manual rollback run skips the image job, so deploy then needs verify alone
-  deploy:
+  notify:
     needs: [verify, image]
-    if: >-
-      !cancelled() && needs.verify.result == 'success' &&
-      (needs.image.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.image.result == 'skipped'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: production
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      # Uploads this tag's tree to the hosted service on Railway, which builds it; exits 0 only when the deploy succeeds.
-      - name: Deploy to Railway
+      - name: Send the release dispatch
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+          GH_TOKEN: ${{ secrets.RELEASE_HOOK_TOKEN }}
+          TARGET: ${{ secrets.RELEASE_HOOK_REPO }}
+          VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
-          [ -n "$RAILWAY_TOKEN" ] && [ -n "$RAILWAY_SERVICE" ] || { echo "::error::Set RAILWAY_TOKEN and RAILWAY_SERVICE on the production environment"; exit 1; }
-          npx --yes @railway/cli@5.74.0 up --service "$RAILWAY_SERVICE" --ci
+          if [ -z "$GH_TOKEN" ] || [ -z "$TARGET" ]; then echo "No release hook set; nothing to notify."; exit 0; fi
+          gh api "repos/$TARGET/dispatches" -f event_type=kumiban-release -f "client_payload[tag]=v$VERSION" --silent
+          echo "Dispatched v$VERSION"

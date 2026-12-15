@@ -3,14 +3,14 @@
 Each person who connects Slack gets **DMs from the Kumiban app** (bot token, `chat.postMessage` to the user's DM channel). Payloads are Block Kit; `text` is the notification and screen-reader fallback.
 
 - `%APP_URL%` is replaced by the server; names, titles and counts are sample content (escape `&`, `<`, `>` in user text).
-- **Compact (1.14.1):** no "Open …" link buttons. The title or headline is the link; each address is linked once per item; an item's meta line is the last line of its section instead of a separate context block (Slack spaces blocks apart, never the lines of one text). The buttons left do something: **option buttons** on decisions (1.12.0, see "Answering from Slack" below), **Answer** (a decision without options), **Reply**, **Hand to another agent** and **Review in Kumiban** (board proposal).
+- **Compact (1.14.1):** no "Open …" link buttons. The title or headline is the link; each address is linked once per item; an item's meta line is the last line of its section instead of a separate context block (Slack spaces blocks apart, never the lines of one text). The buttons left do something: **option buttons** on decisions (1.12.0, see "Answering from Slack" below), **Reply**, **Hand to another agent** and **Review in Kumiban** (board proposal).
 - Batching: decisions arriving within 2 minutes are sent as one numbered message (`question-several`). Answers and mentions are sent one by one.
 - Only notifications the person turned on for Slack in Settings › Notifications are sent (Notifications moved out of Account in 1.13.0). Disconnecting Slack revokes the token and stops all DMs.
 - Scopes: `chat:write`, `im:write`, `users:read`, `users:read.email` (to match the Slack user to the Kumiban account), and since 1.12.0 `im:history` (to read the DMs people send the app).
 
 | File | Message | When |
 |---|---|---|
-| `question-one.json` | A new question for you | Sent right away when a decision is asked of you (Slack column on for "Decisions for me"). One button per option under the options; "Something else" is answered in Kumiban through the title link (1.14.1: the "Open in Kumiban" and "Open card" buttons are gone). A decision without options keeps "Answer". |
+| `question-one.json` | A new question for you | Sent right away when a decision is asked of you (Slack column on for "Decisions for me"). One button per option under the options; "Something else" is answered in Kumiban through the title link (1.14.1: the "Open in Kumiban" and "Open card" buttons are gone). A decision without options has no button (1.15.5: "Answer" is gone); the title link is the way to answer. |
 | `question-several.json` | New questions, several at once | When 2 or more decisions for you arrive within 2 minutes, one numbered message instead of many. Since 1.12.0 each question is its own section followed by its option buttons. |
 | `answer.json` | An answer to your question | When a decision you asked, or your agent asked, is answered. |
 | `mention.json` | A reply or mention | An @mention in a comment, or a reply to your comment. |

@@ -147,5 +147,8 @@ test("decision DMs carry one button per option (none in minimal mode or without 
   assert.doesNotMatch(JSON.stringify(m.blocks), /"text":"Open /, "1.14.1: no Open buttons");
   const none = questionOne({ id, url: APP, title: "T", asker: "A", board: "B", card: null, options: [], ago: "now" });
   assert.ok(!none.blocks.some((b) => typeof b.block_id === "string"));
-  assert.match(JSON.stringify(none.blocks), /"text":"Answer"/);
+  // 1.15.5: no Answer link button; the title is the way in
+  assert.ok(!none.blocks.some((b) => b.type === "actions"), "no actions block without options");
+  assert.doesNotMatch(JSON.stringify(none.blocks), /"text":"Answer"/);
+  assert.ok((none.blocks[0] as { text: { text: string } }).text.text.includes(`*<${APP}|T>*`), "the title links the decision");
 });

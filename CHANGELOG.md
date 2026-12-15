@@ -36,6 +36,14 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.5 — 2026-12-15
+
+- `Code` Version 1.15.5 (`package.json`, `package-lock.json`).
+- `Code` Slack decision DMs without options no longer carry an **Answer** link button: it repeated the title, which already links the decision, and stacked up when several DMs arrived in a row. Workspace channel posts, which reuse the same layout without option buttons, lose it too. Option buttons, **Reply** and **Hand to another agent** stay (`questionOne` in `src/server/notify/slack.ts`; tests `test/release-1-14-1-slack-compact.test.ts`, `test/release-1-12-0-slack-dm-answer.test.ts`, `test/release-1-12-0-slack-messages.test.ts` assert no Answer button and the title link).
+- `Design` `design/slack/README.md`: the buttons left after 1.14.1 no longer list Answer; `question-one` without options has no button. `docs/slack.md` and SPEC (v1 additions › Slack › Two-way DMs) say the same. `design/slack/question-one.json` shows option buttons only and is unchanged.
+- `Code` The Release workflow publishes the image and no longer deploys anything itself: the `deploy` job and the by-hand run are gone. A new `notify` job sends an optional `kumiban-release` repository dispatch (`{"tag": "vX.Y.Z"}`) after the image is published, when the secrets `RELEASE_HOOK_TOKEN` and `RELEASE_HOOK_REPO` are set; without them it does nothing, so forks need no setup (`.github/workflows/release.yml`, `docs/releases.md`). Deploying a release is the deployer's own job, kept out of this repository.
+- `Code` **Auto-release on merge:** new `.github/workflows/auto-release.yml`. When CI passes on a push to `main` and `package.json`'s version has no release yet, it creates release `vX.Y.Z` at that commit with the notes from the `## X.Y.Z` section of this file, then calls `release.yml` (now also a reusable workflow with a `tag` input) for the image and the dispatch. It ignores CI runs from pull requests and forks. A merge that doesn't change the version releases nothing (`docs/releases.md`).
+
 ## 1.15.4 — 2026-12-14
 
 - `Code` Version 1.15.4 (`package.json`, `package-lock.json`).
