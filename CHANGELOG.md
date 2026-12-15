@@ -38,6 +38,18 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.16.0 — 2026-12-15
+
+Decision reminders back off instead of coming every hour.
+
+- `Code` Version 1.16.0 (`package.json`, `package-lock.json`).
+- `Code` **Reminders back off per decision and person:** the first after the decision has waited 1 hour, the second 3 hours after the first (4 hours in), then one a day while it stays open and waiting on them. Only inside the person's active hours: one that falls outside them goes out when they next start, and the steps carry on from there (a late second is followed by the daily one, not a fresh 1 h). The decisions due in one run still go in one email and one Slack DM, which now list only the decisions due. Unchanged: nothing while the person has opened Kumiban in the last hour, nothing once the decision is answered, withdrawn or passed on, nothing about a board they can't see (`sendReminders`, `reminderDue` in `src/server/notify/deliver.ts`).
+- `Code` New table `decision_reminders` (decision, person, workspace, when the wait began, reminders sent, when the last went out), migration `drizzle/0048_release_1_16_0_decision_reminders.sql`. `user_notification_prefs.email_reminder_at` and `slack_reminder_at` are no longer read or written; they stay in place so a running older version keeps working during a deploy (`src/server/db/schema.ts`).
+- `Code` Tests: 1 h, 4 h and daily steps; held outside active hours without resetting; answered and withdrawn stop; decisions due together in one message, each on its own steps (`test/notify.test.ts`, replacing the hourly test).
+- `Spec` "Notifications (per person)": the reminder schedule. The Settings row, the `reminder-hourly` email and the Slack `reminder` layout keep their names and copy for now; the row still reads "sent hourly".
+- `Docs` `docs/notification-engine.md`: where reminder steps live.
+- `Docs` `DECISIONS.md`: steps count from the last reminder sent, not from when the decision was asked; one step per decision and person for both channels; a reopened decision starts again.
+
 ## 1.15.10 — 2026-12-15
 
 Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15 (KB-74). Replaces Dependabot pull requests #9 and #12.
