@@ -55,6 +55,8 @@ Phase 2 closed the agent gaps phase 1 pinned, through the same routes:
 - **Spending limit:** `report_limit` publishes `agent.limit` when the agent wasn't capped already (`src/server/agents/limit.ts`); the route writes a `limit` row for the agent's owner.
 - **Due dates:** the `due-dates` job (`src/server/due-dates.ts`, crons group, every 15 minutes) writes `due_notices` rows and publishes `card.due` for the people whose due date is tomorrow, today or overdue in their zone and inside their hours; the route checks the card and visibility again.
 
+- **Decision reminders (1.16.0):** the `reminders` job (notify group, every 5 minutes; no event) reads `decision_reminders` for each person's open decisions and sends those whose next step is due: 1 h after the wait began, 3 h after the first reminder, then daily (`reminderDue` in `deliver.ts`). The row is written after the first channel goes out, with the same values if the second channel writes it again.
+
 Their emails and DMs are grouped per kind and workspace in `src/server/notify/notices.ts` (moves wait for a burst to end).
 
 ## The table in SPEC

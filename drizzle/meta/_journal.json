@@ -337,6 +337,13 @@
       "when": 1797187139945,
       "tag": "0047_release_1_12_0_due_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797323536482,
+      "tag": "0048_release_1_16_0_decision_reminders",
+      "breakpoints": true
     }
   ]
 }

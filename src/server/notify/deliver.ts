@@ -13,7 +13,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, max, or, sql } from "
 import type { DB } from "../db/index.ts";
 import type { Deps } from "../http.ts";
 import type { NotifyEvent } from "../db/schema.ts";
-import { asBoardProposal, agentSessions, agents, attachments, boards, cards, decisionMessages, dmMessages, decisions, notifications, sessions, slackInstallations, slackLinks, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers, workspaces } from "../db/schema.ts";
+import { asBoardProposal, agentSessions, agents, attachments, boards, cards, decisionMessages, decisionReminders, dmMessages, decisions, notifications, sessions, slackInstallations, slackLinks, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers, workspaces } from "../db/schema.ts";
 import { newToken, hashToken } from "../auth/tokens.ts";
 import { TAKEOVER_TEXT, boardAccess, lastEventBy, optionLabel, projectNames, sessionLabel } from "../decisions.ts";
 import { canSee } from "../access.ts";
@@ -37,7 +37,7 @@ type D = Pick<Deps, "db" | "env" | "mailer" | "slack">;
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 type Row = typeof notifications.$inferSelect;
 const MIN = 60e3, HOUR = 60 * MIN;
-export const AWAY_MS = 10 * MIN, MENTION_GROUP_MS = 5 * MIN, ASK_GROUP_MS = 2 * MIN, REMIND_AFTER_MS = HOUR;
+export const AWAY_MS = 10 * MIN, MENTION_GROUP_MS = 5 * MIN, ASK_GROUP_MS = 2 * MIN, REMIND_AFTER_MS = HOUR, REMIND_SECOND_MS = 3 * HOUR, REMIND_DAILY_MS = 24 * HOUR;
 
 // a reply with neither a decision nor a card is an agent's chat reply (src/server/chat.ts): its own setting and email
 // unpicked follows Answers for a decision and Chat replies for a chat
@@ -521,9 +521,15 @@ async function deliverFor(d: D, userId: string, now: Date) {
   return { emails, dms };
 }
 
-/* ---------- hourly reminders ---------- */
-// Open decisions waiting on a person for 1 h or more, where the person hasn't acted last, the person hasn't opened Kumiban
-// in the last hour, inside their active hours; at most once an hour per channel.
+/* ---------- decision reminders ---------- */
+// Open decisions waiting on a person, where the person hasn't acted last and hasn't opened Kumiban in the last hour,
+// inside their active hours. Each decision and person backs off on its own (decision_reminders): the first reminder
+// after 1 h waiting, the second 3 h after the first, then one a day. One held outside active hours goes out when they
+// start and keeps its step. The decisions due in one run go in one message per channel.
+export function reminderDue(waitFrom: Date, row: { waitFrom: Date; sent: number; lastAt: Date } | undefined) {
+  if (!row || row.waitFrom.getTime() !== waitFrom.getTime() || row.sent < 1) return { at: new Date(waitFrom.getTime() + REMIND_AFTER_MS), sent: 0 };
+  return { at: new Date(row.lastAt.getTime() + (row.sent === 1 ? REMIND_SECOND_MS : REMIND_DAILY_MS)), sent: row.sent };
+}
 export async function sendReminders(d: D, now: Date) {
   const cutoff = new Date(now.getTime() - REMIND_AFTER_MS);
   const open = await d.db.select({ dec: decisions, card: { id: cards.id, number: cards.number, title: cards.title, deletedAt: cards.deletedAt, archivedAt: cards.archivedAt }, board: { name: boards.name, prefix: boards.prefix, deletedAt: boards.deletedAt } })
@@ -539,20 +545,26 @@ export async function sendReminders(d: D, now: Date) {
   let emails = 0, dms = 0;
   for (const [userId, list] of byUser) {
     try {
-      const { prefs, row: pr } = await prefsOf(d.db, userId);
+      const { prefs } = await prefsOf(d.db, userId);
       if (!isActive(prefs, now)) continue;
       const seen = await lastSeen(d.db, userId);
       if (seen && now.getTime() - seen.getTime() < HOUR) continue; // opened Kumiban this hour
-      const due = (at: Date | null | undefined) => !at || now.getTime() - at.getTime() >= HOUR;
+      const steps = new Map((await d.db.select().from(decisionReminders).where(and(eq(decisionReminders.userId, userId), inArray(decisionReminders.decisionId, list.map((o) => o.dec.id))))).map((r) => [r.decisionId, r]));
+      const dueNow = list.map((o) => ({ o, waitFrom: o.dec.reopenedAt ?? o.dec.createdAt })).map((x) => ({ ...x, step: reminderDue(x.waitFrom, steps.get(x.o.dec.id)) })).filter((x) => x.step.at <= now);
+      if (!dueNow.length) continue;
       const [user] = await d.db.select({ email: users.email, verified: users.emailVerifiedAt }).from(users).where(eq(users.id, userId));
       if (!user) continue;
-      const doEmail = !!user.verified && wants(prefs, "reminder", "email") && due(pr?.emailReminderAt);
-      const slack = wants(prefs, "reminder", "slack") && due(pr?.slackReminderAt) ? await slackTarget(d, userId) : null;
-      if (!doEmail && !slack) continue;
+      const doEmail = !!user.verified && wants(prefs, "reminder", "email");
+      const slack = wants(prefs, "reminder", "slack") ? await slackTarget(d, userId) : null;
+      if (!doEmail && !(slack && d.slack)) continue;
       const sees = visibility(d.db, userId);
-      const visible = [];
-      for (const o of list) if (await sees(o.dec.workspaceId, o.dec.boardId)) visible.push(o);
-      if (!visible.length) continue;
+      const visibleDue = [];
+      for (const x of dueNow) if (await sees(x.o.dec.workspaceId, x.o.dec.boardId)) visibleDue.push(x);
+      if (!visibleDue.length) continue;
+      const visible = visibleDue.map((x) => x.o);
+      // the next step for each decision sent; written after the first channel goes out, the same values either time
+      const rows = visibleDue.map((x) => ({ decisionId: x.o.dec.id, userId, workspaceId: x.o.dec.workspaceId, waitFrom: x.waitFrom, sent: x.step.sent + 1, lastAt: now }));
+      const advance = () => d.db.insert(decisionReminders).values(rows).onConflictDoUpdate({ target: [decisionReminders.decisionId, decisionReminders.userId], set: { waitFrom: sql`excluded.wait_from`, sent: sql`excluded.sent`, lastAt: sql`excluded.last_at` } });
       const sorted = [...visible].sort((a, b) => (a.dec.reopenedAt ?? a.dec.createdAt).getTime() - (b.dec.reopenedAt ?? b.dec.createdAt).getTime());
       const nm = await namesFor(d.db, sorted.map((o) => o.dec));
       const slugs = new Map((await d.db.select({ id: workspaces.id, slug: workspaces.slug }).from(workspaces).where(inArray(workspaces.id, [...new Set(sorted.map((o) => o.dec.workspaceId))]))).map((w) => [w.id, w.slug]));
@@ -563,13 +575,13 @@ export async function sendReminders(d: D, now: Date) {
       const minimal = [...(await minimalIn(d.db, userId, sorted.map((o) => o.dec.workspaceId))).values()].some(Boolean);
       if (doEmail) {
         await d.mailer.send(reminderEmail({ appUrl: d.env.appUrl, to: user.email, workspace: w?.name ?? "Kumiban", minimal, unsubscribeUrl: await unsubscribeUrl(d.db, d.env.appUrl, userId, "reminder", now) }, items, (items[0] as (typeof items)[number]).waiting));
-        await savePrefs(d.db, userId, prefs, { emailReminderAt: now }); emails++;
+        await advance(); emails++;
       }
       if (slack && d.slack) {
         // one reminder covers every workspace: Open Decisions goes to the oldest question's workspace
         const first = (sorted[0] as (typeof sorted)[number]).dec.workspaceId, decisionsUrl = wsLink(d.env.appUrl, slugs.get(first) ?? first, "decisions");
         await d.slack.postDm(slack.token, slack.slackUserId, minimal ? minimalReminder({ count: items.length, oldest: (items[0] as (typeof items)[number]).waiting, url: decisionsUrl, workspace: w?.name ?? "Kumiban" }) : reminderPost(items, d.env.appUrl, decisionsUrl));
-        await savePrefs(d.db, userId, prefs, { slackReminderAt: now }); dms++;
+        await advance(); dms++;
       }
     } catch (e) { console.error(JSON.stringify({ level: "error", msg: "reminder failed", user: userId, error: safeError(e) })); }
   }

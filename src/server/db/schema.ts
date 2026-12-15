@@ -677,7 +677,8 @@ export const userNotificationPrefs = pgTable("user_notification_prefs", {
   activeFrom: integer("active_from").notNull().default(9),
   activeTo: integer("active_to").notNull().default(18),
   weekdaysOnly: boolean("weekdays_only").notNull().default(false),
-  // the last batched sends, for "within 2 minutes" (Slack questions), "within 5 minutes" (mention emails) and "at most once an hour"
+  // the last batched sends, for "within 2 minutes" (Slack questions) and "within 5 minutes" (mention emails); the two
+  // reminder columns are no longer read (1.16.0: decision_reminders holds each decision's steps)
   slackAskAt: timestamp("slack_ask_at", { withTimezone: true }),
   emailMentionAt: timestamp("email_mention_at", { withTimezone: true }),
   emailReminderAt: timestamp("email_reminder_at", { withTimezone: true }),
@@ -782,6 +783,18 @@ export const dueNotices = pgTable("due_notices", {
   dueDate: date("due_date").notNull(),
   createdAt: created(),
 }, (t) => [primaryKey({ columns: [t.cardId, t.userId, t.kind, t.dueDate] }), index("due_notices_ws_idx").on(t.workspaceId), check("due_notices_kind_check", sql`${t.kind} in ('soon', 'overdue')`)]);
+
+// Decision reminders (SPEC "Notifications (per person)"): one row per open decision and the person it waits on, the
+// reminders sent and when the last went out. The next is due 1 h after wait_from, 3 h after the first, then a day after
+// the last (src/server/notify/deliver.ts). A wait_from that no longer matches the decision (reopened) starts again.
+export const decisionReminders = pgTable("decision_reminders", {
+  decisionId: uuid("decision_id").notNull().references(() => decisions.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  waitFrom: timestamp("wait_from", { withTimezone: true }).notNull(),
+  sent: integer("sent").notNull().default(0),
+  lastAt: timestamp("last_at", { withTimezone: true }).notNull(),
+}, (t) => [primaryKey({ columns: [t.decisionId, t.userId] }), index("decision_reminders_ws_idx").on(t.workspaceId)]);
 
 // Milestone 6 (chat with agents, SPEC §6.3a, "Chat panel"). One conversation per agent and person. A person's message
 // carries the board it is about and, when sent "To" one session, that session; claimed_session_id records the one

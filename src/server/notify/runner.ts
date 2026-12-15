@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Runs notification delivery inside the server process: pending email/Slack every 30 s, reminders every 5 min, and
 // unsubscribe tokens older than a year are dropped daily. Safe with several processes: rows are claimed with
-// FOR UPDATE SKIP LOCKED (deliver.ts), and reminders are kept to once an hour by the timestamps they write.
+// FOR UPDATE SKIP LOCKED (deliver.ts), and reminder steps are rows keyed by decision and person.
 // Each part calls its handler (src/server/handlers.ts). deliver: false or prune: false leave that part to Inngest.
 import type { Deps } from "../http.ts";
 import { handlers } from "../handlers.ts";
