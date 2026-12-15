@@ -16,11 +16,11 @@ Without a key, the Import dialog shows only **Upload a JSON export**. To add **C
 
 1. Open trello.com/power-ups/admin, signed in as an admin of a Trello workspace, and choose **New**.
 2. Fill in the form: a name people will recognise on Trello's sign-in page (for example your Kumiban's name), the workspace, your contact details, and your server's address (`APP_URL`) as the **Iframe connector URL**. Trello requires that field; Kumiban doesn't use it. Choose **Create**.
-3. Open the app's **API key** tab and generate a key.
-4. Under **Allowed origins**, add your server's address (`APP_URL`, for example `https://kanban.example.com`). Without it, Trello's sign-in page won't send people back to Kumiban.
+3. Open **Authorization › Trello Auth** and generate an API key. (Kumiban uses Trello's API key sign-in, not **OAuth 2.0**: leave that page, its callback URL and its scopes empty.)
+4. On the same page, under **Allowed origins**, add your server's address (`APP_URL`, for example `https://kanban.example.com`). Without it, Trello's sign-in page won't send people back to Kumiban.
 5. Set the key as `TRELLO_API_KEY` on the server and restart it.
 
-Kumiban uses only the API key. It doesn't need the app's **Secret**: leave it on Trello's page.
+Kumiban uses only the API key. It doesn't need the app's **Secret**: leave it on Trello's page. The app doesn't need a listing either: it is never published to Trello's Power-Up directory, and people see only its name on Trello's sign-in page.
 
 **What the sign-in allows.** Each person who connects signs in to Trello themselves and grants read-only access for one day. Kumiban uses that token to list their boards, read the ones they pick and download their uploaded files, and only ever sends it to Trello's own hosts.
 
