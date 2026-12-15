@@ -1,31 +1,30 @@
 # Releases and deployment
 
-Kumiban is one repository. Work merges into `main`; nothing deploys from it. A **release** is what ships: publishing a GitHub release for a tag `vX.Y.Z` on `main` runs `.github/workflows/release.yml`, which
+Kumiban is one repository. Work merges into `main`; nothing is published from it. A **release** is what ships: publishing a GitHub release for a tag `vX.Y.Z` on `main` runs `.github/workflows/release.yml`, which
 
 1. checks the tag's commit is on `main` and that CI's `check` passed on it (CI's `e2e` runs on pushes to `main` but isn't part of this gate, and `docker` runs by hand only; end-to-end tests run locally before each pull request, docs/testing.md);
 2. builds and publishes the Docker image `ghcr.io/ogp-labs/kumiban:X.Y.Z` (and `latest`) for self-hosters; this build is the Docker check;
-3. once the image is published, deploys that tag to the maintainers' hosted service (a Railway service), after a maintainer approves the `production` environment. A release whose image fails to build never deploys.
+3. once the image is published, sends an optional `kumiban-release` dispatch (`{"tag": "vX.Y.Z"}`) to another repository, when the release hook secrets below are set. That is how a maintainer's own deploy, kept outside this repository, learns of a release. A release whose image fails to build sends nothing.
 
-Pre-releases publish nothing and deploy nothing.
+Pre-releases publish nothing.
 
 ## Cutting a release
 
 1. Add the release's entries to `CHANGELOG.md` under `## X.Y.Z`, in a normal pull request.
 2. After it merges, create the release on GitHub: tag `vX.Y.Z` on `main`, title `X.Y.Z`, notes from the changelog.
-3. Approve the `production` deployment when the workflow asks. The deploy job streams Railway's build log and fails if the deploy fails.
+3. The Release workflow's run shows the gate, the image and the dispatch.
 
 Migrations run when the new version starts. They only move forward, so write them so the previous release still runs against the migrated database.
 
 ## Rolling back
 
-Run the **Release** workflow by hand (Actions → Release → Run workflow) and pick the earlier tag under "Use workflow from". It skips the image build (that tag's image was published with its release) and deploys that tag's code; it does not undo migrations. The host's dashboard can also redeploy an earlier deployment.
+Deploys, and so rollbacks, belong to wherever the release is deployed (for a self-hosted install, run the earlier image tag; see [self-hosting.md](self-hosting.md)). Every release's image stays published under its version. Migrations aren't undone by running an older version.
 
 ## One-time setup (repository admins)
 
 Only admins can change any of this; forks and pull requests never see the secrets.
 
-- **Environment `production`:** required reviewer; deployment branches and tags limited to tags matching `v*`. Secret `RAILWAY_TOKEN`: a Railway *project token* for the production environment (it can deploy, nothing else). Secret `RAILWAY_SERVICE`: the service name or id (a secret, so public logs never show it). The deploy log leaves out the CLI's link to the hosting project.
-- **The hosted service (on Railway):** turn off GitHub auto-deploys, so a release is the only way in. It builds from `railway.json` (the `Dockerfile`), so no build or start settings are needed on the service.
+- **Release hook (optional):** secrets `RELEASE_HOOK_TOKEN` (a fine-grained token allowed to send `repository_dispatch` to the target repository) and `RELEASE_HOOK_REPO` (`owner/name`). Leave them unset and the `notify` job does nothing.
 - **Branch and tag rules:** `main` takes changes through pull requests with passing CI and a review; only admins can create `v*` tags and releases; `.github/` changes need a maintainer's review (CODEOWNERS).
 - **Actions:** default `GITHUB_TOKEN` permissions read-only; require approval before running workflows from outside contributors.
 - **Container package:** make `ghcr.io/ogp-labs/kumiban` public after the first release, so self-hosters can pull it.
