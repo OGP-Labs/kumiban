@@ -90,6 +90,11 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div style="font-family: Inter, system-ui, sans-serif; color: #1F2124; background: #F7F7F5; min-width: 0; -webkit-font-smoothing: antialiased">
 
 <!-- NAV -->
+<!-- SIGN-UP (design update 2026-12-15): every "Start free" and "No card needed" carries data-signup-open. Each has an
+     invite-only stand-in, a <span hidden data-signup-invite style="display: contents"> right after it. With ALLOW_SIGNUP on, the
+     server removes the data-signup-invite spans; with it off, it removes the data-signup-open elements and drops "hidden" from the
+     spans. Run it before contactLinks: the stand-ins' "Request an invite" links use the placeholder mailto, so without
+     CONTACT_EMAIL they go and their no-contact GitHub stand-ins show, as the final CTA's do today. Then strip these notes. -->
 <header style="position: sticky; top: 0; z-index: 10; background: rgba(246,247,249,.88); backdrop-filter: blur(10px); border-bottom: 1px solid #E7E5E0">
 <nav class="lnav" aria-label="Main" style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap">
 <a href="#top" style="display: flex; align-items: center; gap: 9px; color: #1F2124; font-weight: 700; font-size: 17px; letter-spacing: -.01em">
@@ -102,7 +107,9 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div class="lnav-cta" style="display: flex; gap: 10px; align-items: center">
 <a href="https://github.com/OGP-Labs/kumiban" target="_blank" rel="noopener" class="lgh" aria-label="Kumiban on GitHub" title="GitHub" style="display: inline-flex; align-items: center; color: #1F2124; padding: 10px 8px"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
 <a href="/signin" style="color: #1F2124; font-size: 14px; font-weight: 500; padding: 10px 12px">Sign in</a>
-<a href="/signup" style="background: #D93A3F; color: #FFFFFF; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 8px">Start free</a>
+<a href="/signup" data-signup-open style="background: #D93A3F; color: #FFFFFF; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 8px">Start free</a>
+<span hidden data-signup-invite style="display: contents"><a href="mailto:hello@kumiban.example?subject=Kumiban%20invite" style="background: #D93A3F; color: #FFFFFF; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 8px">Request an invite</a>
+</span>
 </div>
 </nav>
 </header>
@@ -113,16 +120,22 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <h1 style="margin: 0 auto; max-width: 860px; font-size: clamp(40px, 6vw, 68px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800">The simple board for product teams and their AI agents</h1>
 <p style="margin: 22px auto 0; max-width: 640px; font-size: 19px; line-height: 1.55; color: #4A4D55">Plan, design and build in one place. Your team and its coding agents share the same cards, and agents ask when a call is yours.</p>
 <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 32px">
-<a href="/signup" style="background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; box-shadow: 0 1px 2px rgba(21,26,36,.12)">Start free</a>
+<a href="/signup" data-signup-open style="background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; box-shadow: 0 1px 2px rgba(21,26,36,.12)">Start free</a>
+<span hidden data-signup-invite style="display: contents"><a href="mailto:hello@kumiban.example?subject=Kumiban%20invite" style="background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; box-shadow: 0 1px 2px rgba(21,26,36,.12)">Request an invite</a>
+<a href="https://github.com/OGP-Labs/kumiban" hidden data-no-contact target="_blank" rel="noopener" style="background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; box-shadow: 0 1px 2px rgba(21,26,36,.12)">Host it yourself</a>
+</span>
 <a href="#decisions" style="background: #FFFFFF; color: #1F2124; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; border: 1px solid #DAD8D2">See how decisions work</a>
 </div>
-<p style="margin: 14px 0 0; font-size: 13px; color: #686C75">Free for small teams. No card needed. <a href="https://github.com/OGP-Labs/kumiban" target="_blank" rel="noopener" style="color: #4A4D55; text-decoration: underline; text-underline-offset: 3px">Star us on GitHub</a></p>
+<p data-signup-open style="margin: 14px 0 0; font-size: 13px; color: #686C75">Free to start. No card needed. <a href="https://github.com/OGP-Labs/kumiban" target="_blank" rel="noopener" style="color: #4A4D55; text-decoration: underline; text-underline-offset: 3px">Star us on GitHub</a></p>
+<span hidden data-signup-invite style="display: contents"><p style="margin: 14px 0 0; font-size: 13px; color: #686C75">Invite-only for now. Have an invite? <a href="/signin" style="color: #4A4D55; text-decoration: underline; text-underline-offset: 3px">Sign in</a>. <a href="https://github.com/OGP-Labs/kumiban" target="_blank" rel="noopener" style="color: #4A4D55; text-decoration: underline; text-underline-offset: 3px">Star us on GitHub</a></p>
+</span>
 
 <!-- Hero product shot -->
 <div class="lshot">
 <div class="lframe"><div class="lbar"><i></i><i></i><i></i><span>app.kumiban.example / Payments v2</span></div><img src="./product-board.webp" width="1440" height="650" alt="The Kumiban board: Payments v2 with lists, cards, agents on cards and decisions waiting on you"></div>
-<div class="lchip c1" aria-hidden="true"><span class="lag">CC</span><div><b>Claude Code</b><span class="ls"><i class="g"></i>Working on PAY-142 · writing tests</span></div></div>
+<div class="lchip c1" aria-hidden="true"><span class="lag">CC</span><div><b>Claude Code</b><span class="ls"><i class="g"></i>Working on webhook retries · writing tests</span></div></div>
 <div class="lchip c2" aria-hidden="true"><span class="lag">DX</span><div><b>Design review</b><span class="ls"><i class="a"></i>Waiting on Ana · layout A or B?</span></div></div>
+<div class="lchip c3" aria-hidden="true"><span class="lag"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v6M18 15V9a3 3 0 00-3-3h-3"/></svg></span><div><b>Pull request #488</b><span class="ls"><i class="g"></i>Open · checks passing</span></div></div>
 </div>
 </section>
 
@@ -133,7 +146,9 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Claude Code</span>
 <span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Codex</span>
 <span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Cursor</span>
+<span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Copilot</span>
 <span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Gemini CLI</span>
+<span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Claude</span>
 <span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">ChatGPT</span>
 <span style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #4A4D55">Any MCP client</span>
 </div>
@@ -199,7 +214,7 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
 <span style="width: 32px; height: 32px; border-radius: 50%; background: #1F2124; color: #FFFFFF; font-weight: 700; font-size: 14px; display: grid; place-items: center">1</span>
 <h3 style="margin: 0; font-size: 19px; font-weight: 700">Your developer connects their agent</h3>
-<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Claude Code, Codex or Cursor. One address, one minute.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Claude Code, Codex or Cursor: one address, one minute. PMs and designers sign in from Claude or ChatGPT, no terminal.</p>
 <code style="margin-top: 6px; display: block; background: #1F2124; color: #DAD8D2; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; padding: 12px 14px; border-radius: 9px; overflow-x: auto; white-space: nowrap">kumiban.example/mcp/your-team</code>
 </div>
 <div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
@@ -210,9 +225,51 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
 <span style="width: 32px; height: 32px; border-radius: 50%; background: #1F2124; color: #FFFFFF; font-weight: 700; font-size: 14px; display: grid; place-items: center">3</span>
 <h3 style="margin: 0; font-size: 19px; font-weight: 700">Answer when it asks</h3>
-<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Product and design calls come to you. Pick one and it keeps going.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Product and design calls come to you, by email or Slack if you like. Pick one and the agent picks it up.</p>
 </div>
 </div>
+</section>
+
+<!-- BUILT IN (design update 2026-12-15): what is live and wasn't on the page -->
+<section id="built-in" style="max-width: 1200px; margin: 0 auto; padding: 120px 24px 0">
+<div style="text-align: center; max-width: 640px; margin: 0 auto">
+<p style="margin: 0 0 12px; font-size: 13px; font-weight: 700; color: #D93A3F; letter-spacing: .04em; text-transform: uppercase">Built in</p>
+<h2 style="margin: 0; font-size: clamp(30px, 3.6vw, 42px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800">The rest of the work, already connected</h2>
+<p style="margin: 16px auto 0; font-size: 17px; line-height: 1.6; color: #4A4D55">GitHub, Slack, email and the assistants your team already has.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; margin-top: 48px">
+<div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #FDEDED; color: #D93A3F; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 01-9 9"/></svg></span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Pull requests move the cards</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Connect GitHub and opening a pull request moves its card to review; merging moves it on. Each card shows its pull request and checks.</p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #FDEDED; color: #D93A3F; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Answers wake the agent</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">With the Kumiban plugin, Claude Code wakes the moment you answer or message it. Other agents check every few minutes.</p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #FDEDED; color: #D93A3F; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">No terminal needed</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">PMs and designers sign in from Claude (web, desktop or phone) or ChatGPT and work on the board with the assistant they already use.</p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #FDEDED; color: #D93A3F; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Reminders that back off</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">A waiting decision reminds you by email or Slack after 1 hour, after 4 hours, then once a day, only inside your working hours.</p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #FDEDED; color: #D93A3F; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h6M8 11h6"/></svg></span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Board memory</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Write your board’s rules once. Every agent that connects reads them before it starts.</p>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #FDEDED; color: #D93A3F; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Bring your Trello board</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A4D55">Import a board from its Trello export: lists, cards, labels, checklists, due dates, attachments and comments.</p>
+</div>
+</div>
+<p style="margin: 28px 0 0; text-align: center; font-size: 15px; color: #4A4D55">We build Kumiban on Kumiban. <a href="https://github.com/OGP-Labs/kumiban" target="_blank" rel="noopener" style="color: #C62D33">The code is public on GitHub.</a></p>
 </section>
 
 <!-- SIMPLER -->
@@ -243,19 +300,23 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 20px">
 <div><h3 style="margin: 0; font-size: 18px; font-weight: 700">Free</h3><p style="margin: 6px 0 0; font-size: 14.5px; color: #4A4D55">For small teams trying it out</p></div>
 <p style="margin: 0; display: flex; align-items: baseline; gap: 6px"><span style="font-size: 44px; font-weight: 800; letter-spacing: -.03em">$0</span><span style="font-size: 14px; color: #686C75">forever</span></p>
-<a href="/signup" style="text-align: center; border: 1px solid #DAD8D2; color: #1F2124; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Start free</a>
+<a href="/signup" data-signup-open style="text-align: center; border: 1px solid #DAD8D2; color: #1F2124; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Start free</a>
+<span hidden data-signup-invite style="display: contents"><a href="mailto:hello@kumiban.example?subject=Kumiban%20invite" style="text-align: center; border: 1px solid #DAD8D2; color: #1F2124; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Request an invite</a>
+</span>
 <ul style="margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 14.5px; color: #1F2124">
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>All features</li>
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Unlimited agents</li>
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Up to 3 boards</li>
-<li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Up to 100 cards</li>
+<li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Unlimited cards</li>
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Files up to 10 MB each</li>
 </ul>
 </div>
 <div style="background: #1F2124; color: #FFFFFF; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 60px rgba(21,26,36,.18)">
 <div><h3 style="margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px">Pro<span style="background: #D93A3F; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px">Most teams</span></h3><p style="margin: 6px 0 0; font-size: 14.5px; color: #BDC0C7">Agents are always free</p></div>
 <p style="margin: 0; display: flex; align-items: baseline; gap: 6px"><span style="font-size: 44px; font-weight: 800; letter-spacing: -.03em">$<span id="pro-price">10</span></span><span style="font-size: 14px; color: #BDC0C7"><span id="pro-note">per person / month</span></span></p>
-<a href="/signup" style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Get Pro</a>
+<a href="/signup" data-signup-open style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Get Pro</a>
+<span hidden data-signup-invite style="display: contents"><a href="mailto:hello@kumiban.example?subject=Kumiban%20invite" style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Request an invite</a>
+</span>
 <ul style="margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 14.5px">
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8A8E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>All features</li>
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8A8E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Unlimited agents</li>
@@ -282,8 +343,12 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Decisions, chat, Slack, webhooks and Trello import</li>
 <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D93A3F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Fair Source. Host it yourself if you prefer</li>
 </ul>
-<a href="/signup" style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Start free</a>
-<p style="margin: -6px 0 0; text-align: center; font-size: 13px; color: #686C75">No card needed.</p>
+<a href="/signup" data-signup-open style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Start free</a>
+<p data-signup-open style="margin: -6px 0 0; text-align: center; font-size: 13px; color: #686C75">No card needed.</p>
+<span hidden data-signup-invite style="display: contents"><a href="mailto:hello@kumiban.example?subject=Kumiban%20invite" style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Request an invite</a>
+<a href="https://github.com/OGP-Labs/kumiban" hidden data-no-contact target="_blank" rel="noopener" style="text-align: center; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 12px; border-radius: 10px">Host it yourself</a>
+<p style="margin: -6px 0 0; text-align: center; font-size: 13px; color: #686C75">Invite-only for now. Have an invite? <a href="/signin" style="color: #4A4D55; text-decoration: underline; text-underline-offset: 3px">Sign in</a>.</p>
+</span>
 </div>
 </section>
 
@@ -293,7 +358,7 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div style="border-top: 1px solid #DAD8D2">
 <details style="border-bottom: 1px solid #DAD8D2; padding: 20px 0"><summary style="display: flex; justify-content: space-between; gap: 16px; font-size: 16.5px; font-weight: 600">Which agents can I connect?<span class="faq-plus" aria-hidden="true" style="color: #686C75; font-size: 22px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A4D55">Claude Code, Codex, Cursor, Copilot, Gemini CLI, Claude, ChatGPT and any MCP client. Your own agents can use the REST API.</p></details>
 <details style="border-bottom: 1px solid #DAD8D2; padding: 20px 0"><summary style="display: flex; justify-content: space-between; gap: 16px; font-size: 16.5px; font-weight: 600">Is the code public?<span class="faq-plus" aria-hidden="true" style="color: #686C75; font-size: 22px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A4D55">Yes. Kumiban is Fair Source: the code is public under the Functional Source License (FSL-1.1-MIT). Use our cloud or host it yourself. <a href="https://github.com/OGP-Labs/kumiban" target="_blank" rel="noopener" style="color: #C62D33">The code is on GitHub.</a></p></details>
-<details style="border-bottom: 1px solid #DAD8D2; padding: 20px 0"><summary style="display: flex; justify-content: space-between; gap: 16px; font-size: 16.5px; font-weight: 600">What does an agent do while it waits?<span class="faq-plus" aria-hidden="true" style="color: #686C75; font-size: 22px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A4D55">It keeps working on everything else and continues the moment you answer.</p></details>
+<details style="border-bottom: 1px solid #DAD8D2; padding: 20px 0"><summary style="display: flex; justify-content: space-between; gap: 16px; font-size: 16.5px; font-weight: 600">What does an agent do while it waits?<span class="faq-plus" aria-hidden="true" style="color: #686C75; font-size: 22px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A4D55">Kumiban asks it to get on with work that doesn’t depend on your answer. With the Kumiban plugin for Claude Code, your answer wakes it right away; other agents see it at their next check, within 5 minutes.</p></details>
 <details style="border-bottom: 1px solid #DAD8D2; padding: 20px 0"><summary style="display: flex; justify-content: space-between; gap: 16px; font-size: 16.5px; font-weight: 600">Can an agent see every board?<span class="faq-plus" aria-hidden="true" style="color: #686C75; font-size: 22px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A4D55">No. Never more than its owner, and you can limit it to one board.</p></details>
 <details style="border-bottom: 1px solid #DAD8D2; padding: 20px 0"><summary style="display: flex; justify-content: space-between; gap: 16px; font-size: 16.5px; font-weight: 600">Can I chat with my teammates' agents?<span class="faq-plus" aria-hidden="true" style="color: #686C75; font-size: 22px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A4D55">Yes, that’s the point. Ask a teammate’s agent instead of interrupting the teammate.</p></details>
 </div>
@@ -305,7 +370,9 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <h2 style="margin: 0 auto; max-width: 680px; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800">Give your agents a board. Keep the decisions.</h2>
 <p style="margin: 16px auto 0; max-width: 520px; font-size: 17px; line-height: 1.55; color: #E3E6FF">Set up a board and connect an agent in minutes.</p>
 <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px">
-<a href="/signup" style="background: #FFFFFF; color: #1F2124; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px">Start free</a>
+<a href="/signup" data-signup-open style="background: #FFFFFF; color: #1F2124; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px">Start free</a>
+<span hidden data-signup-invite style="display: contents"><a href="mailto:hello@kumiban.example?subject=Kumiban%20invite" style="background: #FFFFFF; color: #1F2124; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px">Request an invite</a>
+</span>
 <a href="mailto:sales@kumiban.example?subject=Kumiban%20demo" style="color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; border: 1px solid rgba(255,255,255,.45)">Book a demo</a>
 <a href="https://github.com/OGP-Labs/kumiban" hidden data-no-contact target="_blank" rel="noopener" style="color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px; border: 1px solid rgba(255,255,255,.45)">See the code on GitHub</a>
 </div>
@@ -319,7 +386,7 @@ details[open] .faq-plus{transform:rotate(45deg)}
 <div style="display: flex; gap: 56px; flex-wrap: wrap; font-size: 14px">
 <div style="display: grid; gap: 10px; align-content: start"><b style="font-size: 13px">Product</b><a href="#decisions" style="color: #4A4D55">Decisions</a><a href="#simple" style="color: #4A4D55">Why simpler</a><a href="#pricing" style="color: #4A4D55">Pricing</a></div>
 <div style="display: grid; gap: 10px; align-content: start"><b style="font-size: 13px">Developers</b><a href="#how" style="color: #4A4D55">Docs</a><a href="#how" style="color: #4A4D55">MCP server</a><a href="#how" style="color: #4A4D55">REST API</a><a href="/integrations/slack" style="color: #4A4D55">Slack app</a></div>
-<div style="display: grid; gap: 10px; align-content: start"><b style="font-size: 13px">Company</b><a href="#about" style="color: #4A4D55">About</a><a href="#faq" style="color: #4A4D55">Security</a><a href="mailto:hello@kumiban.example" style="color: #4A4D55">Contact</a><a href="https://github.com/OGP-Labs/kumiban/issues" hidden data-no-contact style="color: #4A4D55">Questions on GitHub</a></div>
+<div style="display: grid; gap: 10px; align-content: start"><b style="font-size: 13px">Company</b><a href="#faq" style="color: #4A4D55">Security</a><a href="mailto:hello@kumiban.example" style="color: #4A4D55">Contact</a><a href="https://github.com/OGP-Labs/kumiban/issues" hidden data-no-contact style="color: #4A4D55">Questions on GitHub</a></div>
 </div>
 </div>
 <p style="margin: 40px 0 0; font-size: 13px; color: #686C75">© 2026 OGP Labs PTE. LTD. · <a href="#privacy" style="color: #686C75">Privacy</a> · <a href="#terms" style="color: #686C75">Terms</a> · <a href="https://github.com/OGP-Labs/kumiban" style="color: #686C75">GitHub</a></p>

@@ -170,21 +170,15 @@ test("move: a Free workspace at its board limit can't take another board when bi
   assert.equal((await off.owner.post(`/api/boards/${off.pay.id}/move`, { workspaceId: off.wsB })).status, 200, "billing off: unlimited");
 });
 
-test("move: a Free workspace's 100-card limit counts the moved board's cards when billing is on; deleted cards don't count", async () => {
+test("move: Free has no card limit, so a board moves into a Free workspace whatever its card count when billing is on", async () => {
   const w = await moveWorld({ billingEnabled: true });
   const [payroll] = await w.h.db.select().from(boards).where(and(eq(boards.workspaceId, w.wsB), eq(boards.name, "Payroll")));
   const [l] = await w.h.db.select().from(lists).where(eq(lists.boardId, payroll!.id)).limit(1);
-  // 100 cards already in the target; Payments brings 1 more
+  // 100 cards already in the target (the old limit); Payments brings 1 more
   await w.h.db.insert(cards).values(Array.from({ length: 100 }, (_, i) => ({ workspaceId: w.wsB, boardId: payroll!.id, listId: l!.id, number: i + 1, title: `Filler ${i + 1}`, position: `a${String(i).padStart(3, "0")}` })));
-  const r = await w.owner.post(`/api/boards/${w.pay.id}/move`, { workspaceId: w.wsB });
-  assert.equal(r.status, 409);
-  assert.equal(r.json.error.code, "plan_limit");
-  assert.match(r.json.error.message, /Acme Ops is on the Free plan, which has 100 cards\. Moving Payments \(1 card\) would go over\./);
-  const [b] = await w.h.db.select().from(boards).where(eq(boards.id, w.pay.id));
-  assert.equal(b!.workspaceId, w.wsA, "nothing moved");
-  // a deleted card frees its place: 99 + 1 fits
-  await w.h.db.update(cards).set({ deletedAt: w.h.clock.now() }).where(and(eq(cards.boardId, payroll!.id), eq(cards.number, 1)));
   assert.equal((await w.owner.post(`/api/boards/${w.pay.id}/move`, { workspaceId: w.wsB })).status, 200);
+  const [b] = await w.h.db.select().from(boards).where(eq(boards.id, w.pay.id));
+  assert.equal(b!.workspaceId, w.wsB);
 });
 
 test("New board: a Free workspace at its 3-board limit refuses a fourth with the proposal's copy when billing is on; billing off has no limit", async () => {

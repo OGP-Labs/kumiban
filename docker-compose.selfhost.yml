@@ -51,6 +51,7 @@ x-app: &app
     SLACK_CLIENT_SECRET: ${SLACK_CLIENT_SECRET:-}
     SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
     TRELLO_API_KEY: ${TRELLO_API_KEY:-}
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
     BILLING_ENABLED: "false"
     # background jobs run in the worker service below, not in the app (docs/self-hosting.md "Background jobs").
     # With the optional inngest profile set JOBS_DRIVER=inngest and the INNGEST_* keys in .env.

@@ -19,6 +19,7 @@ import { cardLinkOf } from "../../shared/card-links.ts";
 
 const posDesc = (col: typeof boards.position) => sql`${col} collate "C" desc`;
 import type { TBoard, TrelloApi } from "./trello.ts";
+import { trelloKeyFor } from "./trello-key.ts";
 import { BLOCKED, extOf } from "../routes/cards.ts";
 import { inviteDirect } from "../routes/workspaces.ts";
 import { safeError } from "../observe.ts";
@@ -59,14 +60,16 @@ async function importBoard(d: D, imp: typeof imports.$inferSelect, tb: TBoard, o
 
   // files first, outside the transaction: uploads within the limit come over, everything else stays a link
   const token = tokens.get(imp.id), max = d.env.maxUploadMb * 1048576;
+  // the key the token was made with: the workspace's, else the server's (1.17.0); none, and files stay links
+  const apiKey = token && d.trello ? await trelloKeyFor(d, ws) : null;
   const files = new Map<string, { key: string; size: number; mime: string }>();
   const boardKey = crypto.randomUUID();
   // each file is queued for removal a day from now before it is stored; the board's transaction takes those rows off
   // the queue, so files of an import that stops half-way (even a crash) still leave storage (src/server/storage-deletions.ts)
   const queued: string[] = [];
   for (const k of cardsIn) for (const a of k.attachments) {
-    if (!a.isUpload || !token || !d.trello || BLOCKED.has(extOf(a.name)) || (a.bytes ?? 0) > max) continue;
-    const got = await d.trello.download(token, a.url, max).catch(() => null);
+    if (!a.isUpload || !token || !apiKey || !d.trello || BLOCKED.has(extOf(a.name)) || (a.bytes ?? 0) > max) continue;
+    const got = await d.trello.download(apiKey, token, a.url, max).catch(() => null);
     if (!got || !got.bytes.byteLength) continue;
     const key = `${ws}/import-${boardKey}/${crypto.randomUUID()}`;
     queued.push(...await queueFiles(d.db, [key], now, { at: new Date(now.getTime() + 86400e3) }));

@@ -63,6 +63,20 @@ export function pricing(page: string, billing: boolean) {
     .replace('"description":"Free for small teams"', '"description":"Free"');
 }
 
+// Sign-up (1.17.0, the design's SIGN-UP note): every "Start free", "Get Pro" and "No card needed" carries data-signup-open,
+// and each has an invite-only stand-in in a hidden data-signup-invite span right after it. ALLOW_SIGNUP on: the stand-ins
+// go. Off: the open elements go and the stand-ins show. Runs before contactLinks, which then handles the stand-ins'
+// "Request an invite" mailto links like any other.
+const SIGNUP_NOTE = /<!-- SIGN-UP[\s\S]*?-->\n?/g;
+const INVITE = /<span hidden data-signup-invite style="display: contents">[\s\S]*?<\/span>\n?/g;
+const OPEN_A = /<a [^>]*\bdata-signup-open\b[^>]*>[^<]*<\/a>\n?/g;
+const OPEN_P = /<p data-signup-open\b[^>]*>[\s\S]*?<\/p>\n?/g;
+export function signupLinks(html: string, allow: boolean) {
+  const page = html.replace(SIGNUP_NOTE, "");
+  if (allow) return page.replace(INVITE, "").replaceAll(" data-signup-open", "");
+  return page.replace(OPEN_A, "").replace(OPEN_P, "").replaceAll('<span hidden data-signup-invite style="display: contents">', '<span style="display: contents">');
+}
+
 // Contact: with CONTACT_EMAIL, "Book a demo" and the footer's "Contact" mail that address and the
 // data-no-contact stand-ins go; without it, the mailto links go and the stand-ins show ("See the code on GitHub",
 // "Questions on GitHub"). No mailto: and no placeholder address is left either way.
@@ -84,7 +98,8 @@ export function cfBeacon(token: string) {
 }
 
 // the landing page as designed, with APP_URL/SOURCE_URL filled in, self-hosted fonts, real /privacy and /terms links, the
-// real app and MCP addresses in the mock-ups, CONTACT_EMAIL (or no contact links), and pricing that matches BILLING_ENABLED
+// real app and MCP addresses in the mock-ups, CONTACT_EMAIL (or no contact links), sign-up links that match ALLOW_SIGNUP and
+// pricing that matches BILLING_ENABLED
 export function landingHtml(env: Deps["env"], fontsCss: string | null) {
   const html = fs.readFileSync(path.join(LANDING, "index.html"), "utf8");
   const fonts = fontsCss ? `<link rel="stylesheet" href="/${attr(fontsCss)}">` : "";
@@ -98,7 +113,7 @@ export function landingHtml(env: Deps["env"], fontsCss: string | null) {
   const footer = (s: string) => !repo ? s : s
     .replace(/<a href="#how"([^>]*)>(Docs|MCP server|REST API)<\/a>/g, (_m, rest: string, label: string) => `<a href="${attr(repo + (docs[label] ?? ""))}"${rest}>${label}</a>`)
     .replace(/<a href="#faq"([^>]*)>Security<\/a>/, (_m, rest: string) => `<a href="${attr(`${repo}/blob/main/SECURITY.md`)}"${rest}>Security</a>`);
-  const page = footer(contactLinks(pricing(html, env.billingEnabled), env.contactEmail));
+  const page = footer(contactLinks(signupLinks(pricing(html, env.billingEnabled), env.allowSignup), env.contactEmail));
   const beacon = cfBeacon(env.cfAnalyticsToken);
   return (beacon ? page.replace("</head>", () => `${beacon}\n</head>`) : page)
     .replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n?/, "")

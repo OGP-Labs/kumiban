@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Configuration, only from environment variables (.env.example lists them all).
+import { keyring } from "./secrets-key.ts";
+import type { SealKey } from "./secrets-key.ts";
 import crypto from "node:crypto";
 import path from "node:path";
 import type { StorageEnv } from "./storage.ts";
@@ -32,9 +34,13 @@ export interface Env {
   maxUploadMb: number; // per-file limit while billing is off (SPEC §6c)
   // STORAGE=s3 (S3_* below) or local (a folder under DATA_DIR); default s3 when S3_BUCKET is set, otherwise local
   storage: StorageEnv;
-  // the Kumiban Slack app (SPEC "Slack"): off unless all four are set; tokenKey encrypts bot tokens at rest (32 bytes)
-  trelloApiKey: string; // "Connect Trello" in Import (read-only token); off when unset, JSON upload still works
-  slack: { clientId: string; clientSecret: string; signingSecret: string; tokenKey: Buffer } | null;
+  trelloApiKey: string; // "Connect Trello" in Import (read-only token) for workspaces without their own key; JSON upload always works
+  // ENCRYPTION_KEY (1.17.0, 32 bytes): every secret at rest is sealed with a key derived from it per purpose
+  // (src/server/secrets-key.ts). A workspace's Trello key needs it; Slack, GitHub and webhooks fall back to their old keys.
+  encryptionKey: Buffer | null;
+  // the Kumiban Slack app (SPEC "Slack"): off unless the three Slack values and a key are set; tokenKey seals bot tokens
+  // at rest (derived from ENCRYPTION_KEY, and SLACK_TOKEN_KEY for values sealed before 1.17.0)
+  slack: { clientId: string; clientSecret: string; signingSecret: string; tokenKey: SealKey } | null;
   // the Kumiban GitHub App (SPEC "Sessions, repositories and boards"): off unless all six are set and the key parses;
   // tokenKey seals installation ids at rest and signs the connect state (32 bytes)
   github: GitHubEnv | null;
@@ -42,7 +48,7 @@ export interface Env {
   sentryDsn: string; // opt-in error tracking: a Sentry-compatible DSN; empty = nothing is sent anywhere
   // per-minute budgets: the session API per IP, each agent, and all agent calls from one IP
   rate: { apiPerIp: number; agent: number; agentPerIp: number };
-  webhookKey: Buffer | null; // WEBHOOK_SECRET_KEY: encrypts webhook signing secrets at rest (32 bytes); without it, endpoints can't be added
+  webhookKey: SealKey | null; // seals webhook signing secrets at rest (ENCRYPTION_KEY, and WEBHOOK_SECRET_KEY for older values); without either, endpoints can't be added
   webhooksAllowPrivate: boolean; // WEBHOOKS_ALLOW_PRIVATE: let webhooks reach private/loopback addresses (self-hosting on one network)
   proxyHops: number; // trusted proxies in front of the server (PROXY_HOPS, default 1): which X-Forwarded-For entry is the client
   // TRUSTED_CLIENT_IP_HEADER (e.g. CF-Connecting-IP): a header the CDN in front sets to the client address; when set it is
@@ -99,17 +105,17 @@ export function intVar(name: string, v: string | undefined, dflt: number, min: n
 
 // webhookSecret (GITHUB_WEBHOOK_SECRET, v1.3.0): the app's webhook secret; optional, POST /api/github/webhook is
 // off (404) without it
-export interface GitHubEnv { appId: string; slug: string; privateKey: string; clientId: string; clientSecret: string; tokenKey: Buffer; webhookSecret: string | null }
+export interface GitHubEnv { appId: string; slug: string; privateKey: string; clientId: string; clientSecret: string; tokenKey: SealKey; webhookSecret: string | null }
 
 // GITHUB_APP_PRIVATE_KEY: the app's PEM, with real newlines or "\n" escapes (one-line env vars); null unless it parses
 export function githubFrom(e: NodeJS.ProcessEnv): GitHubEnv | null {
-  const pem = (e.GITHUB_APP_PRIVATE_KEY ?? "").replace(/\\n/g, "\n").trim(), tokenKey = keyFrom(e.GITHUB_TOKEN_KEY);
+  const pem = (e.GITHUB_APP_PRIVATE_KEY ?? "").replace(/\\n/g, "\n").trim(), tokenKey = keyring(keyFrom(e.ENCRYPTION_KEY), "github", keyFrom(e.GITHUB_TOKEN_KEY));
   if (!e.GITHUB_APP_ID || !/^\d+$/.test(e.GITHUB_APP_ID) || !e.GITHUB_APP_SLUG || !/^[a-z0-9-]{1,100}$/i.test(e.GITHUB_APP_SLUG) || !pem || !e.GITHUB_CLIENT_ID || !e.GITHUB_CLIENT_SECRET || !tokenKey) return null;
   try { crypto.createPrivateKey(pem); } catch { return null; }
   return { appId: e.GITHUB_APP_ID, slug: e.GITHUB_APP_SLUG, privateKey: pem, clientId: e.GITHUB_CLIENT_ID, clientSecret: e.GITHUB_CLIENT_SECRET, tokenKey, webhookSecret: (e.GITHUB_WEBHOOK_SECRET ?? "").trim() || null };
 }
 
-// SLACK_TOKEN_KEY, WEBHOOK_SECRET_KEY, GITHUB_TOKEN_KEY: 32 bytes as base64 or hex (openssl rand -base64 32)
+// ENCRYPTION_KEY, and the older SLACK_TOKEN_KEY, WEBHOOK_SECRET_KEY, GITHUB_TOKEN_KEY: 32 bytes as base64 or hex (openssl rand -base64 32)
 export function keyFrom(v: string | undefined): Buffer | null {
   if (!v) return null;
   const b = /^[0-9a-f]{64}$/i.test(v) ? Buffer.from(v, "hex") : Buffer.from(v, "base64");
@@ -147,16 +153,17 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
       s3: { endpoint: e.S3_ENDPOINT || "", publicEndpoint: e.S3_PUBLIC_ENDPOINT || "", bucket: e.S3_BUCKET || "", region: e.S3_REGION || "us-east-1", accessKeyId: e.S3_ACCESS_KEY_ID || "", secretAccessKey: e.S3_SECRET_ACCESS_KEY || "", forcePathStyle: flag(e.S3_FORCE_PATH_STYLE, true) },
     },
     trelloApiKey: e.TRELLO_API_KEY || "",
+    encryptionKey: keyFrom(e.ENCRYPTION_KEY),
     logRequests: flag(e.LOG_REQUESTS, true),
     sentryDsn: e.SENTRY_DSN || "",
     proxyHops: num(e.PROXY_HOPS, 1),
     clientIpHeader: /^[A-Za-z0-9-]{1,64}$/.test((e.TRUSTED_CLIENT_IP_HEADER ?? "").trim()) ? (e.TRUSTED_CLIENT_IP_HEADER as string).trim().toLowerCase() : "",
     cfAnalyticsToken: /^[A-Za-z0-9_-]{1,128}$/.test((e.CLOUDFLARE_ANALYTICS_TOKEN ?? "").trim()) ? (e.CLOUDFLARE_ANALYTICS_TOKEN as string).trim() : "",
-    webhookKey: keyFrom(e.WEBHOOK_SECRET_KEY),
+    webhookKey: keyring(keyFrom(e.ENCRYPTION_KEY), "webhooks", keyFrom(e.WEBHOOK_SECRET_KEY)),
     webhooksAllowPrivate: flag(e.WEBHOOKS_ALLOW_PRIVATE, false),
     rate: { apiPerIp: num(e.RATE_LIMIT_API_PER_MIN, 1200), agent: num(e.RATE_LIMIT_AGENT_PER_MIN, 120), agentPerIp: num(e.RATE_LIMIT_AGENT_IP_PER_MIN, 600) },
-    slack: e.SLACK_CLIENT_ID && e.SLACK_CLIENT_SECRET && e.SLACK_SIGNING_SECRET && keyFrom(e.SLACK_TOKEN_KEY)
-      ? { clientId: e.SLACK_CLIENT_ID, clientSecret: e.SLACK_CLIENT_SECRET, signingSecret: e.SLACK_SIGNING_SECRET, tokenKey: keyFrom(e.SLACK_TOKEN_KEY) as Buffer } : null,
+    slack: e.SLACK_CLIENT_ID && e.SLACK_CLIENT_SECRET && e.SLACK_SIGNING_SECRET && keyring(keyFrom(e.ENCRYPTION_KEY), "slack", keyFrom(e.SLACK_TOKEN_KEY))
+      ? { clientId: e.SLACK_CLIENT_ID, clientSecret: e.SLACK_CLIENT_SECRET, signingSecret: e.SLACK_SIGNING_SECRET, tokenKey: keyring(keyFrom(e.ENCRYPTION_KEY), "slack", keyFrom(e.SLACK_TOKEN_KEY)) as SealKey } : null,
     github: githubFrom(e),
     google: e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET } : null,
     database: { url: (e.DATABASE_URL ?? "").trim(), ssl: parseDbSsl(e.DB_SSL), sslCa: e.DB_SSL_CA ?? "", poolMax: intVar("DB_POOL_MAX", e.DB_POOL_MAX, 10, 1, 1000) },

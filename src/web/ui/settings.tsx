@@ -22,11 +22,11 @@ import type { UndoRef } from "./components/toasts.tsx";
 import { ThemeMini, setCurrentWs } from "./shell.tsx";
 import { NotificationSettings } from "./notify-settings.tsx";
 import { DataPrivacy } from "./data-privacy.tsx";
-import { ImportBox, RecentImports } from "./import.tsx";
+import { ImportBox, RecentImports, TrelloKeyBox } from "./import.tsx";
 import { ago } from "./activity.tsx";
 import { browserZone, zoneList } from "../../shared/time-zone.ts";
 import { EVENT_LABEL } from "../../shared/webhook-events.ts";
-import type { ImportRow } from "./import.tsx";
+import type { ImportRow, TrelloKeyStatus } from "./import.tsx";
 import { splitWsPath, wsBase, wsPath } from "../integration/ws-path.ts";
 import { SlugField, useSlugCheck } from "./ws-slug-field.tsx";
 import { useBoards } from "./boards.tsx";
@@ -328,7 +328,7 @@ function WorkspaceTab({ ws, me, onChanged, ask, onClose }: { ws: WorkspaceRef; m
           <span><b className="t2">Show boards and cards</b><span className="t2 muted" style={{ display: "block" }}>On: the full board. Off: everyone sees only Decisions, Chat and Agents. Nothing is deleted, decisions keep their board, and you can turn it back on any time.</span></span></label>
       </section>
     )}
-    <ImportSection ws={ws} onClose={onClose} disabled={!staff} />
+    <ImportSection ws={ws} onClose={onClose} disabled={!staff} ask={ask} />
     <DataPrivacy ws={ws} onChanged={onChanged} />
     {ws.role !== "owner" && (
       <section className="box" aria-labelledby="w-leave" style={{ gap: "var(--s-sm)" }}><h3 className="bt" id="w-leave">Leave workspace</h3>
@@ -448,13 +448,17 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
 // Settings › Workspace › Import (owner and admins; prototype impSection()): the way into the import dialog and the
 // last 5 imports
 // members see it disabled, as drawn, without the list (imports are the owner's and admins')
-function ImportSection({ ws, onClose, disabled }: { ws: WorkspaceRef; onClose: () => void; disabled?: boolean }) {
-  const imports = useLoad(disabled ? null : () => loadImports<{ imports: ImportRow[] }>(ws.id).then((r) => r.imports), [ws.id, disabled]);
+// 1.17.0: then the workspace's Trello API key (owners and admins; members don't see it)
+function ImportSection({ ws, onClose, disabled, ask }: { ws: WorkspaceRef; onClose: () => void; disabled?: boolean; ask: (c: Confirm) => void }) {
+  const imports = useLoad(disabled ? null : () => loadImports<{ imports: ImportRow[]; trelloKey: TrelloKeyStatus }>(ws.id), [ws.id, disabled]);
   const load = useCallback(() => void imports.reload(), [imports.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
+  const [key, setKey] = useState<TrelloKeyStatus | null>(null);
+  const status = key ?? imports.data?.trelloKey ?? null;
   return (
     <ImportBox button={disabled ? <button type="button" className="btn sm" disabled><Icon n="trello" size={15} />Import from Trello</button> : <Link className="btn sm" to={`${wsBase()}/import`} onClick={onClose}><Icon n="trello" size={15} />Import from Trello</Link>}>
-      {!disabled && <RecentImports rows={imports.data} onChange={load} failed={imports.failed} />}
+      {!disabled && <RecentImports rows={imports.data?.imports ?? null} onChange={load} failed={imports.failed} />}
+      {!disabled && status && <TrelloKeyBox ws={ws} status={status} onChange={setKey} ask={ask} />}
     </ImportBox>
   );
 }
@@ -469,6 +473,7 @@ const AUDIT_VERB: Record<string, string> = {
   "agent_token.created": "created a token for the agent", "agent_token.rotated": "rotated the token of", "agent_token.revoked": "disconnected", "agent.removed": "removed an agent", "agent.paused": "paused", "agent.resumed": "resumed", "agent.updated": "changed the settings of", "agent.connected": "connected the agent", "agent.reconnected": "reconnected the agent", "agent.signin_revoked": "revoked the sign-in of",
   import_started: "started an import",
   "webhook.created": "added a webhook", "webhook.updated": "changed a webhook", "webhook.rotated": "rotated a webhook secret", "webhook.removed": "removed a webhook", "webhook.disabled": "turned off the webhook", github_connected: "connected GitHub", github_disconnected: "disconnected GitHub",
+  trello_key_added: "added a Trello API key", trello_key_changed: "changed the Trello API key", trello_key_removed: "removed the Trello API key",
   slack_workspace_connected: "connected Slack", slack_workspace_disconnected: "disconnected Slack", slack_channel_added: "added a Slack channel", slack_channel_updated: "changed a Slack channel", slack_channel_removed: "removed a Slack channel", slack_channel_broken: "stopped posting to a broken Slack channel", "agent.picture_changed": "changed the picture of",
 };
 const AUDIT_CAT: Record<string, string> = { members: "Members", agents: "Agents", boards: "Boards", billing: "Billing", webhooks: "Webhooks", security: "Security" };
@@ -476,6 +481,8 @@ function auditWhat(e: AuditEntry): string {
   const verb = AUDIT_VERB[e.action] ?? e.action.replace(/[._]/g, " ");
   // the server turned off a failing endpoint (target "<id>:<url>")
   if (e.action === "webhook.disabled") return [verb, (e.target ?? "").split(":").slice(1).join(":"), "after 3 days of failed deliveries"].filter(Boolean).join(" ");
+  // 1.17.0: the Trello API key by its last 4 characters (target), never the key
+  if (e.action.startsWith("trello_key_")) return e.target ? `${verb} (ends in ${e.target})` : verb;
   const what = e.board ? (e.board.hidden ? "a board you can't see" : e.board.name ?? "") : e.agent ?? e.person ?? (e.action === "invited" || e.action === "invite_revoked" ? (e.target ?? "").split(":")[0] : "");
   return [verb, what].filter(Boolean).join(" ");
 }
@@ -626,7 +633,7 @@ function SlackSection({ ws, ask, onNotifications }: { ws: WorkspaceRef; ask: (c:
   const head = <><div className="ph-row"><h2 id="w-slack">Slack</h2>{c && <button type="button" className="btn sm pri" onClick={() => setView({ k: "add" })}><Icon n="plus" size={15} />Add channel</button>}</div>
     <p className="t2 muted" style={{ margin: 0 }}>Post to Slack channels when things happen in {ws.name}. Private boards never post. Each person’s own Slack DMs are in <button type="button" className="lnk2" onClick={onNotifications}>Notifications</button>.</p></>;
   if (!d.configured) return (<>{head}
-    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}><b className="t2">Slack isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a Slack app (SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and SLACK_TOKEN_KEY, all four). See the self-hosting guide.</span></div>
+    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}><b className="t2">Slack isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a Slack app (SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and ENCRYPTION_KEY, all four). See the self-hosting guide.</span></div>
   </>);
   if (!c) return (<>{head}
     <div className="box stack ghbox" style={{ gap: "var(--s-md)" }}><div className="row" style={{ gap: "var(--s-md)" }}>
@@ -720,7 +727,7 @@ function SlackMapForm({ ws, d, m, onBack, ask, toast }: { ws: WorkspaceRef; d: S
 // Settings › Webhooks (owner and admins, SPEC §6.3): the list (status dot, URL, "3 events · last
 // delivery 6 min ago · OK" or "Turned off … · why", On/Off), Add endpoint, the signing secret shown once, and an endpoint
 // page (turned-off alert with Send a test event / Turn back on, Events, Signing secret with Roll secret, Recent
-// deliveries with Resend, Turn off, Delete endpoint). Without WEBHOOK_SECRET_KEY the server can't add endpoints: a note.
+// deliveries with Resend, Turn off, Delete endpoint). Without ENCRYPTION_KEY (or the older WEBHOOK_SECRET_KEY) the server can't add endpoints: a note.
 interface Hook { id: string; url: string; events: string[]; active: boolean; failures: number; disabledAt: string | null; disabledReason: string | null; createdAt: string; secretLast4: string | null; last: { at: string; ok: boolean } | null }
 interface Delivery { id: string; event: string; status: "pending" | "ok" | "failed"; attempts: number; responseStatus: number | null; error: string | null; createdAt: string }
 const DEFAULT_EVENTS = ["decision.created", "decision.answered"];
@@ -741,7 +748,7 @@ function WebhooksSection({ ws }: { ws: WorkspaceRef }) {
   else body = (<>
     <div className="ph-row"><h2 id="w-hooks">Webhooks</h2>{data.configured && <button type="button" className="btn sm pri" onClick={() => setView({ k: "add" })}><Icon n="plus" size={15} />Add endpoint</button>}</div>
     <p className="t2 muted">Kumiban sends a signed POST to these addresses when things happen in {ws.name}. For custom agents and your own tools. Payloads and signatures are in the API docs.</p>
-    {!data.configured && <div className="npnoslack" role="note"><b>Webhooks aren’t set up on this server</b><br />To send webhooks, whoever runs this Kumiban server sets WEBHOOK_SECRET_KEY, which keeps the signing secrets encrypted. See the self-hosting guide.</div>}
+    {!data.configured && <div className="npnoslack" role="note"><b>Webhooks aren’t set up on this server</b><br />To send webhooks, whoever runs this Kumiban server sets ENCRYPTION_KEY, which keeps the signing secrets encrypted. See the self-hosting guide.</div>}
     {data.configured && <div className="box flush">{data.webhooks.length ? (
       <ul className="hooklist" aria-label="Endpoints">{data.webhooks.map((h) => (
         <li key={h.id}><button type="button" className="hookrow" onClick={() => setView({ k: "hook", id: h.id })}>

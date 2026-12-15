@@ -6,6 +6,8 @@
 // and an item's meta line ends its own section instead of a context block, so Slack draws no gap above it.
 // 1.12.0: also posts to workspace channels (src/server/slack-channels.ts): the workspace install asks for
 // WORKSPACE_SCOPES, lists public channels and posts with chat.postMessage to a channel id.
+import { openValue, sealValue } from "../secrets-key.ts";
+import type { SealKey } from "../secrets-key.ts";
 import crypto from "node:crypto";
 
 export interface SlackMessage { text: string; blocks: Record<string, unknown>[] }
@@ -118,19 +120,9 @@ export class FakeSlack implements SlackApi {
 // a button click's response_url: https on hooks.slack.com, nothing else (the payload is signed, but never fetch elsewhere)
 export const isResponseUrl = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname === "hooks.slack.com"; } catch { return false; } };
 
-/* ---------- bot tokens at rest: AES-256-GCM, "v1.<iv>.<tag>.<data>" ---------- */
-export function seal(key: Buffer, plain: string) {
-  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", key, iv);
-  const data = Buffer.concat([c.update(plain, "utf8"), c.final()]);
-  return ["v1", iv.toString("base64url"), c.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
-}
-export function open(key: Buffer, sealed: string) {
-  const [v, iv, tag, data] = sealed.split(".");
-  if (v !== "v1" || !iv || !tag || !data) throw new Error("not a sealed token");
-  const d = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
-  d.setAuthTag(Buffer.from(tag, "base64url"));
-  return Buffer.concat([d.update(Buffer.from(data, "base64url")), d.final()]).toString("utf8");
-}
+/* ---------- tokens at rest: AES-256-GCM, "v2.<iv>.<tag>.<data>" (or "v1." with an older key; src/server/secrets-key.ts) ---------- */
+export const seal = (key: SealKey, plain: string) => sealValue(key, plain);
+export const open = (key: SealKey, sealed: string) => openValue(key, sealed);
 
 // requests from Slack: v0 HMAC of "v0:<timestamp>:<body>", at most 5 minutes old
 export function verifySlack(secret: string, ts: string | undefined, sig: string | undefined, rawBody: string, now: Date) {
@@ -198,7 +190,7 @@ export function reminderPost(list: { id?: string; url: string; title: string; as
   if (n > 10) rows.push(section(`…and ${n - 10} more in Kumiban`));
   return {
     text: head,
-    blocks: [section(`*${link(decisionsUrl, head)}.* Agents paused these cards until you answer.`), ...rows, context(`Reminders come at most once an hour. <${appUrl}/settings/notifications|Change>`)],
+    blocks: [section(`*${link(decisionsUrl, head)}.* Agents paused these cards until you answer.`), ...rows, context(`Reminders come after 1 hour, after 4 hours, then daily. <${appUrl}/settings/notifications|Change>`)],
   };
 }
 // design/slack/test.json: the "Send a test DM" button, and once right after connecting

@@ -17,7 +17,7 @@ function devTools(){const ws=curWs(),b=ws?bill():null,plan=!ws?'':isFree()?'free
  ${ws?` <div class="dlbl">Free limits</div>
  <button class="it" data-a="devLimit" data-v="at">${I.cols} At board limit <span class="end t1 muted">${Math.min(nb,FREE_BOARDS)}/${FREE_BOARDS}</span></button>
  <button class="it" data-a="devLimit" data-v="over">${I.lock} Over limit (read-only boards)</button>
- <button class="it" data-a="devLimit" data-v="cards">${I.list} At card limit <span class="end t1 muted">${Math.min(W.cards.length,FREE_CARDS)}/${FREE_CARDS}</span></button><button class="it" data-a="devLimit" data-v="file">${I.clip} Try a 30 MB file</button>
+ <button class="it" data-a="devLimit" data-v="file">${I.clip} Try a 30 MB file</button>
  <div class="dnote">Limit tools switch this workspace to Free. Use Reset to get the original data back.</div>`:''}
  <div class="dlbl">Data</div>
  <button class="it danger" data-a="reset">${I.trash} Reset demo data</button>
@@ -164,7 +164,7 @@ act.dev7=function(v){ui.devOpen=false;ui.pop=null;const go=h=>{location.hash=h};
  case'mNone':ui.maint={};go('maintenance');render();break;
  case'mStatus':ui.maint={status:true};go('maintenance');render();break;
  case'emailMin':go('emails');break}};
-{const _d=devTools;devTools=function(){return _d().replace('<div class="dlbl">Build 7 · designs</div>',`<div class="dlbl">Build 7 · designs</div><button class="it" data-a="dev7" data-v="landBill">${I.list} Landing · billing ${S.prefs.landBill?'off':'on'}</button>`)}}
+{const _d=devTools;devTools=function(){return _d().replace('<div class="dlbl">Build 7 · designs</div>',`<div class="dlbl">Build 7 · designs</div><button class="it" data-a="dev7" data-v="landBill">${I.list} Landing · billing ${S.prefs.landBill?'off':'on'}</button><button class="it" data-a="dev7" data-v="landOpen">${I.list} Landing · sign-up ${S.prefs.landOpen?'by invite':'open'}</button>`)}}
 
 /* dev panel */
 {const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev7p" data-v="${v}">${I.list} ${l}</button>`;
@@ -402,3 +402,38 @@ act.dev12=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui
  case'hooks':sett('webhooks');later(()=>{act.hookAdd&&act.hookAdd()},300);break;
  }
  renderDev&&renderDev()};
+
+/* ---------- design update 2026-12-15 demos ---------- */
+{const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev1215" data-v="${v}">${I.list} ${l}</button>`;
+ return h.replace('<div class="dlbl">Build 12</div>',`<div class="dlbl">Design update 2026-12-15</div>${[
+  ['billing','Billing · Free without a card limit'],['wsPlan','Workspace · plan line'],['mailFree','Email · moved to Free'],['mailCancel','Email · Pro canceled'],
+  ['slackQ','Slack · question (no Answer button)'],['slackRem','Slack · decision reminder'],['mailRem','Email · decision reminder'],['slackCh','Slack › Add channel · decision comments'],
+  ['agentQ','Notifications · your agents’ questions'],['landInvite','Landing · sign-up by invite'],['landOpen','Landing · sign-up open']].map(([v,l])=>it(v,l)).join('')}<div class="dlbl">Build 12</div>`)}}
+act.dev1215=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui.slackView=null;ui.slForm=null;
+ const go=h=>{location.hash=h},later=(f,ms=200)=>setTimeout(f,ms),sett=t=>later(()=>{ui.modal='settings';ui.set=t;render()}),free=()=>{S.prefs.selfHost=false;const ws=curWs();ws.plan='free';const b=bill();b.status='active';b.keep=null;save()};
+ const sk=t=>later(()=>[...document.querySelectorAll('.sknote, h3, b')].find(x=>x.textContent.includes(t))?.scrollIntoView({block:'start'}),400);
+ switch(v){
+ case'billing':free();go('home');sett('billing');break;
+ case'wsPlan':free();go('home');sett('workspace');break;
+ case'mailFree':go('emails');later(()=>act.emPick('downgraded-free'));break;
+ case'mailCancel':go('emails');later(()=>act.emPick('pro-canceled'));break;
+ case'mailRem':go('emails');later(()=>act.emPick('reminder-hourly'));break;
+ case'slackQ':go('slack');sk('A new question for you');break;
+ case'slackRem':go('slack');sk('Decision reminder');break;
+ case'slackCh':W.slackWs={connected:true,team:curWs().name,by:S.me,at:Date.now()-864e5,maps:[]};save();go('home');sett('slack');later(()=>act.slAdd(),400);break;
+ case'agentQ':go('home');sett('notify');break;
+ case'landInvite':S.prefs.landOpen=false;S.prefs.landBill=false;save();go('');later(()=>go('landing'),30);break;
+ case'landOpen':S.prefs.landOpen=true;S.prefs.landBill=false;save();go('');later(()=>go('landing'),30);break;
+ }};
+/* design update 2026-12-15 · Trello API key demos */
+{const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="devTk" data-v="${v}">${I.list} ${l}</button>`;
+ return h.replace('<div class="dlbl">Build 12</div>',[['none','Trello key · none yet'],['server','Trello key · server key only'],['saved','Trello key · saved (last 4)'],['form','Trello key · add form'],['refused','Trello key · refused by Trello'],['remove','Trello key · remove'],['dlgNone','Import dialog · no key (JSON only)'],['dlgMember','Import dialog · no key, as a member']].map(([v,l])=>it(v,l)).join('')+'<div class="dlbl">Build 12</div>')}}
+act.devTk=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.tkForm=null;ui.imp=null;const ws=curWs();S.prefs.serverTrelloKey=false;ws.trelloKey=null;if(v!=='dlgMember'&&!isAdmin())S.me='ana';
+ const set=()=>{location.hash='home';setTimeout(()=>{ui.modal='settings';ui.set='workspace';render();setTimeout(()=>document.querySelector('.tkbox')?.scrollIntoView({block:'center'}),60)},120)};
+ if(v==='server')S.prefs.serverTrelloKey=true;
+ if(v==='saved'||v==='remove')ws.trelloKey={last4:'7c2f',by:'ana',at:Date.now()-3*864e5};
+ save();
+ if(v==='form'||v==='refused'){ui.tkForm={val:v==='refused'?'0000a1b2c3d4e5f6a7b8c9d0e1f27c2f':'',err:v==='refused'?`Trello refused this key, so it wasn’t saved. Check that you copied the API key, and that <b>${esc(appOrigin())}</b> is in its Allowed origins.`:'',busy:false}}
+ if(v==='remove'){set();setTimeout(()=>act.tkRemove(),400);return}
+ if(v==='dlgNone'||v==='dlgMember'){location.hash='home';setTimeout(()=>{if(v==='dlgMember'){const m=W.users.find(u=>u.role==='Member');if(m)S.me=m.id}act.importStart();},150);return}
+ set()};

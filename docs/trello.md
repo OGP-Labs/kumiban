@@ -4,21 +4,27 @@ Owners and admins bring Trello boards over from **Settings › Workspace › Imp
 
 | | Connect Trello | Upload a JSON export |
 |---|---|---|
-| Needs | `TRELLO_API_KEY` on the server (below) | Nothing |
+| Needs | A Trello API key: the workspace's own, or the server's `TRELLO_API_KEY` (below) | Nothing |
 | Boards | Every board the person can open in Trello, with a checkbox each | One board per file |
 | Uploaded files | Copied into Kumiban as attachments | Kept as links to Trello (they open only for someone signed in to Trello) |
 
 Everything else comes over the same way either route: lists, cards and their order, labels, checklists, due dates, members, comments (with their author and date, marked "from Trello") and links. Archived cards come over when **Include archived cards** is ticked.
 
-## Set up Connect Trello (once per server)
+## Set up Connect Trello
 
-Without a key, the Import dialog shows only **Upload a JSON export**. To add **Connect Trello**:
+**Connect Trello** needs a Trello API key. Kumiban uses, in order:
+
+1. **The workspace's own key.** An owner or admin saves it in **Settings › Workspace › Import**. Kumiban checks it with Trello before saving, stores it encrypted (the server needs `ENCRYPTION_KEY`, see `docs/self-hosting.md`), and afterwards shows only its last 4 characters and who added it. Owners and admins can change or remove it; each change is in the audit log.
+2. **The server's key,** `TRELLO_API_KEY`, for workspaces that haven't saved their own. Useful on a self-hosted server where one key serves everyone.
+3. **No key:** the Import dialog offers only **Upload a JSON export**.
+
+To get a key, whichever place it goes:
 
 1. Open trello.com/power-ups/admin, signed in as an admin of a Trello workspace, and choose **New**.
 2. Fill in the form: a name people will recognise on Trello's sign-in page (for example your Kumiban's name), the workspace, your contact details, and your server's address (`APP_URL`) as the **Iframe connector URL**. Trello requires that field; Kumiban doesn't use it. Choose **Create**.
 3. Open **Authorization › Trello Auth** and generate an API key. (Kumiban uses Trello's API key sign-in, not **OAuth 2.0**: leave that page, its callback URL and its scopes empty.)
 4. On the same page, under **Allowed origins**, add your server's address (`APP_URL`, for example `https://kanban.example.com`). Without it, Trello's sign-in page won't send people back to Kumiban.
-5. Set the key as `TRELLO_API_KEY` on the server and restart it.
+5. Paste the key into **Settings › Workspace › Import** for one workspace, or set it as `TRELLO_API_KEY` on the server and restart it for all workspaces.
 
 Kumiban uses only the API key. It doesn't need the app's **Secret**: leave it on Trello's page. The app doesn't need a listing either: it is never published to Trello's Power-Up directory, and people see only its name on Trello's sign-in page.
 

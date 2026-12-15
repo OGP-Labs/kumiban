@@ -2,6 +2,8 @@
 // The Kumiban GitHub App (v1.3.0): repository picking only. The REST API sits behind an interface (a fake in
 // tests, no network); the app's JWT is RS256 from node:crypto; the connect state is an HMAC over workspace, person and
 // expiry. Installation access tokens are minted when the repository list is fetched and never stored.
+import { signingKey } from "./secrets-key.ts";
+import type { SealKey } from "./secrets-key.ts";
 import crypto from "node:crypto";
 import { normRepo } from "../shared/repo.ts";
 
@@ -146,13 +148,13 @@ export function appJwt(appId: string, privateKeyPem: string, now: Date): string 
 /* ---------- the connect state: <payload>.<hmac>, tied to the workspace and the person, 10 minutes ---------- */
 export interface GhState { ws: string; user: string; exp: number }
 const STATE_MS = 10 * 60e3;
-// a key of its own for the state, derived from GITHUB_TOKEN_KEY, so the sealing key never signs anything
-const stateKey = (key: Buffer) => crypto.createHmac("sha256", key).update("kumiban github state v1").digest();
-export function signState(key: Buffer, ws: string, user: string, now: Date): string {
+// a key of its own for the state, derived from the sealing key (ENCRYPTION_KEY's, else GITHUB_TOKEN_KEY), so the sealing key never signs anything
+const stateKey = (key: SealKey) => crypto.createHmac("sha256", signingKey(key)).update("kumiban github state v1").digest();
+export function signState(key: SealKey, ws: string, user: string, now: Date): string {
   const p = b64u(JSON.stringify({ ws, user, exp: now.getTime() + STATE_MS, n: crypto.randomBytes(9).toString("base64url") }));
   return `${p}.${crypto.createHmac("sha256", stateKey(key)).update(p).digest("base64url")}`;
 }
-export function verifyState(key: Buffer, state: string, now: Date): GhState | null {
+export function verifyState(key: SealKey, state: string, now: Date): GhState | null {
   const [p, sig, extra] = state.split(".");
   if (!p || !sig || extra !== undefined) return null;
   const want = Buffer.from(crypto.createHmac("sha256", stateKey(key)).update(p).digest("base64url"));

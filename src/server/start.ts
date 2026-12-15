@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The server process wiring, shared by src/server/main.ts (production) and e2e/server.ts (end-to-end tests on an
 // in-memory database): background jobs (per JOBS_DRIVER), realtime and the HTTP server, around a database the caller opened.
+import { inBackground } from "./email/send.ts";
+import { rekeyAtStartup } from "./secrets-rekey.ts";
 import { serve } from "@hono/node-server";
 import type { DB } from "./db/index.ts";
 import { readEnv } from "./env.ts";
 import type { Env } from "./env.ts";
 import { createApp } from "./app.ts";
-import { ConsoleMailer, smtpMailer } from "./email/index.ts";
+import { ConsoleMailer, smtpMailer, withReplyTo } from "./email/index.ts";
 import { setTemplatesDir } from "./email/render.ts";
 import type { Mailer } from "./email/index.ts";
 import { PgRateLimiter } from "./ratelimit.ts";
@@ -46,7 +48,7 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
     else if ("job" in sig && inngest) void inngest.relay(sig.job, sig.data);
   }, hub.reconnected);
   setTemplatesDir(env.emailTemplatesDir);
-  const mailer = o.mailer ?? (env.smtpUrl ? await smtpMailer(env.smtpUrl, env.emailFrom) : new ConsoleMailer());
+  const mailer = withReplyTo(o.mailer ?? (env.smtpUrl ? await smtpMailer(env.smtpUrl, env.emailFrom) : new ConsoleMailer()), env.contactEmail);
   if (!env.smtpUrl && env.production) console.warn("SMTP_URL is not set: emails are printed to the log instead of sent");
   const google = env.google ? googleOAuth(env.google.clientId, env.google.clientSecret) : null;
   const webDir = path.join(path.dirname(new URL(import.meta.url).pathname), "../../dist/web"); // npm run build:web
@@ -55,9 +57,9 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
   if (env.storage.driver === "s3" && !env.storage.s3.bucket) { console.error("STORAGE=s3 needs S3_BUCKET (see .env.example)"); process.exit(1); }
   const slack = env.slack ? httpSlack() : null;
   const github = env.github ? httpGitHub() : null;
-  if (!env.github && env.partial.github) console.warn("GitHub is off: set GITHUB_APP_ID, GITHUB_APP_SLUG, a PEM GITHUB_APP_PRIVATE_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and a 32-byte GITHUB_TOKEN_KEY (see .env.example)");
-  if (!env.slack && env.partial.slack) console.warn("Slack is off: set SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and a 32-byte SLACK_TOKEN_KEY (see .env.example)");
-  const trello = env.trelloApiKey ? httpTrello(env.trelloApiKey) : null;
+  if (!env.github && env.partial.github) console.warn("GitHub is off: set GITHUB_APP_ID, GITHUB_APP_SLUG, a PEM GITHUB_APP_PRIVATE_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and a 32-byte ENCRYPTION_KEY (or the older GITHUB_TOKEN_KEY; see .env.example)");
+  if (!env.slack && env.partial.slack) console.warn("Slack is off: set SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and a 32-byte ENCRYPTION_KEY (or the older SLACK_TOKEN_KEY; see .env.example)");
+  const trello = httpTrello(); // the key comes per workspace (src/server/imports/trello-key.ts)
   const jobDeps: RunnerDeps & { now: () => Date } = { db, env, mailer, storage, slack, trello, hub, now: () => new Date(), webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey } };
   if (env.jobsDriver === "inngest" && env.inngest) inngest = await (await import("./inngest.ts")).inngestDriver(jobDeps, env.inngest);
   // the timers this process runs: all of them inline, none with the worker driver, the groups Inngest doesn't run yet
@@ -70,6 +72,8 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
   // error tracking only when SENTRY_DSN is set; otherwise nothing leaves the server
   const reporter = env.sentryDsn ? dsnReporter(env.sentryDsn, fetch, env.production ? "production" : "development") : noReporter;
   const app = createApp({ db, env, mailer, limiter: new PgRateLimiter(db), storage, now: () => new Date(), google, webDir, hub, slack, github, trello, imports: importer, slackKick, reporter, ...(inngest ? { inngest: inngest.handler } : {}) });
+  // 1.17.0: secrets sealed with an older per-integration key move to ENCRYPTION_KEY's keys (src/server/secrets-rekey.ts)
+  inBackground("re-encrypting secrets", () => rekeyAtStartup({ db, env }));
   const port = env.port;
   const server = serve({ fetch: o.wrap ? o.wrap(app.fetch) : app.fetch, port }, () => console.log(`kumiban v1 on :${port}`));
   // agent push counters for this process (src/server/agents/push.ts): one line every 10 minutes when they changed

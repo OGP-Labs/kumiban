@@ -123,13 +123,14 @@ test("update_card moves to another board and restores; copy_card copies here or 
   assert.match((await w.m.call("update_card", { card_id: c.uuid, move_to_board: "PAY" })).error!, /move cards/);
 });
 
-test("copy_card respects the Free plan's card limit", async () => {
+test("copy_card: Free has no card limit, even with billing on", async () => {
   const w = await world({ billingEnabled: true });
   const c = (await w.m.call("create_card", { board_id: "PAY", title: "One" })).out;
   const list = w.lists[0]!.id;
   await w.h.db.execute(sql`insert into cards (workspace_id, board_id, list_id, number, title, position, created_at, updated_at)
-    select ${w.ws}, ${w.board.id}, ${list}, 1000 + g, 'filler', 'z' || lpad(g::text, 4, '0'), now(), now() from generate_series(1, 99) g`);
-  assert.match((await w.m.call("copy_card", { card_id: c.id })).error!, /Free plan, which has 100 cards/);
+    select ${w.ws}, ${w.board.id}, ${list}, 1000 + g, 'filler', 'a5' || lpad(g::text, 4, '0') || 'V', now(), now() from generate_series(1, 99) g`);
+  const r = await w.m.call("copy_card", { card_id: c.id });
+  assert.equal(r.error, null);
 });
 
 test("update_comment and delete_comment: the agent's own comments only", async () => {

@@ -9,13 +9,14 @@ import { z } from "zod";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { AppEnv, C } from "../http.ts";
 import { audit, body, fail, limit } from "../http.ts";
-import { boards, imports, users, workspaceMembers } from "../db/schema.ts";
+import { boards, imports, users, workspaceMembers, workspaces } from "../db/schema.ts";
 import type { ImportBoardRow } from "../db/schema.ts";
 import { can } from "../access.ts";
 import { inviteDirect, membership } from "./workspaces.ts";
 import { NotTrello, TrelloAuthError, authorizeUrl, parseBoard, summarise } from "../imports/trello.ts";
 import type { TBoard } from "../imports/trello.ts";
 import { tokens } from "../imports/run.ts";
+import { TRELLO_KEY, sealTrelloKey, trelloKeyFor, trelloKeyStatus, trelloRing } from "../imports/trello-key.ts";
 import type { ImportOptions } from "../imports/run.ts";
 
 const MAX_JSON = 40 * 1048576;
@@ -81,16 +82,58 @@ async function newDraft(c: C, ws: string, userId: string, source: "json" | "trel
   return imp;
 }
 
+const TRELLO_OFF = "Connect Trello isn’t set up for this workspace. Upload a JSON export instead.";
+// the key Connect Trello uses here (the workspace's, else the server's), or 404 trello_off
+async function connectKey(c: C, ws: string) {
+  const d = c.get("deps"), key = d.trello ? await trelloKeyFor(d, ws) : null;
+  return key ?? fail(404, "trello_off", TRELLO_OFF);
+}
+
 const token = z.string().trim().regex(/^[A-Za-z0-9]{20,128}$/, "Connect Trello again.");
 
 export const importRoutes = new Hono<AppEnv>()
-  // Settings › Workspace › Import: whether Connect Trello is on, and recent imports
+  // Settings › Workspace › Import: whether Connect Trello is on (with the workspace's key, else the server's), the
+  // workspace's Trello API key (last 4 characters, who added it; never the key), and recent imports
   .get("/workspaces/:id/imports", async (c) => {
     const m = await staff(c, c.req.param("id"));
     const d = c.get("deps");
     const rows = await d.db.select({ i: imports, by: users.name }).from(imports).leftJoin(users, eq(users.id, imports.byUser))
       .where(and(eq(imports.workspaceId, m.workspaceId), inArray(imports.status, ["queued", "running", "done", "failed"]))).orderBy(desc(imports.createdAt)).limit(10);
-    return c.json({ trello: d.env.trelloApiKey && d.trello ? { authorizeUrl: authorizeUrl(d.env.trelloApiKey, d.env.appUrl) } : null, imports: rows.map((r) => importOut(r.i, r.by ? { name: r.by } : null)) });
+    const key = d.trello ? await trelloKeyFor(d, m.workspaceId) : null;
+    return c.json({ trello: key ? { authorizeUrl: authorizeUrl(key, d.env.appUrl) } : null, trelloKey: await trelloKeyStatus(d, m.workspaceId), imports: rows.map((r) => importOut(r.i, r.by ? { name: r.by } : null)) });
+  })
+
+  // Settings › Workspace › Import › Trello API key (1.17.0; owners and admins): checked with Trello once, then saved
+  // sealed with the key derived from ENCRYPTION_KEY. A key Trello refuses isn't saved. Audit log (Security): added, changed, removed,
+  // with the last 4 characters only.
+  .put("/workspaces/:id/trello-key", async (c) => {
+    const m = await staff(c, c.req.param("id"));
+    const d = c.get("deps");
+    await limit(c, `trellokey:${m.user.id}`, 20, 3600e3);
+    const v = await body(c, z.object({ key: z.string().max(200) }));
+    const sealKey = trelloRing(d.env) ?? fail(503, "not_configured", "Trello API keys can’t be saved on this server. Whoever runs it sets ENCRYPTION_KEY (see the self-hosting guide).");
+    const key = v.key.trim();
+    if (!key) return fail(400, "invalid", "Paste the API key from Trello.", "key");
+    if (!TRELLO_KEY.test(key)) return fail(400, "invalid", "That isn’t a Trello API key. It’s 32 letters and numbers, from Authorization › Trello Auth. The app’s Secret is longer and isn’t needed.", "key");
+    if (!d.trello) return fail(503, "trello_down", "Trello didn’t answer. Try again in a moment.");
+    const ok = await d.trello.checkKey(key).catch(() => fail(503, "trello_down", "Trello didn’t answer. Try again in a moment."));
+    const { origin } = await trelloKeyStatus(d, m.workspaceId);
+    if (!ok) return fail(400, "trello_refused", `Trello refused this key, so it wasn’t saved. Check that you copied the API key, and that ${origin} is in its Allowed origins.`, "key");
+    const [had] = await d.db.select({ enc: workspaces.trelloKeyEnc }).from(workspaces).where(eq(workspaces.id, m.workspaceId));
+    const last4 = key.slice(-4);
+    await d.db.update(workspaces).set({ trelloKeyEnc: sealTrelloKey(sealKey, key), trelloKeyLast4: last4, trelloKeyBy: m.user.id, trelloKeyAt: d.now() }).where(eq(workspaces.id, m.workspaceId));
+    await audit(c, had?.enc ? "trello_key_changed" : "trello_key_added", { workspaceId: m.workspaceId, target: last4 });
+    return c.json({ trelloKey: await trelloKeyStatus(d, m.workspaceId), changed: !!had?.enc });
+  })
+  .delete("/workspaces/:id/trello-key", async (c) => {
+    const m = await staff(c, c.req.param("id"));
+    const d = c.get("deps");
+    const [had] = await d.db.select({ enc: workspaces.trelloKeyEnc, last4: workspaces.trelloKeyLast4 }).from(workspaces).where(eq(workspaces.id, m.workspaceId));
+    if (had?.enc) {
+      await d.db.update(workspaces).set({ trelloKeyEnc: null, trelloKeyLast4: null, trelloKeyBy: null, trelloKeyAt: null }).where(eq(workspaces.id, m.workspaceId));
+      await audit(c, "trello_key_removed", { workspaceId: m.workspaceId, target: had.last4 });
+    }
+    return c.json({ trelloKey: await trelloKeyStatus(d, m.workspaceId) });
   })
 
   // Upload a JSON export: one board per file
@@ -108,11 +151,10 @@ export const importRoutes = new Hono<AppEnv>()
   // Connect Trello: the boards this token can read
   .post("/workspaces/:id/imports/trello/boards", async (c) => {
     const m = await staff(c, c.req.param("id"));
-    const d = c.get("deps");
-    if (!d.trello || !d.env.trelloApiKey) return fail(404, "trello_off", "Connect Trello isn’t set up on this server. Upload a JSON export instead.");
+    const d = c.get("deps"), key = await connectKey(c, m.workspaceId);
     await limit(c, `import:${m.user.id}`, 30, 3600e3);
     const v = await body(c, z.object({ token }));
-    const list = await d.trello.boards(v.token).catch(trelloErr);
+    const list = await d.trello!.boards(key, v.token).catch(trelloErr);
     // the "Already imported" chip: boards here that came from these Trello boards, with when and who
     const seen = await alreadyHere(c, m.workspaceId, list.map((b) => b.id));
     return c.json({ boards: list.map((b) => ({ ...b, already: seen.filter((s) => s.trelloId === b.id).map((s) => ({ boardId: s.id, name: s.name, at: s.createdAt, by: s.by })) })) });
@@ -121,12 +163,11 @@ export const importRoutes = new Hono<AppEnv>()
   // Connect Trello: read the picked boards into a draft
   .post("/workspaces/:id/imports/trello", async (c) => {
     const m = await staff(c, c.req.param("id"));
-    const d = c.get("deps"), api = d.trello;
-    if (!api || !d.env.trelloApiKey) return fail(404, "trello_off", "Connect Trello isn’t set up on this server. Upload a JSON export instead.");
+    const d = c.get("deps"), key = await connectKey(c, m.workspaceId), api = d.trello!;
     await limit(c, `import:${m.user.id}`, 30, 3600e3);
     const v = await body(c, z.object({ token, boardIds: z.array(z.string().regex(/^[0-9a-zA-Z]{8,32}$/)).min(1, "Pick at least one board.").max(50) }));
     const parsed: TBoard[] = [];
-    for (const id of [...new Set(v.boardIds)]) parsed.push(parseBoard(await api.board(v.token, id).catch(trelloErr)));
+    for (const id of [...new Set(v.boardIds)]) parsed.push(parseBoard(await api.board(key, v.token, id).catch(trelloErr)));
     const imp = await newDraft(c, m.workspaceId, m.user.id, "trello", parsed);
     tokens.set(imp.id, v.token);
     await shareTrelloToken(d.db, imp.id, v.token); // the worker, or another replica, may run the import

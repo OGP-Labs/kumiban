@@ -25,6 +25,13 @@ export class ConsoleMailer implements Mailer {
   async send(m: Email) { console.log(`[email] to ${m.to}: ${m.subject}\n${m.text.split("\n").filter((l) => /https?:\/\//.test(l)).join("\n")}`); }
 }
 
+// 1.17.0: every email carries Reply-To: CONTACT_EMAIL when the server has one (already checked as an address in env.ts),
+// so replies reach a person instead of the no-reply sender; without it, emails go out as before
+export function withReplyTo(mailer: Mailer, contactEmail: string): Mailer {
+  if (!contactEmail) return mailer;
+  return { send: (m) => mailer.send({ ...m, headers: { ...m.headers, "Reply-To": contactEmail } }) };
+}
+
 export async function smtpMailer(url: string, from: string): Promise<Mailer> {
   const nodemailer = await import("nodemailer");
   // nodemailer's defaults wait 2 min to connect and 10 min on a silent socket; a stuck SMTP server fails sooner instead

@@ -5,6 +5,8 @@
 // webhook deliveries and from the same snapshot (src/server/webhooks.ts webhookFromActivity), so the same rules hold:
 // private boards never post, and only committed changes go out. The sweep (src/server/slack-posts.ts) sends them.
 // This file has no imports beyond the schema and the job signals, so webhooks.ts can use it without an import cycle.
+import { signingKey } from "./secrets-key.ts";
+import type { SealKey } from "./secrets-key.ts";
 import crypto from "node:crypto";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
@@ -47,13 +49,13 @@ export async function queueSlackPosts(db: DB | Tx, ws: string, boardId: string, 
 // (/api/slack/callback) tells them apart and a hand-made state can't attach Slack to someone else's workspace.
 export interface SlackState { kind: "workspace"; ws: string; user: string; exp: number }
 const STATE_MS = 10 * 60e3;
-// a key of its own for the state, derived from SLACK_TOKEN_KEY, so the sealing key never signs anything
-const stateKey = (key: Buffer) => crypto.createHmac("sha256", key).update("kumiban slack state v1").digest();
-export function signSlackState(key: Buffer, ws: string, user: string, now: Date): string {
+// a key of its own for the state, derived from the sealing key (ENCRYPTION_KEY's, else SLACK_TOKEN_KEY), so the sealing key never signs anything
+const stateKey = (key: SealKey) => crypto.createHmac("sha256", signingKey(key)).update("kumiban slack state v1").digest();
+export function signSlackState(key: SealKey, ws: string, user: string, now: Date): string {
   const p = Buffer.from(JSON.stringify({ kind: "workspace", ws, user, exp: now.getTime() + STATE_MS, n: crypto.randomBytes(9).toString("base64url") })).toString("base64url");
   return `${p}.${crypto.createHmac("sha256", stateKey(key)).update(p).digest("base64url")}`;
 }
-export function verifySlackState(key: Buffer, state: string, now: Date): SlackState | null {
+export function verifySlackState(key: SealKey, state: string, now: Date): SlackState | null {
   const [p, sig, extra] = state.split(".");
   if (!p || !sig || extra !== undefined) return null;
   const want = Buffer.from(crypto.createHmac("sha256", stateKey(key)).update(p).digest("base64url"));

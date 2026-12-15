@@ -21,7 +21,7 @@ export const AUDIT_CATEGORIES: Record<string, string[]> = {
   boards: ["board\\_%"],
   billing: ["billing%", "plan\\_%"],
   webhooks: ["webhook%"],
-  security: ["sign%", "password%", "email_changed", "google\\_%", "account_deleted", "slack\\_%", "github\\_%", "workspace_export%"],
+  security: ["sign%", "password%", "email_changed", "google\\_%", "account_deleted", "slack\\_%", "github\\_%", "trello\\_key%", "workspace_export%"],
 };
 const PERIOD_MS: Record<string, number> = { day: 86400e3, week: 7 * 86400e3, month: 30 * 86400e3, year: 365 * 86400e3 };
 export const categoryOf = (action: string) => Object.entries(AUDIT_CATEGORIES).find(([, ps]) => ps.some((p) => new RegExp(`^${p.replaceAll("\\", "").replaceAll(".", "\\.").replaceAll("%", ".*")}$`).test(action)))?.[0] ?? "other";

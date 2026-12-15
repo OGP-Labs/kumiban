@@ -3,7 +3,7 @@ subject: "{{#one}}1 decision is waiting on you{{/one}}{{^one}}{{count}} decision
 preheader: "{{#minimal}}Open Decisions to see them.{{/minimal}}{{^minimal}}Oldest: {{oldest}} · {{boards}}{{/minimal}}"
 footer: notify
 notify_for: "reminders"
-footer_lead: "We send this at most once an hour while decisions wait, inside your active hours."
+footer_lead: "We remind you when a decision has waited 1 hour, again at 4 hours, then once a day, inside your active hours."
 ---
 {{! minimal: the workspace or person turned on "Minimal email content". No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
 {{#minimal}}

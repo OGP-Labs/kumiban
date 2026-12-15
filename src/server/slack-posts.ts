@@ -134,7 +134,7 @@ export async function deliverSlackPosts(d: D, now: Date, ids?: string[]) {
     const [conn] = await d.db.select({ enc: slackInstallations.botTokenEnc }).from(slackWorkspaces).innerJoin(slackInstallations, eq(slackInstallations.id, slackWorkspaces.installationId)).where(eq(slackWorkspaces.workspaceId, p.workspaceId));
     if (!conn) { await fail(p, "Slack isn’t connected."); failed++; continue; }
     let token: string;
-    try { token = open(key, conn.enc); } catch { await fail(p, "The bot token can’t be read: check SLACK_TOKEN_KEY."); failed++; continue; }
+    try { token = open(key, conn.enc); } catch { await fail(p, "The bot token can’t be read: check ENCRYPTION_KEY (and SLACK_TOKEN_KEY for tokens from before 1.17.0)."); failed++; continue; }
     const msg = await renderPost(d.db, d.env.appUrl, p, now);
     if ("skip" in msg) { await fail(p, msg.skip); failed++; continue; }
     msg.text = mx(msg.text); // the notification text is mrkdwn too: escaped like the blocks

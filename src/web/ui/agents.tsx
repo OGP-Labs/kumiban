@@ -708,7 +708,7 @@ function CallbackBox({ a }: { a: AgentRow }) {
     <section className="box mgbox cbbox" aria-labelledby={`cb-${a.id}`}>
       <div className="row"><b className="t2 grow" id={`cb-${a.id}`}>Callback URL</b>{chip && <span className={`chip ${chip[0]}`}>{chip[1]}</span>}{!own && <span className="t1 muted">Only {first} can change this</span>}</div>
       <span className="t2 muted">For agents that don’t stay connected, like CI jobs and scripts. When something needs {a.name}, Kumiban sends this address a signed note with ids only, and {a.name} reads its inbox with its token.</span>
-      {own && !d.configured ? <span className="t1 muted">Callbacks aren’t set up on this server. Whoever runs it sets WEBHOOK_SECRET_KEY.</span> : !cb ? <>
+      {own && !d.configured ? <span className="t1 muted">Callbacks aren’t set up on this server. Whoever runs it sets ENCRYPTION_KEY.</span> : !cb ? <>
         <form className="row cbadd" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <input ref={field} className="in mono grow" placeholder="https://ci.example.com/kumiban" aria-label="Callback URL" value={url} maxLength={2000} aria-invalid={err ? true : undefined}
             onChange={(e) => { setUrl(e.target.value); if (err) setErr(""); }} />

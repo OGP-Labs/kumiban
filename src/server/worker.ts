@@ -7,7 +7,7 @@
 // Connect Trello tokens; realtime events the jobs emit go out the same way and reach the web processes' Hub.
 import { connect } from "./db/index.ts";
 import { readEnv } from "./env.ts";
-import { ConsoleMailer, smtpMailer } from "./email/index.ts";
+import { ConsoleMailer, smtpMailer, withReplyTo } from "./email/index.ts";
 import { setTemplatesDir } from "./email/render.ts";
 import { storageFromEnv } from "./storage.ts";
 import { httpSlack } from "./notify/slack.ts";
@@ -29,13 +29,13 @@ if (env.storage.driver === "s3" && !env.storage.s3.bucket) { console.error("STOR
 configureJobEvents({ driver: "worker" });
 const { db, close, listen } = await connect(env.database);
 setTemplatesDir(env.emailTemplatesDir);
-const mailer = env.smtpUrl ? await smtpMailer(env.smtpUrl, env.emailFrom) : new ConsoleMailer();
+const mailer = withReplyTo(env.smtpUrl ? await smtpMailer(env.smtpUrl, env.emailFrom) : new ConsoleMailer(), env.contactEmail);
 // local file URLs are signed per process; the worker writes files but never signs links for browsers
 const storage = storageFromEnv(env.storage, crypto.randomBytes(32));
 const runners = startRunners({
   db, env, mailer, storage,
   slack: env.slack ? httpSlack() : null,
-  trello: env.trelloApiKey ? httpTrello(env.trelloApiKey) : null,
+  trello: httpTrello(), // the key comes per workspace (src/server/imports/trello-key.ts)
   webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey },
 });
 await listen((payload) => {

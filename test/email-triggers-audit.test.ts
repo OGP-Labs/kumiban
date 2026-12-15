@@ -205,7 +205,7 @@ test("audit log: IPs only on sign-ins and agent connections, cleared after 90 da
   await h.close();
 });
 
-test("webhook secrets are stored encrypted; without WEBHOOK_SECRET_KEY endpoints can't be added", async () => {
+test("webhook secrets are stored encrypted; without ENCRYPTION_KEY or WEBHOOK_SECRET_KEY endpoints can't be added", async () => {
   const h = await harness();
   const { b: owner, workspaceId: ws } = await setUp(h);
   const r = await owner.post(`/api/workspaces/${ws}/webhooks`, { url: "https://hooks.example.test/kb", events: ["card.created"] });
@@ -220,7 +220,7 @@ test("webhook secrets are stored encrypted; without WEBHOOK_SECRET_KEY endpoints
   const s2 = await setUp(h2);
   const r2 = await s2.b.post(`/api/workspaces/${s2.workspaceId}/webhooks`, { url: "https://hooks.example.test/kb", events: ["card.created"] });
   assert.equal(r2.status, 503);
-  assert.match(r2.json.error.message, /WEBHOOK_SECRET_KEY/);
+  assert.match(r2.json.error.message, /ENCRYPTION_KEY/);
   await h2.close();
 });
 

@@ -159,7 +159,8 @@ const lastCol=c=>{const b=board(c.board);return b&&b.cols.at(-1)?.id===c.col};
 function log(c,t,by){c.log.push({t,at:Date.now(),by:by===null?undefined:(by||U(S.me))})}
 function blog(b,t){(b.log=b.log||[]).push({t,at:Date.now(),by:U(S.me)})}
 const FREE_BOARDS=3;const isFree=()=>!S.prefs.selfHost&&curWs()?.plan==='free';const liveBoards=()=>W.boards.filter(b=>!b.archived);const atBoardLimit=()=>isFree()&&liveBoards().length>=FREE_BOARDS;
-const FREE_CARDS=100;const cardsUsed=(w=W)=>w.cards.length;const atCardLimit=(n=1,w=W,free=isFree())=>free&&w.cards.length+n>FREE_CARDS;
+// design update 2026-12-15, item 1, D-23): Free keeps the 3-board limit and has no card limit. atCardLimit stays as a no-op so older layers keep working.
+const FREE_CARDS=Infinity;const cardsUsed=(w=W)=>w.cards.length;const atCardLimit=()=>false;
 function nextId(b){W.seq[b.id]=(W.seq[b.id]||0)+1;let id=b.prefix+'-'+W.seq[b.id];while(card(id)){W.seq[b.id]++;id=b.prefix+'-'+W.seq[b.id]}return id}
 const filtOn=()=>{const f=ui.filt;return !!(f.q||f.waiting||f.mine||f.overdue||f.urgent||f.owner||f.agent||f.labels.length)};
 const filtCount=()=>{const f=ui.filt;return [f.q,f.waiting,f.mine,f.overdue,f.urgent,f.owner,f.agent].filter(Boolean).length+f.labels.length};

@@ -9,6 +9,7 @@
 //   closed without merging: a note only
 // Every change is an activity row with the system actor and payload.by "GitHub". Redeliveries (same delivery id) do
 // nothing twice (github_deliveries); other events and actions get 204.
+import type { SealKey } from "./secrets-key.ts";
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { and, eq, inArray, isNull, like } from "drizzle-orm";
@@ -60,7 +61,7 @@ export function prAction(e: Pick<PrEvent, "action" | "pull_request">): PrAction 
 }
 
 // the workspaces this installation is connected to (the installation id is sealed at rest, so each row is opened)
-async function workspacesOf(db: DB, key: Buffer, installationId: number): Promise<{ ws: string; rowId: string }[]> {
+async function workspacesOf(db: DB, key: SealKey, installationId: number): Promise<{ ws: string; rowId: string }[]> {
   const rows = await db.select({ id: githubInstallations.id, ws: githubInstallations.workspaceId, enc: githubInstallations.installationIdEnc }).from(githubInstallations);
   return rows.filter((r) => { try { return open(key, r.enc) === String(installationId); } catch { return false; } }).map((r) => ({ ws: r.ws, rowId: r.id }));
 }
@@ -116,7 +117,7 @@ async function cardsFor(db: DB, ws: string, e: PrEvent, action: PrAction, now: D
 }
 
 export interface PrOutcome { card: string; moved: boolean; to?: string; reason?: string }
-export async function handlePullRequest(db: DB, key: Buffer, e: PrEvent, action: PrAction, now: Date, reposOf: ReposOf): Promise<PrOutcome[]> {
+export async function handlePullRequest(db: DB, key: SealKey, e: PrEvent, action: PrAction, now: Date, reposOf: ReposOf): Promise<PrOutcome[]> {
   if (!e.installation) return [];
   const out: PrOutcome[] = [];
   const pr = { action, url: e.pull_request.html_url.slice(0, 2000), repo: e.repository.full_name.slice(0, 200), number: e.pull_request.number, title: (e.pull_request.title ?? "").slice(0, 200) };

@@ -4,7 +4,7 @@ Pro ends on Dec 10, 2026
 
 Sam Lee cancelled Pro for Acme Product. Everything works as today until Dec 10, 2026, and you won’t be charged again.
 
-Then, on Free: unlimited agents, all features, 3 editable boards and 100 cards. Nothing is deleted. These boards stay editable: A.
+Then, on Free: unlimited agents and cards, all features, 3 editable boards. Nothing is deleted. These boards stay editable: A.
 
 Keep Pro: https://kb.example.test/app?settings=workspace
 Change boards: https://kb.example.test/app?settings=workspace#boards
