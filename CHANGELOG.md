@@ -8,6 +8,8 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+- `Docs` Plugin install steps say to turn on auto-update for the `kumiban` marketplace (Claude Code auto-updates only Anthropic's own marketplace by default) and, in the README, to use the plugin instead of `claude mcp add` (both at once shows every tool twice) (`README.md`, `bridge/README.md`, `docs/connect-your-agent.md`).
+
 ### Design update §11i (2026-12-14)
 
 The ten §11i items, drawn against main at v1.12.0. Everything is in SPEC §11i; prototype: dev panel → the §11i section. Slack channels, two-way DMs and the people notifications were built ahead of this update; they are audited and drawn here.
@@ -47,6 +49,13 @@ Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15 (KB-74). Replace
 - `Code` **markdown-it 14.3.4 → 15.0.3**: it ships its own types, so `@types/markdown-it` is removed. `Token.attrGet` now returns `string | number | null`, so the task-list rule reads the class through `String()` (`src/web/ui/lib/markdown.ts`). Rendering keeps `html: false`: raw HTML in user text stays escaped text. linkify-it 6 makes no fuzzy links by default (Kumiban already turned them off) and ends a link at Unicode punctuation. New test: inline Markdown (decision option values) escapes raw HTML and drops `javascript:` links (`test/markdown-card.test.ts`).
 - `Code` License check: `PSF-2.0` is allowed (`scripts/check-licenses.mjs`, `test/check-licenses.test.ts`). argparse 3 (under markdown-it 15) uses that id for the same Python Software Foundation licence that argparse 2 published as `Python-2.0`, which was already allowed.
 - `Docs` Node 26 in `README.md` and `docs/self-hosting.md`.
+
+## 1.15.9 — 2026-12-15
+
+- `Code` A Claude Code session with the Kumiban plugin no longer starts the 5-minute listen check. The server instructions sent at connect said "unless Kumiban wakes you", which a session can't know before hello; they now say to follow hello's `listen.instruction`, which tells a plugin session it is woken and starts no check. The `listen` prompt says the same (`src/server/agents/playbook.ts`).
+- `Docs` Agent playbook §9: hello's `listen.instruction` decides; a plugin session never starts the check (`docs/agent-playbook.md`).
+- `Tests` `test/auto-listen.test.ts`, `test/release-1-5-3-listen.test.ts`.
+- `Code` Version 1.15.9 (`package.json`, `package-lock.json`).
 
 ## 1.15.8 — 2026-12-15
 

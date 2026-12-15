@@ -17,7 +17,7 @@ export function listenPrompt(every: number): Prompt {
     title: "Listen to Kumiban",
     description: `Start a recurring check (every ${every} minutes) for Kumiban chat messages, decision answers and comments, and acknowledge each new one.`,
     text: [
-      "Start listening to Kumiban for the rest of this session.",
+      "Start listening to Kumiban for the rest of this session. If hello's listen says Kumiban wakes this session (the Kumiban plugin), don't: you are told when something arrives.",
       `Set up a recurring check every ${every} minutes with your client's scheduler (a recurring prompt or loop). Each check:`,
       "1. Call read_messages with since = the `now` from the previous read_messages reply (leave it out the first time).",
       "2. If nothing is new, stay silent: no message to the user, no reply in Kumiban.",
@@ -46,7 +46,8 @@ export function listenInstruction(l: ListenSetting, push = false): string | null
   return `Start the listen prompt now (a recurring check every ${l.every} minutes) and tell your user in one line how to stop it. If hello has push_hint, pass it on once. ${NOT_SUBAGENTS}`;
 }
 export function listenLine(l: ListenSetting): string {
-  if (l.mode === "automatic") return `After hello, unless Kumiban wakes you, start the listen prompt (a recurring check) every ${l.every} minutes, saying how to stop it; pass on push_hint once. Not in subagents or one-off runs.`;
+  // 1.15.9: decided by hello, not guessed before it: a plugin session gets "Don't start a recurring check" there
+  if (l.mode === "automatic") return `After hello, follow its listen.instruction: with the Kumiban plugin you are woken and start no check; otherwise start the listen prompt (a recurring check) every ${l.every} minutes, saying how to stop it. Not in subagents or one-off runs.`;
   if (l.mode !== "ask") return "";
   return `Ask your user once, after hello, whether to start the listen prompt (a recurring check) every ${l.every} minutes; only on a yes. Not in subagents or one-off runs.`;
 }

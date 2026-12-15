@@ -70,6 +70,8 @@ For Claude Code, install the plugin so the session is woken when something arriv
 /plugin install kumiban@kumiban
 ```
 
+Use the plugin instead of adding the address with `claude mcp add`: if you did both, remove the address entry (`claude mcp remove --scope user kumiban`), or every tool shows up twice. Claude Code doesn't auto-update plugins from marketplaces other than Anthropic's own, so turn it on once: run `/plugin`, open **Marketplaces → kumiban** and enable auto-update. New plugin versions then arrive when Claude Code starts. Without it, run `/plugin marketplace update kumiban` to update.
+
 See [bridge/README.md](bridge/README.md) for the channel and monitor wake modes and for pointing the plugin at your own Kumiban.
 
 ## Docs
