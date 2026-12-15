@@ -633,7 +633,7 @@ function SlackSection({ ws, ask, onNotifications }: { ws: WorkspaceRef; ask: (c:
   const head = <><div className="ph-row"><h2 id="w-slack">Slack</h2>{c && <button type="button" className="btn sm pri" onClick={() => setView({ k: "add" })}><Icon n="plus" size={15} />Add channel</button>}</div>
     <p className="t2 muted" style={{ margin: 0 }}>Post to Slack channels when things happen in {ws.name}. Private boards never post. Each person’s own Slack DMs are in <button type="button" className="lnk2" onClick={onNotifications}>Notifications</button>.</p></>;
   if (!d.configured) return (<>{head}
-    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}><b className="t2">Slack isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a Slack app (SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and SLACK_TOKEN_KEY, all four). See the self-hosting guide.</span></div>
+    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}><b className="t2">Slack isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a Slack app (SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and ENCRYPTION_KEY, all four). See the self-hosting guide.</span></div>
   </>);
   if (!c) return (<>{head}
     <div className="box stack ghbox" style={{ gap: "var(--s-md)" }}><div className="row" style={{ gap: "var(--s-md)" }}>
@@ -727,7 +727,7 @@ function SlackMapForm({ ws, d, m, onBack, ask, toast }: { ws: WorkspaceRef; d: S
 // Settings › Webhooks (owner and admins, SPEC §6.3): the list (status dot, URL, "3 events · last
 // delivery 6 min ago · OK" or "Turned off … · why", On/Off), Add endpoint, the signing secret shown once, and an endpoint
 // page (turned-off alert with Send a test event / Turn back on, Events, Signing secret with Roll secret, Recent
-// deliveries with Resend, Turn off, Delete endpoint). Without WEBHOOK_SECRET_KEY the server can't add endpoints: a note.
+// deliveries with Resend, Turn off, Delete endpoint). Without ENCRYPTION_KEY (or the older WEBHOOK_SECRET_KEY) the server can't add endpoints: a note.
 interface Hook { id: string; url: string; events: string[]; active: boolean; failures: number; disabledAt: string | null; disabledReason: string | null; createdAt: string; secretLast4: string | null; last: { at: string; ok: boolean } | null }
 interface Delivery { id: string; event: string; status: "pending" | "ok" | "failed"; attempts: number; responseStatus: number | null; error: string | null; createdAt: string }
 const DEFAULT_EVENTS = ["decision.created", "decision.answered"];
@@ -748,7 +748,7 @@ function WebhooksSection({ ws }: { ws: WorkspaceRef }) {
   else body = (<>
     <div className="ph-row"><h2 id="w-hooks">Webhooks</h2>{data.configured && <button type="button" className="btn sm pri" onClick={() => setView({ k: "add" })}><Icon n="plus" size={15} />Add endpoint</button>}</div>
     <p className="t2 muted">Kumiban sends a signed POST to these addresses when things happen in {ws.name}. For custom agents and your own tools. Payloads and signatures are in the API docs.</p>
-    {!data.configured && <div className="npnoslack" role="note"><b>Webhooks aren’t set up on this server</b><br />To send webhooks, whoever runs this Kumiban server sets WEBHOOK_SECRET_KEY, which keeps the signing secrets encrypted. See the self-hosting guide.</div>}
+    {!data.configured && <div className="npnoslack" role="note"><b>Webhooks aren’t set up on this server</b><br />To send webhooks, whoever runs this Kumiban server sets ENCRYPTION_KEY, which keeps the signing secrets encrypted. See the self-hosting guide.</div>}
     {data.configured && <div className="box flush">{data.webhooks.length ? (
       <ul className="hooklist" aria-label="Endpoints">{data.webhooks.map((h) => (
         <li key={h.id}><button type="button" className="hookrow" onClick={() => setView({ k: "hook", id: h.id })}>

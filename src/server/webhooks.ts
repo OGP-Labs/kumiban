@@ -7,6 +7,8 @@
 //   Signature: X-Kumiban-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with the endpoint secret>.
 //   Private boards never produce events: a workspace webhook would otherwise show them to admins who aren't on them.
 //   Chat messages are private to the person and the agent, so message.created carries ids, never the text.
+import { openValue, sealValue } from "./secrets-key.ts";
+import type { SealKey } from "./secrets-key.ts";
 import { jobEvents } from "./job-events.ts";
 import crypto from "node:crypto";
 import net from "node:net";
@@ -46,22 +48,14 @@ const LEASE_MS = 2 * 60e3, TIMEOUT_MS = 10e3, BATCH = 50;
 
 /* ---------- signing ---------- */
 export const newSecret = () => "whsec_" + crypto.randomBytes(24).toString("base64url");
-// The signing secret is needed itself (HMAC), so it can't be hashed: it is stored sealed with WEBHOOK_SECRET_KEY
-// (AES-256-GCM, "v1.<iv>.<tag>.<data>"). Rows written before encryption ("whsec_…") are read as they are.
-export function sealSecret(key: Buffer, secret: string) {
-  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", key, iv);
-  const data = Buffer.concat([c.update(secret, "utf8"), c.final()]);
-  return ["v1", iv.toString("base64url"), c.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
-}
-export function openSecret(key: Buffer | null, stored: string): string | null {
+// The signing secret is needed itself (HMAC), so it can't be hashed: it is stored sealed (AES-256-GCM) with the key
+// derived from ENCRYPTION_KEY ("v2.…"), or WEBHOOK_SECRET_KEY for older values ("v1.…"; src/server/secrets-key.ts).
+// Rows written before encryption ("whsec_…") are read as they are.
+export const sealSecret = (key: SealKey, secret: string) => sealValue(key, secret);
+export function openSecret(key: SealKey | null, stored: string): string | null {
   if (stored.startsWith("whsec_")) return stored;
-  const [v, iv, tag, data] = stored.split(".");
-  if (!key || v !== "v1" || !iv || !tag || !data) return null;
-  try {
-    const d = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
-    d.setAuthTag(Buffer.from(tag, "base64url"));
-    return Buffer.concat([d.update(Buffer.from(data, "base64url")), d.final()]).toString("utf8");
-  } catch { return null; }
+  if (!key) return null;
+  try { return openValue(key, stored); } catch { return null; }
 }
 export function sign(secret: string, t: number, body: string) {
   return `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${body}`).digest("hex")}`;
@@ -217,10 +211,10 @@ export function withUrls(v: unknown, appUrl: string): unknown {
   if (!v || typeof v !== "object") return v;
   return Object.fromEntries(Object.entries(v).map(([k, x]) => k === "path" && typeof x === "string" ? ["url", appUrl + x] : [k, withUrls(x, appUrl)]));
 }
-const UNREADABLE = "Signing secret unreadable: check WEBHOOK_SECRET_KEY";
-// one signed POST of a delivery; null when the stored secret can't be opened (WEBHOOK_SECRET_KEY missing or changed):
+const UNREADABLE = "Signing secret unreadable: check ENCRYPTION_KEY (and WEBHOOK_SECRET_KEY for secrets from before 1.17.0)";
+// one signed POST of a delivery; null when the stored secret can't be opened (its key missing or changed):
 // never send unsigned. ms: how long the endpoint took to answer (Send test shows it).
-async function sendDelivery(sender: WebhookSender, h: typeof webhooks.$inferSelect, d: typeof webhookDeliveries.$inferSelect, appUrl: string, now: Date, key: Buffer | null) {
+async function sendDelivery(sender: WebhookSender, h: typeof webhooks.$inferSelect, d: typeof webhookDeliveries.$inferSelect, appUrl: string, now: Date, key: SealKey | null) {
   const secret = openSecret(key, h.secret);
   if (!secret) return null;
   const body = JSON.stringify({ id: d.id, ...(withUrls(d.payload, appUrl) as object) });
@@ -239,7 +233,7 @@ async function sendDelivery(sender: WebhookSender, h: typeof webhooks.$inferSele
 // once, and its result comes back: "Test delivered · 200 OK in 180 ms" or "Test failed · 502 from ci.example.com".
 // The row is inserted already leased, so the sweep never sends it as well.
 export type TestResult = { ok: true; status: number; ms: number } | { ok: false; status: number | null; reason: string };
-export async function sendTestNow(db: DB, sender: WebhookSender, h: typeof webhooks.$inferSelect, payload: Record<string, unknown>, appUrl: string, now: Date, key: Buffer | null): Promise<TestResult> {
+export async function sendTestNow(db: DB, sender: WebhookSender, h: typeof webhooks.$inferSelect, payload: Record<string, unknown>, appUrl: string, now: Date, key: SealKey | null): Promise<TestResult> {
   const [d] = await db.insert(webhookDeliveries).values({ webhookId: h.id, workspaceId: h.workspaceId, event: "webhook.test", payload, nextAt: new Date(now.getTime() + LEASE_MS) }).returning();
   const sent = await sendDelivery(sender, h, d!, appUrl, now, key);
   if (!sent) {
@@ -258,7 +252,7 @@ export function failReason(url: string, status: number | null, timedOut: boolean
   return `couldn’t connect (${error ?? "no answer"})`;
 }
 
-export async function deliverWebhooks(db: DB, sender: WebhookSender, appUrl: string, now: Date, key: Buffer | null = null, mailer?: Mailer) {
+export async function deliverWebhooks(db: DB, sender: WebhookSender, appUrl: string, now: Date, key: SealKey | null = null, mailer?: Mailer) {
   // 1.5.0: agent callbacks whose 30 s window has passed get their held events queued as one POST first
   await flushCallbacks(db, now);
   // claim: move next_at forward (a lease), so another process or a crash mid-send doesn't send twice in a row
@@ -329,4 +323,4 @@ async function sendTurnedOff(db: DB, mailer: Mailer, appUrl: string, h: typeof w
 
 // what the settings page shows for an endpoint (never the secret)
 // (never the secret: only its last 4 characters, when the server can open it)
-export const webhookOut = (h: typeof webhooks.$inferSelect, key: Buffer | null = null) => ({ id: h.id, url: h.url, events: h.events, active: h.active, failures: h.failures, disabledAt: h.disabledAt, disabledReason: h.disabledReason, createdAt: h.createdAt, secretLast4: openSecret(key, h.secret)?.slice(-4) ?? null });
+export const webhookOut = (h: typeof webhooks.$inferSelect, key: SealKey | null = null) => ({ id: h.id, url: h.url, events: h.events, active: h.active, failures: h.failures, disabledAt: h.disabledAt, disabledReason: h.disabledReason, createdAt: h.createdAt, secretLast4: openSecret(key, h.secret)?.slice(-4) ?? null });

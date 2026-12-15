@@ -287,7 +287,7 @@ export const agentRoutes = new Hono<AppEnv>()
     const d = c.get("deps"), now = d.now(), x = a.agent;
     const bad = checkUrl(v.url, d.env.webhooksAllowPrivate);
     if (bad) fail(400, "invalid", bad, "url");
-    const key = d.env.webhookKey ?? fail(503, "not_configured", "Callbacks aren’t set up on this server. Whoever runs it sets WEBHOOK_SECRET_KEY (see the self-hosting guide).");
+    const key = d.env.webhookKey ?? fail(503, "not_configured", "Callbacks aren’t set up on this server. Whoever runs it sets ENCRYPTION_KEY (see the self-hosting guide).");
     const [h] = await d.db.select().from(webhooks).where(and(eq(webhooks.agentId, x.id), eq(webhooks.workspaceId, x.workspaceId)));
     if (h) {
       const on = v.active === true && !h.active ? { active: true, failures: 0, failingSince: null, disabledAt: null, disabledReason: null } : v.active === false && h.active ? { active: false, disabledAt: now, disabledReason: "Turned off by a person." } : {};

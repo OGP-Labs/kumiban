@@ -96,7 +96,7 @@ and a second workspace.
 | Secret shown once | `.tokbox` mono + Copy, `.tokwarn` | `.hooksecret` | `.box` > `.tokbox` / `.tokwarn` | yes |
 | Recent deliveries | flush box, `.dellbl` label, `.delrow` rows (chip, event, time, Resend) | list | `.box.flush` + `.dellbl` + `.delrow` | yes |
 | Delete toast | "Webhook deleted · <host>" with Undo | same copy (`undoCopy.webhook`) | unchanged copy, `<span>` message in the toast | yes |
-| Server without WEBHOOK_SECRET_KEY | n/a | note | note (`.npnoslack` style) | yes |
+| Server without ENCRYPTION_KEY (or WEBHOOK_SECRET_KEY) | n/a | note | note (`.npnoslack` style) | yes |
 
 ## Audit log
 

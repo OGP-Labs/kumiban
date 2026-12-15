@@ -86,7 +86,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
       {ws && me && onChanged && <MinimalMe ws={ws} me={me} onChanged={onChanged} />}
       {/* no Slack app on this server */}
       {!d.slack.available && <div className="npnoslack"><b>Slack isn’t set up on this server</b><br />{admin
-        ? <>To send DMs in Slack, whoever runs this Kumiban server adds a Slack app (<code>SLACK_CLIENT_ID</code>, <code>SLACK_CLIENT_SECRET</code>, <code>SLACK_SIGNING_SECRET</code> and <code>SLACK_TOKEN_KEY</code>, all four). See the self-hosting guide.</>
+        ? <>To send DMs in Slack, whoever runs this Kumiban server adds a Slack app (<code>SLACK_CLIENT_ID</code>, <code>SLACK_CLIENT_SECRET</code>, <code>SLACK_SIGNING_SECRET</code> and <code>ENCRYPTION_KEY</code>, all four). See the self-hosting guide.</>
         : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</div>}
       {d.slack.available && <div className="npslack">
         <span className="npslack-ic" aria-hidden="true"><Icon n="slack" size={16} /></span>

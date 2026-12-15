@@ -41,7 +41,7 @@ export const githubRoutes = new Hono<AppEnv>()
     const g = configured(c);
     let settingsUrl: string | null = null;
     try { if (row && g) settingsUrl = installationSettingsUrl(row.accountLogin, row.accountType, open(g.env.tokenKey, row.installationIdEnc)); }
-    catch { settingsUrl = null; } // a changed GITHUB_TOKEN_KEY can't open the id: the status still answers, without the link
+    catch { settingsUrl = null; } // a changed key can't open the id: the status still answers, without the link
     return c.json({ configured: !!g, connected: row ? { login: row.accountLogin, type: row.accountType, by: by?.name ?? null, at: row.updatedAt, settingsUrl } : null });
   })
 

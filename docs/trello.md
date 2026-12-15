@@ -14,7 +14,7 @@ Everything else comes over the same way either route: lists, cards and their ord
 
 **Connect Trello** needs a Trello API key. Kumiban uses, in order:
 
-1. **The workspace's own key.** An owner or admin saves it in **Settings › Workspace › Import**. Kumiban checks it with Trello before saving, stores it encrypted (the server needs `TRELLO_TOKEN_KEY`, see `docs/self-hosting.md`), and afterwards shows only its last 4 characters and who added it. Owners and admins can change or remove it; each change is in the audit log.
+1. **The workspace's own key.** An owner or admin saves it in **Settings › Workspace › Import**. Kumiban checks it with Trello before saving, stores it encrypted (the server needs `ENCRYPTION_KEY`, see `docs/self-hosting.md`), and afterwards shows only its last 4 characters and who added it. Owners and admins can change or remove it; each change is in the audit log.
 2. **The server's key,** `TRELLO_API_KEY`, for workspaces that haven't saved their own. Useful on a self-hosted server where one key serves everyone.
 3. **No key:** the Import dialog offers only **Upload a JSON export**.
 

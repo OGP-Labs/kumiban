@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // 1.17.0: a workspace's own Trello API key (Settings › Workspace › Import). Owners and admins only; checked with Trello
-// once on save (a refused key isn't saved); sealed with TRELLO_TOKEN_KEY; the API returns only the last 4 characters;
+// once on save (a refused key isn't saved); sealed with ENCRYPTION_KEY's Trello key; the API returns only the last 4 characters;
 // Connect Trello uses it before the server's TRELLO_API_KEY; audit rows without the key. No network: FakeTrello.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,10 +12,11 @@ import { auditLog, boards, workspaces } from "../src/server/db/schema.ts";
 import { FakeTrello, httpTrello } from "../src/server/imports/trello.ts";
 import { runImports } from "../src/server/imports/run.ts";
 import { trelloKeyFor } from "../src/server/imports/trello-key.ts";
-import { open } from "../src/server/notify/slack.ts";
+import { keyring, openValue } from "../src/server/secrets-key.ts";
 
 type B = ReturnType<typeof browser>;
-const TOKEN_KEY = Buffer.alloc(32, 9); // test-only
+const MASTER = Buffer.alloc(32, 9); // test-only ENCRYPTION_KEY
+const TRELLO_RING = keyring(MASTER, "trello")!;
 // fake keys: 32 hex characters built from repeats, so they read as test values
 const KEY = "a1".repeat(14) + "7c2f", OTHER = "b2".repeat(14) + "3210", SERVER = "5".repeat(32);
 const FIXTURE = JSON.parse(fs.readFileSync(new URL("./fixtures/trello-northwind.json", import.meta.url), "utf8"));
@@ -31,7 +32,7 @@ async function join(h: H, owner: B, ws: string, email: string, role: string, boa
 
 test("Trello key: saved sealed after Trello accepts it; only the last 4 characters come back; change and remove are audited", async () => {
   const fake = new FakeTrello();
-  const h = await harness({ trelloTokenKey: TOKEN_KEY }, undefined, undefined, fake);
+  const h = await harness({ encryptionKey: MASTER }, undefined, undefined, fake);
   const { b, workspaceId: ws } = await setUp(h);
   let cfg = (await b.get(`/api/workspaces/${ws}/imports`)).json;
   assert.equal(cfg.trello, null, "no workspace key and no server key: Connect Trello is off");
@@ -44,10 +45,10 @@ test("Trello key: saved sealed after Trello accepts it; only the last 4 characte
   assert.equal(put.json.trelloKey.key.last4, "7c2f");
   assert.equal(put.json.trelloKey.key.by, "Ana Ruiz");
   assert.deepEqual(fake.calls, ["checkKey:7c2f"], "checked with Trello once");
-  // at rest: sealed, opens with TRELLO_TOKEN_KEY to the key (round trip)
+  // at rest: sealed ("v2."), opens with the derived Trello key to the key (round trip)
   const [w] = await h.db.select().from(workspaces).where(eq(workspaces.id, ws));
-  assert.ok(w!.trelloKeyEnc!.startsWith("v1.") && !w!.trelloKeyEnc!.includes(KEY));
-  assert.equal(open(TOKEN_KEY, w!.trelloKeyEnc!), KEY);
+  assert.ok(w!.trelloKeyEnc!.startsWith("v2.") && !w!.trelloKeyEnc!.includes(KEY));
+  assert.equal(openValue(TRELLO_RING, w!.trelloKeyEnc!), KEY);
   assert.equal(await trelloKeyFor({ db: h.db, env: h.env }, ws), KEY);
 
   cfg = (await b.get(`/api/workspaces/${ws}/imports`)).json;
@@ -73,10 +74,10 @@ test("Trello key: saved sealed after Trello accepts it; only the last 4 characte
   await h.close();
 });
 
-test("Trello key: empty, not a key, refused by Trello, Trello down, no TRELLO_TOKEN_KEY: nothing saved", async () => {
+test("Trello key: empty, not a key, refused by Trello, Trello down, no ENCRYPTION_KEY: nothing saved", async () => {
   const fake = new FakeTrello();
   fake.refused.add(KEY);
-  const h = await harness({ trelloTokenKey: TOKEN_KEY }, undefined, undefined, fake);
+  const h = await harness({ encryptionKey: MASTER }, undefined, undefined, fake);
   const { b, workspaceId: ws } = await setUp(h);
   const put = (key: string) => b.put(`/api/workspaces/${ws}/trello-key`, { key });
   assert.match((await put("  ")).json.error.message, /^Paste the API key from Trello\.$/);
@@ -93,20 +94,20 @@ test("Trello key: empty, not a key, refused by Trello, Trello down, no TRELLO_TO
   assert.equal((await h.db.select().from(auditLog).where(eq(auditLog.workspaceId, ws))).filter((r) => r.action.startsWith("trello_key")).length, 0);
   await h.close();
 
-  // without TRELLO_TOKEN_KEY the server starts and Import works; saving a key says why it can't
+  // without ENCRYPTION_KEY the server starts and Import works; saving a key says why it can't
   const h2 = await harness({}, undefined, undefined, new FakeTrello());
   const s2 = await setUp(h2);
-  assert.equal(h2.env.trelloTokenKey, null);
+  assert.equal(h2.env.encryptionKey, null);
   const r = await s2.b.put(`/api/workspaces/${s2.workspaceId}/trello-key`, { key: OTHER });
   assert.equal(r.status, 503);
   assert.equal(r.json.error.code, "not_configured");
-  assert.match(r.json.error.message, /TRELLO_TOKEN_KEY/);
+  assert.match(r.json.error.message, /ENCRYPTION_KEY/);
   assert.equal((await s2.b.get(`/api/workspaces/${s2.workspaceId}/imports`)).status, 200);
   await h2.close();
 });
 
 test("Trello key: members and guests can't see, set or remove it", async () => {
-  const h = await harness({ trelloTokenKey: TOKEN_KEY }, undefined, undefined, new FakeTrello());
+  const h = await harness({ encryptionKey: MASTER }, undefined, undefined, new FakeTrello());
   const { b, workspaceId: ws } = await setUp(h);
   assert.equal((await b.put(`/api/workspaces/${ws}/trello-key`, { key: KEY })).status, 200);
   const [board] = await h.db.select().from(boards).where(eq(boards.workspaceId, ws)).limit(1);
@@ -119,7 +120,7 @@ test("Trello key: members and guests can't see, set or remove it", async () => {
     assert.equal((await x.get(`/api/workspaces/${ws}/imports`)).status, 403);
   }
   const [w] = await h.db.select().from(workspaces).where(eq(workspaces.id, ws));
-  assert.equal(open(TOKEN_KEY, w!.trelloKeyEnc!), KEY, "unchanged");
+  assert.equal(openValue(TRELLO_RING, w!.trelloKeyEnc!), KEY, "unchanged");
   // an admin can
   assert.equal((await admin.put(`/api/workspaces/${ws}/trello-key`, { key: OTHER })).json.trelloKey.key.by, "admin");
   await h.close();
@@ -130,7 +131,7 @@ test("Trello key: the workspace's key wins over the server's for the sign-in, th
   fake.boardsById.set(FIXTURE.id, FIXTURE);
   const upload = FIXTURE.cards[1].attachments[0].url as string;
   fake.files.set(upload, { bytes: new TextEncoder().encode("%PDF-1.4 hi"), mime: "application/pdf" });
-  const h = await harness({ trelloTokenKey: TOKEN_KEY, trelloApiKey: SERVER }, undefined, undefined, fake);
+  const h = await harness({ encryptionKey: MASTER, trelloApiKey: SERVER }, undefined, undefined, fake);
   const { b, workspaceId: ws } = await setUp(h);
   let cfg = (await b.get(`/api/workspaces/${ws}/imports`)).json;
   assert.match(cfg.trello.authorizeUrl, new RegExp(`key=${SERVER}`), "no workspace key: the server's");

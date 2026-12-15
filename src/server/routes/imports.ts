@@ -16,7 +16,7 @@ import { inviteDirect, membership } from "./workspaces.ts";
 import { NotTrello, TrelloAuthError, authorizeUrl, parseBoard, summarise } from "../imports/trello.ts";
 import type { TBoard } from "../imports/trello.ts";
 import { tokens } from "../imports/run.ts";
-import { TRELLO_KEY, sealTrelloKey, trelloKeyFor, trelloKeyStatus } from "../imports/trello-key.ts";
+import { TRELLO_KEY, sealTrelloKey, trelloKeyFor, trelloKeyStatus, trelloRing } from "../imports/trello-key.ts";
 import type { ImportOptions } from "../imports/run.ts";
 
 const MAX_JSON = 40 * 1048576;
@@ -104,14 +104,14 @@ export const importRoutes = new Hono<AppEnv>()
   })
 
   // Settings › Workspace › Import › Trello API key (1.17.0; owners and admins): checked with Trello once, then saved
-  // sealed with TRELLO_TOKEN_KEY. A key Trello refuses isn't saved. Audit log (Security): added, changed, removed,
+  // sealed with the key derived from ENCRYPTION_KEY. A key Trello refuses isn't saved. Audit log (Security): added, changed, removed,
   // with the last 4 characters only.
   .put("/workspaces/:id/trello-key", async (c) => {
     const m = await staff(c, c.req.param("id"));
     const d = c.get("deps");
     await limit(c, `trellokey:${m.user.id}`, 20, 3600e3);
     const v = await body(c, z.object({ key: z.string().max(200) }));
-    const sealKey = d.env.trelloTokenKey ?? fail(503, "not_configured", "Trello API keys can’t be saved on this server. Whoever runs it sets TRELLO_TOKEN_KEY (see the self-hosting guide).");
+    const sealKey = trelloRing(d.env) ?? fail(503, "not_configured", "Trello API keys can’t be saved on this server. Whoever runs it sets ENCRYPTION_KEY (see the self-hosting guide).");
     const key = v.key.trim();
     if (!key) return fail(400, "invalid", "Paste the API key from Trello.", "key");
     if (!TRELLO_KEY.test(key)) return fail(400, "invalid", "That isn’t a Trello API key. It’s 32 letters and numbers, from Authorization › Trello Auth. The app’s Secret is longer and isn’t needed.", "key");

@@ -2,6 +2,7 @@
 // Settings › Workspace › Webhooks (owner and admins): add an endpoint and pick events, see the signing secret once,
 // roll it (the old one keeps signing for 24 h), send a test event, turn the endpoint off and on, remove it, and look at
 // and resend its recent deliveries. Sending: src/server/webhooks.ts.
+import type { SealKey } from "../secrets-key.ts";
 import { jobEvent } from "../job-events.ts";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -38,8 +39,8 @@ async function hookOf(c: C, ws: string) {
 const limitTests = (c: C, hook: string) => limit(c, `webhook-test:${hook}`, 10, 60e3);
 const validUrl = (c: C, raw: string) => { const e = checkUrl(raw, c.get("deps").env.webhooksAllowPrivate); if (e) fail(400, "invalid", e, "url"); return raw; };
 
-// webhooks need WEBHOOK_SECRET_KEY: the signing secret is stored encrypted with it
-const sealKey = (k: Buffer | null): Buffer => k ?? fail(503, "not_configured", "Webhooks aren’t set up on this server. Whoever runs it sets WEBHOOK_SECRET_KEY (see the self-hosting guide).");
+// webhooks need ENCRYPTION_KEY (or the older WEBHOOK_SECRET_KEY): the signing secret is stored encrypted with it
+const sealKey = (k: SealKey | null): SealKey => k ?? fail(503, "not_configured", "Webhooks aren’t set up on this server. Whoever runs it sets ENCRYPTION_KEY (see the self-hosting guide).");
 export const webhookRoutes = new Hono<AppEnv>()
   .get("/workspaces/:id/webhooks", async (c) => {
     const m = await staff(c);
@@ -50,7 +51,7 @@ export const webhookRoutes = new Hono<AppEnv>()
       .from(webhookDeliveries).where(and(eq(webhookDeliveries.workspaceId, m.workspaceId), inArray(webhookDeliveries.webhookId, rows.map((r) => r.id))))
       .orderBy(webhookDeliveries.webhookId, desc(webhookDeliveries.createdAt)) : [];
     const lastOf = (id: string) => { const x = last.find((l) => l.webhookId === id); return x ? { at: x.at, ok: x.status === "ok" || (x.status === "pending" && x.attempts === 0) } : null; };
-    // configured: false when WEBHOOK_SECRET_KEY is missing (Settings shows a note instead of the Add endpoint form)
+    // configured: false when neither ENCRYPTION_KEY nor WEBHOOK_SECRET_KEY is set (Settings shows a note instead of the Add endpoint form)
     return c.json({ webhooks: rows.map((h) => ({ ...webhookOut(h, d.env.webhookKey), last: lastOf(h.id) })), events: WEBHOOK_EVENTS, configured: !!d.env.webhookKey });
   })
   .post("/workspaces/:id/webhooks", async (c) => {

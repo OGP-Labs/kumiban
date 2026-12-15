@@ -2,6 +2,7 @@
 // Scheduled jobs on timers (the inline and worker drivers, src/server/job-events.ts). Every minute each process tries to claim each due job by moving its
 // job_runs.last_run_at forward in one UPDATE; only the process whose UPDATE matched runs it, so a job runs once per
 // interval however many processes there are.
+import type { SealKey } from "./secrets-key.ts";
 import { and, eq, lt, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import { jobRuns } from "./db/schema.ts";
@@ -20,7 +21,7 @@ import { startImports } from "./imports/run.ts";
 export interface Job { name: string; everyMs: number; run: (now: Date) => Promise<Record<string, number> | void> }
 
 // the timer jobs; each calls its handler (src/server/handlers.ts) with no payload, so it sweeps whatever is due
-export function defaultJobs(db: DB, storage?: Storage, hooks?: { sender: WebhookSender; appUrl: string; key?: Buffer | null }, mail?: Pick<Deps, "mailer" | "env">, extra: Pick<JobDeps, "hub" | "slack"> = {}): Job[] {
+export function defaultJobs(db: DB, storage?: Storage, hooks?: { sender: WebhookSender; appUrl: string; key?: SealKey | null }, mail?: Pick<Deps, "mailer" | "env">, extra: Pick<JobDeps, "hub" | "slack"> = {}): Job[] {
   const d: JobDeps = { db, now: () => new Date(), storage, ...(hooks ? { webhooks: hooks } : {}), ...(mail ?? {}), ...extra };
   const job = (name: JobName, everyMs: number): Job => ({ name, everyMs, run: (now) => handlers[name]({ ...d, now: () => now }, now) });
   return [

@@ -27,7 +27,7 @@ if Slack reports it unverified, do step 6, then open **Event Subscriptions** and
 3. **Interactivity & Shortcuts:** turn it on, request URL `<APP_URL>/api/slack/interactivity`. It answers the option buttons on decision DMs. The older `<APP_URL>/slack/actions` still acknowledges clicks, but answers need the new address.
 4. **Event Subscriptions:** turn it on, request URL `<APP_URL>/api/slack/events`. Slack checks the address at once (Kumiban answers its challenge, so the server must already have the four variables below). Under **Subscribe to bot events** add `message.im`.
 5. **App Home:** under Show Tabs, turn on the **Messages Tab** and tick **Allow users to send Slash commands and messages from the messages tab**.
-6. Set `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` from the app's Basic Information page, and `SLACK_TOKEN_KEY` to 32 random bytes (`openssl rand -base64 32`). Bot tokens are stored encrypted with that key; changing it means everyone connects again.
+6. Set `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` from the app's Basic Information page, and `ENCRYPTION_KEY` to 32 random bytes (`openssl rand -base64 32`) if it isn't set yet. Bot tokens are stored encrypted with a key derived from it; changing it means everyone connects again. Servers set up before 1.17.0 used `SLACK_TOKEN_KEY`, which is still read until the tokens are re-encrypted (`docs/self-hosting.md`, "Upgrading to 1.17.0").
 
 Every request from Slack (button clicks and events) is checked: an HMAC of the timestamp and body with
 `SLACK_SIGNING_SECRET`, at most 5 minutes old, compared in constant time. Anything else is refused.

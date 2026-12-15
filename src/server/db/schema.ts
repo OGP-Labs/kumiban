@@ -86,8 +86,8 @@ export const workspaces = pgTable("workspaces", {
   startPage: text("start_page").$type<"home" | "decisions">().notNull().default("home"), // Settings › Layout "Open the workspace on"
   minimalEmail: boolean("minimal_email").notNull().default(false), // Data and privacy › Minimal email content, for everyone
   decisionSeq: integer("decision_seq").notNull().default(0), // the last decision number handed out here (D-12, 1.2.0)
-  // 1.17.0: the workspace's own Trello API key for Connect Trello, sealed with TRELLO_TOKEN_KEY (AES-256-GCM,
-  // "v1.<iv>.<tag>.<data>"). The API never returns it: only its last 4 characters, who added it and when.
+  // 1.17.0: the workspace's own Trello API key for Connect Trello, sealed with the key derived from ENCRYPTION_KEY (AES-256-GCM,
+  // "v2.<iv>.<tag>.<data>"). The API never returns it: only its last 4 characters, who added it and when.
   trelloKeyEnc: text("trello_key_enc"),
   trelloKeyLast4: text("trello_key_last4"),
   trelloKeyBy: uuid("trello_key_by").references(() => users.id, { onDelete: "set null" }),
@@ -691,7 +691,7 @@ export const userNotificationPrefs = pgTable("user_notification_prefs", {
   slackReminderAt: timestamp("slack_reminder_at", { withTimezone: true }),
   updatedAt: updated(),
 });
-// the Kumiban Slack app installed in a Slack workspace (team); the bot token is encrypted with SLACK_TOKEN_KEY
+// the Kumiban Slack app installed in a Slack workspace (team); the bot token is sealed with ENCRYPTION_KEY's Slack key ("v2."), or SLACK_TOKEN_KEY before 1.17.0 ("v1.")
 export const slackInstallations = pgTable("slack_installations", {
   id: id(),
   teamId: text("team_id").notNull(),
@@ -1049,7 +1049,7 @@ export const removals = pgTable("removals", {
 }, (t) => [index("removals_due_idx").on(t.undoUntil)]);
 
 // v1.3.0: the Kumiban GitHub App installed on an organisation or account, one per workspace; used only to list
-// its repositories for the Linked repository picker. The installation id is sealed with GITHUB_TOKEN_KEY (AES-256-GCM);
+// its repositories for the Linked repository picker. The installation id is sealed (AES-256-GCM) with ENCRYPTION_KEY's GitHub key, or GITHUB_TOKEN_KEY before 1.17.0;
 // installation access tokens are minted per request (they last an hour) and never stored.
 export const githubInstallations = pgTable("github_installations", {
   id: id(),

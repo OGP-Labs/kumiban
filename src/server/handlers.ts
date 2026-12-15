@@ -4,6 +4,7 @@
 // which sweeps whatever is due, and the Inngest functions (src/server/inngest.ts) with the row from the event. Rows stay
 // the source of truth: each handler claims what is due (job_runs, FOR UPDATE SKIP LOCKED, or a guarded UPDATE), so a
 // handler that runs twice, or on two processes, does the work once.
+import type { SealKey } from "./secrets-key.ts";
 import { lt } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { Deps } from "./http.ts";
@@ -41,7 +42,7 @@ export interface JobDeps {
   slack?: Deps["slack"];
   trello?: Deps["trello"];
   hub?: Deps["hub"];
-  webhooks?: { sender: WebhookSender; appUrl: string; key?: Buffer | null };
+  webhooks?: { sender: WebhookSender; appUrl: string; key?: SealKey | null };
 }
 export type JobResult = Record<string, number> | void;
 export type Handler = (d: JobDeps, now: Date, p?: JobEventData) => Promise<JobResult>;
