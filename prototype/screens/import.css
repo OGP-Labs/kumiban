@@ -37,3 +37,12 @@ label.imrow{cursor:pointer}
 .imrecent.run{padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-ctl)}
 .imico.sm{width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;background:var(--soft);color:var(--sub);flex:none}
 @media (max-width:760px){.imemail{margin:6px 0 0;width:100%}}
+
+/* design update 2026-12-15 · Trello API key (Settings › Workspace › Import) */
+.tkbox{gap:var(--s-xs);border-top:1px solid var(--line);padding-top:var(--s-md);margin-top:var(--s-2xs)}
+.tkkey{align-items:baseline;flex-wrap:wrap}
+.tksteps{margin:0;padding-left:20px;display:grid;gap:var(--s-sm);font-size:var(--fs-sm);line-height:1.5;color:var(--ink)}
+.tksteps a{display:inline-flex;align-items:center;gap:var(--s-3xs)}
+.tkorigin{display:flex;align-items:center;gap:var(--s-sm);margin-top:var(--s-2xs);padding:var(--s-2xs) var(--s-2xs) var(--s-2xs) var(--s-sm);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--sunk)}
+.tkorigin code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
+.imnokey{text-align:center}

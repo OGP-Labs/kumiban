@@ -32,13 +32,13 @@ function importModal(){const m=ui.imp||(ui.imp={step:'source'}),st=m.step;let bo
   <div class="imlist">${ms.map(n=>{const auto=impMatchDefault(n).startsWith('u:')&&m.match[n]===impMatchDefault(n);return `<div class="imrow mem"><span class="imav" aria-hidden="true">${esc(initials(n))}</span><span class="grow"><b>${esc(n)}</b><span class="t1 muted">${esc(TMEM[n]||'no email shared')}${auto?' · matched by email':''}</span></span>${opt(n)}</div>`}).join('')}</div>
   ${inv&&BILLING()&&curWs().plan==='pro'?`<div class="chip c-n" style="align-self:flex-start">Inviting ${pl(inv,'member')} adds ${pl(inv,'seat')} when they join</div>`:''}`;
   foot=`<button class="btn ghost" data-a="impBack" data-v="boards">Back</button><span class="end"></span><button class="btn pri" data-a="impNext" data-v="preview">Continue</button>`}
- else if(st==='preview'){const t=impTotals(),bs=impBoards(),over=BILLING()&&isFree()&&(liveBoards().length+t.boards>FREE_BOARDS||cardsUsed()+t.cards>FREE_CARDS);
+ else if(st==='preview'){const t=impTotals(),bs=impBoards(),over=BILLING()&&isFree()&&(liveBoards().length+t.boards>FREE_BOARDS);
   const comes=[[t.lists,'list'],[t.cards,'card'],[t.labels,'label'],[t.checklists,'checklist'],[t.due,'due date'],[t.att,'attachment'],[t.comments,'comment']];
   body=`${steps}<div class="imprev">${bs.map(b=>`<div class="imb"><i class="imsw" style="background:${b.color}"></i><b class="grow">${esc(b.name)}</b><span class="t1 muted">${b.lists.map(esc).join(' · ')}</span></div>`).join('')}</div>
   <div class="imcols"><div><b class="t2">Comes over</b><ul class="imul ok">${comes.map(([n,w])=>`<li>${pl(n,w)}</li>`).join('')}<li>Card order, covers as attachments</li></ul></div>
   <div><b class="t2">Doesn’t come over</b><ul class="imul no"><li>Power-Ups and their data</li><li>Butler automations</li><li>Votes and stickers</li><li>Custom fields <span class="muted">(added to the card description)</span></li>${BILLING()?`<li>Files over ${isFree()?'10':'250'} MB <span class="muted">(kept as links)</span></li>`:''}</ul></div></div>
   <p class="sample" style="margin:0">Comments keep their author and date and get a small “from Trello” note. Agents don’t see imported boards until you share them.</p>
-  ${over?`<div class="imwarn"><b>That’s more than the Free plan holds.</b> You’d have ${liveBoards().length+t.boards} boards and ${cardsUsed()+t.cards} cards; Free allows ${FREE_BOARDS} and ${FREE_CARDS}. Pick fewer boards or upgrade to Pro.<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="impBack" data-v="boards">Pick fewer</button><button class="btn sm pri" data-a="upgrade">See Pro</button></div></div>`:''}`;
+  ${over?`<div class="imwarn"><b>That’s more than the Free plan holds.</b> You’d have ${liveBoards().length+t.boards} boards; Free allows ${FREE_BOARDS}. Pick fewer boards or upgrade to Pro.<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="impBack" data-v="boards">Pick fewer</button><button class="btn sm pri" data-a="upgrade">See Pro</button></div></div>`:''}`;
   foot=`<button class="btn ghost" data-a="impBack" data-v="members">Back</button><span class="end"></span><button class="btn pri" data-a="impRun" ${over?'disabled':''}>Import ${pl(t.boards,'board')}</button>`}
  else if(st==='progress'){const bs=impBoards(),pc=m.pct||0;title='Importing from Trello';
   body=`<div class="improg"><div class="bar"><i style="width:${pc}%"></i></div><span class="t2 muted">${pc<100?`${pc}% · about ${Math.max(1,Math.round((100-pc)/12))} s left`:'Finishing up…'}</span></div>
@@ -122,3 +122,57 @@ const _importModal8=importModal;importModal=function(){const k=ui.p10m&&ui.p10m.
 
 /* ---------- Build 11 · dialogs registered by key in P10M (app.js) ---------- */
 {const _im=importModal;importModal=function(){const k=ui.p10m&&ui.p10m.k;return k&&P10M[k]?P10M[k]():_im()}}
+
+/* ---------- design update 2026-12-15 · Trello API key per workspace (Settings › Workspace › Import; owners and admins) ---------- */
+// "Connect Trello" needs a Trello API key. Each workspace's owners and admins can save their own; it is stored encrypted and
+// never shown again, only its last 4 characters. Without one, a server-wide key (self-hosted, TRELLO_API_KEY) is used; with
+// neither, the Import dialog offers only "Upload a JSON export". The key is made outside Kumiban, so the form walks through it.
+// States: none / server key / saved (masked) / adding or changing (form) / checking / refused (not saved) / remove (confirm).
+const TRELLO_ADMIN='https://trello.com/power-ups/admin';
+// the demo workspace starts with a saved key so Connect Trello shows as before; a new workspace starts with none
+const trelloKey=()=>{const w=curWs();if(w.trelloKey===undefined)return w.name==='Northwind Labs'?{last4:'7c2f',by:'ana',at:Date.now()-6*864e5}:null;return w.trelloKey||null};
+const serverTrelloKey=()=>!!S.prefs.serverTrelloKey;
+const trelloOn=()=>!!trelloKey()||serverTrelloKey();
+const appOrigin=()=>S.prefs.selfHost?'https://kumiban.northwind.example':'https://kumiban.com';
+function trelloKeyBox(){if(!isAdmin())return'';const k=trelloKey(),f=ui.tkForm;
+ const head=`<div class="row" style="gap:8px"><b class="t2 grow" id="tk-h">Trello API key</b>${!f&&k?`<button class="btn sm" data-a="tkEdit">Change</button><button class="btn sm ghost danger" data-a="tkRemove">Remove</button>`:''}</div>`;
+ if(f)return `<section class="tkbox stack" aria-labelledby="tk-h">${head}${tkForm(f,k)}</section>`;
+ const state=k?`<div class="row tkkey" style="gap:var(--s-sm)"><span class="mono t2">•••• •••• •••• ${esc(k.last4)}</span><span class="t1 muted">Added by ${esc(who(U(k.by)).name)} ${ago(k.at)}</span></div><span class="t1 muted">Connect Trello uses this key in ${esc(curWs().name)}. Kumiban doesn’t show it again.</span>`
+  :serverTrelloKey()?`<span class="t1 muted">Connect Trello uses this server’s Trello key. Add your own to use a Trello app you manage.</span><div><button class="btn sm" data-a="tkEdit">Add your own key</button></div>`
+  :`<span class="t1 muted">Connect Trello is off: it needs a Trello API key. Uploading a JSON export works without one.</span><div><button class="btn sm" data-a="tkEdit">Add Trello API key</button></div>`;
+ return `<section class="tkbox stack" aria-labelledby="tk-h">${head}${state}</section>`}
+function tkForm(f,k){const busy=f.busy,org=appOrigin();
+ return `<form class="stack" style="gap:var(--s-md)" data-f="tkSave" novalidate>
+ <p class="t2 muted" style="margin:0">${k?'Paste the new key. It replaces the old one once Trello accepts it.':'Make the key in Trello, then paste it here. It takes a few minutes.'}</p>
+ <ol class="tksteps">
+  <li>In Trello’s developer admin, create an app (any name, for example “Kumiban”). <a class="lnk2" href="${TRELLO_ADMIN}" target="_blank" rel="noopener">Open Trello’s developer admin${sv('<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',12)}<span class="sr"> (opens in a new tab)</span></a></li>
+  <li>In the app, open <b>Authorization › Trello Auth</b> and generate an API key.</li>
+  <li>Add this address to the key’s <b>Allowed origins</b>:<div class="tkorigin"><code class="mono">${esc(org)}</code><button type="button" class="btn sm" data-a="copy" data-v="${esc(org)}">${I.copy} Copy</button></div></li>
+  <li>Paste the API key below. You don’t need the app’s Secret.</li>
+ </ol>
+ <label class="f">API key<input class="in mono" name="key" value="${esc(f.val||'')}" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers" ${busy?'disabled':''} ${f.err?'aria-invalid="true" aria-describedby="tk-err"':''}></label>
+ ${f.err?`<div class="ferr" id="tk-err" role="alert">${I.warn}<span>${f.err}</span></div>`:''}
+ <div class="row" style="gap:8px"><button type="button" class="btn" data-a="tkCancel" ${busy?'disabled':''}>Cancel</button><button class="btn pri" ${busy?'disabled':''}>${busy?'<span class="spin sm" aria-hidden="true"></span> Checking with Trello…':'Save key'}</button></div>
+ <span class="t1 muted">Kumiban checks the key with Trello before saving, stores it encrypted, and shows only its last 4 characters after that.</span></form>`}
+{const _is=impSection;impSection=function(){const h=_is(),box=trelloKeyBox();if(!box)return h;const i=h.lastIndexOf('</div>');return h.slice(0,i)+box+h.slice(i)}}
+Object.assign(act,{
+ tkEdit(){ui.tkForm={val:'',err:'',busy:false};render();setTimeout(()=>document.querySelector('[data-f="tkSave"] input[name="key"]')?.focus(),30)},
+ tkCancel(){ui.tkForm=null;render()},
+ tkRemove(){const ws=curWs(),srv=serverTrelloKey();confirmBox('Remove the Trello API key?',`${srv?`Connect Trello goes back to this server’s key in ${esc(ws.name)}.`:`Connect Trello stops working in ${esc(ws.name)}.`} Boards you already imported stay, and uploading a JSON export still works.`,'Remove key',()=>{ws.trelloKey=null;tkAudit('removed the Trello API key');commit();toast('Trello API key removed')})}});
+Object.assign(forms,{tkSave(f){const v=(f.elements.key.value||'').trim(),t=ui.tkForm;t.val=v;
+ if(!v){t.err='Paste the API key from Trello.';return render()}
+ if(!/^[0-9a-f]{32}$/i.test(v)){t.err='That isn’t a Trello API key. It’s 32 letters and numbers, from Authorization › Trello Auth. The app’s Secret is longer and isn’t needed.';return render()}
+ t.err='';t.busy=true;render();
+ setTimeout(()=>{if(!ui.tkForm)return;const ws=curWs();
+  if(/^0+/.test(v)&&v.startsWith('0000')){t.busy=false;t.err=`Trello refused this key, so it wasn’t saved. Check that you copied the API key, and that <b>${esc(appOrigin())}</b> is in its Allowed origins.`;render();return}
+  const had=!!ws.trelloKey;ws.trelloKey={last4:v.slice(-4),by:S.me,at:Date.now()};ui.tkForm=null;tkAudit(had?'changed the Trello API key (ends in '+v.slice(-4)+')':'added a Trello API key (ends in '+v.slice(-4)+')');commit();toast(had?'Trello API key changed':'Trello API key saved. Connect Trello is on.')},900)}});
+// the Audit log (Settings › Audit log, Security): who added, changed or removed the key; never the key
+function tkAudit(t){if(typeof AUD!=='undefined'&&Array.isArray(AUD))AUD.unshift({at:Date.now(),who:U(S.me),k:'security',t})}
+
+/* the Import dialog: without a key (workspace or server), only the JSON export, and a line saying how to turn Connect Trello on */
+{const _im=importModal;importModal=function(){let h=_im();if(trelloOn()||!ui.imp||ui.imp.step!=='source')return h;
+ const s=h.indexOf('<button class="imtile" data-a="impConnect">'),e=s<0?-1:h.indexOf('</button>',s)+9;if(s<0)return h;
+ h=h.slice(0,s)+h.slice(e);
+ const note=isAdmin()?`To import several boards at once, add a Trello API key in <button type="button" class="lnk2" data-a="tkGo">Settings › Workspace › Import</button>.`:'To import several boards at once, an owner or admin can turn on Connect Trello.';
+ return h.replace('<p class="sample" style="margin:0">Members of your Trello boards',`<p class="t1 muted imnokey" style="margin:0">${note}</p><p class="sample" style="margin:0">Members of your Trello boards`)}}
+Object.assign(act,{tkGo(){ui.modal='settings';ui.set='workspace';ui.imp=null;ui.tkForm={val:'',err:'',busy:false};render();setTimeout(()=>document.querySelector('.tkbox')?.scrollIntoView({block:'center'}),40)}});

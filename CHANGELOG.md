@@ -10,6 +10,34 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 - `Docs` Plugin install steps say to turn on auto-update for the `kumiban` marketplace (Claude Code auto-updates only Anthropic's own marketplace by default) and, in the README, to use the plugin instead of `claude mcp add` (both at once shows every tool twice) (`README.md`, `bridge/README.md`, `docs/connect-your-agent.md`).
 
+### Design update 2026-12-15
+
+The gaps collected since the 2026-12-14 update (KB-39), drawn against main at v1.16.0. Everything is in the SPEC's 2026-12-15 design update; prototype: dev panel → Design update 2026-12-15.
+
+- `Prototype` **No Free card limit** (D-23): Settings › Workspace and Billing, the Pro cancel box and the Trello import warning count boards only; `atCardLimit` is a no-op and `FREE_CARDS` is Infinity so older layers keep working; the dev panel's "At card limit" is gone (`app.js`, `settings.js`, `import.js`, `board-settings.js`, `dev/panel.js`).
+- `Design` Emails `downgraded-free` and `pro-canceled` drop the 100 cards; `card-limit` is marked retired in its template and left out of the gallery (snapshots `downgraded-free*`, `pro-canceled*` changed). The code removes `cardLimitEmail`, its caller, samples and snapshots with the template.
+- `Spec` "Free card limit (100 per workspace)" is replaced by "Free card limit: removed"; the pricing decision and the billing email list follow.
+- `Prototype` Slack gallery payloads are now the live `design/slack/*.json` and `minimal.json`: no Open link buttons, no separate Answer button; buttons without a link draw as buttons (`emails.js`).
+- `Design` `Code` Decision reminders: "Decision reminder" in both galleries and `design/slack/README.md`; the email's footer lead and the Slack reminder's last line describe 1 hour, 4 hours, then daily (`design/emails/reminder-hourly.html`, `design/slack/reminder.json`, `src/server/notify/slack.ts`; snapshots `reminder-hourly*` changed). The email key stays `reminder-hourly`.
+- `Prototype` Settings › Slack › Add channel lists "A decision gets a comment" (`decision.commented`) (`settings.js`).
+- `Prototype` Notifications: a hint under "Someone answers my question" says answers and comments on your agents' questions show in the bell and in a channel, not by email or DM (`settings.js`, `settings.css` `.nphint`). The answer entries in both galleries, `design/slack/README.md` and `design/emails/README.md` say the same.
+- `Landing` **Sign-up by invite:** every Start free / No card needed has an invite-only stand-in (Request an invite; Host it yourself without a contact address; "Invite-only for now. Have an invite? Sign in."), with the server contract in a note at the top of the page (`data-signup-open`, `data-signup-invite`).
+- `Landing` Hero line "Free to start. No card needed."; Works with adds Copilot and Claude; How it works steps 1 and 3; new **Built in** section (six cards and "We build Kumiban on Kumiban"); FAQ "What does an agent do while it waits?" corrected; footer "About" removed.
+- `Landing` New `product-board.webp` from the prototype (no plan label, current list headers, one agent working, decisions waiting, future dates); hero chips name the card instead of PAY-142 and a third chip shows a pull request with passing checks.
+- `Code` The server follows the landing page's sign-up contract: new `signupLinks` in `src/server/web.ts`, run before `contactLinks` (ALLOW_SIGNUP on: the invite stand-ins go; off: Start free and No card needed go and the stand-ins show; the note goes either way). Tests: the landing tests that expect Start free or Get Pro set `ALLOW_SIGNUP`, a new invite-only test in `test/web.test.ts`, and the footer test expects no About link (`test/settings-retention-pages.test.ts`).
+- `Code` Design drift: `test/design-css-parity.test.ts` fails until the app ports `.nphint` (the Notifications hint) and the Trello key classes `.tkbox`, `.tkkey`, `.tksteps`, `.tkorigin`, `.imnokey`; that is the port list.
+- `Prototype` `landing-source.js` regenerated from the landing page; `landing.js` shows it invite-only, as kumiban.com is now, with a dev panel switch for open sign-up.
+- `Prototype` **Trello API key per workspace** (item 7): Settings › Workspace › Import gets a Trello API key part for owners and admins: none, server key only, saved (last 4 and who added it), add/change form with the four steps done in Trello (developer admin link, Authorization › Trello Auth, Allowed origins with the address to copy, no Secret), checking, the not-saved errors (empty, not a key, refused by Trello), remove with a confirm, Audit log lines. The Import dialog without any key offers only the JSON export, with a line for admins (link to the form) and one for members (`screens/import.js`, `screens/import.css`, `dev/panel.js` "Trello key" demos). The demo workspace starts with a saved key so Connect Trello shows as before.
+- `Spec` Import › Source names the workspace key, then `TRELLO_API_KEY`, then JSON only.
+- `Prototype` Dev panel → Design update 2026-12-15, one demo per item (`dev/panel.js`).
+- `Spec` New section "Design update (2026-12-15)"; the landing page summary follows.
+- `Docs` `DECISIONS.md`: lines for this update.
+
+Not done, or done differently:
+- **The email key `reminder-hourly`** keeps its name: renaming it is code (sender, samples, snapshots). Only its display name and copy changed.
+- **Pull request status on the card face** doesn't exist in the app, so the screenshot can't show it; the hero's third chip carries that promise instead.
+- **The promo video** can use the new screenshot now.
+
 ### Design update 2026-12-14 (2026-12-14)
 
 The ten items of the 2026-12-14 design update, drawn against main at v1.12.0. Everything is in the SPEC's 2026-12-14 design update; prototype: dev panel → the 2026-12-14 section. Slack channels, two-way DMs and the people notifications were built ahead of this update; they are audited and drawn here.

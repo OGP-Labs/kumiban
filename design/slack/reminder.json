@@ -106,7 +106,7 @@
       "elements": [
         {
           "type": "mrkdwn",
-          "text": "Reminders come at most once an hour. <%APP_URL%/settings/notifications|Change>"
+          "text": "Reminders come after 1 hour, after 4 hours, then daily. <%APP_URL%/settings/notifications|Change>"
         }
       ]
     }

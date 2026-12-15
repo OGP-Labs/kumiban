@@ -3,6 +3,8 @@ subject: "{{workspace}} reached 100 cards on Free"
 preheader: "Nobody can add new cards until you upgrade or archive some."
 footer: billing
 ---
+{{! RETIRED in design update 2026-12-15, item 1, D-23): Free has no card limit any more, so this email is never sent. Delete this file
+    together with cardLimitEmail (src/server/email/account.ts), its caller and its samples and snapshots. }}
 <h1>You’ve reached 100 cards</h1>
 <p>{{workspace}} is on Free, which has 100 cards. Nobody can add new cards now, people or agents. Existing cards still work as before.</p>
 <p>Upgrade to Pro for unlimited cards, or archive or delete cards you don’t need.</p>

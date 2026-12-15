@@ -67,3 +67,6 @@
 /* item 7 · Slack channels list (the webhook rows' pattern) */
 .hooklist{list-style:none;margin:0;padding:0}
 .hookrow .ghrefused{margin-top:2px;font-size:var(--fs-sm)}
+
+/* design update 2026-12-15, item 5 · a row's hint under its label */
+.nptbl .nphint{display:block;font-size:var(--fs-xs,11px);color:var(--mut);line-height:1.45;margin-top:2px;max-width:46ch}
