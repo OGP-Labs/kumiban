@@ -24,6 +24,7 @@ import { BLOCKED, extOf } from "../routes/cards.ts";
 import { inviteDirect } from "../routes/workspaces.ts";
 import { safeError } from "../observe.ts";
 import { queueFiles, removeQueued } from "../storage-deletions.ts";
+import { MIME_TYPE, mimeFromName } from "../storage.ts";
 import { handlers } from "../handlers.ts";
 import { jobEvent } from "../job-events.ts";
 
@@ -46,6 +47,14 @@ const mdText = (s: string) => s.replace(/[[\]\\]/g, (ch) => `\\${ch}`);
 const httpUrl = (u: string) => /^https?:\/\/[^\s)]+$/i.test(u);
 
 interface Tally { lists: number; cards: number; labels: number; checklists: number; due: number; attachments: number; comments: number; links: number; customFields: number; archivedLeft: number }
+
+// a copied file's type: the download's, unless it is missing or a generic byte stream (Trello serves e.g. .md files as
+// application/octet-stream; S3-style stores say binary/octet-stream), then the attachment's own type from Trello, then the file's extension
+const GENERIC = new Set(["application/octet-stream", "binary/octet-stream"]);
+export function copiedType(downloaded: string | null, trello: string | null, fileName: string): string {
+  const named = (m: string | null) => { const t = (m ?? "").split(";")[0]!.trim().toLowerCase(); return MIME_TYPE.test(t) && !GENERIC.has(t) ? t : null; };
+  return named(downloaded) ?? named(trello) ?? mimeFromName(fileName) ?? "application/octet-stream";
+}
 
 async function importBoard(d: D, imp: typeof imports.$inferSelect, tb: TBoard, o: ImportOptions, hooks: Hooks) {
   const now = d.now(), ws = imp.workspaceId, byUser = imp.byUser;
@@ -73,8 +82,9 @@ async function importBoard(d: D, imp: typeof imports.$inferSelect, tb: TBoard, o
     if (!got || !got.bytes.byteLength) continue;
     const key = `${ws}/import-${boardKey}/${crypto.randomUUID()}`;
     queued.push(...await queueFiles(d.db, [key], now, { at: new Date(now.getTime() + 86400e3) }));
-    await d.storage.put(key, got.bytes, a.mime && /^[\w.+-]+\/[\w.+-]+$/.test(a.mime) ? a.mime.toLowerCase() : got.mime);
-    files.set(a.id, { key, size: got.bytes.byteLength, mime: a.mime || got.mime });
+    const mime = copiedType(got.mime, a.mime, a.name);
+    await d.storage.put(key, got.bytes, mime);
+    files.set(a.id, { key, size: got.bytes.byteLength, mime });
   }
 
   try {

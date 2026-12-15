@@ -6,6 +6,16 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.17.1 — 2026-12-15
+
+Two fixes to importing from Trello with Connect Trello.
+
+- `Code` Version 1.17.1 (`package.json`, `package-lock.json`).
+- `Code` **Copied files keep their real type:** Trello serves some uploaded files, Markdown among them, as `application/octet-stream`, and the import stored that type, so the files didn't open as what they are and an image could miss its thumbnail. The type now comes from the download when it names one, else from the attachment's own type in Trello, else from the file's extension (md, txt, csv, json, pdf, zip, png, jpg/jpeg, gif, webp; SVG stays `application/octet-stream`). The same type is stored with the file and on the attachment; before, a type from Trello was stored on the attachment without the check the file got (`copiedType` in `src/server/imports/run.ts`; the extension table `mimeFromName` and the type pattern `MIME_TYPE` in `src/server/storage.ts`, which uploads in `src/server/routes/cards.ts` now use too). Files imported before 1.17.1 keep the type they were stored with.
+- `Code` **The Boards step counts each board's cards:** the board list asked Trello for each board's cards inside the list of boards, which Trello's documentation for that call doesn't offer, and every board showed 0 cards. Open cards are now counted with Trello's batch call (10 boards a call, 3 calls at a time). A board Trello can't count, or every board after a busy (429) or failed answer, shows 0 cards as before rather than breaking the list; a refused token still says so (`boards` in `httpTrello`, `src/server/imports/trello.ts`). The import itself always read each board in full and is unchanged.
+- `Code` Tests: `.md` and `.png` files served as `application/octet-stream` arrive as `text/markdown` and `image/png`; Trello's type over a generic download; a real download type stands; SVG and unknown types stay generic; the board list's card counts from the batch call, 10 boards a call, a board that can't be counted, a busy Trello and a refused token (`test/imports.test.ts`).
+- `Docs` `DECISIONS.md`: card counts in the Boards step come from the batch call; a count Trello doesn't give shows 0.
+
 ## 1.17.0 — 2026-12-15
 
 The 2026-12-15 design update in the app, each workspace's own Trello API key, and one `ENCRYPTION_KEY` for every stored secret.

@@ -39,6 +39,14 @@ export function checkPrefix(prefix: string): string {
 
 // images that may show inline (never SVG or HTML: SPEC §6c)
 export const INLINE_IMAGES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
+// a file type a client or Trello names ("type/subtype"), lower-cased; anything else is no type
+export const MIME_TYPE = /^[\w.+-]+\/[\w.+-]+$/;
+// common file types by extension, for files whose type wasn't given (SVG stays application/octet-stream)
+const BY_EXT: Record<string, string> = {
+  md: "text/markdown", markdown: "text/markdown", txt: "text/plain", csv: "text/csv", json: "application/json", pdf: "application/pdf", zip: "application/zip",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+};
+export const mimeFromName = (fileName: string) => BY_EXT[(/\.([A-Za-z0-9]+)$/.exec(fileName)?.[1] ?? "").toLowerCase()] ?? null;
 export const contentDisposition = (fileName: string, inline: boolean) => {
   const ascii = fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
