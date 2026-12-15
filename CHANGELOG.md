@@ -36,6 +36,15 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.8 — 2026-12-15
+
+Dependency updates, grouped into one release.
+
+- `Code` Version 1.15.8 (`package.json`, `package-lock.json`).
+- `Code` npm minor and patch updates: hono 5.0.0 → 5.0.1, nodemailer 10.6.4 → 10.6.6, @electric-sql/pglite 0.6.2 → 0.6.3, @playwright/test 1.65.1 → 1.66.0, @types/node 26.6.11 → 26.6.12 (`package.json`, `package-lock.json`).
+- `Code` GitHub Actions: `actions/upload-artifact` v4.6.2 → v7.0.2, pinned by commit (`.github/workflows/ci.yml`).
+- `Docs` `docs/releases.md` "Dependency updates": Dependabot's pull requests are combined into one release pull request with a version bump instead of being merged one by one.
+
 ## 1.15.7 — 2026-12-15
 
 - `Code` Version 1.15.7 (`package.json`, `package-lock.json`).
