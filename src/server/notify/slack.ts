@@ -164,9 +164,8 @@ export function questionOne(q: AskItem): SlackMessage {
   const opts = optionButtons(q);
   if (opts) blocks.push(opts);
   blocks.push(context([q.num ? mx(q.num) : null, mx(q.board), q.card ? link(q.card.url, `${q.card.ref} ${q.card.title}`) : null, `asked ${q.ago}`].filter(Boolean).join(" · ")));
-  // 1.14.1: no Open buttons; the title links the decision and the context line the card. Without option buttons
-  // the one action left is Answer; with them, "Something else" (a note) is answered through the title link.
-  if (!opts) blocks.push(actions(button("Answer", q.url, "answer", true)));
+  // 1.14.1: no Open buttons; the title links the decision and the context line the card. 1.15.5: no Answer button
+  // either: a decision without options, and "Something else" on one with them, is answered through the title link.
   return { text: `${q.asker} is waiting on ${q.waitingOn ?? "you"}: ${q.title}`, blocks };
 }
 // decisionsUrl: the workspace's Decisions page (/w/<short>/decisions, SPEC §11g item 12)
