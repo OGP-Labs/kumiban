@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { classify, checkLock } from "../scripts/check-licenses.mjs";
 
 test("single licenses: permissive allowed, MPL/LGPL listed, copyleft and unknown denied", () => {
-  for (const id of ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "CC0-1.0", "MIT-0", "BlueOak-1.0.0", "Python-2.0", "Unlicense"])
+  for (const id of ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "CC0-1.0", "MIT-0", "BlueOak-1.0.0", "Python-2.0", "PSF-2.0", "Unlicense"])
     assert.equal(classify(id), "allowed", id);
   for (const id of ["MPL-2.0", "LGPL-3.0-or-later", "LGPL-2.1"]) assert.equal(classify(id), "listed", id);
   for (const id of ["GPL-3.0", "AGPL-3.0-only", "SSPL-1.0", "UNLICENSED", "SEE LICENSE IN LICENSE.md", "", undefined, null])

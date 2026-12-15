@@ -38,7 +38,7 @@ Open `http://localhost:3000`. The first run shows **Set up Kumiban**: create the
 
 ### Node and Postgres
 
-Needs Node 24 and Postgres 15+.
+Needs Node 26 and Postgres 15+.
 
 ```sh
 npm ci

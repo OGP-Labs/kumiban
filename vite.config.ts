@@ -14,7 +14,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: `${root}dist/web`, emptyOutDir: true, manifest: true,
-    rollupOptions: { input: { main: `${root}src/web/index.html`, fonts: `${root}src/web/ui/styles/fonts.css` } }, // fonts.css: also linked by the landing page (manifest key ui/styles/fonts.css)
+    rolldownOptions: { input: { main: `${root}src/web/index.html`, fonts: `${root}src/web/ui/styles/fonts.css` } }, // fonts.css: also linked by the landing page (manifest key ui/styles/fonts.css)
   },
   server: {
     port: Number(process.env.WEB_PORT || 5173), strictPort: true,

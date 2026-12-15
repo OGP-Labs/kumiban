@@ -36,7 +36,7 @@ md.core.ruler.after("inline", "task_items", (state) => {
     for (let j = i - 3, depth = 0; j >= 0; j--) {
       const o = ts[j]!;
       if (o.type === "bullet_list_close") depth++;
-      else if (o.type === "bullet_list_open") { if (depth === 0) { if (!(o.attrGet("class") ?? "").includes("mdtask")) o.attrJoin("class", "mdtask"); break; } depth--; }
+      else if (o.type === "bullet_list_open") { if (depth === 0) { if (!String(o.attrGet("class") ?? "").includes("mdtask")) o.attrJoin("class", "mdtask"); break; } depth--; }
     }
   }
   return false;

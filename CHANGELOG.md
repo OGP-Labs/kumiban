@@ -36,6 +36,18 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.10 — 2026-12-15
+
+Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15 (KB-74). Replaces Dependabot pull requests #9 and #12.
+
+- `Code` Version 1.15.10 (`package.json`, `package-lock.json`).
+- `Code` **Node 24 → 26** everywhere at once: both Docker stages on `node:26-bookworm-slim` (`Dockerfile`), every `actions/setup-node` in CI (`.github/workflows/ci.yml`), `engines` `26.x` (`package.json`, `package-lock.json`). No code change: nothing here uses what Node 26 removed (`http` `writeHeader()`, the `_stream_*` modules, `--experimental-transform-types`, `module.register()`). The bridge keeps `>=24` (`bridge/package.json`): it runs on the user's own Node and needs nothing newer.
+- `Code` **Vite 7.3.8 → 8.4.2** and **@vitejs/plugin-react 5.2.0 → 6.3.1**: builds use Rolldown, so `build.rollupOptions` is now `build.rolldownOptions` (`vite.config.ts`, deprecated name in Vite 8). Same entries and manifest keys (`index.html`, `ui/styles/fonts.css`). The Babel, Rollup and esbuild 0.25 trees leave the lockfile; Rolldown and Lightning CSS (MPL-2.0, listed) come in.
+- `Code` **React Router 7.18.7 → 8.5.4**: no code change. The app uses declarative routing only (`BrowserRouter`, `Routes`, `Link`, hooks from `react-router`), which v8's breaking changes don't touch (ESM-only packages, the `react-router-dom` package removed, data-router and framework flags made default). URLs are unchanged.
+- `Code` **markdown-it 14.3.4 → 15.0.3**: it ships its own types, so `@types/markdown-it` is removed. `Token.attrGet` now returns `string | number | null`, so the task-list rule reads the class through `String()` (`src/web/ui/lib/markdown.ts`). Rendering keeps `html: false`: raw HTML in user text stays escaped text. linkify-it 6 makes no fuzzy links by default (Kumiban already turned them off) and ends a link at Unicode punctuation. New test: inline Markdown (decision option values) escapes raw HTML and drops `javascript:` links (`test/markdown-card.test.ts`).
+- `Code` License check: `PSF-2.0` is allowed (`scripts/check-licenses.mjs`, `test/check-licenses.test.ts`). argparse 3 (under markdown-it 15) uses that id for the same Python Software Foundation licence that argparse 2 published as `Python-2.0`, which was already allowed.
+- `Docs` Node 26 in `README.md` and `docs/self-hosting.md`.
+
 ## 1.15.8 — 2026-12-15
 
 Dependency updates, grouped into one release.
