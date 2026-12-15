@@ -36,6 +36,12 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.5 — 2026-12-15
+
+- `Code` Version 1.15.5 (`package.json`, `package-lock.json`).
+- `Code` Slack decision DMs without options no longer carry an **Answer** link button: it repeated the title, which already links the decision, and stacked up when several DMs arrived in a row. Workspace channel posts, which reuse the same layout without option buttons, lose it too. Option buttons, **Reply** and **Hand to another agent** stay (`questionOne` in `src/server/notify/slack.ts`; tests `test/release-1-14-1-slack-compact.test.ts`, `test/release-1-12-0-slack-dm-answer.test.ts` assert no Answer button and the title link).
+- `Design` `design/slack/README.md`: the buttons left after 1.14.1 no longer list Answer; `question-one` without options has no button. `docs/slack.md` and SPEC (v1 additions › Slack › Two-way DMs) say the same. `design/slack/question-one.json` shows option buttons only and is unchanged.
+
 ## 1.15.4 — 2026-12-14
 
 - `Code` Version 1.15.4 (`package.json`, `package-lock.json`).

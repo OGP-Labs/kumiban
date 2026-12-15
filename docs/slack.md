@@ -52,8 +52,8 @@ Marketplace listing; the landing page footer links it as "Slack app".
 **Compact messages (1.14.1).** Messages carry no "Open decision", "Open card" or other "Open …" buttons: the title (or
 the headline, for a list) is the link. Each address is linked once per item, and an item's meta line ("D-23 · Asked by
 … · Board · PAY-38") is the last line of the same block, so Slack shows it straight under the answer with no gap. Buttons
-that do something stay: the option buttons, **Answer** on a decision without options, **Reply** and **Hand to another
-agent**.
+that do something stay: the option buttons, **Reply** and **Hand to another agent**. A decision without options has no
+button (1.15.5): its title is the way to answer.
 
 Each person connects in Settings › Notifications › **Connect Slack**, and picks there which notifications
 come as DMs. A DM only ever carries what that person can see: when a board turns private without them, nothing about
