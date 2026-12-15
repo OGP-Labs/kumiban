@@ -41,7 +41,7 @@
     "fractional-indexing": "4.0.0",
     "hono": "5.0.0",
     "inngest": "4.27.0",
-    "markdown-it": "14.1.0",
+    "markdown-it": "14.3.3",
     "nodemailer": "10.6.4",
     "pg": "8.23.1",
     "react": "19.3.1",
