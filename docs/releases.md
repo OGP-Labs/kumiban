@@ -24,7 +24,7 @@ Run the **Release** workflow by hand (Actions → Release → Run workflow) and 
 
 Only admins can change any of this; forks and pull requests never see the secrets.
 
-- **Environment `production`:** required reviewer; deployment branches and tags limited to tags matching `v*`. Secret `RAILWAY_TOKEN`: a Railway *project token* for the production environment (it can deploy, nothing else). Variable `RAILWAY_SERVICE`: the service name or id.
+- **Environment `production`:** required reviewer; deployment branches and tags limited to tags matching `v*`. Secret `RAILWAY_TOKEN`: a Railway *project token* for the production environment (it can deploy, nothing else). Secret `RAILWAY_SERVICE`: the service name or id (a secret, so public logs never show it). The deploy log leaves out the CLI's link to the hosting project.
 - **The hosted service (on Railway):** turn off GitHub auto-deploys, so a release is the only way in. It builds from `railway.json` (the `Dockerfile`), so no build or start settings are needed on the service.
 - **Branch and tag rules:** `main` takes changes through pull requests with passing CI and a review; only admins can create `v*` tags and releases; `.github/` changes need a maintainer's review (CODEOWNERS).
 - **Actions:** default `GITHUB_TOKEN` permissions read-only; require approval before running workflows from outside contributors.

@@ -41,6 +41,7 @@ Not done, or done differently:
 - `Code` Version 1.15.5 (`package.json`, `package-lock.json`).
 - `Code` Slack decision DMs without options no longer carry an **Answer** link button: it repeated the title, which already links the decision, and stacked up when several DMs arrived in a row. Workspace channel posts, which reuse the same layout without option buttons, lose it too. Option buttons, **Reply** and **Hand to another agent** stay (`questionOne` in `src/server/notify/slack.ts`; tests `test/release-1-14-1-slack-compact.test.ts`, `test/release-1-12-0-slack-dm-answer.test.ts`, `test/release-1-12-0-slack-messages.test.ts` assert no Answer button and the title link).
 - `Design` `design/slack/README.md`: the buttons left after 1.14.1 no longer list Answer; `question-one` without options has no button. `docs/slack.md` and SPEC (v1 additions › Slack › Two-way DMs) say the same. `design/slack/question-one.json` shows option buttons only and is unchanged.
+- `Code` Release deploy logs show no hosting details: `RAILWAY_SERVICE` is read from an environment secret instead of a variable, so GitHub masks it, and the deploy step drops the CLI's link to the hosting project with `sed` (`pipefail` keeps the CLI's exit code) (`.github/workflows/release.yml`, `docs/releases.md`). The deploy still fails the job when the CLI fails.
 
 ## 1.15.4 — 2026-12-14
 

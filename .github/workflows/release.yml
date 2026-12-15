@@ -9,7 +9,7 @@
 # Repository setup (admins only; nothing here works on a fork):
 # - Environment "production": required reviewer, deployments allowed from tags v* only,
 #   secret RAILWAY_TOKEN (a Railway project token for the production environment),
-#   variable RAILWAY_SERVICE (the service name or id).
+#   secret RAILWAY_SERVICE (the service name or id; a secret so logs never show it).
 # - That service has GitHub auto-deploys disabled, so this workflow is its only way in.
 name: Release
 
@@ -101,8 +101,9 @@ jobs:
       - name: Deploy to Railway
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+          RAILWAY_SERVICE: ${{ secrets.RAILWAY_SERVICE }}
         run: |
           set -euo pipefail
           [ -n "$RAILWAY_TOKEN" ] && [ -n "$RAILWAY_SERVICE" ] || { echo "::error::Set RAILWAY_TOKEN and RAILWAY_SERVICE on the production environment"; exit 1; }
-          npx --yes @railway/cli@5.74.0 up --service "$RAILWAY_SERVICE" --ci
+          # The CLI prints a link with the hosting project's ids; the log is public, so that line is dropped.
+          npx --yes @railway/cli@5.74.0 up --service "$RAILWAY_SERVICE" --ci 2>&1 | sed '/railway\.com\/project\//d'
