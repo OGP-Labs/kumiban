@@ -66,7 +66,7 @@ test("channel posts for decisions: the question-one and answer layouts, short li
   const asked = w.fake.posts.find((p) => /Ship the refund\?/.test(p.msg.text))!;
   assert.ok(asked, w.fake.posts.map((p) => p.msg.text).join(" | "));
   assert.equal(asked.channel, "C0GENERAL");
-  assert.deepEqual(asked.msg.blocks.map((b) => b.type), ["section", "section", "context", "actions"], "question-one.json's blocks");
+  assert.deepEqual(asked.msg.blocks.map((b) => b.type), ["section", "section", "context"], "question-one.json's blocks, no Answer button (1.15.5)");
   assert.match(JSON.stringify(asked.msg), /http:\/\/kumiban\.test\/w\/northwind\/decisions\/D-\d+/);
   assert.match(JSON.stringify(asked.msg), /Claude Code · Ana/);
   w.fake.posts.length = 0;
