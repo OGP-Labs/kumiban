@@ -221,7 +221,7 @@ test("app: chat, board proposals, Agents page", async ({ browser }) => {
     await fp.close();
   }
 
-  // the spending limit (SPEC §11d item 6): Claude Code reports it with a reset time and a note
+  // the spending limit: Claude Code reports it with a reset time and a note
   const at = new Date(Date.now() + 5 * 3600e3 + 37 * 60e3);
   await s.ccLive.call("report_limit", { resets_at: at.toISOString(), note: "Daily budget of $20 used" });
   for (const mode of MODES) {

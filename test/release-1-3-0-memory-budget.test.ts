@@ -37,7 +37,7 @@ test("types: six (feedback and lesson since 1.3.2), stored lower-case, labels fo
   assert.equal(memoryIn.parse({ title: " Ask   first ", type: "Fact", scope: "board", boardId: "00000000-0000-4000-8000-000000000000" }).title, "Ask first");
 });
 
-test("order since §11g: rule, convention, lesson, feedback, fact, preference (SPEC §11g item 10)", () => {
+test("order since 1.3.0: rule, convention, lesson, feedback, fact, preference", () => {
   const rows = (["preference", "fact", "feedback", "lesson", "convention", "rule"] as const).map((t, i) => e(t, "workspace", t, i));
   assert.deepEqual(budgetMemories(rows).entries.map((x) => x.title), ["rule", "convention", "lesson", "feedback", "fact", "preference"]);
   assert.deepEqual(Object.keys(TYPE_LABEL), ["rule", "convention", "lesson", "feedback", "fact", "preference"]);

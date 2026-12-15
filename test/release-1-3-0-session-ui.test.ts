@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1.3.0 (SPEC §11e items 21–22): the words, hints and lines the web shows for sessions. Pure: no database.
+// v1.3.0: the words, hints and lines the web shows for sessions. Pure: no database.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STATUS_HINT, STATUS_WORD, endedLine, isActive, mainChatLine, needsListenHint, pillText, sessCount, sessProject, sortByStatus, statusOf, statusText, topStatus } from "../src/shared/session-status.ts";

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Data retention: rows that have done their job are deleted on a schedule (the "retention" job, src/server/jobs.ts).
 // Each period is a named constant here and is listed in docs/self-hosting.md "Data retention" and, in plain words, in
-// Settings › Data and privacy and on /privacy (SPEC §11d item 28). Chat with agents goes 12 months after each message and
+// Settings › Data and privacy and on /privacy. Chat with agents goes 12 months after each message and
 // activity history after 24 months; self-hosters can change those two (CHAT_KEEP_DAYS, ACTIVITY_KEEP_DAYS). Soft-deleted
 // content (boards, cards, comments, decision-thread messages) follows its own 30 days in src/server/purge.ts.
 import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
@@ -16,13 +16,13 @@ import { AGENT_EVENT_DAYS } from "./agent-inbox.ts";
 export const GITHUB_DELIVERY_DAYS = 30;
 
 const DAY = 86400e3;
-export const SESSION_GRACE_MS = DAY; // expired sessions (they last 30 days, SPEC §11) go a day after they end
+export const SESSION_GRACE_MS = DAY; // expired sessions (they last 30 days) go a day after they end
 export const EMAIL_TOKEN_GRACE_MS = DAY; // verify, reset and email-change links: a day after they were used or expired
 export const INVITE_KEEP_MS = 30 * DAY; // invitations: 30 days after they were accepted, revoked or expired
 export const NOTIFICATION_READ_KEEP_MS = 90 * DAY; // in-app notifications that were read
 export const NOTIFICATION_KEEP_MS = 180 * DAY; // every in-app notification, read or not
 export const WEBHOOK_DELIVERY_KEEP_MS = 30 * DAY; // finished webhook deliveries (delivered or given up)
-export const AUDIT_KEEP_MS = 365 * DAY; // audit log entries (SPEC §11c: "entries kept 1 year"), a deleted workspace's included
+export const AUDIT_KEEP_MS = 365 * DAY; // audit log entries ("entries kept 1 year"), a deleted workspace's included
 export const IMPORT_KEEP_MS = 30 * DAY; // finished imports (done or stopped), with what a stopped one kept to retry
 export const EXPORT_KEEP_MS = 30 * DAY; // finished export requests (their files already go after 7 days)
 export const UNVERIFIED_KEEP_MS = 30 * DAY; // accounts never verified that hold nothing (see unverifiedEmpty)
@@ -112,7 +112,7 @@ export async function runRetention(db: DB, now: Date, o: RetentionOptions): Prom
     await tx.delete(workspaceExports).where(inArray(workspaceExports.id, exps.map((x) => x.id)));
   });
   out.exports = exps.length;
-  // chat with agents and activity history (SPEC §11d item 28). A chat message's files go at the next daily purge
+  // chat with agents and activity history. A chat message's files go at the next daily purge
   // (src/server/purge.ts: files whose chat message is gone).
   out.chat = await sweep(db, dmMessages, sql`${dmMessages.createdAt} < ${ago((o.chatKeepDays ?? CHAT_KEEP_DAYS) * DAY)}`);
   // agent inbox events (v1.3.0): ids only, read_messages looks back 30 days at most

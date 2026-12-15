@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Home, stars, sharing, soft delete and search (SPEC §3.2 canSee, §7 Home and Share board, §11 soft delete, "Search palette":
+// Home, stars, sharing, soft delete and search (SPEC §3.2 canSee, §7 Home and Share board, Non-functional requirements › soft delete, "Search palette":
 // cards, decisions, boards, agents, people; "Waiting on you" when nothing is typed).
 import { test } from "node:test";
 import assert from "node:assert/strict";

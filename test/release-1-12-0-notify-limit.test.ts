@@ -38,7 +38,7 @@ test("spending limit: any other call clears the cap, so the next report notifies
   assert.equal((await w.notes(w.anaId, "limit")).length, 2);
 });
 
-// 1.13.0 (SPEC §11i item 8): on by default; off when the person turns the row off
+// 1.13.0: on by default; off when the person turns the row off
 test("spending limit: email and Slack on by default; off when the person turns the row off", async () => {
   const w = await world();
   await setPref(w.ana, "limit", { email: false, slack: false });

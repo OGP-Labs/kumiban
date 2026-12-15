@@ -31,13 +31,13 @@ export interface BoardAgent { id: string; name: string; initials: string; pictur
 // Home, sharing and search (SPEC §7 Home, Share board, "Search palette")
 export interface BoardMini { id: string; name: string; prefix: string; color: string; visibility: "workspace" | "private"; starred?: boolean }
 export type CardHit = Card & { board: BoardMini };
-// Home (SPEC §11g item 14): needsYou up to 100 rows with their list name, needsYouTotal all of them, hasCards whether any card exists
+// Home: needsYou up to 100 rows with their list name, needsYouTotal all of them, hasCards whether any card exists
 export interface HomeData { recent: string[]; needsYou: (CardHit & { listName: string })[]; needsYouTotal: number; hasCards: boolean; started: { firstCard: boolean; agent: boolean } }
 export interface DecisionHit { id: string; title: string; status: "open" | "resolved" | "withdrawn"; waitingOnMe: boolean; unread: boolean; ref: string; cardId: string | null; createdAt: string; board: BoardMini; line: string }
 export interface AgentHit { id: string; name: string; initials: string; picture: string | null; clientLabel: string }
-// Search palette › Recent (SPEC §11d item 8): boards, cards, decisions and chats, newest first, with a type line
+// Search palette › Recent: boards, cards, decisions and chats, newest first, with a type line
 export interface RecentHit { kind: "board" | "card" | "decision" | "chat"; id: string; label: string; hint: string; ref?: string; color?: string; boardId?: string; initials?: string; picture?: string | null; status?: string }
-// Board menu › Move to another workspace (SPEC §11d item 7)
+// Board menu › Move to another workspace
 export interface MoveInfo { board: { id: string; name: string; prefix: string }; workspace: { id: string; name: string }; you: string; counts: { lists: number; cards: number; attachments: number; labels: number; decisions: number }; agents: string[]; sample: number; targets: { id: string; name: string; color: string; prefix: string; prefixChanged: boolean; lostPeople: string[] }[] }
 export interface SearchData { q: string; waiting: DecisionHit[]; firstList?: string | null; recent: BoardMini[]; recentItems?: RecentHit[]; cards: CardHit[]; decisions: DecisionHit[]; boards: BoardMini[]; agents: AgentHit[]; people: (Person & { role: Role })[] }
 export interface ShareData { visibility: "workspace" | "private"; canShare: boolean; me: string; people: (Person & { role: Role; reason: "member" | "workspace" })[]; candidates: (Person & { role: Role })[]; invitations: { id: string; email: string; role: Role; expiresAt: string; canManage: boolean }[] }
@@ -66,7 +66,7 @@ export interface DecisionRow {
 }
 // owner: an agent author's owner ("Claude Code (Ana's)"); files: what a person attached to the comment (1.4.0)
 export interface DecMessage { id: string; kind: "comment" | "system"; authorType: Actor; authorId: string | null; name: string; owner?: string | null; initials: string; avatarColor: string | null; body: string; createdAt: string; files?: Attachment[] }
-// a link an agent sent (SPEC §11d item 21): shown as a link, never fetched or previewed by the server
+// a link an agent sent: shown as a link, never fetched or previewed by the server
 export interface AgentLink { title: string; url: string }
 export interface DecisionDetail extends DecisionRow {
   context: string; blocks: Record<string, unknown>[]; columns: { key: string; name: string }[]; options: DecOption[];

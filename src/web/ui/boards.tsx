@@ -36,7 +36,7 @@ import { LoadError } from "./loading.tsx";
 import { isStaff } from "../../shared/access.ts";
 import { copyBoard, createBoard, deleteBoard, loadBoards, loadBoardsWithStats, restoreBoard, starBoard, unstarBoard, saveBoard } from "../integration/boards.ts";
 
-// board colours: eight palette keys (SPEC §11d item 10), shown as var(--c-*) so they follow the theme
+// board colours: eight palette keys, shown as var(--c-*) so they follow the theme
 export const BOARD_COLORS: readonly string[] = BOARD_KEYS;
 
 // the 12 preset backgrounds (SPEC §7 Board menu), in the server's BG_PRESETS order; drawn as var(--bgp-<id>).
@@ -351,7 +351,7 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Dialog open={open} onClose={onClose} title="New board" className="sheet narrow propedit">
       <div className="stack dlgb">
         <BoardFields ws={ws.id} d={d} set={setD} onCreate={() => void submit()} nameErr={nameErr} nameMax={80} repo={staff} repoErr={repoErr} afterName={<>
-        {/* SPEC §11e item 8: "Start from" is one card per template, each showing its lists as chips; picking one replaces the lists */}
+        {/* "Start from" is one card per template, each showing its lists as chips; picking one replaces the lists */}
         <div className="f"><span id="nb-tpl">Start from</span>
           <div className="tplpick" role="radiogroup" aria-labelledby="nb-tpl">{(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={tpl === k} onClick={() => { setTpl(k); setD({ ...d, lists: [...TEMPLATES[k].lists] }); }}>

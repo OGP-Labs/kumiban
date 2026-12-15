@@ -186,7 +186,7 @@ export async function chatHistory(ag: Ag, personId: string, before: string) {
   return { person_id: personId, history: await messagesOut(ag, rows.reverse()), more: rows.length === 50 };
 }
 
-// SPEC §11d item 18: an agent may message its owner and people who share a board with it (can see a board the agent
+// an agent may message its owner and people who share a board with it (can see a board the agent
 // can see). People can message any agent in the workspace; that doesn't widen who the agent can reach.
 export async function canReach(ag: Pick<Ag, "d" | "agent" | "owner">, userId: string) {
   if (userId === ag.owner.userId) return true;
@@ -197,7 +197,7 @@ export async function canReach(ag: Pick<Ag, "d" | "agent" | "owner">, userId: st
   return false;
 }
 
-// send_message without decision_id: a reply in the chat, with files and links (SPEC §11d items 18, 21)
+// send_message without decision_id: a reply in the chat, with files and links
 export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; user_id?: unknown; attachments?: unknown; links?: unknown }) {
   notPaused(ag); perm(ag, "post");
   const db = ag.d.db, a = ag.agent, sess = ag.session, now = ag.d.now();
@@ -276,7 +276,7 @@ export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; us
   return { id: m.id, to: { id: to, name: nm.get(to) ?? null }, body: m.body, at: m.createdAt.toISOString(), chat: thread ? "session" : "main", ...(blobs.length ? { attachments: blobs.map((f) => ({ name: f.name, mime: f.mime, size: f.bytes.byteLength })) } : {}), ...(links.length ? { links } : {}), ...(line ? { note: line } : {}) };
 }
 
-/* ---------- working on a reply (SPEC §11b "Waiting for a slow reply") ---------- */
+/* ---------- working on a reply (SPEC "Waiting for a slow reply") ---------- */
 // The agent is working on a reply to a person while it has fetched a message of theirs and not answered since. busy
 // since = when it fetched the first unanswered message. After BUSY_MAX_MS without a reply it no longer counts.
 export const BUSY_MAX_MS = 15 * 60e3;

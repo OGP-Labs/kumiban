@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Search › Recent (SPEC §11d item 8): opening a board, card, decision or chat puts it at the top of this person's list
+// Search › Recent: opening a board, card, decision or chat puts it at the top of this person's list
 // in this workspace. Stored on the server (POST /workspaces/:id/recent), so it is per person and per workspace and
 // never shared. Fire and forget: a failure only means it doesn't show in Recent.
 import { post } from "./api.ts";

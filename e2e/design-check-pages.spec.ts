@@ -57,7 +57,7 @@ test("design check: pages", async ({ browser }) => {
       { id: "decision row time", proto: ".wbox .wage", app: ".wbox .wage" },
       { id: "board tile", proto: ".btile", app: ".btile", props: P("width", "height") },
       { id: "section heading", proto: "main section.stack > h2", app: "main h2.hsec" },
-      // SPEC §11g item 14: Cards that need you
+      // Cards that need you
       { id: "needs-you box", proto: ".nybox .nylist", app: ".nybox .nylist" },
       { id: "needs-you row", proto: ".nylist .nyrow", app: ".nylist .nyrow", props: P("height") },
       { id: "needs-you id", proto: ".nyrow .nyref", app: ".nyrow .nyref" },
@@ -91,8 +91,8 @@ test("design check: pages", async ({ browser }) => {
       { id: "agent avatar", proto: ".agtbl tbody .s30", app: ".agtbl tbody .s30", props: P("width", "height") },
       { id: "row button", proto: ".agtbl .btn.sm", app: ".agtbl .btn.sm", props: P("height") },
     ] },
-    // SPEC §11g item 1: Manage › Listen for messages, as the agent's owner
-    { name: "agent listen box", files: { ui: "src/web/ui/agents.tsx", proto: "prototype/screens/agents.js" }, proto: async (p) => { await protoGo(p, "agents"); await protoKb(p, "k.ui.asAgentOwner=true;k.ui.modal='settings';k.ui.set='agents';k.ui.editAgent='cc';k.render()"); await p.locator(".lbox").waitFor(); },
+    // Manage › Listen for messages, as the agent's owner, on the agent's own page (prototype act.manageAgent, the app's /app/agents/:id)
+    { name: "agent listen box", files: { ui: "src/web/ui/agents.tsx", proto: "prototype/screens/agents.js" }, proto: async (p) => { await protoGo(p, "agents"); await protoKb(p, "k.ui.asAgentOwner=true;k.ui.modal=null;k.ui.view='agentpage';k.ui.editAgent='cc';k.ui.conn=null;k.render()"); await p.locator(".lbox").waitFor(); },
       app: async (p) => { await appGo(p, `/app/agents/${s.agent}`, ".lbox"); await noChat(p); }, probes: [
       { id: "listen box title", proto: ".lbox b.t2", app: ".lbox b.t2" },
       { id: "listen intro", proto: ".lbox > .t2.muted", app: ".lbox > .t2.muted" },
@@ -101,7 +101,7 @@ test("design check: pages", async ({ browser }) => {
       { id: "listen option hint", proto: ".lbox .lopt .t1", app: ".lbox .lopt .t1" },
       { id: "listen footnote", proto: ".lbox > .sample", app: ".lbox > .sample" },
     ] },
-    // SPEC §11g item 10: the Memory tab's type chips (two types in use) and the type tag
+    // the Memory tab's type chips (two types in use) and the type tag
     { name: "memory", files: { ui: "src/web/ui/memory.tsx", proto: "prototype/screens/memory.js" }, proto: async (p) => { await protoGo(p, "home"); await protoAction(p, "go8", "memory"); await p.locator(".memtypes").waitFor(); },
       app: async (p) => {
         for (const [title, type] of [["Ask before changing the schema", "rule"], ["Deploys go out on Tuesdays", "fact"]] as const) await s.owner.api.post(`/api/workspaces/${s.ws}/memory`, { title, type, scope: "workspace" });
@@ -142,7 +142,7 @@ test("design check: pages", async ({ browser }) => {
       { id: "proposal meta", proto: "div.box.stack > .memrow .memmeta", app: ".mempend .memrow .memmeta" },
       { id: "proposal Add", proto: "div.box.stack > .memrow .btn.pri", app: ".mempend .memrow .btn.pri", props: P("height") },
     ] },
-    // SPEC §11g item 5: Manage › Callback URL, not set, as the agent's owner
+    // Manage › Callback URL, not set, as the agent's owner
     { name: "agent callback box", files: { ui: "src/web/ui/agents.tsx", proto: "prototype/screens/agents.js" }, proto: async (p) => { await protoGo(p, "agents"); await protoKb(p, "k.ui.asAgentOwner=true;k.ui.modal='settings';k.ui.set='agents';k.ui.editAgent='cc';k.render()"); await p.locator(".cbbox .cbadd").waitFor(); },
       app: async (p) => { await appGo(p, `/app/agents/${s.agent}`, ".cbbox .cbadd"); await noChat(p); }, probes: [
       { id: "callback box", proto: ".cbbox", app: ".cbbox" },

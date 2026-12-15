@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Outgoing requests to addresses someone else chose (agent URL uploads, webhooks; SPEC §6c, §11): resolve the name
+// Outgoing requests to addresses someone else chose (agent URL uploads, webhooks; SPEC §6c): resolve the name
 // once, refuse private and loopback addresses, then connect to that same checked address. Resolving again at connect
 // time would let a name answer with a public address for the check and a private one for the request (DNS rebinding).
 // The Host header and the TLS server name (SNI) stay the URL's host name, so certificates are checked as usual.

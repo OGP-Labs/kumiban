@@ -1,6 +1,6 @@
 # UI fidelity: landing page, legal pages, system pages, agent sign-in, emails
 
-> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped (SPEC §11d items 12–14). Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
+> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped. Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
 
 Reference: `prototype/index.html`. Prototype values are the **final cascaded** values (the prototype stacks
 `<style>` blocks; the last rule that wins is quoted). Prototype tokens: `--r2` 8, `--r3` 10, `--t1` 11.5, `--t2` 12.5,
@@ -10,7 +10,7 @@ were ported by the shell pass (`docs/fidelity/shell.md`) and are reused here unc
 App values cite the file (and line) *after* this change. "Fixed" = yes when the app now matches; "kept" = a difference
 left on purpose (reason in the row or under "Left on purpose").
 
-Spacing and type literals snap to the §11d scales (`--s-*`, `--fs-*`; SPEC §11d items 12–13): 12.5 → `--fs-sm`,
+Spacing and type literals snap to the design scales (`--s-*`, `--fs-*`): 12.5 → `--fs-sm`,
 11.5 → `--fs-xs`, 19 → `--fs-xl`, 9 → `--s-sm`, 14 → `--s-lg`/`--s-xl`, 36 → `--s-4xl`.
 
 Evidence: `e2e/fidelity-pages.spec.ts` writes `test-results/fidelity/pages/<screen>-{proto,app}-{light,dark}.png`:
@@ -36,16 +36,16 @@ with rewrites, so the comparison is about what the rewrites, the CSP and the sel
 | Fonts: JetBrains Mono 500 (`.lref b`) | Google Fonts | self-hosted | same | yes |
 | Preconnect to fonts.googleapis.com | present | removed | removed | yes (no third-party requests) |
 | Pricing, billing off | `#pricing` (Free/Pro + toggle script) removed, `#pricing-free` shown as `#pricing` ("Kumiban is free") | same (`pricing()`) | same | yes |
-| Pricing, JSON-LD offer | "Free for small teams" | "Free" when billing is off | same | kept (SPEC §11d item 1: no "small teams" wording when free) |
+| Pricing, JSON-LD offer | "Free for small teams" | "Free" when billing is off | same | kept (no "small teams" wording when free) |
 | Inline script (billing toggle) | runs | removed with billing off; with billing on allowed by its SHA-256 hash (`csp.ts`) | same | yes |
 | Inline styles (`style=""`, `<style>`) | — | `style-src 'unsafe-inline'` | same | yes (nothing blocked) |
 | Hero image | data URI | `/product-board.webp` (same bytes) | same | yes |
 | Favicons, manifest, icons | — | served from `design/landing-page` | same | yes |
 | Nav, hero, chips, chat mock, FAQ, CTA, footer | design file | design file | design file | yes (no rewrite touches markup) |
 | `app.kumiban.example` in the browser-bar mock | literal | APP_URL host | same | kept (SPEC: real address) |
-| "Book a demo" / footer "Contact", CONTACT_EMAIL unset | `mailto:…@kumiban.example` | removed; "See the code on GitHub" and "Questions on GitHub" shown | same | kept (SPEC §11d item 2: no placeholder address) |
+| "Book a demo" / footer "Contact", CONTACT_EMAIL unset | `mailto:…@kumiban.example` | removed; "See the code on GitHub" and "Questions on GitHub" shown | same | kept (no placeholder address) |
 | Same, CONTACT_EMAIL set | — | `mailto:<CONTACT_EMAIL>` (subject kept), stand-ins removed | same | yes |
-| Footer Docs / MCP server / REST API / Security, SOURCE_URL set | `#how`, `#faq` | repository docs links | same | yes (SPEC §11d item 2) |
+| Footer Docs / MCP server / REST API / Security, SOURCE_URL set | `#how`, `#faq` | repository docs links | same | yes |
 | Footer Privacy / Terms | `#privacy`, `#terms` | `/privacy`, `/terms` | same | yes |
 | Phone width (≤760: nav links hidden, chips hidden ≤900) | design `<style>` | unchanged | unchanged | yes |
 | Footer on phones: "Questions on GitHub" | shown next to "Contact": the design's phone rule `footer a{display:inline-block}` overrides the `hidden` attribute, so the stand-in appears (page 20 px taller) | the server removes whichever of the pair doesn't apply, so exactly one shows | same | kept (prototype quirk; the server's output is the intended one) |
@@ -78,7 +78,7 @@ with rewrites, so the comparison is about what the rewrites, the CSP and the sel
 | Tables | 100 %, collapse, `--fs-sm`, `--s-xs` `--s-sm`, border-top `--line`; th `--mut` `--fs-xs` | same | same | yes |
 | Contact grid `.tgrid` | auto 1fr, `--s-2xs` `--s-lg`, `--fs-sm` | same | same | yes |
 | Footer | wrap, gap 6 18, centred, 24, border-top, 12.5 `--mut` | `--s-xs` `--s-xl`, `--s-3xl`, `--fs-sm` | same | yes |
-| Footer Contact | `mailto:hello@kumiban.com` | CONTACT_EMAIL, else "Questions on GitHub" | same | kept (SPEC §11d item 2) |
+| Footer Contact | `mailto:hello@kumiban.com` | CONTACT_EMAIL, else "Questions on GitHub" | same | kept |
 | Themes | tokens only | tokens only | tokens only | yes |
 
 ## System pages (`src/web/ui/system.tsx`, `src/web/ui/system.css`)
@@ -137,7 +137,7 @@ with rewrites, so the comparison is about what the rewrites, the CSP and the sel
 | Permissions and instructions | `details.azmore` (1px `--line`, radius 10, 10×12), summary 12.5/500 `--sub`, inner stack gap 12 margin 12; "Instructions (optional)" textarea 3 rows with the example placeholder | bare `details`, `small` summary, 4 rows, no placeholder | prototype | yes |
 | Permission checkboxes | `permsBox` | `PermsBox` (Agents page component) | reused unchanged | kept (Agents page area) |
 | Buttons | row gap 8: "Cancel" (btn big grow) · "Allow" (btn pri big grow) | Allow (pri big) · Cancel (ghost) | prototype order and sizes | yes |
-| Footnote | `sample`, centred: "You can disconnect it any time in Settings › Agents." | none | "…on the Agents page." | yes (wording: §11d moved agents to their own page, CHANGELOG §11d item 9) |
+| Footnote | `sample`, centred: "You can disconnect it any time in Settings › Agents." | none | "…on the Agents page." | yes (wording: a design update moved agents to their own page; see the CHANGELOG) |
 | Reconnect | head, "Reconnect <name>", "<client> is signing in again. It keeps its name, boards, permissions and history.", workspace, It will see, Cancel · Reconnect, ghost "Connect as a new agent instead" centred | "Same agent: …", link-style button | prototype | yes |
 | Connected | `.aico.ok` check 24, "<agent> is connected", "It joined **ws** and can see N boards.", chips centred (gap 6, margin −4 0 12) "+N more" `t1 muted`, text, "Open Kumiban" (btn big) | check 22, no button | prototype; text says "on the Agents page" | yes |
 | Cancelled | `.aico` × 22, "Not connected", "Nothing was shared. You can close this tab.", "Try again" | no icon | × icon; text "To try again, start the sign-in from <client>.", no button | kept: the request is used up once cancelled, so a Try again button can't work |
@@ -166,7 +166,7 @@ output for the same sample values, 600 px wide.
 ## Left on purpose (summary)
 
 - Legal h1 28 (`--fs-2xl`) instead of 34: tokens.css names `--fs-2xl` the legal heading size and has no larger step.
-- Contact links follow CONTACT_EMAIL / SOURCE_URL instead of placeholder addresses (SPEC §11d item 2).
+- Contact links follow CONTACT_EMAIL / SOURCE_URL instead of placeholder addresses.
 - Something went wrong has no support address (config is what failed to load).
 - Agent sign-in: Cancelled has no "Try again"; signed-out visitors are redirected to sign in; copy points to the Agents page rather than Settings › Agents.
 - Email logo is a hosted PNG, not a data URI.
@@ -179,7 +179,7 @@ output for the same sample values, 600 px wide.
   "It works as an agent you own." The app now follows the prototype.
 - SPEC "Results: Cancelled (… Try again)" and the prototype's Try again button: in the app the sign-in request is spent
   once Cancel is pressed (the agent is told "access denied"), so a retry has to start from the agent.
-- SPEC "Agent sign-in, Connected" and the prototype say "Change its boards any time in Settings › Agents"; §11d
-  (§11d item 9) moved agents to their own page, so the app says "on the Agents page".
-- SPEC "/privacy and /terms": sticky **"On this page"** list; the §11d prototype labels it **"Contents"** (the app
+- SPEC "Agent sign-in, Connected" and the prototype say "Change its boards any time in Settings › Agents"; a design update
+  moved agents to their own page, so the app says "on the Agents page".
+- SPEC "/privacy and /terms": sticky **"On this page"** list; the prototype labels it **"Contents"** (the app
   follows the prototype).

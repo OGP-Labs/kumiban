@@ -17,10 +17,10 @@ export function Logo({ size = 24, name = true }: { size?: number; name?: boolean
 // stays one path). Stroke 2, like the prototype.
 const P: Record<string, string> = {
   home: "M4 11l8-7 8 7M6 9.5V20h12V9.5",
-  bolt: "M13 3L5 13.5h6L10 21l9-11h-6z", // §11h: sessions the Kumiban plugin wakes (prototype PUSH_IC)
+  bolt: "M13 3L5 13.5h6L10 21l9-11h-6z", // sessions the Kumiban plugin wakes (prototype PUSH_IC)
   decision: "M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3M15 9l6-6",
   arrow: "M5 12h14M13 6l6 6-6 6",
-  pass: "M4 12h13M13 7l5 5-5 5M20 5v14", // §11i Pass on (arrow to a bar)
+  pass: "M4 12h13M13 7l5 5-5 5M20 5v14", // Pass on (arrow to a bar)
   panel: "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5zM15 4v16",
   wifioff: "M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18",
   bell: "M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0",
@@ -36,8 +36,8 @@ const P: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
   chev: "M6 9l6 6 6-6",
   up: "M18 15l-6-6-6 6",
-  chevr: "M9 6l6 6-6 6", // the Agent workflow map's separator (SPEC §11e item 7)
-  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", // a list row's grip in New board (§11e item 8)
+  chevr: "M9 6l6 6-6 6", // the Agent workflow map's separator
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", // a list row's grip in New board
   gear: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z",
   out: "M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11",
   code: "M9 8l-4 4 4 4M15 8l4 4-4 4",
@@ -85,7 +85,7 @@ const P: Record<string, string> = {
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
   hash: "M5 9h14M5 15h14M10 3 8 21M16 3l-2 18",
   send: "M4 12l16-8-6 16-2-7z",
-  // board, card face and card detail icons from the prototype (§11d board fidelity; the sizes are in SIZE below)
+  // board, card face and card detail icons from the prototype (board fidelity; the sizes are in SIZE below)
   users: "M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M17 11h5M19.5 8.5v5",
   tagi: "M3 12V4h8l10 10-8 8zM6 7.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0",
   list: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM7 9l2 2 4-4M7 15h10",
@@ -120,7 +120,7 @@ export function Icon({ n, size = 18 }: { n: keyof typeof P; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>;
 }
 
-// The prototype's icon sizes for the board, the card face and the card detail (§11d fidelity pass): each icon gets
+// The prototype's icon sizes for the board, the card face and the card detail (fidelity pass): each icon gets
 // the prototype's per-icon size (its `sv(..., size)`), 15 px unless it says otherwise.
 const SIZE = { x: 15, plus: 15, chat: 15, clip: 15, trash: 15, chev: 12, star: 14, filter: 15, copy: 15, lock: 13, clock: 15, users: 15, tagi: 15, list: 15, chk13: 13, archive: 15, activity: 15, share: 15, back: 15, flag: 15, edit: 15, sort: 15, cols: 15, decision: 15, board: 15, card: 15, open: 15, link: 15, github: 16, download: 15, fH: 15, fBold: 15, fItal: 15, fStrike: 15, fUl: 15, fOl: 15, fTask: 15, fLink: 15, fQuote: 15, fHr: 15, dots: 15, lines: 13, arrow: 15, code: 15, memory: 15 } as const;
 export type PName = keyof typeof SIZE;
@@ -138,7 +138,7 @@ export function Chk({ w = 3.2 }: { w?: number }) {
   return <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 }
 
-// a stored label or board colour as CSS: the palette token (SPEC §11d item 10); one mapping, src/shared/palette.ts
+// a stored label or board colour as CSS: the palette token; one mapping, src/shared/palette.ts
 export const colorVar = colorCss;
 
 // the prototype's Google mark (GICON): Google's own four colours, as its brand guidelines require

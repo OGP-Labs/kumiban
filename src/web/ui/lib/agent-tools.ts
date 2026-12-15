@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// The connect wizard's tool list and the Kumiban plugin's commands (SPEC §11h item 6). Pure, so
+// The connect wizard's tool list and the Kumiban plugin's commands. Pure, so
 // test/release-1-8-0.test.ts checks the list against the server's tools.
 
-// SPEC §11h item 6, prototype TOOL_GROUPS: every tool, grouped by what it's for. The prototype's
+// prototype TOOL_GROUPS: every tool, grouped by what it's for. The prototype's
 // "playbook" is a resource, not a tool, so it is left out; list_cards (1.6.1) is in Cards.
 export const TOOL_GROUPS: [string, [string, string][]][] = [
   ["Session", [["hello", "Starts a session: its repository, branch and task. Returns its board, memory and inbox"]]],
@@ -16,6 +16,6 @@ export const TOOL_GROUPS: [string, [string, string][]][] = [
 ];
 export const TOOL_N = TOOL_GROUPS.reduce((n, [, l]) => n + l.length, 0);
 
-// SPEC §11h item 6, prototype pushStep: the Kumiban plugin's two commands; the repository is SOURCE_URL's
+// prototype pushStep: the Kumiban plugin's two commands; the repository is SOURCE_URL's
 export const pluginRepo = (sourceUrl: string) => sourceUrl.replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
 export const pluginCode = (sourceUrl: string) => `/plugin marketplace add ${pluginRepo(sourceUrl)}\n/plugin install kumiban@kumiban`;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Settings › Notifications (SPEC §6.4, "Slack"; its own tab since §11i item 6): Slack connection, the event ×
+// Settings › Notifications (SPEC §6.4, "Slack"; its own tab since the latest design update): Slack connection, the event ×
 // channel table, active hours.
 // Every change saves right away; the server keeps the settings per person. Active hours use the person's one time zone,
 // set in Settings › Account (v1.3.0); this section names it and links there (onZone).
@@ -17,7 +17,7 @@ import { slackInstallUrl } from "../integration/urls.ts";
 type Ev = "ask" | "answer" | "mention" | "reminder" | "comment" | "chat" | "assign" | "moved" | "due" | "limit";
 interface Prefs { events: Record<Ev, { email: boolean; slack: boolean }>; activeFrom: number; activeTo: number; weekdaysOnly: boolean }
 interface Data { prefs: Prefs; saved: boolean; verified: boolean; slack: { available: boolean; connected: { team: string; user: string } | null } }
-// SPEC §11i item 8: the rows in groups (prototype NP_GROUPS), with the four 1.12.0 rows
+// the rows in groups (prototype NP_GROUPS), with the four 1.12.0 rows
 const GROUPS: [string, [Ev, string][]][] = [
   ["Decisions", [["ask", "A decision is waiting on me"], ["answer", "Someone answers my question"], ["reminder", "Reminders for decisions waiting over 1 hour"]]],
   ["Conversations", [["mention", "Someone @mentions or replies to me"], ["comment", "New comments on cards and decisions I own"], ["chat", "An agent replies to me in chat"]]],
@@ -28,7 +28,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 const HOUR_OPTS = HOURS.map((h) => ({ value: String(h), label: hh(h) }));
 
-// Minimal email content "Just for you" (SPEC §11d item 27): per person, in this workspace. When the workspace has it on
+// Minimal email content "Just for you": per person, in this workspace. When the workspace has it on
 // for everyone, the switch shows on and locked.
 function MinimalMe({ ws, me, onChanged }: { ws: WorkspaceRef; me: string; onChanged: () => Promise<unknown> }) {
   const toast = useToast();
@@ -57,7 +57,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
   const [connecting, setConnecting] = useState(false);
   const saving = useRef(Promise.resolve());
   useEffect(() => {
-    // back from Slack: /app?settings=notifications&slack=connected|denied|error (SPEC §11c: connected names the Slack
+    // back from Slack: /app?settings=notifications&slack=connected|denied|error (connected names the Slack
     // user and points at the test DM sent on connect)
     const q = new URLSearchParams(location.search), s = q.get("slack");
     loadNotifyPrefs<Data>().then((r) => {
@@ -81,7 +81,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
   return (
     <section className="box npbox" aria-label="Notification settings" id="notifications" style={{ gap: "var(--s-lg)" }}>
       {ws && me && onChanged && <MinimalMe ws={ws} me={me} onChanged={onChanged} />}
-      {/* SPEC §11c: no Slack app on this server */}
+      {/* no Slack app on this server */}
       {!d.slack.available && <div className="npnoslack"><b>Slack isn’t set up on this server</b><br />{admin
         ? <>To send DMs in Slack, whoever runs this Kumiban server adds a Slack app (<code>SLACK_CLIENT_ID</code>, <code>SLACK_CLIENT_SECRET</code>, <code>SLACK_SIGNING_SECRET</code> and <code>SLACK_TOKEN_KEY</code>, all four). See the self-hosting guide.</>
         : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</div>}
@@ -96,7 +96,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
       </div>}
       {d.slack.available && !slackOn && !connecting && <p className="t1 muted npslackhint">You’ll pick your Slack workspace and allow the Kumiban app. It sends you DMs and answers the ones you send it; it can’t read your channels.</p>}
       {!d.verified && <p className="t2 muted">Verify your email address to get emails. Until then Kumiban only sends the verification email.</p>}
-      {/* SPEC §11i item 7: the workspace's channels are a separate thing, in Settings › Slack */}
+      {/* the workspace's channels are a separate thing, in Settings › Slack */}
       {d.slack.available && ws && <p className="t1 muted npchan">{onSlackTab ? <>To post to Slack channels for the whole of {ws.name}, use <button type="button" className="lnk2" onClick={onSlackTab}>Settings › Slack</button>.</> : `Owners and admins can also post ${ws.name}’s events to Slack channels.`}</p>}
       <div className="nptbl-wrap"><table className="nptbl">
         <thead><tr><th scope="col"><span className="sr">Notification</span></th><th scope="col">In Kumiban</th><th scope="col">Email</th>{d.slack.available && <th scope="col">Slack</th>}</tr></thead>

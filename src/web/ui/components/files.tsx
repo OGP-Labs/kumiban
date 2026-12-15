@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// File type tiles (SPEC §11g item 9): the type icon and the extension, tinted by type. Pictures get a thumbnail
+// File type tiles: the type icon and the extension, tinted by type. Pictures get a thumbnail
 // elsewhere; every other file gets this tile. Ported from prototype/components/files.js (FT, FT_IC, ftTile) and
 // design/shared.css (.ftile, .ft-*, .ftmini).
 import type { ReactNode } from "react";

@@ -89,7 +89,7 @@ export function ImportBox({ button, children }: { button: ReactNode; children?: 
   );
 }
 
-// Settings › Workspace › Import and the import page (SPEC §11c): the last 5 imports with boards, "N cards · who · when"
+// Settings › Workspace › Import and the import page: the last 5 imports with boards, "N cards · who · when"
 // and a status chip Done / Importing / Stopped ("stopped at 1 of 3 boards" + Try again)
 const STATUS: Record<string, [string, string]> = { done: ["Done", "imdone"], failed: ["Stopped", "imstop"], queued: ["Importing", ""], running: ["Importing", ""] };
 export function RecentImports({ rows, onChange, highlight, failed = false }: { rows: ImportRow[] | null; onChange?: () => void; highlight?: string | null; failed?: boolean }) {
@@ -141,7 +141,7 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
   const [sel, setSel] = useState<string[]>([]);
   const [arch, setArch] = useState(false);
   const [match, setMatch] = useState<Record<string, string>>({});
-  // "Already imported" boards the person chose to import again as a copy (SPEC §11c), and emails typed for members
+  // "Already imported" boards the person chose to import again as a copy, and emails typed for members
   // Trello didn't share one for ("Invite by email…")
   const [copies, setCopies] = useState<string[]>([]);
   const [emails, setEmails] = useState<Record<string, string>>({});

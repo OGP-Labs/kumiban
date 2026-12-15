@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: FSL-1.1-MIT */
-/* SPEC §11d item 31 / §11e item 32: skeletons, "Still loading…", the load error, busy buttons and paging spinners.
-   Prototype: the §11d loading block (.sk*, .skerr, .btn[aria-busy], .inlineload). Loops have no motion token, so
+/* skeletons, "Still loading…", the load error, busy buttons and paging spinners.
+   Prototype: the loading block (.sk*, .skerr, .btn[aria-busy], .inlineload). Loops have no motion token, so
    they are multiples of --fast; reduced motion stops the shimmer and slows the spinners. */
 .skreg{min-height:100%;flex:1;min-width:0}
 .skwrap{display:flex;flex-direction:column;gap:var(--s-xl);padding:var(--s-3xl);min-height:100%}

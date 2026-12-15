@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11d item 31 / §11e item 32: one loading system. A waiting area shows nothing for 300 ms, then a skeleton shaped
+// one loading system. A waiting area shows nothing for 300 ms, then a skeleton shaped
 // like the real layout for at least 300 ms, "Still loading…" at 10 s, and on failure "Couldn’t load …" with Try again.
-// The region carries aria-busy and a hidden "Loading <thing>…" status. Prototype: dev panel › the §11d section (loading) (skBody).
+// The region carries aria-busy and a hidden "Loading <thing>…" status. Prototype: dev panel › loading (skBody).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createLoadTimer, type LoadPhase } from "../integration/load-timing.ts";
 import { Icon } from "./components/icons.tsx";
@@ -67,7 +67,7 @@ function Body({ kind, slow }: { kind: SkKind; slow: ReactNode }) {
     case "settings": return (<div className="sklist"><S w="140px" cls="skline lg" />
       {rowsOf(3, (i) => <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--s-xs)" }}><S w="80px" /><S w="100%" cls="sk" st={pill(38)} /></div>)}
       <div className="skbox"><S w="120px" cls="skline md" /><S w="90%" /><S w="60%" /></div>{slow}</div>);
-    // Memory (SPEC §11g item 17, prototype skBody 'memory'): the heading, tabs and Show chips stay; the entry rows wait
+    // Memory (prototype skBody 'memory'): the heading, tabs and Show chips stay; the entry rows wait
     case "memory": return (<div className="sklist" style={{ padding: 0 }}>
       <div className="skbox">{rowsOf(4, (i) => <div key={i} className="skrow" style={{ alignItems: "flex-start" }}><S w="64px" cls="sk" st={pill(18, "var(--r-chip)")} />
         <div style={col}><S w={["55%", "48%", "62%", "40%"][i]} cls="skline md" /><S w={["80%", "70%", "75%", "66%"][i]} /><S w="30%" /></div><S w="34px" cls="sk" st={pill(20, "var(--r-card)")} /></div>)}</div>{slow}</div>);

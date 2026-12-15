@@ -34,7 +34,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   }
   const json = (await r.json().catch(() => null)) as { error?: Record<string, string> } | null;
   if (!r.ok) {
-    // SPEC §11c: people get one calm wording for "too many requests"
+    // people get one calm wording for "too many requests"
     const err = new ApiErr(r.status, r.status === 429 ? { ...(json?.error ?? {}), code: "rate_limited", message: "You’re going a bit fast. Wait a few seconds and try again." } : json?.error ?? { code: "server_error", message: "Something went wrong." });
     listeners.forEach((l) => l(err));
     throw err;

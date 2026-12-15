@@ -67,7 +67,7 @@ test("connect: signed state, the installation must be the person's own, stored s
   const s = (await w.owner.get(`/api/workspaces/${w.ws}/github`)).json;
   assert.equal(s.connected.login, "acme");
   assert.equal(s.connected.by, "Ana Ruiz");
-  // SPEC §11g item 16: "Choose repositories on GitHub ↗", built server-side from the sealed id
+  // "Choose repositories on GitHub ↗", built server-side from the sealed id
   assert.equal(s.connected.settingsUrl, "https://github.com/organizations/acme/settings/installations/4242");
   // connecting again replaces it: still one row per workspace
   assert.equal((await connect(w)).headers.get("location"), back("connected"));

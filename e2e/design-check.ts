@@ -180,7 +180,7 @@ export async function seed(browser: Browser): Promise<Sample> {
   if (say.error) console.warn(`design-check seed: send_message: ${say.error}`);
   warn("chat", await owner.api.post(`/api/workspaces/${ws}/chat/${a.id}/messages`, { body: "Thanks, can you check the load test numbers too?", boardId: board }));
   warn("comment", await owner.api.post(`/api/cards/${main}/comments`, { body: "Branch is up, draft PR next." }));
-  // 1.3.3 (SPEC §11g item 9): a non-image attachment, so the card shows a file type tile
+  // 1.3.3: a non-image attachment, so the card shows a file type tile
   const bytes = Buffer.from("- retry inline\n+ enqueue retry\n");
   const up = warn("attachment", await owner.api.post(`/api/cards/${main}/attachments`, { fileName: "worker.ts.diff", mime: "text/x-diff", size: bytes.byteLength })).json as { attachment?: { id: string }; upload?: { url: string } };
   if (up.attachment && up.upload) {

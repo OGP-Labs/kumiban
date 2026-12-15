@@ -51,11 +51,11 @@ const pos = (col: typeof boards.position | typeof lists.position | typeof labels
 export { BG_PRESETS, prefixFrom };
 export const DEFAULT_LISTS = [...DEFAULT_BOARD_LISTS]; // 1.15.0: Simple flow (src/shared/workflow.ts DEFAULT_TEMPLATE)
 // every new board starts with these labels, to rename, recolour or delete (prototype DEF_LABELS; "Starter lists and
-// labels are defaults only"); colours are palette keys (src/shared/palette.ts, SPEC §11d item 10)
+// labels are defaults only"); colours are palette keys (src/shared/palette.ts)
 export const DEFAULT_LABELS: readonly (readonly [string, PaletteKey])[] = [["Bug", "red"], ["Feature", "blue"], ["Design", "violet"], ["Ops", "slate"], ["Research", "teal"]];
 
 
-// SPEC §11d item 10: a palette key ("blue"); an old hex is still accepted and stored as its key
+// a palette key ("blue"); an old hex is still accepted and stored as its key
 const paletteIn = (allowed: readonly PaletteKey[]) => z.string().trim().max(20).transform((s, ctx) => {
   const k = paletteKey(s, allowed);
   if (!k) { ctx.addIssue({ code: "custom", message: "Pick a colour." }); return z.NEVER; }
@@ -140,7 +140,7 @@ export async function log(db: DB | Tx, a: { board: Board; user: { id: string } }
 }
 
 // the people who can see a board (for owner pickers and avatars): non-guests for workspace boards, plus explicit members.
-// markGuests (the card's People picker, SPEC §11e item 11) adds guest: true to guests, and the role and job title for the
+// markGuests (the card's People picker) adds guest: true to guests, and the role and job title for the
 // @ picker's sub-line (prototype menOptions: job title, else role); only callers who aren't guests pass it.
 export async function boardPeople(db: DB, b: Board, mem: string[], markGuests = false) {
   const rows = await db.select({ id: users.id, name: users.name, initials: users.initials, avatarColor: users.avatarColor, title: workspaceMembers.title, role: workspaceMembers.role })
@@ -301,7 +301,7 @@ export async function moveAllCards(tx: Tx, o: { workspaceId: string; from: strin
 }
 
 
-// SPEC §11e item 9: the copy when a repository is taken and when it isn't owner/name. The other board is named only
+// the copy when a repository is taken and when it isn't owner/name. The other board is named only
 // when the person can see it (else "another board"), so the error never leaks a private board's name.
 export const REPO_FORMAT = "Type it as owner/name, like northwind/payments.";
 export async function repoTakenMessage(db: DB, workspaceId: string, viewer: { userId: string; role: Role }, other: { id: string; name: string; deletedAt?: Date | null }, repo?: string) {
@@ -316,7 +316,7 @@ export async function repoHolder(db: DB, workspaceId: string, repo: string) {
 }
 export const isRepoConflict = (e: unknown) => isUniqueViolation(e, "boards_ws_repo_key");
 
-// a signed, short-lived URL for a photo background (never public: SPEC §11)
+// a signed, short-lived URL for a photo background (never public)
 async function backgroundUrl(d: Deps, b: Board): Promise<string | null> {
   if (b.background?.kind !== "image") return null;
   const [f] = await d.db.select().from(attachments).where(and(eq(attachments.id, b.background.value), eq(attachments.boardId, b.id), eq(attachments.workspaceId, b.workspaceId), isNull(attachments.deletedAt)));
@@ -328,7 +328,7 @@ export const boardRoutes = new Hono<AppEnv>()
   // the boards you can see in a workspace (the sidebar's Boards section, Home tiles)
   // Linked repository picker (1.2.0, no GitHub integration in v1): the repositories this workspace's agent sessions
   // reported with hello, newest first, and which board each is linked to. Guests get none.
-  // 1.2.3 (SPEC §11e item 9): each row also names the agent of the repository's latest session, "Seen from <agent> ·
+  // 1.2.3: each row also names the agent of the repository's latest session, "Seen from <agent> ·
   // 14 min ago". Only agents the viewer can see: this workspace's, not removed (listFor's rule for members; guests
   // never get here), so a removed agent's or another workspace's session names no one.
   .get("/workspaces/:id/repos", async (c) => {
@@ -433,7 +433,7 @@ export const boardRoutes = new Hono<AppEnv>()
     const used = new Set(onCards.map((r) => r.agentId));
     await d.db.insert(boardViews).values({ boardId: b.id, userId: a.user.id, lastViewedAt: d.now() }).onConflictDoUpdate({ target: [boardViews.boardId, boardViews.userId], set: { lastViewedAt: d.now() } });
     const can_ = { edit: can(a.role, "editBoard"), delete: can(a.role, "deleteBoard", { isBoardCreator: b.createdBy === a.user.id }), share: can(a.role, "shareBoard"),
-      // Board menu › Move to another workspace (SPEC §11d item 7): createBoard here and in at least one other workspace
+      // Board menu › Move to another workspace: createBoard here and in at least one other workspace
       moveWorkspace: (await moveTargets(d.db, a.user.id, b.workspaceId)).length > 0 };
     return c.json({
       board: boardOut(b, star.length > 0), can: can_, backgroundUrl: await backgroundUrl(d, b),
@@ -480,7 +480,7 @@ export const boardRoutes = new Hono<AppEnv>()
         if (problem) return fail(400, "invalid", problem, "workflow");
       }
     }
-    // a photo background is an uploaded, confirmed image attachment of this board (SPEC §11: max 5 MB)
+    // a photo background is an uploaded, confirmed image attachment of this board (max 5 MB)
     if (v.background?.kind === "image") {
       const [f] = await c.get("deps").db.select().from(attachments).where(and(eq(attachments.id, v.background.value), eq(attachments.boardId, a.board.id), eq(attachments.workspaceId, a.board.workspaceId), eq(attachments.purpose, "background"), eq(attachments.status, "ready"), isNull(attachments.deletedAt)));
       if (!f) return fail(400, "invalid", "Upload the photo first.", "background");
@@ -513,7 +513,7 @@ export const boardRoutes = new Hono<AppEnv>()
     return c.json({ board: boardOut(b ?? a.board, star.length > 0), renumbered });
   })
 
-  // §3.1: owner and admins, or the member who created it. Soft delete (§11): purged after 30 days, undo restores it.
+  // §3.1: owner and admins, or the member who created it. Soft delete: purged after 30 days, undo restores it.
   .delete("/boards/:id", async (c) => {
     const a = await boardFor(c, c.req.param("id"));
     if (!can(a.role, "deleteBoard", { isBoardCreator: a.board.createdBy === a.user.id })) forbid("Only admins and the person who created this board can delete it.");
@@ -612,7 +612,7 @@ export const boardRoutes = new Hono<AppEnv>()
     }
     return c.json({ ok: true });
   })
-  // remove someone (anyone who can share), or Leave (yourself, SPEC §11b "Private boards keep a member")
+  // remove someone (anyone who can share), or Leave (yourself, SPEC "Private boards keep a member")
   .delete("/boards/:id/members/:userId", async (c) => {
     const a = await boardFor(c, c.req.param("id"));
     const uid = c.req.param("userId"), self = uid === a.user.id;
@@ -963,7 +963,7 @@ export const boardRoutes = new Hono<AppEnv>()
     return c.json({ card: cardOut(k, a.board.prefix, []) }, 201);
   })
 
-  // "Move to another board" popover (SPEC §11c): the boards this card can go to (ones the caller can see, not this one,
+  // "Move to another board" popover: the boards this card can go to (ones the caller can see, not this one,
   // with a list), each with the ref the card would get there: its number if free, else "PREFIX-…"; it lands in the first list
   .get("/cards/:id/move-targets", async (c) => {
     const a = await cardFor(c, c.req.param("id"));
@@ -1109,7 +1109,7 @@ export const boardRoutes = new Hono<AppEnv>()
     return c.json({ card: cardOut(k.card, a.board.prefix, k.labelIds) }, 201);
   })
 
-  // soft delete (§11): Archived items › Delete, undo restores it; purged after 30 days
+  // soft delete: Archived items › Delete, undo restores it; purged after 30 days
   .delete("/cards/:id", async (c) => {
     const a = await cardFor(c, c.req.param("id"));
     if (!can(a.role, "editCards")) forbid();

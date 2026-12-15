@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // 1.2.0: Hand to another agent: a person moves an unpicked decision or chat to another agent that can see the
-// board. The server checks who may take it (agentSees); this dialog only lists what it is told. SPEC §11e
-// item 12: avatar and status rows, agents that can't see the board shown disabled, the "Only agents…" line, and the
+// board. The server checks who may take it (agentSees); this dialog only lists what it is told. The SPEC draws
+// avatar and status rows, agents that can't see the board shown disabled, the "Only agents…" line, and the
 // amber unpicked alert with Keep waiting remembered in this browser.
 import { Pending } from "./loading.tsx";
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ import { handOffDecision, handOffSession, loadChatHandTargets, loadDecisionHandT
 // `sub`: the status line under the name (session targets); else from canSee and live
 export interface Target { id: string; name: string; initials: string; picture: string | null; canSee: boolean; live: boolean; sub?: string }
 export interface Targets { agents: Target[]; board: { name: string } | null }
-// kind "session" (v1.3.0, SPEC §11e item 22): Hand to another session of the same agent; its open sessions are the rows
+// kind "session" (v1.3.0): Hand to another session of the same agent; its open sessions are the rows
 export function HandOffDialog({ from, load, send, onClose, onDone, kind = "agent" }: { from: string; load: () => Promise<Targets>; send: (id: string) => Promise<unknown>; onClose: () => void; onDone: (name: string) => void; kind?: "agent" | "session" }) {
   const [t, setT] = useState<Targets | null>(null);
   const [pick, setPick] = useState("");
@@ -85,7 +85,7 @@ export function useKeepWaiting(k: string): [boolean, () => void] {
   return [on, () => { keepWaiting(k); setOn(true); }];
 }
 
-// the amber-edged alert (SPEC §11e item 12): under the message in chat, above the title on a decision
+// the amber-edged alert: under the message in chat, above the title on a decision
 // v1.3.0: onHandSession offers Hand to another session (the owning session ended, or a session chat), first
 export function UnpickedBox({ agent, body, onHand, onHandSession, onWait, dec }: { agent: string; body: ReactNode; onHand?: () => void; onHandSession?: () => void; onWait: () => void; dec?: boolean }) {
   return (

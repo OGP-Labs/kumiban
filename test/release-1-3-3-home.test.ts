@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Release 1.3.3 (SPEC §11g item 14): Home › Cards that need you (open cards you own on boards you see, not
+// Release 1.3.3: Home › Cards that need you (open cards you own on boards you see, not
 // done, not in the board's last list, soonest due then most recently changed, with the total; hidden for guests and
 // in a workspace with no cards) and Recently opened (up to 4, only with more than 4 boards and 2 or more opened).
 import { test } from "node:test";

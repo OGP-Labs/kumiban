@@ -42,7 +42,7 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)retu
   else if(v==='pri'||v==='due')log(cd,`${v==='pri'?'Priority':'Due date'} set to ${val||'none'}`);
   commit()}});
 
-/* ---------- §11d item 11 · Undo toasts (7 s, ⌘Z / Ctrl+Z) ---------- */
+/* ---------- Undo toasts (7 s, ⌘Z / Ctrl+Z) ---------- */
 const UNDO_COPY=[
  ['Remove someone from a board','Lena removed from Payments v2'],
  ['Revoke an invite','Invite for ana@northwind.dev revoked'],

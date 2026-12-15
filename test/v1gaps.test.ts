@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1 gaps before SPEC §11c: Delete account, agents removed when their owner leaves / is removed / becomes a guest,
+// v1 gaps before the 2026-12-09 design update: Delete account, agents removed when their owner leaves / is removed / becomes a guest,
 // leaving your last workspace, Sign out everywhere else, Google connect/disconnect, background workspace export.
 import { finishRemovals } from "../src/server/removals.ts";
 import { test } from "node:test";

@@ -81,7 +81,7 @@ document.addEventListener('change',e=>{const c=e.target.dataset?.c;if(!ui.imp||!
  else if(c==='impMatch'){ui.imp.match[e.target.dataset.v]=e.target.value;render()}
  else if(c==='impFile'){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let ok=false;try{const j=JSON.parse(r.result);ok=!!(j&&j.lists&&j.cards)}catch(_){}ui.imp=ok?{step:'boards',src:'json',sel:['t1']}:{step:'error',err:'file',src:'json'};render()};r.readAsText(f)}});
 act.devImpShow=()=>{ui.modal='import';render()};
-/* ===================== build 6 · designs for screens the code built without one (SPEC §11c) ===================== */
+/* ===================== build 6 · designs for screens the code built without one ===================== */
 
 /* ---------- address for the import page ---------- */
 function hashNow(){if(ui.auth||ui.view==='notfound')return null;

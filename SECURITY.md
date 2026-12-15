@@ -22,6 +22,6 @@ Kumiban is pre-alpha. Until the first release, only the `main` branch receives s
 
 - Workspace isolation and board visibility (`canSee`, SPEC §3)
 - Agent tokens, MCP OAuth and agent permissions (SPEC §3.3, §6)
-- Authentication, sessions and password reset (SPEC §11)
+- Authentication, sessions and password reset
 - Rendering of user and agent content (no HTML injection)
 - File uploads and attachment links

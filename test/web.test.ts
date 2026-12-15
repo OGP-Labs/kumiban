@@ -97,7 +97,7 @@ test("SPA routes get the app (noindex), /privacy and /terms stay noindex while p
   await h.close();
 });
 
-test("landing, billing off: Kumiban is free; no Pro card, price or toggle (SPEC §11d item 1)", () => {
+test("landing, billing off: Kumiban is free; no Pro card, price or toggle", () => {
   const html = landingHtml(readEnv({ APP_URL }), null);
   for (const gone of ["Get Pro", "pro-price", "Priority support", "2 months free", "Billing period", "bill-m", "Up to 3 boards", "Simple pricing", "pricing-free"]) {
     assert.ok(!html.includes(gone), gone);
@@ -129,7 +129,7 @@ test("landing: CONTACT_EMAIL fills Book a demo and Contact; unset removes them",
   assert.match(html, /<a href="mailto:team@kumiban\.test"[^>]*>Contact<\/a>/);
   html = landingHtml(readEnv({ APP_URL }), null);
   assert.ok(!html.includes("mailto:") && !html.includes("Book a demo") && !html.includes(">Contact<"));
-  assert.match(html, /href="\/signup"[^>]*>Start free<\/a>\n<a href="https:\/\/github\.com\/[^"]*"[^>]*>See the code on GitHub<\/a>\n<\/div>/); // the final call to action keeps Start free; the stand-in shows (SPEC §11d item 2)
+  assert.match(html, /href="\/signup"[^>]*>Start free<\/a>\n<a href="https:\/\/github\.com\/[^"]*"[^>]*>See the code on GitHub<\/a>\n<\/div>/); // the final call to action keeps Start free; the stand-in shows
   html = landingHtml(readEnv({ APP_URL, CONTACT_EMAIL: 'x"><script>@a.b' }), null); // not an address: ignored
   assert.ok(!html.includes("mailto:") && !html.includes("<script>@"));
 });

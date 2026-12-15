@@ -95,7 +95,7 @@ function PaletteBody({ ws, onClose, onPeople, onSettings, onKeys }: { ws: Worksp
     const r: Row[] = [];
     if (!data) return r;
     for (const d of data.waiting ?? []) r.push(decRow(d, "Waiting on you"));
-    // Recent (SPEC §11d item 8): what you opened here last, newest first, 8 at most, each with its type line
+    // Recent: what you opened here last, newest first, 8 at most, each with its type line
     for (const x of data.recentItems ?? []) {
       if (!boardsOn && (x.kind === "board" || x.kind === "card")) continue;
       const base = { key: `r${x.kind}${x.id}`, group: "Recent", label: x.label, hint: x.hint };

@@ -69,7 +69,7 @@ export function Oops({ requestId, contact }: { requestId?: string | undefined; c
   );
 }
 
-// Down for maintenance (SPEC §11d item 5): MAINTENANCE_UNTIL and STATUS_URL are optional; the API's 503 carries them
+// Down for maintenance: MAINTENANCE_UNTIL and STATUS_URL are optional; the API's 503 carries them
 export function Maintenance({ until, statusUrl }: { until?: string; statusUrl?: string }) {
   useTitle("Down for maintenance");
   return (
@@ -84,7 +84,7 @@ export function Maintenance({ until, statusUrl }: { until?: string; statusUrl?: 
   );
 }
 
-// SPEC §11i item 7: Kumiban for Slack, the public install page (/integrations/slack; prototype
+// Kumiban for Slack, the public install page (/integrations/slack; prototype
 // #integrations-slack). What the landing footer's "Slack app" and a Slack Marketplace listing link to. Add to Slack is
 // decided in the integration layer (signs in first; an owner or admin starts the workspace install, anyone else goes
 // to Settings › Notifications for their own DMs).

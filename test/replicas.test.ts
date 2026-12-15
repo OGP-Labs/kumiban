@@ -59,7 +59,7 @@ test("get_decision wait on one replica returns within moments of an answer on an
   assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
   assert.equal(r.out.status, "resolved");
   assert.equal(r.out.answer_label, "Yes");
-  // a withdraw on B reaches a second wait on A once its Undo window has passed (SPEC §11d item 22): the job that
+  // a withdraw on B reaches a second wait on A once its Undo window has passed: the job that
   // finishes the withdraw wakes it
   assert.equal((await w.onB.post(`/api/decisions/${id}/reopen`)).status, 200);
   const again = m.call("get_decision", { decision_id: id, wait_seconds: 20 });

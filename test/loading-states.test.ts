@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// SPEC §11d item 31, §11e item 32: skeleton timing and the rollback toast.
+// skeleton timing and the rollback toast.
 // Pure, with a fake clock: no database, no timers left running.
 import { test } from "node:test";
 import assert from "node:assert/strict";

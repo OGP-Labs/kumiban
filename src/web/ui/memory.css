@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: FSL-1.1-MIT */
-/* Agents › Memory (v1.3.0, SPEC §11e item 25, prototype "item 25 · memory"). Tokens only. */
+/* Agents › Memory (v1.3.0, prototype "item 25 · memory"). Tokens only. */
 .agtabs{margin-top:var(--s-md)}
 .memchips{gap:var(--s-xs);align-items:center}
 /* the prototype's .chipbtn at 30 px (scope chips and, the type chips) */

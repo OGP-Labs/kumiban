@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// The installed app's offline page (SPEC §11b "Installable app"): /offline, and the service worker /sw.js that shows it
+// The installed app's offline page (SPEC "Installable app"): /offline, and the service worker /sw.js that shows it
 // when a page can't load without a connection. The worker caches only this page; it never caches board data or the API.
 import fs from "node:fs";
 import path from "node:path";

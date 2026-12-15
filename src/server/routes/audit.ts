@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Settings › Audit log (owner and admins, SPEC §11c): security-relevant actions in this workspace, newest first, 50 a
+// Settings › Audit log (owner and admins): security-relevant actions in this workspace, newest first, 50 a
 // page, filtered by actor, category and period; Export CSV downloads the same filtered list. Entries about a board the
 // viewer can't see (a private board they're not on) show no board details. IPs are kept only on sign-ins and agent
 // connections, and cleared after 90 days (src/server/purge.ts).

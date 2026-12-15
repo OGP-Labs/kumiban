@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Idempotency-Key on agent writes (SPEC §11), shared by REST and MCP: the first answer to a key is kept for 24 h and
+// Idempotency-Key on agent writes, shared by REST and MCP: the first answer to a key is kept for 24 h and
 // replayed for a retry of the same request; the same key on a different request is a conflict.
 import { and, eq, gt, lt } from "drizzle-orm";
 import type { Deps } from "../http.ts";

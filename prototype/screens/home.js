@@ -32,7 +32,7 @@ Object.assign(act,{homeWait(){S.prefs.homeWait=S.prefs.homeWait===false;if(S.pre
 Object.assign(act,{homeWaitAll(){S.prefs.homeWaitAll=!S.prefs.homeWaitAll;ui.fresh.add('wait');commit()}});
 Object.assign(act,{gsHide(){S.prefs.gsHide=S.prefs.gsHide||{};S.prefs.gsHide[S.cur]=true;commit()}});
 
-/* ---------- Build 10 (SPEC §11g item 14) · Home: Cards that need you, Recently opened ---------- */
+/* ---------- Build 10 · Home: Cards that need you, Recently opened ---------- */
 const NY_CAP=5;
 function needsYou(){const vis=new Set(vboards().map(b=>b.id)),t=today().getTime();
  return W.cards.filter(c=>c.owner===S.me&&!c.archived&&!c.done&&vis.has(c.board)&&!(board(c.board)&&lastCol(c)))
@@ -53,7 +53,7 @@ Object.assign(act,{nyMore(){S.prefs.nyMore=!S.prefs.nyMore;commit()}});
 // seed: two boards opened recently, so the demo shows the row
 (function(){if(S.prefs&&!S.prefs.recentSeed){S.prefs.recentSeed=1;S.prefs.recentB=S.prefs.recentB||{};Object.keys(S.data||{}).forEach(k=>{const w=S.data[k];if(w&&(w.boards||[]).some(b=>b.id==='pay'))S.prefs.recentB[k]=['pay','sec','mob']})}})();
 
-/* ---------- Build 11 (SPEC §11h item 2) · Home: Archived boards link and dialog ---------- */
+/* ---------- Build 11 · Home: Archived boards link and dialog ---------- */
 {const _hv=homeView;homeView=function(){const h=_hv();if(isGuest()||curWs()?.boardsOff||ui.q.trim())return h;return h+`<div class="harchw"><button type="button" class="addc harch" data-a="archBoards">${I.archive} Archived boards</button></div>`}}
 function archBoardsModal(){const L=W.boards.filter(b=>b.archived&&canSee(b));
  return `<div class="modal narrow" role="dialog" aria-modal="true" aria-label="Archived boards">${mhead('Archived boards')}<div class="dlgb" style="padding:var(--s-md) var(--s-2xl) var(--s-2xl)">${ui.archFail?skError('rows'):L.length?`<ul class="arlist">${L.map(b=>`<li class="arli"><span class="dot" style="background:${esc(b.color)};border-radius:2px"></span><span class="who">${esc(b.name)}</span><button type="button" class="btn sm" data-a="restoreBoard" data-v="${b.id}">Restore</button>${canDelBoard(b)?`<button type="button" class="btn sm ghost danger" data-a="delArchBoard" data-v="${b.id}">Delete</button>`:''}</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">No archived boards.</p>'}</div></div>`}

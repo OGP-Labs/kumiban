@@ -118,7 +118,7 @@ async function archivedNow(ag: Ag, dec: Decision) {
   return !!k?.a;
 }
 
-// SPEC §11d item 22: a person's Withdraw has a 7 s Undo, so the asking agent hears 'withdrawn' (get_decision,
+// a person's Withdraw has a 7 s Undo, so the asking agent hears 'withdrawn' (get_decision,
 // ask_person's wait, read_messages) only once that window has passed without Undo; until then it still sees the
 // decision open. The window is the removals row the withdraw wrote (undo_until); undo deletes it.
 export async function heldWithdrawals(db: DB, ws: string, ids: string[], now: Date): Promise<Set<string>> {
@@ -177,7 +177,7 @@ async function waitOpen(ag: Ag, dec: Decision, secs: number) {
   while ((await asAgentSees(ag, cur)).status === "open" && !(await archivedNow(ag, cur)) && Date.now() < end) {
     await sleepUntilWoken(ag.d, [`d:${cur.id}`], Math.min(end - Date.now(), 5000));
     const [fresh] = await ag.d.db.select().from(decisions).where(and(eq(decisions.id, cur.id), eq(decisions.workspaceId, cur.workspaceId)));
-    // gone from this workspace (its board moved to another one, SPEC §11d item 7): for this agent it was withdrawn
+    // gone from this workspace (its board moved to another one): for this agent it was withdrawn
     if (!fresh) { cur = { ...cur, status: "withdrawn" }; break; }
     cur = fresh;
   }
@@ -208,7 +208,7 @@ export async function askPerson(ag: Ag, x: Record<string, unknown>) {
   need(to && people.some((p) => p.id === to), 400, `Say who to ask with \`to\`. People who can see ${b.name}: ${peopleLine(people)}.`);
   const pr = prOf(x.pr);
   const columns = cleanColumns(x.columns), options = cleanOptions(x.options, columns), blocks = await checkImageAttachments(db, a.workspaceId, b.id, cleanBlocks(x.blocks));
-  // files: base64, stored like any upload; links: shown as links, never fetched (SPEC §6c, §11d item 21)
+  // files: base64, stored like any upload; links: shown as links, never fetched (SPEC §6c)
   const blobs = agentFiles(ag, x.attachments, b), links = agentLinks(x.links);
   await storeFiles(ag, blobs);
   const blockItems = (Array.isArray(x.blocks_items) ? x.blocks_items : []).map(String).slice(0, 100);
@@ -232,7 +232,7 @@ export async function askPerson(ag: Ag, x: Record<string, unknown>) {
 }
 
 export async function getDecision(ag: Ag, x: Record<string, unknown>) {
-  // a board proposal (SPEC §11d item 30) is a decision of kind 'board': its own outcomes
+  // a board proposal is a decision of kind 'board': its own outcomes
   const prop = await proposalFor(ag, x.decision_id);
   if (prop) return proposalWait(ag, prop, Number(x.wait_seconds ?? 0));
   const { dec } = await decisionFor(ag, x.decision_id);

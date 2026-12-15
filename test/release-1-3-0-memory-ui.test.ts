@@ -17,7 +17,7 @@ const rows = [
   { id: "4", scope: "board" as const, board: web, on: true },
 ];
 
-test("the types and labels match the server (SPEC §11e item 25)", () => {
+test("the types and labels match the server", () => {
   assert.deepEqual([...MEMORY_TYPES], [...SERVER_TYPES]);
   assert.deepEqual(TYPE_LABEL, SERVER_LABEL);
   assert.deepEqual([WEB_TITLE, WEB_WHY], [TITLE_MAX, WHY_MAX]);
@@ -82,7 +82,7 @@ test("board activity wording for memory changes", () => {
   assert.equal(describe(ev("memory_moved")), "moved the agent memory entry “Prices stay unset” to another scope");
 });
 
-test("type chips and hints (SPEC §11g item 10)", () => {
+test("type chips and hints", () => {
   assert.deepEqual(Object.keys(TYPE_HINT), [...MEMORY_TYPES]);
   assert.equal(TYPE_HINT.lesson, "What went wrong once, and how to avoid it.");
   assert.deepEqual(typesInUse([{ type: "fact" }, { type: "rule" }, { type: "fact" }, { type: "lesson" }]), ["rule", "lesson", "fact"]);

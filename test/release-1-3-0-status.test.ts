@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// v1.3.0 (SPEC §11e item 21): the four session statuses and what an MCP call stamps. Pure: no database.
+// v1.3.0: the four session statuses and what an MCP call stamps. Pure: no database.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ENDED_MS, LISTEN_MS, STATUS_HINT, WORK_MS, sessionState, sessionStatus, stampsOf } from "../src/server/sessions.ts";

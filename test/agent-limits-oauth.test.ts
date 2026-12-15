@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Agents and MCP (SPEC §11d items 6, 16, 17, 18, 21, 22, 24): the daily spending limit, OAuth access tokens
+// Agents and MCP: the daily spending limit, OAuth access tokens
 // for 1 hour with rotating refresh tokens and reuse detection, the per-token rate limit, who an agent can message,
 // files and links from agents, the withdraw signal held for the Undo window, and reconnecting a token agent by sign-in.
 import { test } from "node:test";

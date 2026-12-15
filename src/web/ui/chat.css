@@ -50,7 +50,7 @@
 
 /* the thread (.msgs2 > .cin) */
 .msgs2{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-lg) var(--s-md) var(--s-sm)}
-/* scrollbars: the shared .pscroll (base.css, SPEC §11e item 16) */
+/* scrollbars: the shared .pscroll (base.css) */
 :where(.msgs2 .mcol>*){max-width:100%;box-sizing:border-box} /* cards and files never run to the edge */
 .cin{display:flex;flex-direction:column;padding:0 var(--sb-gap) 0 var(--s-3xs)}
 .daysep{display:flex;align-items:center;gap:var(--s-lg);margin:20px 0 var(--s-sm);font-size:var(--fs-11-5);color:var(--mut);font-weight:500}
@@ -190,7 +190,7 @@ a.mref:hover{border-color:var(--line-strong)}
 /* phones: over everything, and the page behind it holds still (shared.css .chatpanel z 70, html.cp-open) */
 @media (max-width:760px){.chatp{z-index:70}html.cp-open{overflow:hidden}}
 @media (max-width:760px){.chatp,.chatp.enter{animation:none}.chatp{left:0;width:100vw!important;max-width:none;min-width:0;border-left:0}.chgrip{display:none}.mback{width:40px;height:40px}.cbox textarea{font-size:var(--fs-lg)}.mimg,.mfile{width:240px}}
-/* "To <project> <branch> ▾" (SPEC §11b), opening upwards above the composer */
+/* "To <project> <branch> ▾", opening upwards above the composer */
 /* the To pill and the status share one line and never overlap: the pill gives way first (its branch, down to nothing;
    the board name keeps up to 150 px), then the status text ellipsizes (prototype .ansline) */
 .ansline>.xsel.tosel{display:flex;flex:0 100 auto;max-width:none}
@@ -213,7 +213,7 @@ a.mref:hover{border-color:var(--line-strong)}
 .chtop .adot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 button.nav{border:0;background:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
 /* the card dialog and drawers make room for the panel (desktop) */
-/* SPEC §11c: the card dialog centres in the space left of the panel and the dimmed backdrop stops at the panel; at
+/* the card dialog centres in the space left of the panel and the dimmed backdrop stops at the panel; at
    ≤ 760 px the chat is full screen over the card */
 @media (min-width:761px){
   .chat-open dialog[open]:modal{right:var(--chat-w);margin-left:auto;margin-right:auto;max-width:calc(100vw - var(--chat-w) - 32px)}
@@ -229,7 +229,7 @@ button.nav{border:0;background:none;width:100%;text-align:left;cursor:pointer;fo
 
 .filenote{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--soft);font-size:var(--fs-12-5);color:var(--sub)}
 .filenote select{max-width:100%}
-/* board header: session pill popover (SPEC §11c) */
+/* board header: session pill popover */
 .bwpop{width:min(420px,calc(100vw - 24px));padding:0}
 .bwhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px 8px;border-bottom:1px solid var(--line)}
 .bwrow{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
@@ -237,7 +237,7 @@ button.nav{border:0;background:none;width:100%;text-align:left;cursor:pointer;fo
 .bwtext{display:flex;flex-direction:column;gap:1px;min-width:0}
 .bwtext>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bwfoot{margin:8px 14px 10px}
-/* Kumiban link chips (SPEC §11c): card, decision, board; dashed and locked when private */
+/* Kumiban link chips: card, decision, board; dashed and locked when private */
 .kbchip{display:inline-flex;align-items:center;gap:5px;max-width:280px;height:22px;padding:0 8px 0 6px;margin:0 1px;border:1px solid var(--line);border-radius:var(--r-chip);background:var(--card);color:var(--ink);font-size:12.5px;text-decoration:none;vertical-align:middle;white-space:nowrap}
 a.kbchip:hover{background:var(--hov)}
 .kbchip .kbt{overflow:hidden;text-overflow:ellipsis}
@@ -249,7 +249,7 @@ a.kbchip:hover{background:var(--hov)}
 /* "Not picked up yet · Hand to another agent" under the last message */
 .mstat .linkbtn{border:0;background:none;padding:0;color:var(--acc);cursor:pointer;font:inherit;text-decoration:underline}
 
-/* v1.3.0 session chats (SPEC §11e item 22): threads under their agent, the session header, the ended bar and
+/* v1.3.0 session chats: threads under their agent, the session header, the ended bar and
    the not-listening hint */
 .sthread{display:flex;align-items:center;gap:var(--s-sm);margin:0 var(--s-sm) 1px;width:calc(100% - 16px);padding:var(--s-xs) var(--s-md) var(--s-xs) 58px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
 .sthread:hover{background:var(--hov)}
@@ -265,6 +265,6 @@ a.kbchip:hover{background:var(--hov)}
 .listenhint code{font-size:var(--fs-xs);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
 .schead .scname{display:flex;align-items:center;gap:var(--s-xs);min-width:0}
 
-/* SPEC §11h item 6 · sessions the Kumiban plugin wakes (prototype agents.css .pushl) */
+/* sessions the Kumiban plugin wakes (prototype agents.css .pushl) */
 .pushl{display:inline-flex;align-items:center;gap:3px;color:var(--ok-ink)}
 .pushl svg{flex:none}

@@ -79,7 +79,7 @@ export async function runExports(d: ExportDeps, now: Date) {
       await d.storage.put(key, bytes, "application/json");
       const expiresAt = new Date(now.getTime() + EXPORT_DAYS * 86400e3);
       await d.db.update(workspaceExports).set({ status: "done", fileKey: key, size: bytes.length, finishedAt: now, expiresAt }).where(eq(workspaceExports.id, x.id));
-      // SPEC §11 Auth: no email to an unverified address (the export still shows in Settings › Workspace › Export)
+      // Auth: no email to an unverified address (the export still shows in Settings › Workspace › Export)
       if (m.verified) await sendQuiet(d.mailer, exportReadyEmail(d.env.appUrl, m.email, { workspace: w.name, url: `${d.env.appUrl}/exports/${x.id}`, expiresAt, boards: out.boards.length }));
       done++;
     } catch (e) {

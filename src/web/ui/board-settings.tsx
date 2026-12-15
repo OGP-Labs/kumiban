@@ -85,7 +85,7 @@ export function WorkflowDialog({ board, lists, onClose, onSaved }: { board: Boar
     <Dialog open onClose={onClose} title="Agent workflow" className="sheet narrow">
       <form className="dlgb wflow" onSubmit={(e) => { e.preventDefault(); void save(!board.workflow && JSON.stringify(w) === JSON.stringify(effectiveWorkflow(null, lists)) ? undefined : w); }}>
         <label className="row wfon"><input type="checkbox" role="switch" checked={w.on} onChange={(e) => setW({ ...w, on: e.target.checked })} /> <span><b>Move cards as agents work</b><span className="small muted" style={{ display: "block" }}>When an agent reports what it’s doing, Kumiban moves its card to the matching list. A card never moves backwards, and stays put for 10 minutes after a person moves it back.</span></span></label>
-        {/* SPEC §11e item 7: the board's lists in order; outlined = an agent stage moves cards into it, dashed = people only */}
+        {/* the board's lists in order; outlined = an agent stage moves cards into it, dashed = people only */}
         <div className="wfmap" role="list" aria-label="How cards move">{flowMap(w, lists).map((x, i) => (
           <Fragment key={x.id}>{i > 0 && <Icon n="chevr" size={12} />}<span role="listitem" className={x.kind} title={x.title || undefined}>{x.name}{x.title && <span className="sr"> ({x.title})</span>}</span></Fragment>
         ))}</div>
@@ -113,7 +113,7 @@ export function WorkflowDialog({ board, lists, onClose, onSaved }: { board: Boar
   );
 }
 
-// SPEC §11i item 4: what agents are told in each list, read-only: the list steps (src/shared/workflow.ts
+// what agents are told in each list, read-only: the list steps (src/shared/workflow.ts
 // LIST_STEPS, what the server gives agents) for the mapping on screen, in board order, plus the list after Agents stop
 // before ("Live"). Only a saved mapping has steps.
 const STEP_TAG: Record<StepStage, string> = { ...STAGE_NAME, live: "Live" };

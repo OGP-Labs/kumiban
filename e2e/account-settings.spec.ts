@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Settings › Account and Workspace as drawn (SPEC §11g item 13): one Name + Job title form with one Save, the
+// Settings › Account and Workspace as drawn: one Name + Job title form with one Save, the
 // Password box with Confirm new password and the reset link, and Layout shown disabled to members.
 import { expect, test } from "@playwright/test";
 import { invite, mail, PASSWORD, team } from "./helpers.ts";

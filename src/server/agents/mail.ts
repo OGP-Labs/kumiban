@@ -16,7 +16,7 @@ async function ownerAndWs(d: Pick<Deps, "db">, a: Pick<Agent, "ownerId" | "works
   const [w] = await d.db.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, a.workspaceId));
   return o && w ? { owner: o, ws: w.name } : null;
 }
-// tokenRevoked: a token agent was reconnected by sign-in and its old token was revoked at once (SPEC §11d item 24)
+// tokenRevoked: a token agent was reconnected by sign-in and its old token was revoked at once
 export async function mailAgentConnected(d: Pick<Deps, "db" | "mailer" | "env" | "now">, agentId: string, o: { tokenRevoked?: boolean } = {}) {
   const [a] = await d.db.select().from(agents).where(eq(agents.id, agentId));
   if (!a) return;

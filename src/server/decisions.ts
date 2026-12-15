@@ -72,7 +72,7 @@ export function mentioned<P extends { id: string; name: string }>(body: string, 
   return [...out.values()];
 }
 
-/* ---------- notifications (seven types: the five of SPEC §5.2 plus comment and import, §11d item 23) ---------- */
+/* ---------- notifications (seven types: the five of SPEC §5.2 plus comment and import) ---------- */
 export async function notify(db: DB | Tx, n: { workspaceId: string; userIds: (string | null | undefined)[]; type: Exclude<NotificationType, "import">; actor: Actor | null; text: string; excerpt?: string | null; commentId?: string | null; decisionId?: string | null; cardId?: string | null; agentId?: string | null; now: Date }) {
   const ids = [...new Set(n.userIds.filter((u): u is string => !!u && !(n.actor?.type === "user" && n.actor.id === u)))];
   if (!ids.length) return;
@@ -135,7 +135,7 @@ export const sessionLabel = (s: SessionRef | null) => (s ? [s.repo ?? "an unknow
 // v1.3.0: a decision belongs to the session that asked it, so sessions of one agent no longer take each other's
 // decisions over (a person hands them, src/server/pickup.ts handSession). These lines remain for agent-to-agent
 // adoption (pickup.ts adoptOnHello), the one takeover that notifies the person asked.
-// SPEC §11c "Takeover line, all cases": the asker, or a previous taker named by its branch; idle, ended or still running
+// SPEC "Takeover line, all cases": the asker, or a previous taker named by its branch; idle, ended or still running
 export function takeoverLine(agent: string, now: SessionRef, prev: { wasOrigin: boolean; ended: boolean; live: boolean; branch?: string | null }) {
   const who = prev.wasOrigin ? "the session that asked" : prev.branch ? `the session on ${prev.branch} that picked it up` : "the session that picked it up";
   const why = ` (${who} ${prev.ended ? "has ended" : prev.live ? "is still running, on other work" : "went idle"})`;

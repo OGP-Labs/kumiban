@@ -8,7 +8,7 @@ import { CHANNEL } from "./db/index.ts";
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 // board: a change on that board (card, list, decision…); access: who can see what changed; boards: the board list;
 // notify: new notifications for users; dm: chat with an agent; agents: agent status, sessions or "Working on";
-// decision: one of an agent's decisions got its outcome (board proposals, SPEC §11d item 30), for that agent's MCP
+// decision: one of an agent's decisions got its outcome (board proposals), for that agent's MCP
 // stream only (users: [] keeps it from every browser); inbox: an event addressed to an agent (v1.3.0,
 // src/server/agent-inbox.ts), for that agent's MCP streams only: session (null: all of them), seq (its id) and event;
 // webhooks: a delivery finished (Settings › Webhooks refreshes its list); a hint with no content, the refetch goes

@@ -43,7 +43,7 @@ export function SlugField({ id, value, onChange, check, disabled, err }: { id: s
       <span id={`${id}-st`} aria-live="polite">
         {bad && <span className="ferr"><Icon n="alert" size={14} />{bad}{check?.suggestion && <>, try <button type="button" className="lnk2 mono" onClick={() => onChange(check.suggestion as string)}>{check.suggestion}</button></>}</span>}
       </span>
-      {/* §11f item 13: the preview shows when the name is fine; the host is the app's own (APP_URL), never a fixed domain */}
+      {/* the preview shows when the name is fine; the host is the app's own (APP_URL), never a fixed domain */}
       <span id={`${id}-pv`} className="hint">{!bad && <>Links look like <span className="mono">{location.host}/w/{value || "…"}/decisions/D-16</span></>}</span>
     </div>
   );

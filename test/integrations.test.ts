@@ -257,7 +257,7 @@ test("agent pictures: owner or admin uploads an image; non-images and other peop
   assert.match(up.json.picture, new RegExp(`^/api/agents/${w.agentId}/picture\\?v=[0-9a-f]+$`));
   const img = await w.h.app.request(up.json.picture, { headers: { cookie: w.owner.cookie } });
   assert.equal(img.headers.get("content-type"), "image/webp");
-  // file responses: never sniffed, sandboxed if opened as a page (§11c download-header review)
+  // file responses: never sniffed, sandboxed if opened as a page (download-header review)
   assert.equal(img.headers.get("x-content-type-options"), "nosniff");
   assert.match(img.headers.get("content-security-policy") ?? "", /sandbox/);
   assert.match(img.headers.get("content-disposition") ?? "", /^inline/);

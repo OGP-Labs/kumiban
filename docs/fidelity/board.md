@@ -1,6 +1,6 @@
 # Fidelity inventory: board area
 
-§11d fidelity pass for the board view, the card detail and the labels UI. The prototype values are its **final cascade**: `prototype/index.html` has several layered `<style>` blocks and later rules win, so every value below was resolved by hand, not copied from the first match. The app values are after this pass. Raw prototype numbers are snapped to the `design/tokens.css` scales (SPEC §11d items 12, 13 and 14), so "14 → `--s-xl`" means the prototype says 14 px and the app uses the 16 px token. Board and label colours are user data: they arrive inline as palette tokens (`--bc` and `--tc`, mapped by `colorVar` in `src/web/ui/components/icons.tsx`), never as hex.
+The fidelity pass for the board view, the card detail and the labels UI. The prototype values are its **final cascade**: `prototype/index.html` has several layered `<style>` blocks and later rules win, so every value below was resolved by hand, not copied from the first match. The app values are after this pass. Raw prototype numbers are snapped to the `design/tokens.css` scales, so "14 → `--s-xl`" means the prototype says 14 px and the app uses the 16 px token. Board and label colours are user data: they arrive inline as palette tokens (`--bc` and `--tc`, mapped by `colorVar` in `src/web/ui/components/icons.tsx`), never as hex.
 
 Screenshots: the `fidelity` CI job (on demand: a manual CI run with fidelity on, or the `fidelity` label on a pull request; docs/testing.md) uploads them in the `fidelity` artifact (7 days), made by `e2e/fidelity-board.spec.ts`: `test-results/fidelity/board/<screen>-{proto,app}-{light,dark}.png` for board, board-labels-open, board-menu, board-background-picker, list-menu, filter, quick-edit, drag-card, board-background-ocean, board-background-peach, empty-board, edit-board, labels-dialog, card, card-labels-picker, card-add-menu and card-menu.
 
@@ -76,7 +76,7 @@ All icons come from `src/web/ui/components/icons.tsx`, which copies the prototyp
 | Focus | 2 px `--ink` outline | board.css:141 | yes |
 | Label bars | 6×36, radius 3, gap 4, margin-bottom 2 | `.lbars`/`.lbar` board.css:143–145 | yes |
 | Label bars open | 18 px with name, padding 0 8, 11 / 600 white | `.lbl-open` board.css:147 | yes |
-| Label text | white light, `--bg` dark (§11d item 10) | `--acc-ink` (white light, #111214 = `--bg` dark) | yes |
+| Label text | white light, `--bg` dark | `--acc-ink` (white light, #111214 = `--bg` dark) | yes |
 | Crisp open labels | stay 4 px (prototype bug) | open names work in Crisp | **kept**: prototype bug, SPEC says names show |
 | Done ring | appears on hover, 20 px slot, 16 px ring 1.5 `--mut`; done `--ok-dot` with tick scaling in | `.cdone`/`.ring` board.css:152–158 | yes |
 | Title | 14.5 / `--lh-card`, 400 | `.ctitle` board.css:150 | yes |
@@ -193,7 +193,7 @@ All icons come from `src/web/ui/components/icons.tsx`, which copies the prototyp
 | Hard-coded colours in the changed CSS and TSX | none: every colour is a `var(--*)` |
 | Prototype-only tokens | `--sh1`, `--sh3`, `--spring`, `--dec-bg`, `--dec-ic` used by name, with the prototype's values in a marked temporary block in board.css (the shell branch defines them in base.css); `--work` still maps to `--ok-ink`/`--ok-dot` |
 | White text on dark backgrounds | no white token; `--on-bg` uses `--acc-ink` (white) in light themes and `--ink` (near white) in dark, including System dark through `prefers-color-scheme` |
-| Peach, mint and sand (§11d item 15) | ink text in light, white in dark (`bglight` + dark selectors in board.css) |
+| Peach, mint and sand | ink text in light, white in dark (`bglight` + dark selectors in board.css) |
 | Crisp | flat lists (tokens.css); 4 px label bars when closed; detail bars keep 32 px |
 | Warm | pill label bars (tokens.css), `--r-menu` 14 |
 | Label text in dark | `--acc-ink` = `--bg` |

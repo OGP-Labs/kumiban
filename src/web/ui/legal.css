@@ -1,4 +1,4 @@
-/* /privacy and /terms (SPEC §11d item 4, prototype layer p10): one reading column (max 680 px, 16 px, --lh-read), a
+/* /privacy and /terms (prototype layer p10): one reading column (max 680 px, 16 px, --lh-read), a
    sticky numbered Contents list on the left, above the text on phones. Tokens only. */
 .legal{min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
 .lghead{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-lg) var(--s-3xl);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -15,7 +15,7 @@
 .lgart th{color:var(--mut);font-size:var(--fs-xs);border-top:0}
 .lgph{border:1px dashed var(--line2);border-radius:var(--r-ctl);padding:var(--s-md) var(--s-lg);color:var(--mut);background:var(--soft);font-size:var(--fs-sm);margin:var(--s-sm) 0}
 .lgph b{color:var(--sub);font-weight:600}
-/* §11f item 14: a gap in the draft legal text */
+/* a gap in the draft legal text */
 .lggap{background:var(--sunk);color:var(--ink);border:1px dashed var(--line2);border-radius:var(--r-chip);padding:0 var(--s-3xs)}
 .lgfixed{border-left:3px solid var(--line2);padding-left:var(--s-lg);margin:var(--s-md) 0}
 .tgrid{display:grid;grid-template-columns:auto 1fr;gap:var(--s-2xs) var(--s-lg);font-size:var(--fs-sm)}
@@ -28,14 +28,14 @@
 }
 @media (max-width:560px){.lghead .btn.ghost{display:none}}
 
-/* Settings › Workspace › Data and privacy (SPEC §11d item 29) */
+/* Settings › Workspace › Data and privacy */
 .dprow{display:flex;gap:var(--s-md);align-items:flex-start}.dprow input{margin-top:var(--s-3xs);accent-color:var(--acc)}
 .npmin{padding:var(--s-sm) 0;border-bottom:1px solid var(--line)}
 .dptbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 .dptbl th,.dptbl td{text-align:left;padding:var(--s-xs) var(--s-sm);border-top:1px solid var(--line);vertical-align:top}
 .dptbl th{font-size:var(--fs-xs);color:var(--mut);font-weight:600;border-top:0}
 .dptbl td.nowrap{white-space:nowrap}
-/* where older chat and activity used to be (SPEC §11d item 28) */
+/* where older chat and activity used to be */
 .gone{text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:var(--s-sm) 0}
 /* prototype screens/legal.css: the bulleted "What we collect" list */
 .lgart ul{padding-left:var(--s-xl);margin:var(--s-sm) 0}

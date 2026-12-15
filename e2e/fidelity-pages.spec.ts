@@ -35,7 +35,7 @@ async function shot(page: Page, screen: string, who: Who, mode: Mode, fullPage =
 const capture = fidelitySkips("pages");
 
 // Down for maintenance: MAINTENANCE_UNTIL and STATUS_URL, each set or not (app: the API's 503). The prototype's dev panel
-// has three of the four (dev panel › §11d · designs › Maintenance …); "time, no status page" exists only in the app.
+// has three of the four (dev panel › designs › Maintenance …); "time, no status page" exists only in the app.
 const MAINT = [
   { screen: "maintenance", until: "14:00 UTC", status: true, dev: "mUntil" },
   { screen: "maintenance-until", until: "14:00 UTC", status: false, dev: "" },

@@ -71,7 +71,7 @@ test("design check: board", async ({ browser }) => {
       { id: "main column", proto: ".cm .l", app: ".cm .l" },
       { id: "side column", proto: ".cm aside.r", app: ".cm aside.r", props: P("width") },
       { id: "comment field", proto: ".cm aside.r textarea", app: ".cm aside.r textarea", props: P("height") },
-      // 1.3.3 (SPEC §11g item 9): the type tile of a non-image attachment
+      // 1.3.3: the type tile of a non-image attachment
       { id: "file type tile", proto: ".cm .arow .th .ftile", app: ".cm .arow .th .ftile", props: P("width", "height") },
       { id: "file type tile extension", proto: ".cm .arow .th .ftile b", app: ".cm .arow .th .ftile b" },
       // 1.4.0: the list button that opens "Move card", and People's "+ Add people" chip button

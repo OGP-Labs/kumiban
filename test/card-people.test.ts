@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// People on cards (SPEC §11e item 11): the card face's owner, 2 people and
+// People on cards: the card face's owner, 2 people and
 // "+n", 2 agents and "+n", its tooltip, and the People picker's rows and copy. Pure; no database.
 import assert from "node:assert/strict";
 import test from "node:test";

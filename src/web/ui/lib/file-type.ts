@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// A file's type for its tile (SPEC §11g item 9): by extension (prototype components/files.js FT), then by MIME type.
+// A file's type for its tile: by extension (prototype components/files.js FT), then by MIME type.
 export type FileType = "image" | "video" | "audio" | "pdf" | "archive" | "doc" | "sheet" | "slides" | "design" | "code" | "text" | "other";
 
 // by extension first (prototype FT), then by MIME type

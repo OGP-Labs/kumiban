@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// A board proposal in the owner's chat with the agent (SPEC §11d item 30, prototype layer p11): a decision-style card
+// A board proposal in the owner's chat with the agent (prototype layer p11): a decision-style card
 // with Create board, Edit first (the new-board dialog, pre-filled) and Decline (an optional reason). The footer
 // replaces the buttons once it is answered: created, edited then created, declined, expired, closed. Text is plain text.
 import { IdLink } from "./components/id-link.tsx";
@@ -118,7 +118,7 @@ function EditFirst({ p, agent, busy, err, onClose, onSave }: { p: ProposalView; 
   );
 }
 
-/* ---------- a memory proposal (v1.3.0, SPEC §6.2d and §11e item 25) ---------- */
+/* ---------- a memory proposal (v1.3.0, SPEC §6.2d) ---------- */
 // In the agent owner's main chat, and at the top of the Memory tab for owners and admins: the sender with the
 // "from <repo · branch>" line, the amber tag while it waits, title, Type / Why / For, then Add to memory, Edit first
 // (the entry form) and Decline. Without editMemory for its scope the viewer reads "An owner or admin adds this" and

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// People and agents on a card (SPEC §11e item 11): the card face's avatar stack and the People picker's rows and copy.
+// People and agents on a card: the card face's avatar stack and the People picker's rows and copy.
 // Pure, so tests can use it.
 
 type Named = { id: string; name: string };

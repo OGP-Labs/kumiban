@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Data and pages (SPEC §11d items 1–5, 25–29): minimal email content wired to the workspace and per-person
+// Data and pages: minimal email content wired to the workspace and per-person
 // settings (emails and Slack), who may change them, the chat and activity retention jobs and their env overrides,
 // the landing's billing, contact and source variants, the maintenance variants, and the legal pages. No network.
 import { test } from "node:test";
@@ -319,7 +319,7 @@ test("legal pages: every heading in order, the fixed content sentence, the reten
   assert.deepEqual(LEGAL.privacy.sections[5]!.body, [{ k: "retention" }]);
   assert.deepEqual(LEGAL.privacy.sections[4]!.body.map((b) => b.k), ["p", "subprocessors", "p"]);
 });
-// Nothing ships while a placeholder is left (SPEC §11d item 4). The release check runs it with LEGAL_FINAL=1; until the
+// Nothing ships while a placeholder is left. The release check runs it with LEGAL_FINAL=1; until the
 // legal text is supplied the pages stay noindex and this is skipped.
 test("legal pages: no [Legal text] or [bracketed] placeholder is left", { skip: process.env.LEGAL_FINAL === "1" ? false : "placeholders until the legal text is supplied (LEGAL_FINAL=1 in the release check)" }, () => {
   assert.deepEqual([...placeholdersIn(LEGAL.privacy), ...placeholdersIn(LEGAL.terms)], []);

@@ -1,6 +1,6 @@
 # UI fidelity: app shell, Home, Decisions, signed-out pages, shared primitives
 
-> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped (SPEC §11d items 12–14). Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
+> Since 2026-12-11 the prototype is the source of truth for visual design: its sizes and spaces are used as they are, not snapped. Rows below marked "snapped" predate that; the measured design check (`docs/design-check.md`) is the current record.
 
 Reference: `prototype/index.html`. Prototype values are the **final cascaded** values: the prototype stacks
 many `<style>` blocks that override each other, so each value below is the last rule that wins for that selector, not
@@ -10,7 +10,7 @@ the first one you find. Its own tokens resolve as `--r1` 6, `--r2` 8, `--r3` 10,
 App values cite the line *after* this change (`src/web/…`). "Fixed" = yes when the app now matches; "kept" = a
 difference left on purpose (reason in the row or in "Left on purpose" below).
 
-Spacing and type literals are snapped to the §11d scales (`--s-*`, `--fs-*`; SPEC §11d items 12–13), so a
+Spacing and type literals are snapped to the design scales (`--s-*`, `--fs-*`), so a
 prototype 7 px gap is `--s-sm` (8), 12.5 px text is `--fs-sm` (13), and so on. Where the snap visibly changes a
 landmark size (auth title 24, dialog paddings 14/22, decisions detail paddings 18/22/28) the prototype number is kept.
 
@@ -158,14 +158,14 @@ in the `fidelity` artifact from the `fidelity` CI job (on demand: a manual CI ru
 | List header `.dhead` | 18 16 12, border-bottom, gap 12: "Decisions" 19 + info tooltip, tip card, filters | above the split | inside the list pane | yes |
 | View picker `.dview` | full width, 38 tall, 14/600, border `--line2`, count pill 11/600 `--sunk`, chevron rotates open | large title-style button | prototype (`decisions.css:13-17`) | yes |
 | Board filter | same height, side by side | small select | 38 tall, side by side | yes |
-| Search | not in the prototype (top-bar search filters) | in the toolbar | under the filters | kept (SPEC §11c) |
+| Search | not in the prototype (top-bar search filters) | in the toolbar | under the filters | kept |
 | Row `.drow` | 12×16, border-bottom, gap 10; hover; selected `--sel` + inset 3 px ink bar (spring) | rounded 10 px rows with no dividers | prototype (`decisions.css:21-24`) | yes |
 | Row dot | 7 px `--acc`, margin-top 9 | 8 px, 6 | 7 / 9 | yes |
 | Row title | 13.5, 500 `--sub`, 2 lines; unread 650 ink | 13.5/400 ink | prototype (`decisions.css:27-28`) | yes |
 | Row meta | "asker → To · Answered · REF" left, age right, 11.5 `--mut` | one line with the age inline | split line (`decisions.css:30`) | yes |
 | Row avatar | 26, agents as `.ag` | person-style | agent chip | yes |
 | No selection | `.estate` icon + "Pick a decision" / "N unread decisions" + line | inline text | prototype empty state | yes |
-| Empty views | per SPEC §11c copy | same | same | yes |
+| Empty views | per the SPEC copy | same | same | yes |
 | Detail header `.dhd` | `--panel`, 16 28 18, border-bottom, gap 6 | plain padding | prototype (`decisions.css:41`) | yes |
 | Card link `.dcard` | mono ref 12 `--sub` + title 12.5 `--mut`, 3×6, hover `--hov` | "REF · title" text link | prototype (`decisions.css:44-46`) | yes |
 | Header actions | "Chat about this" ghost sm (label hidden on phones), "Mark as answered", ⋯ 18 px `--sub` | Chat button under the meta line | moved into the header | yes |
@@ -232,7 +232,7 @@ Google's colours.
 ## Left on purpose (summary)
 
 1. Disabled opacity .5 (SPEC §10) instead of the prototype's .45.
-2. Menu radius uses `--r-menu` (SPEC §11d item 14: 10 / 6 / 14) where the prototype still has 12.
+2. Menu radius uses `--r-menu` (10 / 6 / 14) where the prototype still has 12.
 3. Avatar initials use `--acc-ink`; the prototype's white in both modes has no token.
 4. Phone menu shadow uses `--sh2` (the prototype's value is a raw colour).
 5. Decisions search, Home "Recently opened", "Cards that need you" (a DECISIONS.md choice, now below the boards and capped at 5) and "Archived boards" stay (app features the

@@ -22,7 +22,7 @@ type Session = typeof agentSessions.$inferSelect;
 export const UNPICKED_MS = 15 * 60e3;
 
 export const where = (s: Pick<Session, "repo" | "branch"> | null | undefined) => (s?.repo ? `${s.repo}${s.branch ? ` · ${s.branch}` : ""}` : "");
-// "Picked up by <agent> · <board> · <repo> · <branch>" (SPEC §11e item 12: the decision thread line); the board is left
+// "Picked up by <agent> · <board> · <repo> · <branch>" (the decision thread line); the board is left
 // out when unknown. Chat shows the short form (chatPicked) with the repo and branch on hover.
 export const pickedLine = (agent: string, s: Pick<Session, "repo" | "branch"> | null | undefined, board?: string | null) => `Picked up by ${[agent, board, where(s)].filter(Boolean).join(" · ")}`;
 export const chatPicked = (agent: string, board?: string | null) => `Picked up by ${[agent, board].filter(Boolean).join(" · ")}`;
@@ -68,7 +68,7 @@ export async function pickUpChat(w: Who, taken: (Pick<Dm, "id" | "userId"> & { f
 }
 
 // the job: one alert per answer or message no session picked up within 15 minutes. It is its own notification type,
-// `unpicked` (SPEC §11e item 12): the bell row, the unpicked email and the Slack DM; the email and DM follow the Answers
+// `unpicked`: the bell row, the unpicked email and the Slack DM; the email and DM follow the Answers
 // setting for a decision and Chat replies for a chat (src/server/notify/deliver.ts). unpicked_alert_at makes it once.
 export const unpickedText = (agent: string, decision: boolean) => `No session of ${agent} has picked up your ${decision ? "answer" : "message"}`;
 export const answerText = (d: Pick<Decision, "options" | "answerOption" | "answerNote">) => {
@@ -102,7 +102,7 @@ export async function agentsForBoard(db: DB, b: Board) {
   return agentsWhoSee(db, b, acc.memberIds);
 }
 
-// the hand-off dialog's rows (SPEC §11e item 12): only agents the person already sees in the workspace (routes/agents.ts
+// the hand-off dialog's rows: only agents the person already sees in the workspace (routes/agents.ts
 // listFor), each saying whether it can see the board (agentSees; the hand route refuses the others, the dialog shows them
 // disabled) and whether it has a live session ("Has a live session" / "Will see it next time it runs")
 export interface HandRow { id: string; name: string; initials: string; picture: string | null; canSee: boolean; live: boolean }

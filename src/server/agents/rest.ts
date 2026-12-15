@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The REST API for custom agents (SPEC §6.3): /api/v1 (and /v1), Authorization: Bearer <token>, the same operations
-// and permission rules as the MCP tools. Writes take an Idempotency-Key (SPEC §11): the first answer is replayed for 24 h.
+// and permission rules as the MCP tools. Writes take an Idempotency-Key: the first answer is replayed for 24 h.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Deps } from "../http.ts";
@@ -22,14 +22,14 @@ export function restRoutes(d: Deps) {
   const app = new Hono<V>();
   app.use("*", async (c, next) => {
     c.header("cache-control", "no-store");
-    // per IP first (it also slows token guessing), then per agent (SPEC §11)
+    // per IP first (it also slows token guessing), then per agent
     if (!(await d.limiter.take(`agent-ip:${ip(c)}`, d.env.rate.agentPerIp, 60e3))) { c.header("retry-after", "60"); return c.json({ error: { code: "rate_limited", message: `Too many requests: wait 60 seconds and try again (limit ${d.env.rate.agentPerIp} per minute).` } }, 429); }
     const found = await agentForToken(d, bearer(c));
     if (!found) { c.header("www-authenticate", "Bearer"); return c.json({ error: { code: "invalid_token", message: "The token is missing, expired or revoked." } }, 401); }
     c.set("agent", { id: found.agent.id, workspaceId: found.agent.workspaceId });
     if (!(await d.limiter.take(`agent:${found.agent.id}`, d.env.rate.agent, 60e3))) { c.header("retry-after", "60"); return c.json({ error: { code: "rate_limited", message: `Too many requests: wait 60 seconds and try again (limit ${d.env.rate.agent} per minute).` } }, 429); }
     await touch(found);
-    // any call but reporting the limit means it runs again (SPEC §11d item 6)
+    // any call but reporting the limit means it runs again
     if (!/\/agents\/me\/limit$/.test(new URL(c.req.url).pathname)) await clearCap(d, found.agent);
     c.set("ag", { ...found, session: null });
     // base64 uploads are the biggest bodies: the file limit plus base64 overhead, nothing larger is read
@@ -78,7 +78,7 @@ export function restRoutes(d: Deps) {
   app.get("/decisions/:id", async (c) => c.json(await getDecision(c.get("ag"), parseInput("get_decision", { decision_id: c.req.param("id"), wait_seconds: Math.min(Number(c.req.query("wait") ?? 0) || 0, 55) }))));
   app.post("/decisions/:id/messages", async (c) => c.json(await sendMessage(c.get("ag"), await input(c, "send_message", { decision_id: c.req.param("id") })), 201));
   app.patch("/decisions/:id", async (c) => c.json(await updateDecision(c.get("ag"), await input(c, "update_decision", { decision_id: c.req.param("id") }))));
-  // board proposals (SPEC §11d item 30): the same rules as propose_board; GET waits like get_decision (?wait=)
+  // board proposals: the same rules as propose_board; GET waits like get_decision (?wait=)
   app.post("/board-proposals", async (c) => { const out = await proposeBoard(c.get("ag"), await input(c, "propose_board")); return c.json(out, out.status === "pending" ? 201 : 200); });
   app.get("/board-proposals/:id", async (c) => {
     const ag = c.get("ag"), dec = await proposalFor(ag, c.req.param("id"));
