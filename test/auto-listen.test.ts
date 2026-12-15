@@ -61,8 +61,9 @@ const fake = (x: Partial<InstructionsInput> = {}): InstructionsInput => ({ name:
 
 test("pure: the listen line and hello instruction follow the mode; the instructions stay within 600 words", () => {
   const auto = instructionsText(fake()), ask = instructionsText(fake({ listen: { mode: "ask", every: 10 } })), off = instructionsText(fake({ listen: { mode: "off", every: 5 } }));
-  // 1.5.3: automatic starts the recurring check unless Kumiban wakes the session; ask starts one only on a yes
-  assert.match(auto, /After hello, unless Kumiban wakes you, start the listen prompt \(a recurring check\) every 5 minutes, saying how to stop it; pass on push_hint once\. Not in subagents or one-off runs\./);
+  // 1.15.9: automatic defers to hello's listen.instruction (a plugin session starts no check); ask starts one only on a yes
+  assert.match(auto, /After hello, follow its listen\.instruction: with the Kumiban plugin you are woken and start no check; otherwise start the listen prompt \(a recurring check\) every 5 minutes, saying how to stop it\. Not in subagents or one-off runs\./);
+  assert.doesNotMatch(auto, /unless Kumiban wakes you/);
   assert.doesNotMatch(auto, /never start a recurring check/);
   assert.match(ask, /Ask your user once, after hello, whether to start the listen prompt \(a recurring check\) every 10 minutes; only on a yes\. Not in subagents or one-off runs\./);
   assert.doesNotMatch(off, /recurring check every/);
@@ -77,9 +78,10 @@ test("pure: the listen line and hello instruction follow the mode; the instructi
   assert.match(listenInstruction({ mode: "automatic", every: 2 })!, /^Start the listen prompt now \(a recurring check every 2 minutes\) and tell your user in one line how to stop it\. If hello has push_hint, pass it on once\. Subagents and one-off non-interactive runs don't\.$/);
   assert.match(listenInstruction({ mode: "automatic", every: 2 }, true)!, /^Kumiban wakes this session when something arrives/);
   assert.match(listenInstruction({ mode: "ask", every: 30 })!, /^Ask your user once whether to start a recurring check every 30 minutes \(the listen prompt\), and start it only if they say yes/);
-  assert.match(listenLine({ mode: "automatic", every: 5 }), /^After hello, unless Kumiban wakes you/);
+  assert.match(listenLine({ mode: "automatic", every: 5 }), /^After hello, follow its listen\.instruction: with the Kumiban plugin you are woken and start no check/);
   assert.equal(listenLine({ mode: "off", every: 5 }), "");
   assert.match(listenPrompt(10).text, /every 10 minutes/);
+  assert.match(listenPrompt(10).text, /If hello's listen says Kumiban wakes this session \(the Kumiban plugin\), don't/);
   assert.match(listenPrompt(10).description, /every 10 minutes/);
 });
 

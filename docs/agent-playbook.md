@@ -230,8 +230,9 @@ When a call is a person's to make, `ask_person` and wait. Don't guess.
 Your client may show this as a slash command (in Claude Code: `/mcp__kumiban__listen`). It takes no arguments.
 
 - `listen`: a recurring check (every 5 minutes unless your owner chose 2, 10 or 30) for messages, answers and comments.
-  You start it yourself when your owner chose "Automatically" (unless Kumiban wakes you), or after your user says yes
-  to "Ask my user first".
+  You start it yourself when your owner chose "Automatically", or after your user says yes to "Ask my user first".
+  hello's `listen.instruction` decides: a session with the Kumiban plugin is woken when something arrives and never
+  starts it.
 
 ## 10. Boards, lists and labels
 

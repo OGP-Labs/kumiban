@@ -21,7 +21,7 @@ test("pure: Automatically starts the recurring check unless pushed; Ask and Off 
   assert.match(listenInstruction({ mode: "automatic", every: 10 }, true)!, /Don't start a recurring check\.$/);
   assert.match(listenInstruction({ mode: "ask", every: 10 })!, /^Ask your user once whether to start a recurring check every 10 minutes/);
   assert.equal(listenInstruction({ mode: "off", every: 10 }), null);
-  assert.match(listenLine({ mode: "automatic", every: 2 }), /every 2 minutes, saying how to stop it; pass on push_hint once\./);
+  assert.match(listenLine({ mode: "automatic", every: 2 }), /every 2 minutes, saying how to stop it\. Not in subagents/);
   assert.equal(listenLine({ mode: "off", every: 2 }), "");
   for (const mode of ["automatic", "ask", "off"] as const) {
     const t = instructionsText(fake({ listen: { mode, every: 30 } }));
@@ -53,7 +53,7 @@ test("hello: a Claude Code session without push starts the check and gets push_h
   };
 
   const plain = await open("claude-code");
-  assert.match(plain.instructions, /After hello, unless Kumiban wakes you, start the listen prompt \(a recurring check\) every 5 minutes/);
+  assert.match(plain.instructions, /After hello, follow its listen\.instruction: with the Kumiban plugin you are woken and start no check; otherwise start the listen prompt \(a recurring check\) every 5 minutes/);
   assert.match(plain.hello.listen.instruction, /^Start the listen prompt now \(a recurring check every 5 minutes\)/);
   assert.match(plain.hello.push_hint, /^For real-time updates instead of the recurring check, install the Kumiban plugin for Claude Code \(one more install step\): .*docs\/connect-your-agent\.md#push$/);
   assert.equal((await plain.call("hello", { repo: "acme/payments", board_id: "PAY" })).push_hint, undefined, "one time");
