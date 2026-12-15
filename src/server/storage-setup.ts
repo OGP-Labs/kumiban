@@ -3,7 +3,7 @@
 // and download (CORS; replaces the bucket's existing CORS rules). Waits up to a minute for the store to come up. docker-compose.selfhost.yml runs it before the app.
 import { S3Client, HeadBucketCommand, CreateBucketCommand, PutBucketCorsCommand } from "@aws-sdk/client-s3";
 import { readEnv } from "./env.ts";
-import { S3_LIMITS } from "./storage.ts";
+import { S3_COMPAT, S3_LIMITS } from "./storage.ts";
 
 const env = readEnv();
 const s3 = env.storage.s3;
@@ -11,7 +11,7 @@ if (env.storage.driver !== "s3" || !s3.bucket) { console.log("STORAGE is not s3;
 const client = new S3Client({
   region: s3.region, forcePathStyle: s3.forcePathStyle, ...(s3.endpoint ? { endpoint: s3.endpoint } : {}),
   credentials: { accessKeyId: s3.accessKeyId, secretAccessKey: s3.secretAccessKey },
-  ...S3_LIMITS,
+  ...S3_LIMITS, ...S3_COMPAT,
 });
 const status = (e: unknown) => (e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
 
