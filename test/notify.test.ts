@@ -15,7 +15,7 @@ import { deliverSlackPosts } from "../src/server/slack-posts.ts";
 import { decisionAnsweredEmail, decisionWaitingEmail, mentionEmail, reminderEmail } from "../src/server/email/notifications.ts";
 import crypto from "node:crypto";
 
-const MIN = 60e3;
+const MIN = 60e3, HOUR = 60 * MIN;
 const SLACK = { clientId: "cid", clientSecret: "csecret", signingSecret: "ssecret", tokenKey: Buffer.alloc(32, 3) };
 type B = ReturnType<typeof browser>;
 
@@ -247,31 +247,122 @@ test("one-click unsubscribe turns that type off without signing in", async () =>
   await w.h.close();
 });
 
-test("hourly reminder: after 1 h waiting, not while active in the app, at most once an hour", async () => {
+// Decision reminders back off per decision and person: the first after 1 h waiting, the next 3 h after that (4 h in),
+// then one a day; only inside active hours, where a late one keeps its place in the steps.
+const reminders = (h: H) => mailsTo(h, "ana@example.test").filter((x) => /decisions? (is|are) waiting on you$/.test(x.subject));
+const remind = (w: Awaited<ReturnType<typeof world>>) => sendReminders(w.deps, w.h.clock.now());
+const allDay = { events: { ...DEFAULT_MATRIX, ask: { email: false, slack: false }, reminder: { email: true, slack: true } }, activeFrom: 0, activeTo: 0, timeZone: "UTC", weekdaysOnly: false };
+
+test("reminders back off: after 1 h, then 4 h in, then once a day; not while active in the app", async () => {
   const w = await world();
-  await w.ana.put("/api/me/notifications", { events: { ...DEFAULT_MATRIX, ask: { email: false, slack: false }, reminder: { email: true, slack: true } }, activeFrom: 0, activeTo: 0, timeZone: "UTC", weekdaysOnly: false });
+  await w.ana.put("/api/me/notifications", allDay);
   await w.ask("Still waiting?");
   w.h.clock.advance(30 * MIN);
-  await sendReminders(w.deps, w.h.clock.now());
-  assert.equal(mailsTo(w.h, "ana@example.test").filter((x) => /are waiting|is waiting on you$/.test(x.subject)).length, 0, "not an hour yet");
+  await remind(w);
+  assert.equal(reminders(w.h).length, 0, "not an hour yet");
   w.h.clock.advance(35 * MIN);
   await w.ana.get("/api/me"); // opened Kumiban this hour
-  await sendReminders(w.deps, w.h.clock.now());
-  assert.equal(mailsTo(w.h, "ana@example.test").filter((x) => /decision is waiting on you$/.test(x.subject)).length, 0, "opened the app this hour");
-  w.h.clock.advance(61 * MIN);
-  await sendReminders(w.deps, w.h.clock.now());
-  const r = mailsTo(w.h, "ana@example.test").filter((x) => /decision is waiting on you$/.test(x.subject));
-  assert.equal(r.length, 1);
-  assert.match(r[0]!.text, /Still waiting\?\n {3}Claude Code · Ana · Payments v2 · waiting 2 h/);
-  w.h.clock.advance(30 * MIN);
-  await sendReminders(w.deps, w.h.clock.now());
-  assert.equal(mailsTo(w.h, "ana@example.test").filter((x) => /decision is waiting on you$/.test(x.subject)).length, 1, "once an hour");
-  // answered: nothing more to remind
-  const [dec] = await w.h.db.select().from(decisions);
-  await w.h.db.update(decisions).set({ status: "resolved" }).where(eq(decisions.id, dec!.id));
-  w.h.clock.advance(2 * 3600e3);
-  await sendReminders(w.deps, w.h.clock.now());
-  assert.equal(mailsTo(w.h, "ana@example.test").filter((x) => /decision is waiting on you$/.test(x.subject)).length, 1);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 0, "opened the app this hour");
+  w.h.clock.advance(61 * MIN); // 2 h 06 in
+  await remind(w);
+  assert.equal(reminders(w.h).length, 1, "first");
+  assert.match(reminders(w.h)[0]!.text, /Still waiting\?\n {3}Claude Code · Ana · Payments v2 · waiting 2 h/);
+  w.h.clock.advance(60 * MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 1, "not hourly any more");
+  w.h.clock.advance(119 * MIN); // 2 h 59 after the first
+  await remind(w);
+  assert.equal(reminders(w.h).length, 1, "the second waits 3 h after the first");
+  w.h.clock.advance(2 * MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 2, "second");
+  w.h.clock.advance(12 * HOUR);
+  await remind(w);
+  w.h.clock.advance(11 * HOUR + 58 * MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 2, "the third waits a day");
+  w.h.clock.advance(3 * MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 3, "third, a day after the second");
+  w.h.clock.advance(23 * HOUR);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 3);
+  w.h.clock.advance(HOUR + MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 4, "then daily");
+  await w.h.close();
+});
+
+test("reminders: one outside active hours waits for the next start and the steps don't reset", async () => {
+  const w = await world();
+  await w.ana.put("/api/me/notifications", { ...allDay, activeFrom: 9, activeTo: 17 });
+  w.h.clock.advance(2 * HOUR); // 14:00 UTC
+  await w.ask("After hours?");
+  w.h.clock.advance(HOUR + MIN); // 15:01
+  await remind(w);
+  assert.equal(reminders(w.h).length, 1, "first, inside active hours");
+  w.h.clock.advance(3 * HOUR + 2 * MIN); // 18:03: the second is due, but outside active hours
+  await remind(w);
+  w.h.clock.advance(5 * HOUR); // 23:03
+  await remind(w);
+  assert.equal(reminders(w.h).length, 1, "held outside active hours");
+  w.h.clock.advance(10 * HOUR); // 09:03 next day
+  await remind(w);
+  assert.equal(reminders(w.h).length, 2, "sent when the hours start");
+  for (const step of [HOUR, 3 * HOUR, 3 * HOUR + 56 * MIN]) { w.h.clock.advance(step); await remind(w); } // 10:03, 13:03, 16:59
+  assert.equal(reminders(w.h).length, 2, "the next is a day later, not a fresh 1 h / 4 h");
+  w.h.clock.advance(16 * HOUR + 5 * MIN); // 09:04 the day after
+  await remind(w);
+  assert.equal(reminders(w.h).length, 3, "daily from where it was");
+  await w.h.close();
+});
+
+test("reminders stop once the decision is answered or withdrawn", async () => {
+  const w = await world();
+  await w.ana.put("/api/me/notifications", allDay);
+  await w.ask("First?");
+  await w.ask("Second?");
+  w.h.clock.advance(HOUR + MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 1);
+  assert.equal(reminders(w.h)[0]!.subject, "2 decisions are waiting on you");
+  const decs = await w.h.db.select().from(decisions);
+  const first = decs.find((x) => x.title === "First?")!, second = decs.find((x) => x.title === "Second?")!;
+  await w.h.db.update(decisions).set({ status: "resolved" }).where(eq(decisions.id, first.id));
+  w.h.clock.advance(3 * HOUR + MIN);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 2);
+  assert.equal(reminders(w.h)[1]!.subject, "1 decision is waiting on you", "the answered one is gone");
+  assert.doesNotMatch(reminders(w.h)[1]!.text, /First\?/);
+  await w.h.db.update(decisions).set({ status: "withdrawn" }).where(eq(decisions.id, second.id));
+  w.h.clock.advance(3 * 24 * HOUR);
+  await remind(w);
+  assert.equal(reminders(w.h).length, 2, "withdrawn: nothing more");
+  await w.h.close();
+});
+
+test("reminders: decisions due at once go in one message; each keeps its own steps", async () => {
+  const w = await world();
+  await w.ana.put("/api/me/notifications", allDay);
+  await w.ask("Alpha?");
+  await w.ask("Beta?");
+  w.h.clock.advance(2 * HOUR);
+  await w.ask("Gamma?");
+  w.h.clock.advance(MIN);
+  await remind(w); // 2 h 01: Alpha and Beta are due for their first
+  assert.equal(reminders(w.h).length, 1);
+  assert.equal(reminders(w.h)[0]!.subject, "2 decisions are waiting on you");
+  w.h.clock.advance(HOUR); // 3 h 01: Gamma's first; Alpha and Beta wait for their second
+  await remind(w);
+  assert.equal(reminders(w.h).length, 2);
+  assert.equal(reminders(w.h)[1]!.subject, "1 decision is waiting on you");
+  assert.match(reminders(w.h)[1]!.text, /Gamma\?/);
+  w.h.clock.advance(2 * HOUR); // 5 h 01: Alpha and Beta, 3 h after their first, together again
+  await remind(w);
+  assert.equal(reminders(w.h).length, 3);
+  assert.equal(reminders(w.h)[2]!.subject, "2 decisions are waiting on you");
+  assert.doesNotMatch(reminders(w.h)[2]!.text, /Gamma\?/);
   await w.h.close();
 });
 
