@@ -1257,7 +1257,7 @@ Not in the §11i design update: billing screens (D-23), board templates and a St
 
 ## 11j. Design update (2026-12-15)
 
-The gaps collected since the 2026-12-14 update (KB-39), drawn against main at v1.16.0. Prototype: dev panel → **Design update 2026-12-15**.
+The gaps collected since the 2026-12-14 update, drawn against main at v1.16.0. Prototype: dev panel → **Design update 2026-12-15**.
 
 1. **No Free card limit** (D-23). Settings › Workspace reads "5 of 3 boards · unlimited cards and agents · files up to 10 MB each"; Billing "5 of 3 boards used · unlimited cards and agents" and "On Free: Unlimited agents and cards, all features, 3 editable boards"; the Pro cancel box and the Trello import warning count boards only; the dev panel's "At card limit" is gone. Emails: `downgraded-free` "Cards and agents stay unlimited; files up to 10 MB each."; `pro-canceled` "unlimited agents and cards, all features, 3 editable boards"; `card-limit` is retired (marked in the template; out of the gallery). Landing, billing on: Free lists "Unlimited cards". See "Free card limit: removed".
 2. **Slack gallery = live messages.** Every payload in the prototype's Slack gallery is now `design/slack/*.json` (and `minimal.json`) as they are: no "Open decision"/"Open card" link buttons, the title is the link, no separate Answer button (option buttons answer; "Something else" through the title link). Buttons without a link draw as buttons.

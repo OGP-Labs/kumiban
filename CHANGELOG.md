@@ -12,7 +12,7 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ### Design update 2026-12-15
 
-The gaps collected since the 2026-12-14 update (KB-39), drawn against main at v1.16.0. Everything is in the SPEC's 2026-12-15 design update; prototype: dev panel → Design update 2026-12-15.
+The gaps collected since the 2026-12-14 update, drawn against main at v1.16.0. Everything is in the SPEC's 2026-12-15 design update; prototype: dev panel → Design update 2026-12-15.
 
 - `Prototype` **No Free card limit** (D-23): Settings › Workspace and Billing, the Pro cancel box and the Trello import warning count boards only; `atCardLimit` is a no-op and `FREE_CARDS` is Infinity so older layers keep working; the dev panel's "At card limit" is gone (`app.js`, `settings.js`, `import.js`, `board-settings.js`, `dev/panel.js`).
 - `Design` Emails `downgraded-free` and `pro-canceled` drop the 100 cards; `card-limit` is marked retired in its template and left out of the gallery (snapshots `downgraded-free*`, `pro-canceled*` changed). The code removes `cardLimitEmail`, its caller, samples and snapshots with the template.
@@ -98,7 +98,7 @@ The measured design check is clean again: it showed 9 differences between the ap
 
 ## 1.15.10 — 2026-12-15
 
-Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15 (KB-74). Replaces Dependabot pull requests #9 and #12.
+Major upgrades: Node 26, Vite 8, React Router 8, markdown-it 15. Replaces Dependabot pull requests #9 and #12.
 
 - `Code` Version 1.15.10 (`package.json`, `package-lock.json`).
 - `Code` **Node 24 → 26** everywhere at once: both Docker stages on `node:26-bookworm-slim` (`Dockerfile`), every `actions/setup-node` in CI (`.github/workflows/ci.yml`), `engines` `26.x` (`package.json`, `package-lock.json`). No code change: nothing here uses what Node 26 removed (`http` `writeHeader()`, the `_stream_*` modules, `--experimental-transform-types`, `module.register()`). The bridge keeps `>=24` (`bridge/package.json`): it runs on the user's own Node and needs nothing newer.
