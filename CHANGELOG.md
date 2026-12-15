@@ -38,6 +38,13 @@ Not done, or done differently:
 - **`test/design-css-parity.test.ts` fails until the app ports 12 new classes:** `passbtn`, `passlnk`, `passlist`, `wfstepsbox`, `wfsteps`, `wfstepcols`, `wfsh`, `setgrp`, `npgrp`, `npchan`, `slkfeat`, `slkadd`. That's the port list, not a baseline addition.
 - **Spending-limit default** changed to email and Slack on in the prototype; the app's default (`deliverFor`) should follow.
 
+## 1.15.9 — 2026-12-15
+
+- `Code` A Claude Code session with the Kumiban plugin no longer starts the 5-minute listen check. The server instructions sent at connect said "unless Kumiban wakes you", which a session can't know before hello; they now say to follow hello's `listen.instruction`, which tells a plugin session it is woken and starts no check. The `listen` prompt says the same (`src/server/agents/playbook.ts`).
+- `Docs` Agent playbook §9: hello's `listen.instruction` decides; a plugin session never starts the check (`docs/agent-playbook.md`).
+- `Tests` `test/auto-listen.test.ts`, `test/release-1-5-3-listen.test.ts`.
+- `Code` Version 1.15.9 (`package.json`, `package-lock.json`).
+
 ## 1.15.8 — 2026-12-15
 
 Dependency updates, grouped into one release.
