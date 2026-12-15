@@ -18,7 +18,9 @@ Migrations run when the new version starts. They only move forward, so write the
 
 ## Dependency updates
 
-Dependabot (`.github/dependabot.yml`) opens grouped pull requests every Monday at 06:00 IST: npm minor and patch updates in one, majors in another, and one each for the bridge, GitHub Actions and the Docker base image. Security fixes come as soon as an alert appears, grouped too. A dependency pull request without a version bump ships with the next release.
+Dependabot (`.github/dependabot.yml`) opens grouped pull requests every Monday at 06:00 IST: npm minor and patch updates in one, majors in another, and one each for the bridge, GitHub Actions and the Docker base image. Security fixes come as soon as an alert appears, grouped too.
+
+Dependency pull requests always ship together as one release: rather than merging Dependabot's pull requests one by one, a maintainer combines the ones to take into a single pull request (merge each Dependabot branch into it), bumps the patch version, lists every package in `CHANGELOG.md`, and merges that; auto-release then ships it. Dependabot closes its own pull requests once `main` has the new versions. Majors that need code changes stay out of the group and get their own pull request.
 
 ## Rolling back
 
