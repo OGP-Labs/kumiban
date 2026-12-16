@@ -20,8 +20,8 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "../..")
 const LANDING = path.join(ROOT, "design/landing-page");
 // SPA routes; everything else that isn't a file is a 404 (still rendered by the SPA)
 const SPA = /^\/(app(\/.*)?|w\/[^/]+(\/.*)?|signin|signup|check-email|verify|forgot|reset|invite\/[A-Za-z0-9_-]+|setup|welcome|privacy|terms|authorize|integrations\/slack)\/?$/; // 1.13.0: Kumiban for Slack
-// /privacy and /terms stay noindex (meta tag and X-Robots-Tag) until a lawyer has reviewed the legal text (SPEC "System pages")
-const PLACEHOLDER = /^\/(privacy|terms)\/?$/;
+// /privacy and /terms are public and indexable: the app shell's noindex meta tag is taken out for them (SPEC "Search and sharing")
+const LEGAL = /^\/(privacy|terms)\/?$/;
 const ROOT_FILES: Record<string, string> = {
   "favicon.ico": "image/x-icon", "favicon.svg": "image/svg+xml", "apple-touch-icon.png": "image/png", "og-image.png": "image/png",
   "product-board.webp": "image/webp", "robots.txt": "text/plain; charset=utf-8", "sitemap.xml": "application/xml; charset=utf-8",
@@ -138,7 +138,7 @@ export function web(deps: Deps) {
 
   // the app's page, with the boot block for this session (not while down for maintenance: the app fetches and shows that).
   // Static files, assets and the landing page are not rate limited.
-  const spa = async (c: Context<AppEnv>, status: 200 | 404 | 503, noindexHeader = false) => {
+  const spa = async (c: Context<AppEnv>, status: 200 | 404 | 503, indexable = false) => {
     let body = index ?? "<!doctype html><title>Kumiban</title><p>The web app isn't built. Run <code>npm run build:web</code>, or use <code>npm run dev:web</code>.</p>";
     // the boot block costs the same queries as GET /api/config + /api/me, so it counts against the same per-IP API budget
     // (src/server/app.ts); over it, the page goes without, and the app's own fetches get the API's usual 429
@@ -149,8 +149,9 @@ export function web(deps: Deps) {
         body = body.includes('<div id="root"></div>') ? body.replace('<div id="root"></div>', () => `${boot}\n<div id="root"></div>`) : body + boot;
       } catch (e) { log("warn", "boot block failed; the app fetches config and me itself", { error: safeError(e) }); }
     }
+    if (indexable) body = body.replace('<meta name="robots" content="noindex">', "");
     // personal (the boot block names the person and their workspaces): never stored, by the browser or any shared cache
-    return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", vary: "Cookie", ...(status === 503 ? { "retry-after": "600" } : {}), ...(noindexHeader ? { "x-robots-tag": "noindex" } : {}) } });
+    return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", vary: "Cookie", ...(status === 503 ? { "retry-after": "600" } : {}) } });
   };
 
   // hashed build files never change
@@ -180,7 +181,7 @@ export function web(deps: Deps) {
       if (deps.env.firstRunSetup && !(await deps.db.select({ id: users.id }).from(users).limit(1)).length) return c.redirect("/setup", 302);
       return c.body(landing, 200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", ...(landingCsp ? { "content-security-policy": landingCsp } : {}) });
     }
-    return SPA.test(p) ? spa(c, 200, PLACEHOLDER.test(p)) : spa(c, 404);
+    return SPA.test(p) ? spa(c, 200, LEGAL.test(p)) : spa(c, 404);
   });
   return app;
 }

@@ -29,7 +29,7 @@ When we add a provider, we update this page 30 days before it starts and email w
 (table: `retentionRows`)
 
 ## 7. Deleting and exporting
-Export a workspace from Settings › Workspace › Data and privacy. Delete your account in Settings › Account, and a workspace (owners) in the Danger zone. Deletion happens at once.
+Export a workspace from Settings › Workspace › Data and privacy. Delete your account in Settings › Account, and a workspace (owners) in the Danger zone. Deletion happens at once in Kumiban. Copies in our database host’s backups are removed as those backups expire on the host’s regular schedule.
 
 ## 8. Security
 Data is encrypted in transit (HTTPS), and our database host encrypts data at rest. Secrets Kumiban stores (tokens for connected services, webhook signing secrets and Trello API keys) are also encrypted by Kumiban before they are saved (AES-256-GCM). Passwords use Argon2id and agent tokens are stored hashed. Every read and write is checked on the server against who can see what. Report a security issue through our security page.

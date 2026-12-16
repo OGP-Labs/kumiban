@@ -6,6 +6,14 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.17.5 — 2026-12-16
+
+Search engines can list the Privacy and Terms pages, and the privacy page says how deleted data leaves backups.
+
+- `Code` `/privacy` and `/terms` are indexable: the server takes the app shell's `noindex` meta tag out for them and no longer sends `X-Robots-Tag: noindex` (`src/server/web.ts`). Both pages are in the sitemap (`design/landing-page/sitemap.xml`). SPEC "Search and sharing".
+- `Docs` Privacy › Deleting and exporting: "Deletion happens at once" now adds that copies in the database host's backups are removed as those backups expire on the host's schedule (`src/web/ui/lib/legal.ts`, `design/legal/privacy.md`). No backup period is named.
+- Tests: `test/web.test.ts` (legal pages indexable and in the sitemap), new `test/release-1-17-5-legal.test.ts`.
+
 ## 1.17.4 — 2026-12-16
 
 The Privacy and Terms pages are up to date: no placeholders left, the real service providers, accurate cookie and encryption wording, and invite-only sign-up.

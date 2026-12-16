@@ -75,7 +75,7 @@ test("landing at / for signed-out visitors; /setup first on a fresh server; /app
   await h.close();
 });
 
-test("SPA routes get the app (noindex), /privacy and /terms stay noindex while placeholders, unknown paths 404, assets are immutable", async () => {
+test("SPA routes get the app (noindex), /privacy and /terms are indexable and in the sitemap, unknown paths 404, assets are immutable", async () => {
   const h = await make();
   for (const p of ["/app", "/app/decisions", "/w/acme", "/w/acme/decisions/D-16", "/w/no-such-team/b/PAY/x", "/signin", "/signup", "/reset", "/invite/abc_DEF-1", "/setup", "/welcome", "/integrations/slack"]) { // 1.13.0: Kumiban for Slack. /w/<short-name>/…: the same page whether or not it exists
     const r = await h.app.request(p);
@@ -85,11 +85,11 @@ test("SPA routes get the app (noindex), /privacy and /terms stay noindex while p
   for (const p of ["/privacy", "/terms"]) {
     const r = await h.app.request(p);
     assert.equal(r.status, 200, p);
-    assert.equal(r.headers.get("x-robots-tag"), "noindex", p);
-    assert.match(await r.text(), /<meta name="robots" content="noindex">/, p);
+    assert.equal(r.headers.get("x-robots-tag"), null, p);
+    assert.doesNotMatch(await r.text(), /noindex/, p);
   }
   const sitemap = await (await h.app.request("/sitemap.xml")).text();
-  assert.ok(!sitemap.includes("/privacy") && !sitemap.includes("/terms"));
+  assert.ok(sitemap.includes("/privacy</loc>") && sitemap.includes("/terms</loc>"));
   assert.equal((await h.app.request("/no/such/page")).status, 404);
   const a = await h.app.request("/assets/app-abc.js");
   assert.deepEqual([a.status, a.headers.get("cache-control")], [200, "public, max-age=31536000, immutable"]);
