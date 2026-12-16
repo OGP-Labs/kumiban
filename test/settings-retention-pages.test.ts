@@ -319,17 +319,13 @@ test("legal pages: every heading in order, the fixed content sentence, the reten
   assert.deepEqual(LEGAL.privacy.sections[5]!.body, [{ k: "retention" }]);
   assert.deepEqual(LEGAL.privacy.sections[4]!.body.map((b) => b.k), ["p", "subprocessors", "p"]);
 });
-// Nothing ships while a placeholder is left. The release check runs it with LEGAL_FINAL=1; until the
-// legal text is supplied the pages stay noindex and this is skipped.
-test("legal pages: no [Legal text] or [bracketed] placeholder is left", { skip: process.env.LEGAL_FINAL === "1" ? false : "placeholders until the legal text is supplied (LEGAL_FINAL=1 in the release check)" }, () => {
+// Nothing ships while a placeholder is left (1.17.4: none are; more in test/release-1-17-4-legal.test.ts)
+test("legal pages: no [Legal text] or [bracketed] placeholder is left", () => {
   assert.deepEqual([...placeholdersIn(LEGAL.privacy), ...placeholdersIn(LEGAL.terms)], []);
 });
-test("legal pages: the placeholder finder sees the brackets left in the draft", () => {
-  const left = placeholdersIn(LEGAL.privacy);
-  assert.ok(!left.some((x) => x.startsWith("[Legal text]")), "the draft replaced every box");
-  assert.ok(left.some((x) => x.includes("[registered address]")) && !left.some((x) => x.includes("[legal name of")) && left.some((x) => x.includes("[backup period]")));
-  assert.ok(placeholdersIn(LEGAL.terms).some((x) => x.includes("[jurisdiction]")));
-  assert.ok(left.includes("[Backup period]") && !left.includes("[Month DD, YYYY]"));
+test("legal pages: the placeholder finder sees a box and a bracket", () => {
+  const draft = { ...LEGAL.terms, sections: [{ title: "x", body: [{ k: "ph" as const, t: "to write" }, { k: "p" as const, t: "limited to [amount]" }] }] };
+  assert.deepEqual(placeholdersIn(draft), ["[Legal text] to write", "limited to [amount]"]);
 });
 
 /* ---------- items 1–3: landing ---------- */

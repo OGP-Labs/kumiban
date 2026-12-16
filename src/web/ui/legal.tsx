@@ -27,9 +27,10 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
       case "ph": return <div key={j} className="lgph"><b>[Legal text]</b> {b.t}</div>;
       case "fixed": return <div key={j} className="lgfixed"><p><b>{b.lead}</b> {b.t}</p></div>;
       case "subprocessors": return <table key={j}><thead><tr><th>Provider</th><th>What for</th><th>Where</th></tr></thead><tbody>{SUBPROCESSORS.map((r) => <tr key={r[0]}>{r.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table>;
-      case "retention": return <table key={j}><thead><tr><th>What</th><th>How long</th></tr></thead><tbody>{retentionRows(keep).map(([a, b2]) => <tr key={a}><td>{a}</td><td>{b2}</td></tr>)}<tr><td>Backups</td><td>[Backup period]</td></tr></tbody></table>;
+      case "retention": return <table key={j}><thead><tr><th>What</th><th>How long</th></tr></thead><tbody>{retentionRows(keep).map(([a, b2]) => <tr key={a}><td>{a}</td><td>{b2}</td></tr>)}</tbody></table>;
       case "ul": return <ul key={j}>{b.items.map(([lead, t]) => <li key={lead}><b>{lead}</b> {gaps(t)}</li>)}</ul>;
-      case "contact": return <div key={j} className="tgrid">{b.rows.map(([l, v]) => <Fragment key={l}><span className="muted">{l}</span><span>{gaps(v)}</span></Fragment>)}</div>;
+      // Email: the server's CONTACT_EMAIL (never written into the repo); without one, the footer's GitHub link
+      case "contact": return <div key={j} className="tgrid">{contactEmail ? <><span className="muted">Email</span><span><a href={`mailto:${contactEmail}`}>{contactEmail}</a></span></> : <><span className="muted">Questions</span><span><a href={`${repo}/issues`} target="_blank" rel="noopener noreferrer">On GitHub</a></span></>}{b.rows.map(([l, v]) => <Fragment key={l}><span className="muted">{l}</span><span>{gaps(v)}</span></Fragment>)}</div>;
     }
   };
   return (
@@ -49,7 +50,7 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
           {d.sections.map((s, i) => <section key={s.title} id={`lg-${i}`}><h2>{i + 1}. {s.title}</h2>{s.body.map(block)}</section>)}
         </article>
       </div>
-      <footer className="lgfoot"><span>© 2026 OGP Labs PTE. LTD.</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href={`${repo}/security`} target="_blank" rel="noopener noreferrer">Security</a>
+      <footer className="lgfoot"><span>© 2026 OGP Labs Pte. Ltd.</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href={`${repo}/security`} target="_blank" rel="noopener noreferrer">Security</a>
         {contactEmail ? <a href={`mailto:${contactEmail}`}>Contact</a> : <a href={`${repo}/issues`} target="_blank" rel="noopener noreferrer">Questions on GitHub</a>}</footer>
     </div>
   );

@@ -20,7 +20,7 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "../..")
 const LANDING = path.join(ROOT, "design/landing-page");
 // SPA routes; everything else that isn't a file is a 404 (still rendered by the SPA)
 const SPA = /^\/(app(\/.*)?|w\/[^/]+(\/.*)?|signin|signup|check-email|verify|forgot|reset|invite\/[A-Za-z0-9_-]+|setup|welcome|privacy|terms|authorize|integrations\/slack)\/?$/; // 1.13.0: Kumiban for Slack
-// /privacy and /terms stay noindex (meta tag and X-Robots-Tag) while their legal text is a placeholder (SPEC "System pages")
+// /privacy and /terms stay noindex (meta tag and X-Robots-Tag) until a lawyer has reviewed the legal text (SPEC "System pages")
 const PLACEHOLDER = /^\/(privacy|terms)\/?$/;
 const ROOT_FILES: Record<string, string> = {
   "favicon.ico": "image/x-icon", "favicon.svg": "image/svg+xml", "apple-touch-icon.png": "image/png", "og-image.png": "image/png",
