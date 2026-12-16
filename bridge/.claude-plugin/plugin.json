@@ -1,7 +1,7 @@
 {
   "name": "kumiban",
   "displayName": "Kumiban",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Kumiban for Claude Code: the Kumiban MCP tools, plus a wake when someone answers, comments or messages your agent.",
   "author": { "name": "Kumiban contributors" },
   "homepage": "https://kumiban.com",

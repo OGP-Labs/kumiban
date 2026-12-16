@@ -6,7 +6,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { place, siblings } from "../positions.ts";
 import { boards, labels, lists } from "../db/schema.ts";
-import { moveAllCards, sortListCards } from "../routes/boards.ts";
+import { freeLabelColor, moveAllCards, sortListCards } from "../routes/boards.ts";
 import type { SortBy } from "../routes/boards.ts";
 import { can } from "../access.ts";
 import { UUID_RE } from "../../shared/ids.ts";
@@ -153,7 +153,7 @@ const colorOf = (v: unknown) => {
 
 export async function createLabel(ag: Ag, x: { board_id?: unknown; name?: unknown; color?: unknown }) {
   const b = await gate(ag, x.board_id);
-  const name = str(x.name, 40), color = colorOf(x.color) ?? "blue";
+  const name = str(x.name, 40), picked = colorOf(x.color);
   if (!name) throw new AgentError(400, "name is required.");
   const db = ag.d.db;
   const all = await db.select().from(labels).where(eq(labels.boardId, b.id)).orderBy(sql`${labels.position} collate "C", ${labels.id}`);
@@ -161,6 +161,7 @@ export async function createLabel(ag: Ag, x: { board_id?: unknown; name?: unknow
   if (same) throw new AgentError(409, `${b.name} already has a label "${same.name}" (${same.id}).`);
   const l = await db.transaction(async (tx) => {
     const { position } = await place(tx, siblings.labels(b.id), null, {}, ag.d.now());
+    const color = picked ?? await freeLabelColor(tx, b.id);
     const [l] = await tx.insert(labels).values({ boardId: b.id, name, color, position, createdAt: ag.d.now() }).returning();
     if (!l) throw new Error("label insert returned nothing");
     await log(ag, tx, b, null, "label_added", { labelId: l.id, name });

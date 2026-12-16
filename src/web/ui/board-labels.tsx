@@ -4,7 +4,7 @@
 // Only people who can edit the board see these controls; the server checks it again (SPEC §3.1).
 import { useEffect, useState } from "react";
 import { undoCopy } from "./lib/undo-copy.ts";
-import { LABEL_KEYS, keyName, labelKey } from "../../shared/palette.ts";
+import { LABEL_KEYS, keyName, labelKey, pickUnusedColor } from "../../shared/palette.ts";
 import type { PaletteKey } from "../../shared/palette.ts";
 import type { BoardData, Label } from "../integration/types.ts";
 import { errMsg } from "../integration/errors.ts";
@@ -15,9 +15,10 @@ import { PI, colorVar } from "./components/icons.tsx";
 import type { CSSProperties } from "react";
 import { createLabel, deleteLabel, restoreLabel, updateLabel } from "../integration/boards.ts";
 
-// the label colours: eight palette keys (no free colour picker); new labels take the next one
+// the label colours: eight palette keys (no free colour picker); a new label takes one no label on the board has, else
+// one of the least used (src/shared/palette.ts pickUnusedColor)
 export const LABEL_COLORS: readonly string[] = LABEL_KEYS;
-const nextColor = (ls: Label[]) => LABEL_COLORS[ls.length % LABEL_COLORS.length] as string;
+const nextColor = (ls: Label[]) => pickUnusedColor(LABEL_COLORS, ls.map((l) => l.color));
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 export const MAX_LABEL = 40;
 

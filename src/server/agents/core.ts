@@ -1236,7 +1236,7 @@ export const TOOLS: Tool[] = [
   { name: "move_list_cards", description: "Move every open card in a list to the end of another list on the same board, in order. Needs \"Edit lists and labels\".",
     inputSchema: obj({ board_id: str("board id or prefix"), list_id: str("list id or name to empty"), to_list: str("list id or name") }, ["list_id", "to_list"]), run: (a, x) => moveListCards(a, x) },
   { name: "create_label", description: "Add a label to a board. Needs \"Edit lists and labels\".",
-    inputSchema: obj({ board_id: str("board id or prefix"), name: str("label name, max 40"), color: { type: "string", enum: [...LABEL_KEYS], description: "default blue" } }, ["name"]), run: (a, x) => createLabel(a, x) },
+    inputSchema: obj({ board_id: str("board id or prefix"), name: str("label name, max 40"), color: { type: "string", enum: [...LABEL_KEYS], description: "default: one the board's labels don't use yet" } }, ["name"]), run: (a, x) => createLabel(a, x) },
   { name: "rename_label", description: "Rename a label or change its colour. Needs \"Edit lists and labels\".",
     inputSchema: obj({ board_id: str("board id or prefix"), label_id: str("label id or name"), name: str("new name, max 40"), color: { type: "string", enum: [...LABEL_KEYS] } }, ["label_id"]), run: (a, x) => renameLabel(a, x) },
   { name: "update_board", description: "Edit a board's description (what the board is for). Only the description: names, prefixes, visibility and people stay a person's job. Needs \"Edit lists and labels\".",

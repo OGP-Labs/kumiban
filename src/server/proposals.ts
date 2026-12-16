@@ -22,7 +22,7 @@ import { publish } from "./events.ts";
 import { decisionKeys, readDecisionNotifications, sendWake, sleepUntilWoken, wake } from "./decisions.ts";
 import type { Ag } from "./agents/core.ts";
 import { AgentError, boardsFor, normRepo, notPaused } from "./agents/core.ts";
-import { DEFAULT_LABELS, DEFAULT_LISTS, log as boardLog, prefixFrom } from "./routes/boards.ts";
+import { DEFAULT_LABELS, DEFAULT_LISTS, freeBoardColor, log as boardLog, prefixFrom } from "./routes/boards.ts";
 import { inferWorkflow, mappedTemplateOf } from "../shared/workflow.ts";
 import { UUID_RE as UUID } from "../shared/ids.ts";
 import { isUniqueViolation } from "./db/errors.ts";
@@ -303,7 +303,7 @@ export async function markLimit(db: DB, dec: Decision) {
 // gets the new board), the board's activity says where it came from; then the outcome goes to the agent
 export async function createFromProposal(tx: Tx, dec: Decision, by: { id: string; name: string }, agent: { id: string; name: string; boardScope: string[] | null }, v: { name: string; prefix: string; lists: string[]; visibility: "workspace" | "private"; repo: string | null; edited: boolean }, now: Date) {
   const { position } = await place(tx, siblings.boards(dec.workspaceId), null, {}, now);
-  const [b] = await tx.insert(boards).values({ workspaceId: dec.workspaceId, name: v.name, prefix: v.prefix, color: "blue", visibility: v.visibility, createdBy: by.id, repo: v.repo, position, createdAt: now, updatedAt: now }).returning();
+  const [b] = await tx.insert(boards).values({ workspaceId: dec.workspaceId, name: v.name, prefix: v.prefix, color: await freeBoardColor(tx, dec.workspaceId), visibility: v.visibility, createdBy: by.id, repo: v.repo, position, createdAt: now, updatedAt: now }).returning();
   if (!b) throw new Error("board insert returned nothing");
   if (v.visibility === "private") await tx.insert(boardMembers).values({ boardId: b.id, userId: by.id });
   const ps = generateNKeysBetween(null, null, v.lists.length);

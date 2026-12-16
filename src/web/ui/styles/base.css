@@ -76,7 +76,7 @@ label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-
 .xfoot{padding:6px 10px 4px;font-size:12px;color:var(--mut);line-height:1.4}
 .xsel.bare{display:inline-block}.xsel.bare>button{min-width:0;width:auto}.xsel.bare .xmenu{min-width:200px}
 .xbare{display:inline-flex;align-items:center;gap:3px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0 2px;border-radius:4px}
-.xbare:hover{background:var(--hov)}.xbare:focus-visible{outline:2px solid var(--ring)}.xbare svg{color:var(--mut)}
+.xbare:hover{background:var(--hov)}.xbare:focus-visible{outline:none;box-shadow:var(--ring)}.xbare svg{color:var(--mut)}
 .xmenu.up{top:auto;bottom:calc(100% + 4px)}
 .xmenu li{min-height:32px;padding:var(--s-xs) var(--s-md);border-radius:var(--r-ctl);cursor:pointer;display:flex;gap:var(--s-md);align-items:center;white-space:nowrap;font-size:var(--fs-sm);color:var(--ink)}
 .xmenu li[aria-selected=true]{background:var(--hov2);color:var(--ink);font-weight:500}.xmenu li.act{background:var(--hov2)}

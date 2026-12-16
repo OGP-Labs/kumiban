@@ -55,7 +55,8 @@ test("create, rename and recolour a label; bad input is refused; every change lo
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.deepEqual([r.json.label.name, r.json.label.color], ["Specs", "green"], "an old hex is stored as its palette key");
 
-  for (const bad of [{ name: "x", color: "purple" }, { name: "x".repeat(41), color: "#0369A1" }, { name: "x" }]) assert.equal((await w.owner.post(`/api/boards/${w.boardId}/labels`, bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ name: "x", color: "purple" }, { name: "x".repeat(41), color: "#0369A1" }]) assert.equal((await w.owner.post(`/api/boards/${w.boardId}/labels`, bad)).status, 400, JSON.stringify(bad));
+  // 1.17.3: no colour is no longer refused; the server picks one (test/release-1-17-3-default-colors.test.ts)
   assert.equal((await w.owner.patch(`/api/labels/${c.json.label.id}`, { color: "#12345" })).status, 400);
   assert.equal((await w.owner.patch("/api/labels/not-a-uuid", { name: "x" })).status, 404);
   assert.equal((await w.owner.patch("/api/labels/00000000-0000-4000-8000-000000000000", { name: "x" })).status, 404);

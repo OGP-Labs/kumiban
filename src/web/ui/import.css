@@ -21,7 +21,7 @@ dialog.dlg.imp{width:min(620px,calc(100vw - 32px))}
 .imlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);margin:0;padding:0;list-style:none;overflow:hidden}
 .imrow{display:flex;align-items:center;gap:var(--s-lg);padding:var(--s-md) 14px;min-height:52px}
 .imrow+.imrow{border-top:1px solid var(--line)}
-.imrow.hl{background:var(--sel)}.imrow.hl:focus-visible{outline:2px solid var(--ring)}
+.imrow.hl{background:var(--sel)}.imrow.hl:focus-visible{outline:none;box-shadow:inset var(--ring)}
 .imrow .grow{display:flex;flex-direction:column;min-width:0}
 .imrow .grow b{font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 label.imrow{cursor:pointer}label.imrow:hover{background:var(--hov)}
