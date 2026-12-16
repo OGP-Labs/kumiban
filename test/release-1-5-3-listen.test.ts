@@ -13,7 +13,7 @@ import { NOT_LISTEN_TIP } from "../src/shared/session-status.ts";
 const fake = (x: Partial<InstructionsInput> = {}): InstructionsInput => ({ name: "Robo · Lena", owner: "Lena Park", boards: [{ name: "Payments", prefix: "PAY" }],
   perms: { create: true, move: true, edit: true, post: true, archive: true, lists: true }, paused: true, instructions: null, ...x });
 
-test("pure: Automatically starts the recurring check unless pushed; Ask and Off unchanged; within 600 words", () => {
+test("pure: Automatically starts the recurring check unless pushed; Ask and Off unchanged; within 650 words", () => {
   const auto = listenInstruction({ mode: "automatic", every: 10 })!;
   assert.match(auto, /^Start the listen prompt now \(a recurring check every 10 minutes\) and tell your user in one line how to stop it\./);
   assert.match(auto, /If hello has push_hint, pass it on once\./);
@@ -25,7 +25,7 @@ test("pure: Automatically starts the recurring check unless pushed; Ask and Off 
   assert.equal(listenLine({ mode: "off", every: 2 }), "");
   for (const mode of ["automatic", "ask", "off"] as const) {
     const t = instructionsText(fake({ listen: { mode, every: 30 } }));
-    assert.ok(wordCount(t) <= 600, `${mode}: ${wordCount(t)} words`);
+    assert.ok(wordCount(t) <= 650, `${mode}: ${wordCount(t)} words`);
     assert.match(t, /How you hear things: Kumiban wakes you, your recurring check finds it, or tool results carry inbox/);
     assert.doesNotMatch(t, /never start a recurring check/);
   }

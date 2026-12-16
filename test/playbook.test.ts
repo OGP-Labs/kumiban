@@ -11,11 +11,16 @@ import { TOOLS } from "../src/server/agents/core.ts";
 const ALL = { create: true, move: true, edit: true, post: true, archive: true, lists: true };
 const fake = (x: Partial<InstructionsInput> = {}): InstructionsInput => ({ name: "Robo · Lena", owner: "Lena Park", boards: [{ name: "Payments", prefix: "PAY" }], perms: ALL, paused: true, instructions: null, ...x });
 
-test("the instructions stay at 600 words or fewer, whatever the permissions", () => {
+test("the instructions stay at 650 words or fewer, whatever the permissions", () => {
   for (const lists of [true, false]) {
     const n = wordCount(instructionsText(fake({ perms: { ...ALL, lists } })));
-    assert.ok(n <= 600, `${n} words`);
+    assert.ok(n <= 650, `${n} words`);
   }
+  // 1.17.2: how to treat a message from someone else, in the instructions and the playbook
+  const t = instructionsText(fake());
+  assert.match(t, /Reply to the sender by name and answer questions directly\./);
+  assert.match(t, /When someone else asks for a change, reply that it is picked up and ask the person running this session first; then tell them who asked what and what you replied\./);
+  assert.match(playbookText() ?? "", /Reply to the sender by name/);
   // the owner's instructions come last and aren't part of the budget
   const own = instructionsText(fake({ instructions: "Use the staging database." }));
   assert.ok(own.endsWith("Your owner's instructions:\nUse the staging database."));

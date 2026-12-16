@@ -177,11 +177,11 @@ test("lists outside the mapping, and boards with no stored mapping, have no step
   await w.h.close();
 });
 
-test("the instructions name the steps in one line, drop the old stage and after-merge lines, and stay within 600 words", () => {
+test("the instructions name the steps in one line, drop the old stage and after-merge lines, and stay within 650 words", () => {
   const ALL = { create: true, move: true, edit: true, post: true, archive: true, lists: false };
   for (const lists of [true, false]) {
     const t = instructionsText({ name: "Robo · Lena", owner: "Lena Park", boards: [{ name: "Payments", prefix: "PAY" }], perms: { ...ALL, lists }, paused: false, instructions: null });
-    assert.ok(wordCount(t) <= 600, `${wordCount(t)} words`);
+    assert.ok(wordCount(t) <= 650, `${wordCount(t)} words`);
     assert.ok(t.includes(STEPS_LINE));
     assert.match(t, /follow the steps the reply returns/);
     assert.match(t, /people merge and release/);
