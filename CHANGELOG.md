@@ -6,6 +6,19 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.17.4 — 2026-12-16
+
+The Privacy and Terms pages are up to date: no placeholders left, the real service providers, accurate cookie and encryption wording, and invite-only sign-up.
+
+- `Code` Version 1.17.4 (`package.json`, `package-lock.json`).
+- `Code` **Legal text** (`src/web/ui/lib/legal.ts`, mirrored in `design/legal/privacy.md` and `terms.md`; SPEC §11f item 14): every `[bracketed]` gap is filled or removed, so the "Draft for review" note no longer shows. Last updated December 16, 2026. The company is named "OGP Labs Pte. Ltd." with no address (footer of `src/web/ui/legal.tsx` too).
+- `Code` **Providers:** Railway (application servers, USA), Supabase (database and files, USA), Resend (email, USA), Cloudflare (CDN and network, global); Slack, GitHub and Trello only if a workspace connects them. Services not used on kumiban.com aren't listed.
+- `Code` **Privacy:** What we collect adds the tokens and IDs for connected services, webhook signing secrets and a workspace's Trello API key, stored encrypted. Cookies: the sign-in cookie, a 10-minute cookie while connecting a service such as Slack, and Cloudflare's own security cookies (was "the only cookie"). Security: our database host encrypts data at rest, and Kumiban encrypts stored secrets itself (AES-256-GCM, `src/server/secrets-key.ts`). New-provider notice is 30 days. Deleting no longer names a backup period, and the retention table has no Backups row.
+- `Code` **Terms:** accounts on kumiban.com are by invitation for now; "old enough to enter a binding contract where you live" replaces the fixed age; plan changes come 30 days ahead; Disclaimers and liability keeps "as is", the indirect-loss line and "Nothing limits liability that can't be limited by law", without a cap or governing law.
+- `Code` **Contact:** both pages' Contact section shows the server's `CONTACT_EMAIL` as a mail link (or the GitHub link when it is unset), so no address is written into the repository (`src/web/ui/legal.tsx`).
+- `Code` Tests: no placeholder on either page for any retention periods, the providers list, the liability text, invite-only, age, cookie, encryption and notice wording, and the contact email coming from `CONTACT_EMAIL` (`test/release-1-17-4-legal.test.ts`); the placeholder check now always runs instead of only with `LEGAL_FINAL=1` (`test/settings-retention-pages.test.ts`).
+- `Docs` `design/legal/README.md` describes the finished text. `DECISIONS.md`: no liability cap or governing law until a lawyer reviews. The prototype's legal screen is design-owned and unchanged. The pages stay noindex for now.
+
 ## 1.17.3 — 2026-12-16
 
 Focus rings that never showed, neutral mentions, Crisp lists on board backgrounds, unused default colours for new boards and labels, and one refresh at a time in the Claude Code plugin.
