@@ -135,7 +135,7 @@ export class Auth {
           return;
         } finally { this.releaseLock(file, mine); }
       }
-      if (!told) { this.d.log("Kumiban: another Claude Code session is signing in; waiting."); told = true; }
+      if (!told) { this.d.log("Kumiban: another Claude Code session is signing in or refreshing the sign-in; waiting."); told = true; }
       await this.d.sleep(LOCK_POLL_MS);
     }
   }
