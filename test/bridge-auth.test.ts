@@ -123,6 +123,7 @@ test("no saved sign-in, or a dead refresh token: PKCE sign-in in the browser, re
   assert.deepEqual(store.get(BASE), { client_id: "cl_new", refresh_token: "kbr_1" });
   assert.equal(closed(), 1, "the loopback listener is closed");
   assert.ok(logs.some((l) => l.includes(u.toString())), "the address is printed too");
+  assert.ok(logs.includes("Kumiban: approve the sign-in in your browser (a tab just opened)."), "a clear line says a tab opened");
   for (const l of logs) assert.doesNotMatch(l, /kba_|kbr_/, "tokens are never printed");
 
   // the refresh token dies: sign in again, keeping the registered client
@@ -227,4 +228,56 @@ test("a waiter doesn't wait forever: it gives up after the sign-in timeout", asy
   const a = new Auth(BASE, d);
   await assert.rejects(a.token(), /didn't finish/);
   assert.equal(opened.length, 0);
+});
+
+// 1.17.3: a plain refresh takes the lock too. Seven sessions wake together with one saved refresh token; the server
+// allows each refresh token twice and revokes the sign-in on a third use. Before, each session refreshed on its own
+// with the same saved token and the third one revoked everyone.
+function reuseServer() {
+  const uses = new Map<string, number>(); // refresh token -> times used
+  let n = 0, revoked = false;
+  const fetch = async (url: string, init?: RequestInit) => {
+    await new Promise((r) => setTimeout(r, 1)); // let concurrent requests interleave
+    if (url === `${BASE}/.well-known/oauth-protected-resource/mcp`) return Response.json({ resource: `${BASE}/mcp`, authorization_servers: [BASE] });
+    if (url === `${BASE}/.well-known/oauth-authorization-server`) return Response.json({ issuer: BASE, authorization_endpoint: `${BASE}/authorize`, token_endpoint: `${BASE}/token`, registration_endpoint: `${BASE}/register` });
+    if (url !== `${BASE}/token`) return new Response("no", { status: 404 });
+    const body = Object.fromEntries(new URLSearchParams(String(init?.body ?? "")));
+    const used = uses.get(body.refresh_token!);
+    if (revoked || used === undefined) return Response.json({ error: "invalid_grant" }, { status: 400 });
+    uses.set(body.refresh_token!, used + 1);
+    if (used + 1 >= 3) { revoked = true; return Response.json({ error: "invalid_grant" }, { status: 400 }); }
+    const refresh = `kbr_${++n}`; uses.set(refresh, 0);
+    return Response.json({ access_token: `kba_${n}`, token_type: "Bearer", expires_in: 3600, refresh_token: refresh });
+  };
+  return { fetch, uses, revoked: () => revoked, issue: (t: string) => uses.set(t, 0) };
+}
+
+test("seven sessions sharing one credentials file refresh together: each refresh token is used once, none is revoked", async () => {
+  const f = reuseServer(); f.issue("r_saved");
+  const store = new CredentialStore(tmp());
+  store.set(BASE, { client_id: "c1", refresh_token: "r_saved" });
+  const all = Array.from({ length: 7 }, (_, i) => {
+    const x = deps(store, { fetch: f.fetch, calls: [], valid: new Set() }, { alive: () => true });
+    x.d.pid = 5000 + i;
+    return x;
+  });
+  const tokens = await Promise.all(all.map((x, i) => new Auth(BASE, x.d).token(i % 2 === 0)));
+  assert.equal(f.revoked(), false, "the sign-in is not revoked");
+  assert.equal(new Set(tokens).size, 7, "each session has its own access token");
+  assert.equal(all.reduce((k, x) => k + x.opened.length, 0), 0, "no browser");
+  assert.ok([...f.uses.values()].every((u) => u <= 1), "no refresh token is sent twice");
+  assert.deepEqual(store.get(BASE), { client_id: "c1", refresh_token: "kbr_7" }, "the newest token is saved");
+  assert.equal(fs.existsSync(lockFile(store)), false, "the lock is removed");
+});
+
+test("a network failure during a locked refresh is not a sign-out and lets go of the lock", async () => {
+  const store = new CredentialStore(tmp());
+  store.set(BASE, { client_id: "c1", refresh_token: "r1" });
+  const f = fakeServer(); f.valid.add("r1");
+  const down = { ...f, fetch: async (u: string, init?: RequestInit) => { if (u.endsWith("/token")) throw new Error("offline"); return f.fetch(u, init); } };
+  const { d, opened } = deps(store, down);
+  await assert.rejects(new Auth(BASE, d).token(), /can't be reached/);
+  assert.equal(opened.length, 0);
+  assert.deepEqual(store.get(BASE), { client_id: "c1", refresh_token: "r1" }, "the saved sign-in stays");
+  assert.equal(fs.existsSync(lockFile(store)), false);
 });

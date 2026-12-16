@@ -29,7 +29,7 @@ import { labelChange } from "../activity-names.ts";
 import { guestBoardAddedEmail } from "../email/account.ts";
 import { sendQuiet } from "../email/send.ts";
 import type { PaletteKey } from "../../shared/palette.ts";
-import { BOARD_KEYS, LABEL_KEYS, boardKey, labelKey, paletteKey } from "../../shared/palette.ts";
+import { BOARD_KEYS, LABEL_KEYS, boardKey, labelKey, paletteKey, pickUnusedColor } from "../../shared/palette.ts";
 import { DEFAULT_BOARD_LISTS, DEFAULT_TEMPLATE, TEMPLATES, TEMPLATE_KEYS, inferWorkflow, workflowProblem } from "../../shared/workflow.ts";
 import { boardWorkflow } from "../workflow.ts";
 import { cardLinks } from "../db/schema.ts";
@@ -49,6 +49,16 @@ const pos = (col: typeof boards.position | typeof lists.position | typeof labels
 
 // the 12 preset backgrounds (SPEC §7 Board menu); image backgrounds arrive with file storage
 export { BG_PRESETS, prefixFrom };
+// default colours (DECISIONS.md): a board created without a colour takes one no live board in the workspace has, a
+// label one no label on its board has; when all are taken, one of the least used (src/shared/palette.ts pickUnusedColor)
+export async function freeBoardColor(tx: Tx, workspaceId: string): Promise<PaletteKey> {
+  const rows = await tx.select({ c: boards.color }).from(boards).where(and(eq(boards.workspaceId, workspaceId), isNull(boards.archivedAt)));
+  return pickUnusedColor(BOARD_KEYS, rows.map((r) => boardKey(r.c)));
+}
+export async function freeLabelColor(tx: Tx, boardId: string): Promise<PaletteKey> {
+  const rows = await tx.select({ c: labels.color }).from(labels).where(eq(labels.boardId, boardId));
+  return pickUnusedColor(LABEL_KEYS, rows.map((r) => labelKey(r.c)));
+}
 export const DEFAULT_LISTS = [...DEFAULT_BOARD_LISTS]; // 1.15.0: Simple flow (src/shared/workflow.ts DEFAULT_TEMPLATE)
 // every new board starts with these labels, to rename, recolour or delete (prototype DEF_LABELS; "Starter lists and
 // labels are defaults only"); colours are palette keys (src/shared/palette.ts)
@@ -370,7 +380,7 @@ export const boardRoutes = new Hono<AppEnv>()
     if (!can(m.role, "createBoard")) forbid("Guests can't create boards.");
     await limit(c, `board:${m.user.id}`, 60, 3600e3);
     // 1.2.0: the same fields as a board proposal's Edit first: prefix, lists and a linked repository
-    const v = await body(c, z.object({ name: z.string().trim().min(1, "Name the board.").max(80), visibility: z.enum(["workspace", "private"]).default("workspace"), color: color.default("blue"), prefix: prefix.optional(),
+    const v = await body(c, z.object({ name: z.string().trim().min(1, "Name the board.").max(80), visibility: z.enum(["workspace", "private"]).default("workspace"), color: color.optional(), prefix: prefix.optional(),
       lists: z.array(z.string().trim().max(40)).max(MAX_LISTS).optional(), repo: z.string().max(300).nullable().optional(), template: z.enum(TEMPLATE_KEYS).optional() }));
     const d = c.get("deps"), now = d.now();
     // a template gives the lists when none are sent; a mapped template stores its agent workflow mapping (1.2.0)
@@ -393,7 +403,7 @@ export const boardRoutes = new Hono<AppEnv>()
     }
     const b = await d.db.transaction(async (tx) => {
       const { position } = await place(tx, siblings.boards(m.workspaceId), null, {}, now);
-      const [b] = await tx.insert(boards).values({ workspaceId: m.workspaceId, name: v.name, prefix: v.prefix ?? prefixFrom(v.name), color: v.color, visibility: v.visibility, createdBy: m.user.id, repo, position, createdAt: now, updatedAt: now }).returning();
+      const [b] = await tx.insert(boards).values({ workspaceId: m.workspaceId, name: v.name, prefix: v.prefix ?? prefixFrom(v.name), color: v.color ?? await freeBoardColor(tx, m.workspaceId), visibility: v.visibility, createdBy: m.user.id, repo, position, createdAt: now, updatedAt: now }).returning();
       if (!b) throw new Error("board insert returned nothing");
       if (v.visibility === "private") await tx.insert(boardMembers).values({ boardId: b.id, userId: m.user.id });
       const ps = generateNKeysBetween(null, null, ls.length);
@@ -871,10 +881,10 @@ export const boardRoutes = new Hono<AppEnv>()
   .post("/boards/:id/labels", async (c) => {
     const a = await boardFor(c, c.req.param("id"));
     editBoard(a);
-    const v = await body(c, z.object({ name: z.string().trim().max(40).default(""), color: labelColor }));
+    const v = await body(c, z.object({ name: z.string().trim().max(40).default(""), color: labelColor.optional() }));
     const d = c.get("deps"), now = d.now();
     const l = await d.db.transaction(async (tx) => {
-      const [l] = await tx.insert(labels).values({ boardId: a.board.id, name: v.name, color: v.color, position: (await place(tx, siblings.labels(a.board.id), null, {}, now)).position, createdAt: now }).returning();
+      const [l] = await tx.insert(labels).values({ boardId: a.board.id, name: v.name, color: v.color ?? await freeLabelColor(tx, a.board.id), position: (await place(tx, siblings.labels(a.board.id), null, {}, now)).position, createdAt: now }).returning();
       if (!l) throw new Error("label insert returned nothing");
       await log(tx, a, "label_added", { labelId: l.id, name: l.name }, null, now);
       return l;

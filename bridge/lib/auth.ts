@@ -2,8 +2,8 @@
 // Sign-in for the bridge: OAuth 2.1 with PKCE against the Kumiban server's own metadata, dynamic client registration
 // and a loopback redirect (http://127.0.0.1:<random port>/callback). The refresh token and client id are kept in
 // <config dir>/credentials.json (0600, directory 0700), one entry per Kumiban address. Access tokens live in memory
-// only and are refreshed before they expire. Tokens are never printed. Only one process on the machine runs the
-// browser sign-in for an address at a time (<config dir>/run/signin-<hash>.lock); the others wait for its credentials.
+// only and are refreshed before they expire. Tokens are never printed. Only one process on the machine refreshes or
+// runs the browser sign-in for an address at a time (<config dir>/run/signin-<hash>.lock); the others wait for it.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -98,33 +98,23 @@ export class Auth {
   get signedIn() { return this.access !== null; }
 
   private async obtain(interactive: boolean): Promise<string> {
-    // re-read the file each time: another Claude Code window may have rotated the refresh token meanwhile
-    let dead: string | undefined;
-    for (let i = 0; i < 2; i++) {
-      const saved = this.d.store.get(this.base);
-      if (!saved) break;
-      const r = await this.refresh(saved);
-      if (r === "ok") return this.access!;
-      if (r === "network") throw new AuthError("Kumiban can't be reached to refresh the sign-in.");
-      dead = saved.refresh_token;
-      const now = this.d.store.get(this.base);
-      if (now && now.refresh_token !== saved.refresh_token) continue; // another window refreshed first: use its token
-      break;
-    }
-    if (!interactive) throw new AuthError("Not signed in to Kumiban.");
-    await this.signInOnce(dead);
+    if (!interactive && !this.d.store.get(this.base)) throw new AuthError("Not signed in to Kumiban.");
+    await this.underLock(interactive);
     return this.access!;
   }
 
-  // One browser sign-in per machine and address. Whoever holds the lock first refreshes with the saved credentials
-  // if there are any it hasn't seen refused, else signs in in the browser. The others wait and take the lock after
-  // it, so they refresh one at a time with the newest token: the server allows a refresh token to be used twice at
-  // most, and a third use revokes the sign-in. A lock whose process is gone, or older than the sign-in timeout, is
-  // taken over. `dead` is a saved refresh token the server already refused.
-  private async signInOnce(dead?: string) {
+  // Every refresh and the browser sign-in run under one lock per machine and address, so Claude Code sessions that
+  // wake together use each refresh token once: whoever holds the lock re-reads the saved credentials (another session
+  // may have rotated them while it waited), refreshes with them unless the server already refused that token, and
+  // saves the new one before letting go. The server allows a refresh token to be used twice at most, and a third use
+  // revokes the sign-in. Only when the saved token is refused (or there is none) does an interactive request sign in
+  // in the browser, still holding the lock, so the others take its credentials instead of opening tabs of their own.
+  // A lock whose process is gone, or older than the sign-in timeout, is taken over.
+  private async underLock(interactive: boolean) {
     const file = path.join(path.dirname(this.d.store.file), "run", `signin-${crypto.createHash("sha256").update(this.base).digest("hex").slice(0, 16)}.lock`);
     const since = this.d.now();
     let told = false;
+    let dead: string | undefined; // a saved refresh token the server refused
     for (;;) {
       // checked before the lock: a holder still signing in after the timeout is stale, but this session didn't
       // ask for a browser tab 10 minutes ago, so it gives up rather than open one now
@@ -140,6 +130,7 @@ export class Auth {
             if (r === "network") throw new AuthError("Kumiban can't be reached to refresh the sign-in.");
             dead = saved.refresh_token;
           }
+          if (!interactive) throw new AuthError("Not signed in to Kumiban.");
           await this.signIn();
           return;
         } finally { this.releaseLock(file, mine); }
@@ -244,6 +235,7 @@ export class Auth {
       u.searchParams.set("resource", `${this.base}/mcp`);
       this.d.log(`Kumiban: sign in to ${this.base} in your browser. If it didn't open, open this address: ${u.toString()}`);
       this.d.openBrowser(u.toString());
+      this.d.log("Kumiban: approve the sign-in in your browser (a tab just opened).");
       const q = await lb.waitForCallback();
       if (q.get("state") !== state) throw new AuthError("The sign-in reply didn't match this request. Try again.");
       const err = q.get("error");

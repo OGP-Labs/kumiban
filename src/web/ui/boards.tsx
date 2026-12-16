@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The boards you can see (sidebar Boards section, Home tiles) and the New board dialog (SPEC §7 Sidebar, New board).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BOARD_KEYS, colorCss, keyName } from "../../shared/palette.ts";
+import { BOARD_KEYS, colorCss, keyName, pickUnusedColor } from "../../shared/palette.ts";
 import type { PaletteKey } from "../../shared/palette.ts";
 import type { CSSProperties, ReactNode } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -314,10 +314,12 @@ export function BoardTiles() {
 // New board (SPEC §7 New board; 1.2.0): the board form shared with a board proposal's Edit first (name, prefix, lists,
 // visibility, linked repository for owners and admins) plus the colour
 function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { ws, reload } = useBoards();
+  const { ws, boards, reload } = useBoards();
   const nav = useNavigate();
   const [d, setD] = useState<BoardDraft>(() => draftOf());
-  const [color, setColor] = useState(BOARD_COLORS[0] as string);
+  // preselected: a colour no live board here uses, else one of the least used (src/shared/palette.ts pickUnusedColor)
+  const freeColor = () => pickUnusedColor(BOARD_COLORS, (boards ?? []).filter((b) => !b.archivedAt).map((b) => b.color));
+  const [color, setColor] = useState<string>(freeColor);
   // 1.2.0: a template fills the lists; a mapped one (Simple flow, Code review flow) also sets the agent workflow
   const [tpl, setTpl] = useState<TemplateKey>(DEFAULT_TEMPLATE); // 1.15.0: Simple flow first; Blank and Code review flow are choices
   const [busy, setBusy] = useState(false);
@@ -327,7 +329,7 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
   // the Free board limit (billing on): the server's 409 plan_limit, shown like a board proposal's note, with Upgrade
   const [limitNote, setLimitNote] = useState<string | null>(null);
   const staff = isStaff(ws.role);
-  useEffect(() => { if (open) { setD(draftOf()); setTpl(DEFAULT_TEMPLATE); setColor(BOARD_COLORS[0] as string); setNameErr(null); setRepoErr(null); setErr(null); setLimitNote(null); } }, [open]);
+  useEffect(() => { if (open) { setD(draftOf()); setTpl(DEFAULT_TEMPLATE); setColor(freeColor()); setNameErr(null); setRepoErr(null); setErr(null); setLimitNote(null); } }, [open]);
   const submit = async () => {
     if (busy) return;
     if (!d.name.trim()) { setNameErr("Name the board."); return; }

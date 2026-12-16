@@ -79,7 +79,7 @@ a.dcard:hover{background:var(--hov);color:var(--ink);text-decoration:none}
 .ddmeta{display:flex;align-items:center;gap:var(--s-xs);flex-wrap:wrap;font-size:var(--fs-sm);color:var(--mut)}
 .ddmeta b{color:var(--ink);font-weight:600}.dsep{color:var(--line-strong)}
 .ddmeta>span:first-of-type{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}.ddmeta>.av,.ddmeta>img{flex:none}
-.dto{border:0;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0 2px;border-radius:4px}.dto:focus-visible{outline:2px solid var(--ring)}
+.dto{border:0;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0 2px;border-radius:4px}.dto:focus-visible{outline:none;box-shadow:var(--ring)}
 .dstat{display:inline-flex;align-items:center;gap:var(--s-xs);font-weight:500}.dstat i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
 .dstat.ok{color:var(--ok-ink)}.dstat.warn i{background:var(--warn-dot)}
 /* prototype .dsess: where the agent asked (and picked up), only when a repository is known */
@@ -179,7 +179,7 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 .dvb{display:grid;grid-template-columns:260px 1fr;min-height:360px}
 .dvl{border-right:1px solid var(--line);padding:10px;background:var(--soft);display:flex;flex-direction:column;gap:2px}.dvl ul{list-style:none;margin:0;padding:0;flex:1}
 .dvi{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r-ctl);cursor:pointer}
-.dvi:hover{background:var(--hov)}.dvi.sel{background:var(--hov2)}.dvi:focus-visible{outline:2px solid var(--ring)}
+.dvi:hover{background:var(--hov)}.dvi.sel{background:var(--hov2)}.dvi:focus-visible{outline:none;box-shadow:inset var(--ring)}
 .dve{padding:18px var(--s-22);gap:14px}
 @media (max-width:760px){.dve{padding:var(--s-xl)}}
 /* prototype .blk-metrics/.mt on phones (screens/decisions.css): three across, tighter tiles */
@@ -191,7 +191,7 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 .dtag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--warn-ink)}
 .dprev{margin:0;font-size:13px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dcrow{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;padding:8px;border-radius:var(--r-ctl);cursor:pointer;background:var(--warn-bg)}
-.dcrow:hover{background:var(--hov2)}.dcrow:focus-visible{outline:2px solid var(--ring)}
+.dcrow:hover{background:var(--hov2)}.dcrow:focus-visible{outline:none;box-shadow:inset var(--ring)}
 .dfold ul{list-style:none;margin:0;padding:0}.dcdone{display:block;padding:6px 8px;border-radius:var(--r-ctl);color:var(--ink)}.dcdone:hover{background:var(--hov);text-decoration:none}
 .dchip{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:var(--r-chip);background:var(--warn-bg);color:var(--sub);font-size:12px}.dchip svg{color:var(--warn-ink)}
 .dico{flex:none}

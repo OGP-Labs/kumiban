@@ -51,3 +51,13 @@ export function colorCss(c: string | null | undefined): string {
   return k ? `var(--c-${k})` : /^#[0-9a-f]{3,8}$/i.test(s) ? s : "var(--c-slate)";
 }
 export const keyName = (k: PaletteKey) => k[0]!.toUpperCase() + k.slice(1);
+
+// a default colour for a new board or label: a random one of `palette` that no item in `used` has; when every colour is
+// taken, a random one of the least used. `random` is injectable for tests (DECISIONS.md: default colours)
+export function pickUnusedColor<T extends string>(palette: readonly T[], used: readonly (string | null | undefined)[], random: () => number = Math.random): T {
+  const n = new Map<string, number>(palette.map((c) => [c, 0]));
+  for (const u of used) { const k = String(u ?? "").trim().toLowerCase(); const v = n.get(k); if (v !== undefined) n.set(k, v + 1); }
+  const least = Math.min(...n.values());
+  const pool = palette.filter((c) => n.get(c) === least);
+  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))] as T;
+}

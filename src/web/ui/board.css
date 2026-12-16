@@ -105,6 +105,10 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .colm.wipx{box-shadow:inset 0 3px 0 var(--bad-ink)}
 .colh{display:flex;align-items:center;gap:var(--s-xs);padding:var(--s-2xs) var(--s-xs) var(--s-xs);font-size:var(--fs-12-5);font-weight:600;color:var(--sub);cursor:grab}
 .colm .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)} /* prototype design/shared.css .colm .colh */
+/* Crisp lists are bare (styles/polish.css), which a board background swallows: on a board with a background, in light
+   and dark mode alike, Crisp lists get the list surface and padding of the other themes (DECISIONS.md) */
+:root.th-crisp .isboard:is(.bgdark,.bglight) .colm:not(.addl){background:var(--sunk);padding:var(--s-sm)}
+:root.th-crisp .isboard:is(.bgdark,.bglight) .colm:not(.addl) .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)}
 .colh .n{flex:1;min-width:0;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-2xs));padding:var(--s-3xs) var(--s-2xs);border-radius:var(--r-chip);font-family:var(--font-head);font-size:var(--fs-12-5);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;touch-action:none}
 .colh .n:hover{background:var(--hov)}.colh .n:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .colh .in{flex:1;min-width:0;height:28px;padding-block:var(--s-2xs);font-weight:600}

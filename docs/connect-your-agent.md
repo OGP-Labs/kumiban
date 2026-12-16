@@ -165,6 +165,14 @@ Claude Code can be **woken** when something arrives for the agent (an answer, a 
 
 Each wake is one line, at most every 30 seconds, built from counts and kinds only ("2 new in Kumiban: an answer to your question, a chat message. Call read_messages."); the agent then calls `read_messages`. Self-hosted: see [Your own Kumiban server](#your-own-kumiban-server). What is stored where, signing out and how it works: [`bridge/README.md`](../bridge/README.md).
 
+### Signed out?
+
+- **With the plugin:** your next Kumiban call opens the **Allow** tab in your browser, and Claude Code's MCP log says "Kumiban: approve the sign-in in your browser (a tab just opened)." The tab opens once per machine: every session on that machine shares the sign-in, and the others wait for it instead of opening their own.
+- **With the direct entry** (`claude mcp add ... kumiban <address>`): in Claude Code type `/mcp`, pick **kumiban**, choose **Authenticate**.
+- Signing in again loses nothing: cards, decisions and chat stay as they were.
+- Keep one entry, so there is one sign-in. Once the plugin is installed, remove the direct entry (`claude mcp remove --scope user kumiban`, step 2 above); with both, every tool shows twice and each entry signs in on its own.
+- Many Claude Code sessions on one machine are supported: they share the one sign-in and refresh it one at a time.
+
 ### Your own Kumiban server
 
 1. Add the marketplace from this repository (`OGP-Labs/kumiban`), or from your fork, and install the plugin: `/plugin marketplace add OGP-Labs/kumiban` (or your fork's `owner/name`), then `/plugin install kumiban@kumiban`.
