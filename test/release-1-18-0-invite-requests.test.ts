@@ -101,6 +101,23 @@ test("one row per address, lower-cased; the same reply for a new and a known add
   await h.close();
 });
 
+test("the email to CONTACT_EMAIL fails: the row goes, so the next try sends it again", async () => {
+  const cf = cloudflare(() => ({ success: true }));
+  const h = await harness(ON, cf.f);
+  const send = h.mailer.send.bind(h.mailer);
+  h.mailer.send = async () => { throw new Error("smtp down"); };
+  const b = browser(h);
+  assert.equal((await b.post("/api/invite-requests", { email: "kim@kumiban.test", turnstileToken: "t" })).status, 200);
+  await settleBackground();
+  assert.equal((await rows(h)).length, 0);
+  h.mailer.send = send;
+  assert.equal((await b.post("/api/invite-requests", { email: "kim@kumiban.test", turnstileToken: "t" })).status, 200);
+  await settleBackground();
+  assert.equal((await rows(h)).length, 1);
+  assert.equal(h.mailer.sent.filter((m) => m.to === CONTACT).length, 1);
+  await h.close();
+});
+
 test("the address is escaped in the email's HTML", async () => {
   const cf = cloudflare(() => ({ success: true }));
   const h = await harness(ON, cf.f);

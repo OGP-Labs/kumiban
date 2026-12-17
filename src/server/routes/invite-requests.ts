@@ -4,6 +4,7 @@
 // (lower-cased) and a new one is emailed to CONTACT_EMAIL. The reply is the same whether or not the address was
 // already there, and the email goes in the background so the timing is the same too. Off (404) unless inviteRequestsOn.
 import { Hono } from "hono";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AppEnv, Deps } from "../http.ts";
 import { body, fail, ip, limit } from "../http.ts";
@@ -54,6 +55,10 @@ export const inviteRequestRoutes = new Hono<AppEnv>()
     }
     if (!ok) return fail(400, "check_failed", "The check didn’t pass. Try again.");
     const [row] = await d.db.insert(inviteRequests).values({ email: v.email, createdAt: d.now() }).onConflictDoNothing().returning({ createdAt: inviteRequests.createdAt });
-    if (row) inBackground("invite request email", () => sendQuiet(d.mailer, inviteRequestEmail(d.env.contactEmail, v.email, row.createdAt)));
+    // there is no list of requests in Kumiban, so the email is the only notice: if it can't be sent (logged), the row
+    // goes too, and the person's next try sends it again
+    if (row) inBackground("invite request email", async () => {
+      if (!(await sendQuiet(d.mailer, inviteRequestEmail(d.env.contactEmail, v.email, row.createdAt)))) await d.db.delete(inviteRequests).where(eq(inviteRequests.email, v.email));
+    });
     return c.json({ ok: true });
   });
