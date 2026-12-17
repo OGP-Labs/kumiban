@@ -55,6 +55,10 @@ import { cardDone } from "../../shared/boards.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { wsBase } from "../integration/ws-path.ts";
 import { isStaff } from "../../shared/access.ts";
+import { muteBoard, unmuteBoard } from "../integration/boards.ts";
+import { useBoardPrStatus } from "../integration/pr-status.ts";
+import type { PrStatus } from "../integration/pr-status.ts";
+import { BellOff, BellOn, PrMark } from "./components/icons.tsx";
 import { archiveListCards, loadArchivedItems, copyBoard, copyList, createCard, createList, deleteBoard, deleteList, loadBoard, loadBoardCardByNumber, loadBoardDecisions, loadPresence, moveListCards, orderListCards, restoreBoard, restoreList, restoreListCards, sortList, starBoard, undoBoardMove, unstarBoard, saveBoard, updateList, uploadBoardBackground } from "../integration/boards.ts";
 import { copyCard, updateCard } from "../integration/cards.ts";
 import { loadBoardMemory } from "../integration/memory.ts";
@@ -93,6 +97,9 @@ const SelCtx = createContext<string | null>(null);
 // (SPEC §7 Card face; prototype lblOpen)
 const LBL_KEY = "kumiban.labelNames";
 const LabelNames = createContext<{ open: boolean; toggle: () => void }>({ open: false, toggle: () => {} });
+// 1.20.0: the card faces' pull request chips, per card id (one request per board)
+const BoardPrs = createContext<Record<string, PrStatus>>({});
+const PULL = /github\.com\/[^/]+\/[^/]+\/pull\/\d+/;
 
 // quick edit (SPEC §7 Quick edit): the pencil and E open it over the card
 const QuickCtx = createContext<(k: Card, el?: HTMLElement | null) => void>(() => {});
@@ -300,6 +307,9 @@ export function BoardScreen({ id }: { id: string }) {
   }, [mutate, openCard, toast, me, quick]);
   // first-run bubble on the first card whose decision waits on you (SPEC "First-run tips")
   const chipTip = useTip("decchip");
+  // the card faces' pull request chips: read again when the board's pull request links change
+  const prKey = (data?.cards ?? []).flatMap((c) => (c.linkUrls ?? []).filter((u) => PULL.test(u)).map((u) => `${c.id} ${u}`)).join("|");
+  const prs = useBoardPrStatus(data?.board.id ?? null, prKey);
 
   const phase = useDelayedLoading(!data && !failed && !missing);
   if (missing) return <NotFoundBody inApp />;
@@ -326,7 +336,8 @@ export function BoardScreen({ id }: { id: string }) {
     <OpenCard.Provider value={openCard}>
     <LabelNames.Provider value={labelNames}>
     <QuickCtx.Provider value={quick}>
-    <div className={`isboard${bg ? (bg.dark ? " bgdark" : " bglight") : photo ? " bgdark" : ""}${lblOpen ? " lbl-open" : ""}`} style={style}>
+    <BoardPrs.Provider value={prs}>
+    <div className={`isboard${bg ? (bg.dark ? " bgdark" : " bglight") : photo ? " bgdark" : ""}${bg || photo ? " hasbg" : ""}${lblOpen ? " lbl-open" : ""}`} style={style}>
       <BoardHeader data={data} filt={filt} setFilt={setFilt} setBoard={setBoard} mutate={mutate} setData={setData} reload={reloadBoard} openCardId={(cid) => setSp((p) => { const n = new URLSearchParams(p); n.set("card", data.cards.find((c) => c.id === cid)?.ref ?? cid); return n; })} />
       {data.board.archivedAt && (
         <div className="note row" role="status"><Icon n="archive" size={16} /><span className="grow">This board is archived.</span>{data.can.edit && <button type="button" className="btn sm" onClick={() => void mutate((d) => ({ ...d, board: { ...d.board, archivedAt: null } }), () => saveBoard(data.board.id, { archived: false }).then(() => boards.reload()))}>Restore</button>}</div>
@@ -335,6 +346,7 @@ export function BoardScreen({ id }: { id: string }) {
       {openId && <CardDetailDialog key={openId} cardId={openId} data={data} onClose={closeCard} onCard={onCard} onGone={onGone} onRestored={reloadBoard} update={updateBoard} />}
       {qe && qk && <QuickEdit card={qk} rect={qe.rect} data={data} setData={setData} mutate={mutate} reload={reloadBoard} onOpen={(f) => { setQe(null); if (f) focusOnOpen(f); openCard(qk); }} onClose={() => setQe(null)} />}
     </div>
+    </BoardPrs.Provider>
     </QuickCtx.Provider>
     </LabelNames.Provider>
     </OpenCard.Provider>
@@ -416,6 +428,13 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
     try { const a = await uploadBoardBackground(b.id, f); await saveBoard(b.id, { background: { kind: "image", value: a.id } }); reload(); }
     catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't upload the photo."); }
   };
+  // 1.20.0 (prototype muteBoard): yours only; the toast says what still comes
+  const mute = () => {
+    const was = !!b.muted;
+    m.setOpen(false);
+    void mutate((d) => ({ ...d, board: { ...d.board, muted: !was } }), () => (was ? unmuteBoard(b.id) : muteBoard(b.id)))
+      .then((ok) => { if (ok) toast(was ? `${b.name} unmuted` : `${b.name} muted for you. You still get decisions waiting on you, @mentions and replies.`); });
+  };
   const star = () => {
     boards.update(b.id, { starred: !b.starred });
     void mutate((d) => ({ ...d, board: { ...d.board, starred: !b.starred } }), () => (b.starred ? unstarBoard(b.id) : starBoard(b.id)));
@@ -460,6 +479,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
             : data.can.edit ? <button type="button" className="bname" onClick={() => setEditing(true)} title="Rename board" aria-label={`Rename board ${b.name}`}>{b.name}</button> : <span className="bname ro">{b.name}</span>}
           {b.visibility === "private" && <span className="bchip" title="Private board"><PI n="lock" /><span className="sr">Private board</span></span>}
           {b.readOnly && <span className="chip c-n" style={{ marginLeft: 8 }}>Read-only</span>}
+          {b.muted && <button type="button" className="bmute" title="Notifications muted for you. Click to unmute." aria-label="Notifications muted for you. Unmute" onClick={mute}><BellOff /></button>}
         </h1>
         <button type="button" className={`btn ghost icon sm hstar${b.starred ? " on" : ""}`} aria-pressed={b.starred} aria-label={b.starred ? "Unstar board" : "Star board"} onClick={star}>{b.starred ? <StarFilled /> : <PI n="star" />}</button>
       </div>
@@ -498,6 +518,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
               {!guest && <button type="button" role="menuitem" className="mi" onClick={go(() => nav(`${wsBase()}/agents/memory?show=${b.id}`))}><PI n="memory" />Agent memory<span className="mut end small">{memN ?? ""}</span></button>}
               <div className="sep" />
               <button type="button" role="menuitem" className="mi" onClick={star}>{b.starred ? <StarFilled /> : <PI n="star" />}{b.starred ? "Unstar board" : "Star board"}</button>
+              <button type="button" role="menuitem" className="mi" onClick={mute}>{b.muted ? <BellOn /> : <BellOff size={15} />}{b.muted ? "Unmute notifications" : "Mute notifications"}<span className="mut end small">Only you</span></button>
               {data.can.edit && <button type="button" role="menuitem" className="mi" onClick={() => void copy()}><PI n="copy" />Copy board</button>}
               {data.can.moveWorkspace && <button type="button" role="menuitem" className="mi" onClick={go(() => setMoveOpen(true))}><PI n="arrow" />Move to another workspace…</button>}
               {data.can.edit && <button type="button" role="menuitem" className="mi" disabled={at < 1} onClick={go(moveUp)}><PI n="sort" />Move up in board list</button>}
@@ -821,7 +842,7 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
           )}
         </div>
       </div>
-      <div ref={drop.setNodeRef} className="clist pscroll">
+      <div ref={drop.setNodeRef} className="clist cards pscroll">
         <SortableContext items={cards.map((k) => K(k.id))} strategy={verticalListSortingStrategy}>
           {cards.map((k) => <SortableCard key={k.id} card={k} data={data} mutate={mutate} />)}
         </SortableContext>
@@ -1042,10 +1063,18 @@ function CardPeople({ card, data }: { card: Card; data: BoardData }) {
   );
 }
 
+// 1.20.0 (prototype cardHTML .cpr): a neutral chip; the mark carries the state colour, failing checks are the only red
+const PR_ST = { open: "Open", draft: "Draft", merged: "Merged", closed: "Closed" } as const;
+const PR_CK = { passing: ["✓", "checks passing"], failing: ["✕", "checks failing"], pending: ["●", "checks running"] } as const;
+function PrChip({ pr }: { pr: PrStatus }) {
+  const ck = pr.checks ? PR_CK[pr.checks] : null, lbl = `Pull request #${pr.number} · ${PR_ST[pr.state]}${ck ? ` · ${ck[1]}` : ""}`;
+  return <span className={`cpr pr-${pr.state}`} title={lbl} aria-label={lbl}><PrMark merged={pr.state === "merged"} /><span>#{pr.number}</span>{ck && <span className={`cprck ck-${pr.checks}`} aria-hidden="true">{ck[0]}</span>}</span>;
+}
 const PRIO_FACE: Record<Priority, string> = { none: "", low: "Low", high: "High", urgent: "Urgent" };
 function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, enter }: { card: Card; data: BoardData; tip?: boolean; handle?: object; onOpen?: () => void; onEdit?: (el: HTMLElement | null) => void; onDone?: () => void; overlay?: boolean; enter?: boolean }) {
   const me = useSession().me?.user.id ?? "";
   const kbSel = useContext(SelCtx);
+  const pr = useContext(BoardPrs)[card.id];
   const [bump, setBump] = useState(0); // marking it done bounces and glows the ring (prototype .ring.bump); a new key replays it
   const labels = card.labelIds.map((id) => data.labels.find((l) => l.id === id)).filter((l): l is Label => !!l);
   // 1.6.0 (D-29): done = marked done or in the board's last list (cardDone), as holds and the agent's cards
@@ -1064,7 +1093,8 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
         <span className="ctitle">{card.title}</span>
       </div>
       <div className="badges">
-        {/* prototype cardHTML order: priority, decision, working, due, checklist, comments, files, links, description */}
+        {/* prototype cardHTML order: pull request (1.20.0, first), priority, decision, working, due, checklist, comments, files, links, description */}
+        {pr && <PrChip pr={pr} />}
         {card.priority !== "none" && <span className={`badge2${card.priority === "urgent" ? " pill b-bad" : ""}`} title="Priority"><PI n="flag" size={12} />{PRIO_FACE[card.priority]}</span>}
         <DecBadge decs={(data.decisions ?? []).filter((x) => x.cardId === card.id)} me={me} people={data.people} />
         <WorkingBadge cardId={card.id} />

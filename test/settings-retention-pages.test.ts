@@ -334,7 +334,7 @@ test("landing, billing off: one pricing section (#pricing-free shown as #pricing
   assert.equal((html.match(/<section id="pricing/g) ?? []).length, 1);
   assert.match(html, /<section id="pricing" style=/);
   assert.ok(!html.includes("pricing-free") && !html.includes('data-billing="off"'));
-  assert.match(html, />Kumiban is free<\/h2>/);
+  assert.match(html, />One plan, everything in it<\/h2>/);
   assert.match(html, /href="\/signup"[^>]*>Start free<\/a>\n<p[^>]*>No card needed\.<\/p>/);
   for (const gone of ["$10", ">Pro<", "Get Pro", "bill-m", "pro-price", "Simple pricing"]) assert.ok(!html.includes(gone), gone);
   assert.ok(!/\bPro\b/.test(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "")), "no Pro anywhere");
@@ -343,7 +343,7 @@ test("landing, billing off: one pricing section (#pricing-free shown as #pricing
 test("landing, billing on: Free and Pro, no #pricing-free", () => {
   const html = landingHtml(readEnv({ APP_URL, BILLING_ENABLED: "true", ALLOW_SIGNUP: "true" }), null);
   assert.equal((html.match(/<section id="pricing/g) ?? []).length, 1);
-  assert.ok(!html.includes("pricing-free") && !html.includes("Kumiban is free"));
+  assert.ok(!html.includes("pricing-free") && !html.includes("One plan, everything in it"));
   for (const kept of ["Get Pro", "bill-m", "Simple pricing"]) assert.ok(html.includes(kept), kept);
 });
 test("landing contact: CONTACT_EMAIL fills Book a demo and Contact; unset shows the GitHub stand-ins and no mailto", () => {

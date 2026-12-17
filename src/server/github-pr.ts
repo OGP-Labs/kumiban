@@ -21,8 +21,10 @@ export interface PrStatus { repo: string; number: number; state: PrState; checks
 // github: whether this workspace has GitHub connected (the chip says nothing either way when it isn't)
 export interface PrStatuses { github: boolean; statuses: Record<string, PrStatus | null> }
 
-export async function prStatuses(d: Pick<Deps, "db" | "env" | "github" | "now">, ws: string, urls: string[]): Promise<PrStatuses> {
-  const prs = [...new Set(urls)].map((url) => ({ url, pr: githubPr(url) })).filter((x): x is { url: string; pr: NonNullable<ReturnType<typeof githubPr>> } => !!x.pr).slice(0, 50);
+// max: links answered per read (a card or decision: 50; a board's card faces: PR_BOARD_MAX); fetches stay at PR_FETCH_MAX
+export const PR_BOARD_MAX = 500;
+export async function prStatuses(d: Pick<Deps, "db" | "env" | "github" | "now">, ws: string, urls: string[], max = 50): Promise<PrStatuses> {
+  const prs = [...new Set(urls)].map((url) => ({ url, pr: githubPr(url) })).filter((x): x is { url: string; pr: NonNullable<ReturnType<typeof githubPr>> } => !!x.pr).slice(0, max);
   const none = (github: boolean): PrStatuses => ({ github, statuses: Object.fromEntries(prs.map((x) => [x.url, null])) });
   const g = d.env.github, api = d.github;
   if (!g || !api || !prs.length) return none(false);

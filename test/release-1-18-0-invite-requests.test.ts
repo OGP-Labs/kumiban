@@ -132,19 +132,26 @@ test("retention: requests go 90 days after they were made", async () => {
   await h.close();
 });
 
-test("landing: the form, Turnstile and the #request-invite links only when on; the design file isn't edited", async () => {
+test("landing: the design's #request-invite section, Turnstile and the #request-invite links only when on", async () => {
   const on = landingHtml({ ...readEnv({ APP_URL }), ...ON } as Env, null);
   assert.ok(!on.includes("mailto:team@kumiban.test?subject=Kumiban%20invite"));
   assert.match(on, /<a href="#request-invite"[^>]*>Request an invite<\/a>/);
-  assert.match(on, /<section id="request-invite"[\s\S]*<form id="invite-form"[\s\S]*<input name="email" type="email"[\s\S]*class="cf-turnstile" data-sitekey="1x00000000000000000000AA"[\s\S]*<\/section>\n\n<!-- FOOTER -->/);
+  // the design's section, shown (no hidden), its contract comment gone, the widget in its check box
+  assert.match(on, /<section id="request-invite" data-invite-form[\s\S]*<form id="invite-form"[\s\S]*<input id="invite-email" name="email" type="email"[\s\S]*<div data-invite-check[^>]*><div class="cf-turnstile" data-sitekey="1x00000000000000000000AA"><\/div><\/div>[\s\S]*<\/section>\n+<!-- FOOTER -->/);
+  assert.ok(!on.includes("<!-- REQUEST AN INVITE") && !on.includes('id="request-invite" hidden'));
+  // one state block at a time: the form shows, sent and every error line start hidden
+  assert.match(on, /<div data-invite-state="form">/);
+  assert.match(on, /<div data-invite-state="sent" hidden role="status">/);
+  for (const k of ["email", "check", "busy", "error"]) assert.match(on, new RegExp(`<span data-invite-error="${k}" hidden>`));
   assert.match(on, /<script src="https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js" async defer><\/script>\n<\/head>/);
   assert.match(on, /fetch\('\/api\/invite-requests'/);
+  assert.match(on, /state\('sent'\)/);
   for (const over of [{}, { turnstileSiteKey: "" }, { allowSignup: true }]) {
     const off = landingHtml({ ...readEnv({ APP_URL }), ...ON, ...over } as Env, null);
-    for (const gone of ["request-invite", "challenges.cloudflare.com", "cf-turnstile", "invite-form"]) assert.equal(off.includes(gone), Object.keys(over).length === 0, `${JSON.stringify(over)}: ${gone}`);
+    for (const gone of ["request-invite", "challenges.cloudflare.com", "cf-turnstile", "invite-form", "data-invite"]) assert.equal(off.includes(gone), Object.keys(over).length === 0, `${JSON.stringify(over)}: ${gone}`);
   }
   const design = fs.readFileSync(path.join(import.meta.dirname, "../design/landing-page/index.html"), "utf8");
-  assert.ok(!design.includes("request-invite") && !design.includes("turnstile"));
+  assert.ok(design.includes('<section id="request-invite" hidden data-invite-form') && !design.includes("turnstile/v0"), "the design file holds the hidden section, the server adds Turnstile");
 });
 
 test("landing CSP allows Turnstile's script and frame only when the form is on", async () => {
@@ -159,7 +166,17 @@ test("landing CSP allows Turnstile's script and frame only when the form is on",
   await off.close();
 });
 
-test("sign-up by invite links to the form when it is on", () => {
+test("sign-in and sign-up wording by sign-up mode: never Create an account on an invite-only server", () => {
   const src = fs.readFileSync(path.join(import.meta.dirname, "../src/web/ui/auth.tsx"), "utf8");
-  assert.match(src, /\{config\.inviteRequests && <p className="afoot">No invite yet\? <a href="\/#request-invite">Request an invite<\/a><\/p>\}/);
+  const signIn = src.slice(src.indexOf("export function SignIn"), src.indexOf("export function SignUp"));
+  // open: Create an account; invite-only with the form: Request an invite; without it: ask an admin
+  assert.match(signIn, /config\.allowSignup \? <p className="afoot">New to Kumiban\? <Link to="\/signup">Create an account<\/Link><\/p>/);
+  assert.match(signIn, /: config\.inviteRequests \? <p className="afoot">No account yet\? Kumiban is invite-only for now\. <a href="\/#request-invite">Request an invite<\/a><\/p>/);
+  assert.match(signIn, /: <p className="afoot">No account yet\? Ask an admin of this Kumiban to invite you\.<\/p>/);
+  const signUp = src.slice(src.indexOf("export function SignUp"));
+  assert.match(signUp, /if \(!config\.allowSignup && config\.inviteRequests\) return \([\s\S]*?<h1>Kumiban is invite-only for now<\/h1>[\s\S]*?<a className="btn big pri" href="\/#request-invite">Request an invite<\/a>[\s\S]*?<\/AuthCard>/);
+  const noForm = signUp.slice(signUp.indexOf("if (!config.allowSignup) return"), signUp.indexOf("const submit"));
+  assert.match(noForm, /<h1>Sign-up is by invite<\/h1>/);
+  assert.ok(!noForm.includes("Create an account") && !noForm.includes("request-invite"));
 });
+

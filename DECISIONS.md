@@ -681,3 +681,7 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-17 (design update) The landing hero uses numbered markers and a legend instead of floating chips, so the callouts sit on what they describe at every width.
 - 2026-12-17 (design update) Focused text fields are neutral (grey border, soft ring); the vermilion focus ring stays on buttons and links.
 - 2026-12-17 (design update) The landing page stays light-only for now.
+- 2026-12-17 (1.20.0) A muted board still sends what is addressed to you: a decision waiting on you (and its reminders), @mentions, replies and agents answering you, and a note that your own answer or message wasn't picked up. Comments on what you own, cards assigned to you, decisions on your cards, moves and due dates stop (prototype MUTE_KEEP).
+- 2026-12-17 (1.20.0) Muting is filtered where the bell's row is made, so email and Slack DMs (which follow the rows) stop with it; a notification made before the mute can still send.
+- 2026-12-17 (1.20.0) A card with several pull request links shows the newest one on its face; the card detail still lists them all.
+- 2026-12-17 (1.20.0) Tax shows as "tax" without a name or rate (Stripe gives the amount, not "VAT 21%", without another call); Switch to yearly shows the tax amount from Stripe's preview when there is one.

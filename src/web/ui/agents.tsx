@@ -67,9 +67,21 @@ export const capTime = (c: Capped | null) => { if (!c?.until) return null; const
 const CapChip = ({ c }: { c: Capped }) => { const w = capTime(c); return <span className="capchip"><i aria-hidden="true" />Spending limit{w ? ` · back ${w}` : ""}</span>; };
 // v1.3.0 (prototype signEndChip): a c-bad chip "Sign-in ended · <time>" with the warning
 // icon, and for its owner a separate Reconnect link that opens the connect guide for its client
-const EndedChip = ({ a }: { a: AgentRow }) => !a.signinEndedAt ? null : (
+// 1.20.0 (prototype SIGN_AGAIN, design update 2026-12-17): for its owner, "How to sign in again" with the client's steps;
+// Claude Code with the plugin (a session woken by push) opens the Allow tab itself at its next call
+const SIGN_AGAIN: Record<string, string> = {
+  claude_code: "In Claude Code, type <code>/mcp</code>, pick <b>kumiban</b>, choose <b>Authenticate</b>.",
+  claude_code_plugin: "Use Claude Code as usual. Its next Kumiban call opens the <b>Allow</b> tab in your browser; click <b>Allow</b>.",
+  cursor: "In Cursor Settings › MCP, click <b>Connect</b> next to kumiban.", codex: "Run <code>codex mcp login kumiban</code>.",
+  gemini: "In Gemini CLI, type <code>/mcp auth kumiban</code>.", vscode: "In VS Code, click <b>Start</b> on the kumiban server, then <b>Allow</b>.",
+  claude: "In Claude, open Settings › Connectors and click <b>Connect</b> on Kumiban.", chatgpt: "In ChatGPT, open Settings › Apps & Connectors and connect Kumiban again.",
+};
+const signAgainHow = (a: AgentRow) => SIGN_AGAIN[a.client === "claude_code" && a.sessions.some((s) => s.woken) ? "claude_code_plugin" : a.client]
+  ?? `Open ${a.clientLabel} and sign in to Kumiban again from its MCP or connector settings.`;
+const EndedChip = ({ a }: { a: AgentRow }) => !a.signinEndedAt ? null : (<>
   <div className="row signend"><span className="chip c-bad" title={`${a.clientLabel} has to sign in again before it can call Kumiban. Its cards and decisions stay put.`}><Icon n="warn" size={13} />Sign-in ended · {agoAt(a.signinEndedAt)}</span>
-    {a.mine && <Link className="lnk2" to={`${wsBase()}/agents?connect=${encodeURIComponent(a.client)}`}>Reconnect</Link>}</div>);
+    {a.mine && <Link className="lnk2" to={`${wsBase()}/agents?connect=${encodeURIComponent(a.client)}`}>Reconnect</Link>}</div>
+  {a.mine && <details className="signhow"><summary>How to sign in again</summary><p>{rich(signAgainHow(a))} Its cards, decisions and chat stay as they are.</p></details>}</>);
 export const PERMS: [keyof Perms, string][] = [["create", "Create cards"], ["move", "Move cards"], ["edit", "Edit cards and checklists"], ["post", "Comment and send messages"], ["archive", "Archive cards"], ["lists", "Edit lists and labels"]];
 // the one time wording: "just now", "14 min ago", "3 h ago", then a date
 const ago = (iso: string | null) => (iso ? agoAt(iso) : "never");
@@ -312,7 +324,7 @@ function AddressBox({ ws, onConnect }: { ws: WorkspaceRef; onConnect: () => void
       <b className="t1">Claude Code</b>
       <ol><li>Run this once, in any folder. It works in every project: <code className="mono">{cc.url!.code(address)}</code></li>
         <li>In Claude Code, type <code>/mcp</code>, pick <b>kumiban</b> and choose <b>Authenticate</b>. If you’re in more than one workspace, the sign-in page asks which one.</li>
-        <li><b>Optional · Real-time updates (plugin).</b> To be woken the moment something arrives instead of at its next check, install the Kumiban plugin for Claude Code: <code>/plugin marketplace add {repo}</code> then <code>/plugin install kumiban@kumiban</code>.</li></ol>
+        <li><b>Optional · Real-time updates (plugin).</b> To be woken the moment something arrives instead of at its next check, install the Kumiban plugin for Claude Code, then remove the direct entry so it signs in once (<code>claude mcp remove --scope user kumiban</code>): <code>/plugin marketplace add {repo}</code> then <code>/plugin install kumiban@kumiban</code>.</li></ol>
       <span className="t1 muted">Other agents (Cursor, Codex, ChatGPT…): <button type="button" className="lnk2" onClick={onConnect}>Connect an agent</button></span>
     </section>
   );
@@ -379,7 +391,7 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
   );
   // (prototype pushStep): the last step of the Claude Code steps, sign-in and token alike
   const pushStep = c.k === "claude_code" && (
-    <li className="gpush"><span className="gn" aria-hidden="true"><PushIcon /></span><div className="grow stack wzstep"><span className="t2"><b>Optional · Real-time updates (plugin).</b> Without it, Claude Code checks for messages every few minutes. Install the Kumiban plugin and Kumiban wakes it the moment something arrives. It’s one more install step.</span>
+    <li className="gpush"><span className="gn" aria-hidden="true"><PushIcon /></span><div className="grow stack wzstep"><span className="t2"><b>Optional · Real-time updates (plugin).</b> Without it, Claude Code checks for messages every few minutes. Install the Kumiban plugin and Kumiban wakes it the moment something arrives. It’s one more install step. The last line removes the direct entry, so Kumiban is there once and signs in once.</span>
       {codeBox("Claude Code", pluginCode(me?.config.sourceUrl ?? ""), "Kumiban plugin setup")}
       <span className="t1 muted">Then remove the remote entry so Kumiban is there once: <code className="mono">claude mcp remove --scope user kumiban</code>. The first start opens Kumiban’s Allow page.</span></div></li>);
   const tile = (x: Client, on: boolean, onClick: () => void, tag?: boolean) => <button key={x.k} type="button" role="radio" aria-checked={on} className={`gtile${on ? " on" : ""}`} onClick={onClick}><span className="gico" aria-hidden="true">{x.ini}</span><span className="grow"><b>{x.label}</b><span>{x.desc}</span></span>{tag && <span className="gtag">Sign in</span>}</button>;

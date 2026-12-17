@@ -36,6 +36,10 @@ export const restoreList = <T = unknown>(list: string | number) => post<T>(`/lis
 export const restoreListCards = <T = unknown>(list: string | number, b?: unknown) => post<T>(`/lists/${list}/restore-cards`, b);
 export const sortList = <T = unknown>(list: string | number, b?: unknown) => post<T>(`/lists/${list}/sort`, b);
 export const starBoard = <T = unknown>(board: string | number) => put<T>(`/boards/${board}/star`);
+// 1.20.0: mute a board's notifications for yourself; Settings › Notifications › Muted boards
+export const muteBoard = (board: string) => put<{ muted: boolean }>(`/boards/${board}/mute`);
+export const unmuteBoard = (board: string) => del<{ muted: boolean }>(`/boards/${board}/mute`);
+export const loadMutedBoards = (ws: string) => get<{ boards: { id: string; name: string; prefix: string; color: string }[] }>(`/workspaces/${ws}/muted-boards`);
 export const undoBoardMove = <T = unknown>(board: string | number, b?: unknown) => post<T>(`/boards/${board}/move/undo`, b);
 export const unstarBoard = <T = unknown>(board: string | number) => del<T>(`/boards/${board}/star`);
 export const saveBoard = <T = unknown>(board: string | number, b: unknown) => patch<T>(`/boards/${board}`, b);

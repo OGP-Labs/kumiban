@@ -18,4 +18,4 @@ export const TOOL_N = TOOL_GROUPS.reduce((n, [, l]) => n + l.length, 0);
 
 // prototype pushStep: the Kumiban plugin's two commands; the repository is SOURCE_URL's
 export const pluginRepo = (sourceUrl: string) => sourceUrl.replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
-export const pluginCode = (sourceUrl: string) => `/plugin marketplace add ${pluginRepo(sourceUrl)}\n/plugin install kumiban@kumiban`;
+export const pluginCode = (sourceUrl: string) => `/plugin marketplace add ${pluginRepo(sourceUrl)}\n/plugin install kumiban@kumiban\nclaude mcp remove --scope user kumiban`; // 1.20.0: the last line removes the direct entry (one sign-in)

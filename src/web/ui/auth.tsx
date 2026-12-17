@@ -80,7 +80,7 @@ export function Setup() {
 }
 
 export function SignIn() {
-  const { me, reload, setMe } = useSession();
+  const { config, me, reload, setMe } = useSession();
   const [q] = useSearchParams();
   const nav = useNavigate();
   const f = useForm();
@@ -115,7 +115,10 @@ export function SignIn() {
         <PwField name="password" label="Password" auto="current-password" show={show} setShow={setShow} extra={<Link to="/forgot" className="lnk">Forgot password?</Link>} />
         <button className="btn pri big" disabled={f.busy}>Sign in</button>
       </Form>
-      <p className="afoot">New to Kumiban? <Link to="/signup">Create an account</Link></p>
+      {/* by sign-up mode (prototype signupMode): never "Create an account" on an invite-only server */}
+      {config.allowSignup ? <p className="afoot">New to Kumiban? <Link to="/signup">Create an account</Link></p>
+        : config.inviteRequests ? <p className="afoot">No account yet? Kumiban is invite-only for now. <a href="/#request-invite">Request an invite</a></p>
+          : <p className="afoot">No account yet? Ask an admin of this Kumiban to invite you.</p>}
     </AuthCard>
   );
 }
@@ -127,13 +130,22 @@ export function SignUp() {
   const [show, setShow] = useState(false);
   useTitle("Create your account");
   if (me) return <Navigate to={landing(me, null)} replace />;
+  // invite-only with the Request an invite form (prototype signupMode 'invite-form')
+  if (!config.allowSignup && config.inviteRequests) return (
+    <AuthCard>
+      <span className="aico"><Icon n="lock" size={22} /></span>
+      <h1>Kumiban is invite-only for now</h1>
+      <p className="asub">Request an invite with your email and we’ll reply. Already invited? Open the link in your invite email to make your account.</p>
+      <a className="btn big pri" href="/#request-invite">Request an invite</a>
+      <p className="afoot">Have an account? <Link to="/signin">Sign in</Link></p>
+    </AuthCard>
+  );
   if (!config.allowSignup) return (
     <AuthCard>
       <span className="aico"><Icon n="lock" size={22} /></span>
       <h1>Sign-up is by invite</h1>
       <p className="asub">This Kumiban server only lets people in by invite. Ask an admin to invite you.</p>
       <Link className="btn big" to="/signin">Sign in</Link>
-      {config.inviteRequests && <p className="afoot">No invite yet? <a href="/#request-invite">Request an invite</a></p>}
     </AuthCard>
   );
   const submit = () => {

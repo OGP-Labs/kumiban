@@ -307,3 +307,9 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 .scopebs .scb{gap:8px;padding:4px 0;font-size:13.5px;cursor:pointer}
 .scopebs input{accent-color:var(--acc)}
 .scopebs .bdot{width:8px;height:8px;border-radius:2px;flex:none}
+
+/* 1.20.0 (design update 2026-12-17) · How to sign in again */
+.signhow{margin-top:var(--s-2xs);font-size:var(--fs-sm);color:var(--sub)}
+.signhow summary{cursor:pointer;color:var(--ink);font-weight:500;width:max-content}
+.signhow p{margin:var(--s-2xs) 0 0;line-height:1.5;max-width:52ch}
+.signhow code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em;background:var(--sunk);padding:1px 4px;border-radius:4px}

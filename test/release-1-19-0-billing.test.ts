@@ -51,7 +51,7 @@ function fakeStripe() {
     async scheduleFromSubscription(id) { rec("scheduleFromSubscription", id); subs.get(id)!.schedule = "sub_sched_1"; return "sub_sched_1"; },
     async updateSchedule(id, p) { rec("updateSchedule", id, p); },
     async releaseSchedule(id) { rec("releaseSchedule", id); for (const s of subs.values()) if (s.schedule === id) s.schedule = null; },
-    async preview(p) { rec("preview", p); return { amountDue: 18000, credit: 2000, total: 18000, currency: "usd" }; },
+    async preview(p) { rec("preview", p); return { amountDue: 18000, credit: 2000, total: 18000, tax: 0, currency: "usd" }; },
     async invoices() { return [{ id: "in_1", created: new Date("2026-12-08T12:00:00Z"), description: "Pro · Monthly", amount: 2000, currency: "usd", status: "paid", pdf: "https://pay.stripe.test/in_1.pdf" }]; },
     async card() { return { brand: "Visa", last4: "4242" }; },
   };
@@ -350,12 +350,15 @@ test("exempt domain: a verified owner on a listed domain gets Pro limits and is 
   assert.ok(bs.every((b) => !b.readOnly));
   const g = await w.owner.get(`/api/workspaces/${w.ws}/billing`);
   assert.deepEqual([g.json.plan, g.json.exempt, g.json.status], ["pro", true, null]);
+  // 1.20.0: why it is never billed, for the "Not billed" plan box
+  assert.deepEqual(g.json.exemptBy, { owner: w.user.name, domain: "team.example" });
   assert.equal((await w.owner.post(`/api/workspaces/${w.ws}/billing/checkout`, { interval: "month" })).status, 409);
   assert.equal(await uploadLimitMb({ db: w.h.db, env: w.h.env }, w.ws), 250);
   assert.equal(w.f.calls.length, 0);
   // the owner's address stops being verified (or a lookalike signs up): normal Free limits
   await w.h.db.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, w.user.id));
-  assert.equal((await w.owner.get(`/api/workspaces/${w.ws}/billing`)).json.exempt, false);
+  const nb = (await w.owner.get(`/api/workspaces/${w.ws}/billing`)).json;
+  assert.deepEqual([nb.exempt, nb.exemptBy], [false, null]);
   assert.equal(((await w.owner.get(`/api/workspaces/${w.ws}/boards`)).json.boards as { readOnly: boolean }[]).filter((b) => b.readOnly).length, 2);
   assert.equal(await uploadLimitMb({ db: w.h.db, env: w.h.env }, w.ws), 10);
   for (const email of ["ana@evil-team.example", "ana@team.example.evil", "ana@sub.team.example"]) {

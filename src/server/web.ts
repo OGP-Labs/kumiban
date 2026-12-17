@@ -90,39 +90,36 @@ export function contactLinks(html: string, email: string) {
   return html.replace(MAIL, "").replace(STAND_IN, (_m, a: string, b: string, label: string, nl: string) => `<a ${a}${b}>${label}</a>${nl}`);
 }
 
-// Request an invite (1.18.0): with the form on (inviteRequestsOn: invite-only, both Turnstile keys), every
-// "Request an invite" link points at #request-invite instead of the mail link, and the server adds that section (an email
-// field, Cloudflare's Turnstile widget and a submit button, made of the page's own inline styles) before the footer, the
-// Turnstile script in <head> and the form's script before </body>. The design file is not edited; with the form off
-// nothing changes and contactLinks handles the mail links as before. Runs after signupLinks, before contactLinks.
+// Request an invite (1.18.0; the design's section since 1.20.0): the landing design file holds the section as hidden
+// #request-invite with its state blocks; the comment above it is the contract. Form on (inviteRequestsOn: invite-only, both
+// Turnstile keys): the section shows, every "Request an invite" link points at it, Turnstile's widget goes in its
+// data-invite-check box, Turnstile's script goes in <head> and the form's script before </body>, which shows one
+// data-invite-state block at a time ("sent" also for an address that already asked) or one data-invite-error line.
+// Form off: the section and its comment go, and contactLinks handles the mail links as before. Runs after signupLinks,
+// before contactLinks.
 const INVITE_MAIL = /href="mailto:[^"?]*@kumiban\.example\?subject=Kumiban%20invite"/g;
-const INVITE_SCRIPT = `(function(){var f=document.getElementById('invite-form'),s=document.getElementById('invite-status');if(!f)return;
-var M={sent:'Thanks. We have your request and will reply by email.',check:'The check didn\u2019t pass. Try again.',busy:'Too many tries. Wait a while and try again.',error:'Something went wrong. Try again in a minute.'};
-function again(b,t){s.textContent=t;b.disabled=false;if(window.turnstile)window.turnstile.reset();}
-f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button'),i=f.querySelector('input[type=email]'),d=new FormData(f),email=String(d.get('email')||'').trim(),t=String(d.get('cf-turnstile-response')||'');
-if(!email||!i.checkValidity()){s.textContent='Enter a valid email address.';i.focus();return}
-if(!t){s.textContent='Complete the check first.';return}
-b.disabled=true;s.textContent='';
+const INVITE_SECTION = /<!-- REQUEST AN INVITE[\s\S]*?-->\n?<section id="request-invite" hidden data-invite-form[\s\S]*?<\/section>\n*/;
+const INVITE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
+const INVITE_SCRIPT = `(function(){var sec=document.getElementById('request-invite'),f=document.getElementById('invite-form');if(!sec||!f)return;
+var i=f.querySelector('input[type=email]'),b=f.querySelector('button[type=submit]'),line=document.getElementById('invite-error'),icon=${JSON.stringify(INVITE_ICON)};
+function state(k){sec.querySelectorAll('[data-invite-state]').forEach(function(e){e.hidden=e.getAttribute('data-invite-state')!==k})}
+function clear(){var g=line.querySelector('svg');if(g)g.remove();line.querySelectorAll('[data-invite-error]').forEach(function(e){e.hidden=true});i.removeAttribute('aria-invalid');i.style.borderColor='';b.disabled=false}
+function err(k){clear();var e=line.querySelector('[data-invite-error="'+k+'"]');if(!e)return;e.hidden=false;line.insertAdjacentHTML('afterbegin',icon);
+if(k==='email'){i.setAttribute('aria-invalid','true');i.style.borderColor='#B42318';i.focus()}if(k==='busy')b.disabled=true;if(k!=='email'&&window.turnstile)window.turnstile.reset()}
+i.addEventListener('input',function(){if(b.disabled||!line.querySelector('[data-invite-error]:not([hidden])'))return;clear()});
+f.addEventListener('submit',function(e){e.preventDefault();var d=new FormData(f),email=String(d.get('email')||'').trim(),t=String(d.get('cf-turnstile-response')||'');
+if(!email||!i.checkValidity())return err('email');if(!t)return err('check');
+clear();b.disabled=true;
 fetch('/api/invite-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,turnstileToken:t})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){
-if(r.ok){f.hidden=true;s.textContent=M.sent;return}
-var x=j&&j.error||{};again(b,r.status===429?M.busy:x.code==='check_failed'?M.check:x.code==='invalid'&&x.field==='email'?'Enter a valid email address.':M.error);});}).catch(function(){again(b,M.error)});});})();`;
-export function inviteRequestForm(html: string, siteKey: string) {
-  const section = `<!-- REQUEST AN INVITE: added by the server (src/server/web.ts inviteRequestForm), not part of the design file -->
-<section id="request-invite" style="max-width: 760px; margin: 0 auto; padding: 120px 24px 0; text-align: center">
-<h2 style="margin: 0; font-size: clamp(30px, 3.6vw, 42px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800">Request an invite</h2>
-<p style="margin: 18px auto 0; max-width: 500px; font-size: 17px; line-height: 1.6; color: #4A4D55">Kumiban is invite-only for now. Leave your email and we’ll reply.</p>
-<form id="invite-form" novalidate style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px">
-<input name="email" type="email" autocomplete="email" required aria-label="Email" placeholder="Email" style="flex: 1 1 240px; max-width: 360px; box-sizing: border-box; font: inherit; font-size: 15px; padding: 12px 16px; border: 1px solid #DAD8D2; border-radius: 10px; background: #FFFFFF; color: #1F2124">
-<button type="submit" style="border: 0; font: inherit; cursor: pointer; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px">Request an invite</button>
-<div class="cf-turnstile" data-sitekey="${attr(siteKey)}" style="flex-basis: 100%; display: flex; justify-content: center"></div>
-</form>
-<p id="invite-status" role="status" aria-live="polite" style="margin: 14px 0 0; font-size: 13px; color: #686C75"></p>
-</section>
-
-`;
+if(r.ok){var m=sec.querySelector('[data-invite-email]');if(m)m.textContent=email;state('sent');return}
+var x=j&&j.error||{};err(r.status===429?'busy':x.code==='check_failed'?'check':x.code==='invalid'&&x.field==='email'?'email':'error');});}).catch(function(){err('error')});});})();`;
+export function inviteRequestForm(html: string, on: boolean, siteKey: string) {
+  if (!on) return html.replace(INVITE_SECTION, "");
   return html
+    .replace(INVITE_SECTION, (m) => m.replace(/<!-- REQUEST AN INVITE[\s\S]*?-->\n?/, "")
+      .replace('<section id="request-invite" hidden data-invite-form', '<section id="request-invite" data-invite-form')
+      .replace(/(<div data-invite-check[^>]*>)(<\/div>)/, (_x, open: string, close: string) => `${open}<div class="cf-turnstile" data-sitekey="${attr(siteKey)}"></div>${close}`))
     .replace(INVITE_MAIL, 'href="#request-invite"')
-    .replace("<!-- FOOTER -->", () => `${section}<!-- FOOTER -->`)
     .replace("</head>", () => `<script src="${TURNSTILE_ORIGIN}/turnstile/v0/api.js" async defer></script>\n</head>`)
     .replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>\n${INVITE_SCRIPT}\n</script>\n</body>`);
 }
@@ -152,7 +149,7 @@ export function landingHtml(env: Deps["env"], fontsCss: string | null) {
     .replace(/<a href="#how"([^>]*)>(Docs|MCP server|REST API)<\/a>/g, (_m, rest: string, label: string) => `<a href="${attr(repo + (docs[label] ?? ""))}"${rest}>${label}</a>`)
     .replace(/<a href="#faq"([^>]*)>Security<\/a>/, (_m, rest: string) => `<a href="${attr(`${repo}/blob/main/SECURITY.md`)}"${rest}>Security</a>`);
   const signup = signupLinks(pricing(html, env.billingEnabled), env.allowSignup);
-  const page = footer(contactLinks(inviteRequestsOn(env) ? inviteRequestForm(signup, env.turnstileSiteKey) : signup, env.contactEmail));
+  const page = footer(contactLinks(inviteRequestForm(signup, inviteRequestsOn(env), env.turnstileSiteKey), env.contactEmail));
   const beacon = cfBeacon(env.cfAnalyticsToken);
   return (beacon ? page.replace("</head>", () => `${beacon}\n</head>`) : page)
     .replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n?/, "")

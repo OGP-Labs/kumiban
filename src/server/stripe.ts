@@ -21,7 +21,7 @@ export interface Sub {
 }
 export interface Price { id: string; unitAmount: number; currency: string; interval: Interval }
 export interface Invoice { id: string; created: Date; description: string; amount: number; currency: string; status: "paid" | "failed" | "credit" | "open"; pdf: string | null }
-export interface Preview { amountDue: number; credit: number; total: number; currency: string }
+export interface Preview { amountDue: number; credit: number; total: number; tax: number; currency: string } // tax: in amountDue and total
 
 export interface StripeApi {
   price(lookupKey: string): Promise<Price | null>;
@@ -86,7 +86,7 @@ export function realStripe(secretKey: string): StripeApi {
     async preview(p) {
       const inv = await s.invoices.createPreview(p);
       const credit = -inv.lines.data.reduce((n, l) => n + Math.min(0, l.amount), 0);
-      return { amountDue: inv.amount_due, credit, total: inv.total, currency: inv.currency };
+      return { amountDue: inv.amount_due, credit, total: inv.total, tax: inv.total - (inv.total_excluding_tax ?? inv.total), currency: inv.currency };
     },
     async invoices(customer) {
       const r = await s.invoices.list({ customer, limit: 24 });

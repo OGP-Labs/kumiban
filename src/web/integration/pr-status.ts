@@ -18,3 +18,16 @@ export function usePrStatus(kind: "cards" | "decisions", id: string | null, key:
   }, [kind, id, key]);
   return s;
 }
+
+// 1.20.0: the card faces' pull request chips for a whole board in one request (GET /boards/:id/pr-status); per card id, its
+// newest pull request link's status. key: what should make it read again (the board's pull request links)
+export function useBoardPrStatus(boardId: string | null, key: string): Record<string, PrStatus> {
+  const [s, setS] = useState<Record<string, PrStatus>>({});
+  useEffect(() => {
+    if (!boardId || !key) { setS({}); return; }
+    let on = true;
+    get<{ github: boolean; cards: Record<string, PrStatus> }>(`/boards/${boardId}/pr-status`).then((r) => { if (on) setS(r.cards); }, () => { /* no status: no chips */ });
+    return () => { on = false; };
+  }, [boardId, key]);
+  return s;
+}

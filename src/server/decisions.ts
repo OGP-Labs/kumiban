@@ -6,7 +6,7 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { Deps } from "./http.ts";
 import type { NotificationType, Role, SessionRef } from "./db/schema.ts";
-import { activityEvents, checklistItems, agents, boardMembers, boards, cards, decisionMessages, decisionReads, decisions, notifications, users, workspaceMembers, workspaces } from "./db/schema.ts";
+import { activityEvents, checklistItems, agents, boardMembers, boardMutes, boards, cards, decisionMessages, decisionReads, decisions, notifications, users, workspaceMembers, workspaces } from "./db/schema.ts";
 import { canSee } from "./access.ts";
 import { Wakes, emit, emitWake } from "./live.ts";
 
@@ -73,8 +73,20 @@ export function mentioned<P extends { id: string; name: string }>(body: string, 
 }
 
 /* ---------- notifications (seven types: the five of SPEC §5.2 plus comment and import) ---------- */
+// 1.20.0: what a muted board still sends a person, because it is addressed to them: a decision waiting on them (its
+// reminders come from the decision, not from here), an @mention, a reply to them or an agent answering them in chat,
+// and a note that their own answer or message wasn't picked up. Everything else from that board stops for them, in the
+// bell and so in email and Slack DMs (both follow from these rows). Workspace Slack channels don't come from here.
+export const MUTE_KEEPS: readonly NotificationType[] = ["ask", "mention", "reply", "unpicked"];
+async function mutedFor(db: DB | Tx, n: { workspaceId: string; decisionId?: string | null; cardId?: string | null }, ids: string[]) {
+  let boardId = n.decisionId ? (await db.select({ b: decisions.boardId }).from(decisions).where(and(eq(decisions.id, n.decisionId), eq(decisions.workspaceId, n.workspaceId))))[0]?.b ?? null : null;
+  if (!boardId && n.cardId) boardId = (await db.select({ b: cards.boardId }).from(cards).where(and(eq(cards.id, n.cardId), eq(cards.workspaceId, n.workspaceId))))[0]?.b ?? null;
+  if (!boardId) return new Set<string>();
+  return new Set((await db.select({ u: boardMutes.userId }).from(boardMutes).where(and(eq(boardMutes.boardId, boardId), inArray(boardMutes.userId, ids)))).map((r) => r.u));
+}
 export async function notify(db: DB | Tx, n: { workspaceId: string; userIds: (string | null | undefined)[]; type: Exclude<NotificationType, "import">; actor: Actor | null; text: string; excerpt?: string | null; commentId?: string | null; decisionId?: string | null; cardId?: string | null; agentId?: string | null; now: Date }) {
-  const ids = [...new Set(n.userIds.filter((u): u is string => !!u && !(n.actor?.type === "user" && n.actor.id === u)))];
+  let ids = [...new Set(n.userIds.filter((u): u is string => !!u && !(n.actor?.type === "user" && n.actor.id === u)))];
+  if (ids.length && !MUTE_KEEPS.includes(n.type)) { const muted = await mutedFor(db, n, ids); ids = ids.filter((u) => !muted.has(u)); }
   if (!ids.length) return;
   const rows = await db.insert(notifications).values(ids.map((userId) => ({ workspaceId: n.workspaceId, userId, type: n.type, actorType: (n.actor?.type ?? "system") as "user" | "agent" | "system", actorId: n.actor?.id ?? null, decisionId: n.decisionId ?? null, cardId: n.cardId ?? null, agentId: n.agentId ?? null, text: n.text.slice(0, 300), excerpt: n.excerpt ? n.excerpt.slice(0, 2000) : null, commentId: n.commentId ?? null, createdAt: n.now }))).returning({ id: notifications.id });
   await jobEvents(db, "notification.created", rows.map((r) => ({ id: r.id, ws: n.workspaceId })));

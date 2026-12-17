@@ -35,7 +35,7 @@
 .lk-trello .lki{background:color-mix(in srgb,var(--lk-trello) 14%,var(--card));color:var(--lk-trello)}
 .lk-figma .lki{background:color-mix(in srgb,var(--lk-figma) 14%,var(--card));color:var(--lk-figma)}
 .lk-notion .lki{background:var(--sunk);color:var(--ink)}
-.lk-linear .lki{background:color-mix(in srgb,var(--lk-linear) 14%,var(--card));color:var(--lk-linear)}
+.lk-linear .lki{background:var(--sunk);color:var(--sub)} /* 1.20.0: neutral, like the other link tiles (design update 2026-12-17) */
 .lk-gdocs .lki{background:color-mix(in srgb,var(--lk-gdocs) 14%,var(--card));color:var(--lk-gdocs)}
 .lk-slack .lki{background:color-mix(in srgb,var(--lk-slack) 14%,var(--card));color:var(--lk-slack)}
 .lnkc .btn.icon{opacity:0}.lnkc:hover .btn.icon,.lnkc .btn.icon:focus-visible{opacity:1}

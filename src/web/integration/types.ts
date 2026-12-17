@@ -17,7 +17,7 @@ export interface Boot { config: Config; me: Me | null }
 // boards (SPEC §4, §7 Board)
 export type Priority = "none" | "low" | "high" | "urgent";
 export interface Background { kind: "preset" | "image"; value: string }
-export interface BoardRef { readOnly?: boolean; id: string; name: string; prefix: string; color: string; background: Background | null; visibility: "workspace" | "private"; createdBy: string; archivedAt: string | null; position: string; starred: boolean; repo?: string | null; description?: string; workflow?: Workflow | null; adoptSameOwner?: boolean; adoptOthers?: boolean; can?: { edit: boolean; delete: boolean } } // can: board lists only (sidebar and Home tile menus)
+export interface BoardRef { readOnly?: boolean; id: string; name: string; prefix: string; color: string; background: Background | null; visibility: "workspace" | "private"; createdBy: string; archivedAt: string | null; position: string; starred: boolean; muted?: boolean; repo?: string | null; description?: string; workflow?: Workflow | null; adoptSameOwner?: boolean; adoptOthers?: boolean; can?: { edit: boolean; delete: boolean } } // can: board lists only (sidebar and Home tile menus)
 export interface List { id: string; name: string; position: string; wipLimit: number | null; archivedAt: string | null }
 export interface Label { id: string; name: string; color: string; position: string }
 export interface Card { id: string; ref: string; number: number; boardId: string; listId: string; title: string; description: string; ownerId: string | null; dueDate: string | null; priority: Priority; done: boolean; position: string; archivedAt: string | null; labelIds: string[]; agentIds?: string[]; peopleIds?: string[]; counts?: CardCounts; linkUrls?: string[]; prMergedAt?: string | null }
@@ -88,11 +88,11 @@ export interface SlackChannelPage { channels: { id: string; name: string }[]; ne
 
 // Settings › Billing (1.19.0, SPEC §6b): GET /api/workspaces/:id/billing (owner and admins)
 export interface Billing {
-  plan: "free" | "pro"; exempt: boolean; status: "active" | "past_due" | "canceling" | null;
+  plan: "free" | "pro"; exempt: boolean; exemptBy: { owner: string; domain: string } | null; status: "active" | "past_due" | "canceling" | null;
   interval: "month" | "year" | null; pendingInterval: "month" | null; currentPeriodEnd: string | null; graceEnd: string | null;
   seats: number; guests: number; agents: number; prices: { month: number; year: number }; freeBoards: number;
   boards: { id: string; name: string; color: string; readOnly: boolean }[];
   billingEmail: string; card: { brand: string; last4: string } | null; canCancel: boolean; stripeReady: boolean;
   invoices: { id: string; date: string; description: string; amount: number; currency: string; status: "paid" | "failed" | "credit" | "open"; pdf: string | null }[];
 }
-export interface SwitchPreview { due: number; credit: number; yearly: number; renews: string; seats: number; card: { brand: string; last4: string } | null; currency: string; workspace: string }
+export interface SwitchPreview { due: number; tax: number; credit: number; yearly: number; renews: string; seats: number; card: { brand: string; last4: string } | null; currency: string; workspace: string }

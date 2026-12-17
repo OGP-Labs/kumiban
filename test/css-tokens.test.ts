@@ -48,7 +48,7 @@ test("one shared pane scrollbar, applied to every pane; no hand-rolled ones left
     ["chat.tsx", /className="list pscroll"/], ["chat.tsx", /className="msgs2 pscroll"/],
     ["decisions.tsx", /className="dlistp pscroll"/], ["decisions.tsx", /className="dpane pscroll"/],
     ["card-detail.tsx", /className="l pscroll"/], ["card-detail.tsx", /className="r pscroll"/],
-    ["settings.tsx", /className="pane pscroll"/], ["board.tsx", /className="clist pscroll"/],
+    ["settings.tsx", /className="pane pscroll"/], ["board.tsx", /className="clist cards pscroll"/],
   ];
   for (const [f, re] of uses) assert.match(fs.readFileSync(path.join(web, f), "utf8"), re, f);
 });
