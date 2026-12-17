@@ -23,3 +23,20 @@ function landSignup(h){const d=new DOMParser().parseFromString(h,'text/html'),op
  return '<!doctype html>\n'+d.documentElement.outerHTML}
 {const _l=landBillingOff;landBillingOff=function(h){return landSignup(_l(h))}}
 {const _a=act.dev7;act.dev7=function(v){if(v==='landOpen'){S.prefs.landOpen=!S.prefs.landOpen;save();ui.devOpen=false;location.hash='';setTimeout(()=>{location.hash='landing'},30);toast(S.prefs.landOpen?'Landing: sign-up open (Start free)':'Landing: sign-up by invite (Request an invite)');return}return _a(v)}}
+
+/* ---------- design update 2026-12-17 · the Request an invite form (kumiban.com now: invite-only, Turnstile keys set) ---------- */
+// Invite-only: the #request-invite section shows and every "Request an invite" link points at it. Dev panel shows each state
+// (form, sent, and the four error lines); the Turnstile box is drawn as a placeholder here.
+function landInvite(h){const d=new DOMParser().parseFromString(h,'text/html'),sec=d.getElementById('request-invite');if(!sec)return h;
+ if(S.prefs.landOpen){sec.remove();return '<!doctype html>\n'+d.documentElement.outerHTML}
+ sec.removeAttribute('hidden');d.querySelectorAll('a[href^="mailto:"]').forEach(a=>{if(/subject=Kumiban%20invite/.test(a.getAttribute('href')))a.setAttribute('href','#request-invite')});
+ const st=S.prefs.landInviteState||'form';
+ sec.querySelectorAll('[data-invite-state]').forEach(e=>{if(e.dataset.inviteState===(st==='sent'?'sent':'form'))e.removeAttribute('hidden');else e.setAttribute('hidden','')});
+ if(!['form','sent'].includes(st)){const e=sec.querySelector(`[data-invite-error="${st}"]`);if(e){e.removeAttribute('hidden');e.parentElement.insertAdjacentHTML('afterbegin','<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>')}
+  if(st==='email'){const i=sec.querySelector('input[type=email]');i.setAttribute('value','ana@northwind');i.setAttribute('aria-invalid','true');i.style.borderColor='#B42318'}else sec.querySelector('input[type=email]').setAttribute('value','ana@northwind.example')}
+ if(st==='busy')sec.querySelector('button[type=submit]').setAttribute('disabled','');
+ const em=sec.querySelector('[data-invite-email]');if(em&&st==='sent')em.textContent='ana@northwind.example';
+ const ck=sec.querySelector('[data-invite-check]');if(ck)ck.innerHTML=`<div style="width:300px;max-width:100%;height:65px;box-sizing:border-box;border:1px solid #DAD8D2;border-radius:8px;background:#FAFAF9;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:13px;color:#4A4D55"><span style="width:22px;height:22px;border-radius:4px;border:2px solid ${st==='check'?'#B42318':'#16A34A'};display:grid;place-items:center;color:#16A34A">${st==='check'?'':'✓'}</span>${st==='check'?'Verification failed':'Success!'}<span style="margin-left:auto;font-size:11px;color:#686C75">Security check</span></div>`;
+ return '<!doctype html>\n'+d.documentElement.outerHTML}
+{const _l=landBillingOff;landBillingOff=function(h){return landInvite(_l(h))}}
+{const _s=showLanding;showLanding=function(on){_s(on);if(on&&ui.inviteJump){ui.inviteJump=false;let n=0;const tick=()=>{const f=$('#landHost iframe'),el=f&&f.contentDocument&&f.contentDocument.getElementById('request-invite');if(el&&f.contentDocument.readyState==='complete'){el.scrollIntoView({block:'center'})}else if(n++<40)setTimeout(tick,100)};setTimeout(tick,100)}}}

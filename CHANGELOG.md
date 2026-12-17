@@ -6,6 +6,35 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.20.0 — 2026-12-17
+
+### Design update 2026-12-17
+
+The gaps collected since the 2026-12-15 update, drawn against main at v1.18.0. Everything is in the SPEC's "Design update (2026-12-17)"; prototype: dev panel → Design update 2026-12-17. Design files only; the code follows in 1.20.0 above.
+
+- `Prototype` **Billing:** a never-billed workspace (plan "Not billed", what it means, nothing to pay); tax on the Pro billing page, the upgrade dialog, the checkout step, Switch to yearly and the free-boards prompt (`screens/settings.js`).
+- `Landing` `Prototype` **Request an invite** form designed in the landing file (`#request-invite`, hidden, with its server contract), desktop and phone, with the sent state and four error lines; the prototype's landing shows it invite-only with a demo per state (`design/landing-page/index.html`, `screens/landing.js`).
+- `Prototype` **Invite-only sign-in and sign-up** by mode: with the form, sign-in offers Request an invite and /signup is "Kumiban is invite-only for now"; without it, "Ask an admin of this Kumiban" (`screens/auth.js`).
+- `Prototype` **Mute a board** for yourself: board menu item, header mark, toast, Settings › Notifications › Muted boards; muted boards send only what's addressed to you (`screens/board.js`, `board.css`, `notifications.js`, `settings.js`, `settings.css`).
+- `Prototype` **Pull request chip on the card face** (state mark, number, checks) (`screens/board.js`, `board.css`).
+- `Prototype` **Crisp on a board background:** lists get Crisp's panel (`screens/board.css`; `screens/shell.js` adds `.hasbg`).
+- `Prototype` **How to sign in again** under "Sign-in ended", per client; the plugin step adds `claude mcp remove --scope user kumiban` (`screens/agents.js`, `agents.css`).
+- `Prototype` /privacy and /terms show the final text from `src/web/ui/lib/legal.ts`; the legal header sits on the centred width (`screens/legal.js`, `legal.css`).
+- `Prototype` New boards and labels start on a random unused palette colour (`app.js` `freshColor`; `board-settings.js`, `chat.js`).
+- `Landing` UI audit: numbered markers and a legend instead of floating hero chips; new `product-board.webp` with pull request chips; phone header fits and keeps Product, Pricing and FAQ; accent and contrast fixes; less repetition (hero pill, How it works step 1, billing-off pricing, footer tagline); claims about pull requests and Trello files corrected; prices "plus tax"; warm greys, balanced headlines, curly apostrophes, chat text first on phones. `landing-source.js` regenerated.
+- `Design` `design/shared.css`: focused text fields are neutral (`--mut` border, soft ink ring) instead of vermilion; the Linear link tile is neutral. `screens/auth.css`: system page headings in `--ink`. `screens/system.js`: the signed-out 404 talks to a visitor.
+- `Prototype` Dev panel → Design update 2026-12-17, a demo per item (`dev/panel.js`); README.
+- `Spec` New section "Design update (2026-12-17)"; §10's accent list says focused fields are neutral.
+- `Docs` `DECISIONS.md`: lines for this update.
+
+Not done, or done differently:
+- **No code in this export.** The server still builds its own invite section (`src/server/web.ts inviteRequestForm`); it should switch to the design's `#request-invite` and its state blocks. The never-billed plan, tax display, muting, the card-face pull request chip (it needs pull request status in bulk), Crisp's list panel, the sign-in help, the sign-in/sign-up wording by mode, `freshColor` in the prototype and the field focus style are design only.
+- **Landing tests to update with the code:** five landing tests read the design file and fail until the server follows the new contract or the test follows the new words: the invite form section is now in the design file (the server removes it when the form is off and shows it, with its state blocks, when on), and billing-off pricing no longer says "Kumiban is free". Tests: `test/web.test.ts` (billing off, sign-up by invite), `test/settings-retention-pages.test.ts` (billing off, contact), and the Request an invite test ("the design file isn't edited").
+- **Design drift** (`test/design-css-parity.test.ts`) will list the new classes until the app ports them: `.cpr`, `.cprck`, `.bmute`, `.mutelist`, `.signhow`, `.lgheadin`, `.hasbg` rules, plus the changed `.in:focus` and `.lk-linear` rules.
+- **Landing light-only:** kept light. The linked pages follow the OS theme; a dark landing page is a bigger design job, not a fix.
+- **Built-in icon grid** is still a grid of same-size tiles, now neutral; a less templated layout is left for a later round. Spacing steps between matching blocks were not re-measured block by block.
+- **Billing screens beyond these two states** wait for the 1.19.0 build, as the brief says.
+
 ## 1.19.1 — 2026-12-17
 
 Terms for the Free and Pro plans as built, chat messages sent "To" a session reach it at once, and the Agents page's session rows keep still.

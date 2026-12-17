@@ -51,3 +51,6 @@
 .slkfeat li{display:flex;flex-direction:column;gap:2px;padding:var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);font-size:var(--fs-sm);color:var(--sub);line-height:1.5}
 .slkfeat b{color:var(--ink);font-size:var(--t2)}
 .slkadd{gap:var(--s-xs)}
+
+/* design update 2026-12-17 · system page headings read as headings (the card's muted colour made them lighter than the body) */
+.acard.sys h1{color:var(--ink)}

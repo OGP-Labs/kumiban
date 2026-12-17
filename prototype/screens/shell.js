@@ -148,3 +148,6 @@ const NF_IC={card_moved:sv('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',12),d
 {const _tb=topBar;topBar=function(){let h=_tb();if(ui.pop!=='notif')return h;for(const k in NF_IC)h=h.split(`<span class="nfic t-${k}">${I.decision}</span>`).join(`<span class="nfic t-${k}">${NF_IC[k]}</span>`);
  W.notifs.forEach(n=>{if(n.type==='limit'&&n.agent&&agent(n.agent))h=h.split(`<span class="ag s30">${I.bell}</span><span class="nfic t-limit">`).join(`${av(A(n.agent),'s30')}<span class="nfic t-limit">`)});return h}}
 {const _n=act.notif;act.notif=function(v){const n=W.notifs[+v];if(n&&n.type==='limit'&&n.agent&&agent(n.agent)){n.read=true;ui.pop=null;save();act.go('agents');act.manageAgent(n.agent);return}return _n(v)}}
+
+/* design update 2026-12-17 · a board with a background gets "hasbg" (with "darkbg" as before), so Crisp can give its lists a surface there */
+{const _r=render;render=function(...a){const out=_r.apply(this,a);const m=document.getElementById('main');if(m){const on=ui.view==='board'&&board(ui.board)&&bgOf(board(ui.board));m.classList.toggle('hasbg',!!on)}return out}}

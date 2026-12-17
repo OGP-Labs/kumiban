@@ -1263,3 +1263,9 @@ a.btn:hover{text-decoration:none}
 .prst.closed{color:var(--bad-ink,var(--bad))}
 .prst.checks-fail{color:var(--bad-ink,var(--bad))}
 .prst.checks-run{color:var(--warn-ink)}
+
+/* design update 2026-12-17 (UI audit, 16 Dec) · a focused text field gets an ink border and a soft neutral ring: the vermilion
+   ring made an autofocused field look like an error. Buttons and links keep the vermilion focus ring (they are actions). */
+.in:focus,input:not([type=checkbox]):not([type=radio]):focus-visible,textarea:focus-visible,.mded:focus-within{border-color:var(--mut);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent);outline:none}
+/* the Linear link tile was tinted vermilion; link tiles for other products stay neutral */
+.lk-linear .lki{background:var(--sunk);color:var(--sub)}

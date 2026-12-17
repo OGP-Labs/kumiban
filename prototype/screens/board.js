@@ -267,3 +267,33 @@ Object.assign(act,{archTab(v){ui.archTab=v;render()},
  restoreList(v){const b=board(ui.board),i=(b.archCols||[]).findIndex(l=>l.id===v);if(i<0)return;const l=b.archCols.splice(i,1)[0];const{at,cards,...col}=l;b.cols.splice(Math.min(at,b.cols.length),0,col);W.cards.filter(c=>cards.includes(c.id)).forEach(c=>delete c.inArchList);commit();toast(`Restored the list ${col.name}.`)}});
 // the activity drawer says how long activity is kept (SPEC Data retention)
 {const _dr=drawer;drawer=function(){const h=_dr();if(!h||!/aria-label="Activity"/.test(h))return h;const i=h.lastIndexOf('</div></aside>');return i<0?h:h.slice(0,i)+`<p class="t1 muted actkeep">Activity older than 24 months is deleted.</p>`+h.slice(i)}}
+
+/* ---------- design update 2026-12-17 · mute a board's notifications (for you only) ---------- */
+// Board menu › Mute notifications. Yours only, on every device; nobody else's notifications change. While a board is muted,
+// nothing from it reaches your bell, email or Slack DMs, except what is addressed to you: decisions waiting on you (and their
+// reminders), @mentions and replies to you, and agents answering you in chat. Workspace Slack channels post as before (they
+// aren't yours). The board's header shows a bell-off mark that unmutes; Settings › Notifications lists muted boards.
+const BELL_OFF='<path d="M9.5 20a2.5 2.5 0 005 0"/><path d="M6.7 6.7A6 6 0 006 9.5c0 5-2 6.5-2 6.5h12.5"/><path d="M18 13.8V9.5a6 6 0 00-9.4-4.9"/><path d="M3 3l18 18"/>';
+const isMuted=id=>!!(S.prefs.muted||{})[id];
+const MUTE_KEEP=['ask','mention','reply','remind','chat'];
+{const _bm=boardMenu;boardMenu=function(b){let h=_bm(b);if(!b||ui.popSub)return h;const m=isMuted(b.id);
+ const it=`<button class="it" data-a="muteBoard" data-v="${b.id}">${sv(m?'<path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/>':BELL_OFF,15)} ${m?'Unmute notifications':'Mute notifications'}<span class="t1 muted end">Only you</span></button>`;
+ const k=h.indexOf(`data-a="star" data-v="${b.id}">`);if(k<0)return h;const e=h.indexOf('</button>',k)+9;return h.slice(0,e)+it+h.slice(e)}}
+{const _bv=boardView;boardView=function(){let h=_bv();const b=board(ui.board);if(!b||!isMuted(b.id))return h;
+ return h.replace('</h1></div><button class="btn ib ghost sm hstar',`<button type="button" class="bmute" data-a="muteBoard" data-v="${b.id}" title="Notifications muted for you. Click to unmute." aria-label="Notifications muted for you. Unmute">${sv(BELL_OFF,14)}</button></h1></div><button class="btn ib ghost sm hstar`)}}
+Object.assign(act,{muteBoard(v){const b=board(v);if(!b)return;const was=isMuted(v);S.prefs.muted={...(S.prefs.muted||{}),[v]:!was};if(was)delete S.prefs.muted[v];ui.pop=null;save();render();
+ toast(was?`${b.name} unmuted`:`${b.name} muted for you. You still get decisions waiting on you, @mentions and replies.`)}});
+
+/* ---------- design update 2026-12-17 · pull request status on the card face ---------- */
+// A card linked to a pull request shows it on its face: the pull request mark in its state's colour (open green, draft grey,
+// merged violet, closed red, the card detail's colours), "#number", and the checks (✓ passing, ✕ failing in --bad, ● running).
+// The chip itself stays neutral so a board full of pull requests stays calm; the tooltip and label say it in words.
+// Only with GitHub connected and a repository the workspace's GitHub App covers; otherwise nothing shows (as the card detail).
+const PR_DEMO={'PAY-142':{n:488,state:'open',checks:'passing'},'PAY-137':{n:481,state:'open',checks:'failing'},'PAY-133':{n:479,state:'draft',checks:'pending'},'PAY-128':{n:472,state:'merged',checks:'passing'}};
+const PR_IC='<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 15.5V9a3 3 0 00-3-3h-4"/><path d="M13 3.5L10.5 6 13 8.5"/>';
+const PR_MERGED='<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7"/><path d="M6 8.5c0 3 3 3.5 9.5 3.5"/>';
+const prOf=c=>c.pr||(PR_DEMO[c.id]&&!S.prefs.noGitHub?PR_DEMO[c.id]:null);
+const PR_ST={open:'Open',draft:'Draft',merged:'Merged',closed:'Closed'},PR_CK={passing:['✓','checks passing'],failing:['✕','checks failing'],pending:['●','checks running']};
+{const _ch=cardHTML;cardHTML=function(c,...r){let h=_ch(c,...r);const p=prOf(c);if(!p)return h;const ck=p.checks&&PR_CK[p.checks],lbl=`Pull request #${p.n} · ${PR_ST[p.state]}${ck?' · '+ck[1]:''}`;
+ const chip=`<span class="cpr pr-${p.state}" title="${esc(lbl)}" aria-label="${esc(lbl)}">${sv(p.state==='merged'?PR_MERGED:PR_IC,12)}<span>#${p.n}</span>${ck?`<span class="cprck ck-${p.checks}" aria-hidden="true">${ck[0]}</span>`:''}</span>`;
+ return h.replace('<div class="badges">','<div class="badges">'+chip)}}

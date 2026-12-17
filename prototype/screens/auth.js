@@ -154,3 +154,15 @@ authView=function(){const r=ui.auth;
  if(r==='invite')h=h.replace(/invited you to work on its boards with the team and their agents\.<\/p>/,'invited you to work on its boards with the team and their agents, as a member.</p>');
  return h}}
 Object.assign(act,{authContinue(){S.prefs.unverified=true;act.authVerified()}});
+
+/* ---------- design update 2026-12-17 · invite-only sign-in and sign-up ---------- */
+// Three sign-up modes. open: as before. invite-form: invite-only with the Request an invite form (kumiban.com until billing
+// goes live: ALLOW_SIGNUP off, both Turnstile keys). invite: invite-only with no form (a self-hosted server without Turnstile).
+// Sign-in's footer and /signup follow the mode, so "Create an account" never leads a kumiban.com visitor to "Ask an admin".
+const signupMode=()=>S.prefs.signupMode||(S.prefs.selfHost&&!S.prefs.openSignup?'invite':'open');
+{const _av=authView;authView=function(){const r=ui.auth,m=signupMode();
+ if(r==='signup'&&m==='invite-form')return `<div class="auth"><div class="acard"><a href="#home" class="alogo" aria-label="Kumiban">${LOGO.replace('width="22" height="22"','width="28" height="28"')}<b>Kumiban</b></a><span class="aico">${sv(SYS_ICON.lock,22)}</span><h1>Kumiban is invite-only for now</h1><p class="asub">Request an invite with your email and we’ll reply. Already invited? Open the link in your invite email to make your account.</p><a class="btn big pri" href="#landing" data-a="toInviteForm">Request an invite</a><p class="afoot">Have an account? <a href="#signin">Sign in</a></p></div></div>`;
+ let h=_av();
+ if(r==='signin'&&m!=='open')h=h.replace('<p class="afoot">New to Kumiban? <a href="#signup">Create an account</a></p>',m==='invite-form'?'<p class="afoot">No account yet? Kumiban is invite-only for now. <a href="#landing" data-a="toInviteForm">Request an invite</a></p>':'<p class="afoot">No account yet? Ask an admin of this Kumiban to invite you.</p>');
+ return h}}
+Object.assign(act,{toInviteForm(v,e){e&&e.preventDefault&&e.preventDefault();ui.inviteJump=true;location.hash='landing'}});

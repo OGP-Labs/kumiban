@@ -363,3 +363,8 @@ Object.assign(act,{go8(v){ui.view=v;ui.pop=null;render()}});
 
 // Build 11: dialogs drawn in the shared p10m modal slot, by key (see screens/import.js)
 const P10M={};
+
+/* design update 2026-12-17 · a new board or label starts on a palette colour not used yet, picked at random (as the app since 1.17.3);
+   the order is shuffled once per page load so the suggestion doesn't jump while a dialog re-renders. All used: any, at random. */
+const COLOR_ORDER=(()=>{const a=[...COLORS];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
+function freshColor(used=[]){const u=new Set(used.map(x=>String(x||'').toLowerCase()));return COLOR_ORDER.find(c=>!u.has(String(c).toLowerCase()))||COLOR_ORDER[0]}

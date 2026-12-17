@@ -8,3 +8,7 @@ Object.assign(act,{readAll(){W.notifs.forEach(n=>n.read=true);commit()}});
 Object.assign(act,{clearNotifs(){W.notifs=[];commit()}});
 Object.assign(act,{notif(v){const n=W.notifs[+v];if(!n)return;n.read=true;ui.pop=null;save();if(n.dec&&dec(n.dec))act.openDec(n.dec);else if(n.dm&&agent(n.dm))act.dm(n.dm);else if(n.card&&card(n.card)&&vcard(card(n.card))){const c=card(n.card);ui.board=c.board;act.go('board');act.openCard(c.id)}else render()}});
 Object.assign(act,{nfTab(v){ui.nfTab=v;render()}});
+
+/* design update 2026-12-17 · a muted board sends you only what's addressed to you (screens/board.js isMuted, MUTE_KEEP) */
+{const _n=notify;notify=function(text,dec,dm,o={}){const c=o.card||(dec&&dec_(dec)?.card)||null,bid=o.board||(c&&card(c)?.board);
+ if(bid&&isMuted(bid)&&!MUTE_KEEP.includes(o.type||(dm?'reply':dec?'answer':'assign')))return;return _n(text,dec,dm,o)}}

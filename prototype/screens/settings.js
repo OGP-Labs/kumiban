@@ -428,3 +428,46 @@ Object.assign(act,{
  slDel(){const s=slackWs(),m=s.maps.find(x=>x.id===ui.slackView);if(!m)return;confirmBox('Delete this channel?',`Kumiban stops posting to #${esc(m.ch)}.`,'Delete',()=>{s.maps=s.maps.filter(x=>x!==m);ui.slackView=null;ui.slForm=null;commit();toast('Channel deleted')})}});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c;if(c==='slF'&&ui.slForm){ui.slForm[t.dataset.v]=t.value;ui.slForm.err='';render()}else if(c==='slEv'&&ui.slForm){const f=ui.slForm;f.ev=t.checked?[...new Set([...f.ev,t.value])]:f.ev.filter(x=>x!==t.value);f.err='';render()}});
 {const _st=act.setTab;act.setTab=function(v){ui.slackView=null;ui.slForm=null;return _st(v)}}
+
+/* ---------- design update 2026-12-17 · billing: a workspace that is never billed; tax on prices, checkout and invoices ---------- */
+// Never billed: the owner's verified email is at a domain on the server's list, so the workspace skips the Free limits and is
+// never charged (plan 'never' here; isFree() is false, so no board limit). Billing shows what that means and nothing to pay.
+// Tax: automatic tax is on. Prices are before tax; Checkout adds tax from the billing address; a Pro workspace's address is
+// known, so its confirm dialogs and invoices show the tax line (demo: VAT 21%).
+const isNever=()=>BILLING()&&curWs()?.plan==='never';
+const billTax=()=>{const b=bill();return isFree()?null:(b.tax===undefined?{name:'VAT',rate:21}:b.tax)};
+const taxOf=n=>{const t=billTax();return t?Math.round(n*t.rate)/100:0};
+const taxLbl=()=>{const t=billTax();return t?`${t.name} ${t.rate}%`:'Tax'};
+{const _pl=planLabel;planLabel=function(){return isNever()?'Not billed':_pl()}}
+{const _bp=billingPane;billingPane=function(){if(!isNever())return _bp();if(!canBill())return `<h2>Billing</h2><div class="chip c-n" style="align-self:flex-start">Only the owner and admins can see billing.</div>`;
+ const ws=curWs(),ow=W.users.find(u=>u.role==='Owner'),dom=(ow?.email||'northwind.example').split('@')[1];
+ return `<h2>Billing</h2><div class="box plan"><div class="row wrap" style="gap:10px"><div class="grow"><div class="row" style="gap:8px"><b style="font-size:16px">Not billed</b><span class="chip c-ok">No charge</span></div>
+ <div class="t2 muted" style="margin-top:4px">Unlimited boards, cards, people and agents · files up to 250 MB each</div></div></div>
+ <p class="t2" style="margin:12px 0 0">${esc(ws.name)} is never billed: its owner${ow?`, ${esc(ow.name)},`:''} has a verified email at <b>${esc(dom)}</b>, a domain this Kumiban doesn’t charge. Nothing to upgrade, no payment method, no invoices.</p>
+ <p class="sample" style="margin:8px 0 0">This lasts while the owner’s verified email is at ${esc(dom)}. If ownership moves to someone outside it, ${esc(ws.name)} goes to Free and its owner can upgrade from here.</p></div>`}}
+// tax on the Pro billing page: the plan line, who's billed, invoice amounts
+{const _bp=billingPane;billingPane=function(){let h=_bp();if(isNever()||isFree()||!canBill())return h;const b=bill(),t=billTax();if(!t)return h;
+ h=h.replace(` per ${b.interval} · `,` per ${b.interval} + ${t.name} · `);
+ h=h.replace(/ per person a (year|month)\. /,(m,u)=>` per person a ${u}, plus ${t.name}. `);
+ h=h.replace('<th>Amount</th>',`<th>Amount, incl. ${esc(t.name)}</th>`);
+ h=h.replace('<button class="btn sm ghost" data-a="billPortal">Company and tax details</button>',`<button class="btn sm ghost" data-a="billPortal">Company and tax details</button><span class="t1 muted">${esc(t.name)} ${t.rate}% from your billing address</span>`);
+ return h}}
+{const _um=upgradeModal;upgradeModal=function(){let h=_um();const iv=ui.upIv||'month',sub=perPeriod(iv);
+ if((ui.upStep||1)===1){
+  h=h.replace(`<hr style="border:0;border-top:1px solid var(--line);margin:4px 0"><div class="row"><b class="grow">Due today</b><b>${money(sub)}</b></div>`,`<div class="row t2 muted"><span class="grow">Tax</span><span>Added in checkout</span></div><hr style="border:0;border-top:1px solid var(--line);margin:4px 0"><div class="row"><b class="grow">Due today, before tax</b><b>${money(sub)}</b></div>`);
+  h=h.replace(`<span class="sample">Then ${money(sub)} every`,`<span class="sample">Checkout adds tax from your billing address; add your company’s tax ID there and it shows on your invoices. Then ${money(sub)} plus tax every`)}
+ else{const tx=Math.round(sub*21)/100;
+  h=h.replace(`<div class="box row"><span class="grow">Pro · ${iv==='year'?'Yearly':'Monthly'} · ${pl(billSeats(),'person','people')}</span><b>${money(sub)}</b></div>`,`<div class="box stack billsum" style="gap:8px"><div class="row"><span class="grow">Pro · ${iv==='year'?'Yearly':'Monthly'} · ${pl(billSeats(),'person','people')}</span><span>${money(sub)}</span></div><div class="row"><span class="grow">VAT 21% <span class="t1 muted">· from the billing address, Netherlands</span></span><span>${money(tx)}</span></div><div class="row billdue"><b class="grow">Total due today</b><b>${money(sub+tx)}</b></div></div><p class="sample" style="margin:0">In Checkout the tax line updates as the address or tax ID is entered. Example shown: a Dutch address without a tax ID.</p>`)}
+ return h}}
+{const _sw=billSwitchModal;billSwitchModal=function(){let h=_sw();const b=bill(),t=billTax();if(!t)return h;
+ if(b.interval==='month'){const m=h.match(/<div class="row billdue"><b class="grow">Due today<\/b><b>\$([\d,.]+)<\/b><\/div>/);if(m){const due=+m[1].replace(/,/g,''),tx=taxOf(due);
+  h=h.replace(m[0],`<div class="row"><span class="grow">${esc(taxLbl())}</span><span>${money(tx)}</span></div><div class="row billdue"><b class="grow">Due today</b><b>${money(due+tx)}</b></div>`).replace(`Pay ${money(due)} and switch`,`Pay ${money(due+tx)} and switch`)}}
+ else h=h.replace(`<span>${money(perPeriod('month'))} a month</span>`,`<span>${money(perPeriod('month'))} a month + ${esc(t.name)}</span>`);
+ return h}}
+// the "You've used your free boards" prompt names the price; it is before tax
+{const _ub=upgradeBox;upgradeBox=function(){_ub();if(ui.confirm&&typeof ui.confirm.body==='string')ui.confirm.body=ui.confirm.body.replace(/(\$10 per person a month, or \$100 a year)/,'$1, plus tax');render()}}
+
+/* ---------- design update 2026-12-17 · Notifications › Muted boards ---------- */
+{const _np=notifyPane;notifyPane=function(np){const h=_np(np),ids=Object.keys(S.prefs.muted||{}).filter(id=>board(id)&&canSee(board(id),S.me));
+ const list=ids.length?`<ul class="mutelist">${ids.map(id=>{const b=board(id);return `<li><span class="bsq" style="background:${esc(b.color)}"></span><span class="grow t2 ell">${esc(b.name)}</span><button class="btn sm" data-a="muteBoard" data-v="${id}">Unmute</button></li>`}).join('')}</ul>`:'<span class="t1 muted">None. To mute one, open the board’s menu › Mute notifications.</span>';
+ return h+`<div class="box stack" style="gap:var(--s-xs)"><b class="t2">Muted boards</b><span class="t2 muted">Nothing from these boards comes to your bell, email or Slack, except decisions waiting on you, @mentions, replies to you and agents answering you in chat. Only you are affected.</span>${list}</div>`}}

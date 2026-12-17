@@ -147,3 +147,9 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
 .wzb .wztop .wzx{order:9;margin-left:var(--s-sm)}
 .wzb .gtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gpush .gn{background:var(--sunk);color:var(--sub);border:1px solid var(--line)}
+
+/* design update 2026-12-17 · How to sign in again */
+.signhow{margin-top:var(--s-2xs);font-size:var(--fs-sm);color:var(--sub)}
+.signhow summary{cursor:pointer;color:var(--ink);font-weight:500;width:max-content}
+.signhow p{margin:var(--s-2xs) 0 0;line-height:1.5;max-width:52ch}
+.signhow code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em;background:var(--sunk);padding:1px 4px;border-radius:4px}
