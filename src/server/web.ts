@@ -90,7 +90,7 @@ export function contactLinks(html: string, email: string) {
   return html.replace(MAIL, "").replace(STAND_IN, (_m, a: string, b: string, label: string, nl: string) => `<a ${a}${b}>${label}</a>${nl}`);
 }
 
-// Request an invite (1.18.0): with the form on (inviteRequestsOn: invite-only, both Turnstile keys, CONTACT_EMAIL), every
+// Request an invite (1.18.0): with the form on (inviteRequestsOn: invite-only, both Turnstile keys), every
 // "Request an invite" link points at #request-invite instead of the mail link, and the server adds that section (an email
 // field, Cloudflare's Turnstile widget and a submit button, made of the page's own inline styles) before the footer, the
 // Turnstile script in <head> and the form's script before </body>. The design file is not edited; with the form off

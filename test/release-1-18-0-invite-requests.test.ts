@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // 1.18.0: "Request an invite" form. The endpoint is off without its settings, checks the Turnstile token with Cloudflare
 // (stubbed: no network) before writing, keeps one row per address, answers the same for a new or a known address,
-// is rate limited per IP, emails CONTACT_EMAIL once, and its rows go after 30 days. The landing page gets the form only
+// is rate limited per IP, sends no email (the operator reads the table), and its rows go after 90 days. The landing page gets the form only
 // when it is on.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,8 +17,8 @@ import { INVITE_REQUEST_LIMIT, TURNSTILE_VERIFY } from "../src/server/routes/inv
 import { runRetention } from "../src/server/retention.ts";
 
 // Cloudflare's published always-pass test keys
-const SITE = "1x00000000000000000000AA", SECRET = "1x0000000000000000000000000000000AA", CONTACT = "team@kumiban.test";
-const ON: Partial<Env> = { allowSignup: false, firstRunSetup: false, turnstileSiteKey: SITE, turnstileSecretKey: SECRET, contactEmail: CONTACT };
+const SITE = "1x00000000000000000000AA", SECRET = "1x0000000000000000000000000000000AA";
+const ON: Partial<Env> = { allowSignup: false, firstRunSetup: false, turnstileSiteKey: SITE, turnstileSecretKey: SECRET, contactEmail: "team@kumiban.test" };
 const DAY = 86400e3;
 
 function cloudflare(answer: () => unknown) {
@@ -33,8 +33,8 @@ function cloudflare(answer: () => unknown) {
 }
 const rows = async (h: Awaited<ReturnType<typeof harness>>) => h.db.select().from(inviteRequests);
 
-test("off unless invite-only with both Turnstile keys and CONTACT_EMAIL: 404, Cloudflare never asked", async () => {
-  for (const over of [{ ...ON, allowSignup: true }, { ...ON, turnstileSiteKey: "" }, { ...ON, turnstileSecretKey: "" }, { ...ON, contactEmail: "" }]) {
+test("off unless invite-only with both Turnstile keys: 404, Cloudflare never asked", async () => {
+  for (const over of [{ ...ON, allowSignup: true }, { ...ON, turnstileSiteKey: "" }, { ...ON, turnstileSecretKey: "" }]) {
     const cf = cloudflare(() => ({ success: true }));
     const h = await harness(over, cf.f);
     const r = await browser(h).post("/api/invite-requests", { email: "a@kumiban.test", turnstileToken: "t" });
@@ -81,7 +81,7 @@ test("a bad address is refused before Cloudflare is asked", async () => {
   await h.close();
 });
 
-test("one row per address, lower-cased; the same reply for a new and a known address; one email to CONTACT_EMAIL", async () => {
+test("one row per address, lower-cased; the same reply for a new and a known address; no email sent", async () => {
   const cf = cloudflare(() => ({ success: true }));
   const h = await harness(ON, cf.f);
   const b = browser(h);
@@ -94,36 +94,16 @@ test("one row per address, lower-cased; the same reply for a new and a known add
   const all = await rows(h);
   assert.deepEqual(all.map((x) => x.email), ["lee@kumiban.test"]);
   assert.deepEqual(Object.keys(all[0]!).sort(), ["createdAt", "email", "id"]); // no IP or anything else kept
-  const mails = h.mailer.sent.filter((m) => m.to === CONTACT);
-  assert.equal(mails.length, 1);
-  assert.match(mails[0]!.text, /lee@kumiban\.test asked for an invite/);
-  assert.equal(h.mailer.sent.length, 1);
+  assert.equal(h.mailer.sent.length, 0);
   await h.close();
 });
 
-test("the email to CONTACT_EMAIL fails: the row goes, so the next try sends it again", async () => {
+test("on without CONTACT_EMAIL: requests are still stored", async () => {
   const cf = cloudflare(() => ({ success: true }));
-  const h = await harness(ON, cf.f);
-  const send = h.mailer.send.bind(h.mailer);
-  h.mailer.send = async () => { throw new Error("smtp down"); };
-  const b = browser(h);
-  assert.equal((await b.post("/api/invite-requests", { email: "kim@kumiban.test", turnstileToken: "t" })).status, 200);
-  await settleBackground();
-  assert.equal((await rows(h)).length, 0);
-  h.mailer.send = send;
-  assert.equal((await b.post("/api/invite-requests", { email: "kim@kumiban.test", turnstileToken: "t" })).status, 200);
-  await settleBackground();
-  assert.equal((await rows(h)).length, 1);
-  assert.equal(h.mailer.sent.filter((m) => m.to === CONTACT).length, 1);
-  await h.close();
-});
-
-test("the address is escaped in the email's HTML", async () => {
-  const cf = cloudflare(() => ({ success: true }));
-  const h = await harness(ON, cf.f);
-  assert.equal((await browser(h).post("/api/invite-requests", { email: "o'brien@kumiban.test", turnstileToken: "t" })).status, 200);
-  await settleBackground();
-  assert.ok(h.mailer.sent[0]!.html.includes("o&#39;brien@kumiban.test"));
+  const h = await harness({ ...ON, contactEmail: "" }, cf.f);
+  assert.equal((await browser(h).post("/api/invite-requests", { email: "kim@kumiban.test", turnstileToken: "t" })).status, 200);
+  assert.deepEqual((await rows(h)).map((x) => x.email), ["kim@kumiban.test"]);
+  assert.equal(h.mailer.sent.length, 0);
   await h.close();
 });
 
@@ -142,10 +122,10 @@ test(`rate limited per IP: ${INVITE_REQUEST_LIMIT} an hour, then 429 without ask
   await h.close();
 });
 
-test("retention: requests go 30 days after they were made", async () => {
+test("retention: requests go 90 days after they were made", async () => {
   const h = await harness(ON);
   const now = h.clock.now();
-  await h.db.insert(inviteRequests).values([{ email: "old@kumiban.test", createdAt: new Date(now.getTime() - 31 * DAY) }, { email: "new@kumiban.test", createdAt: new Date(now.getTime() - 29 * DAY) }]);
+  await h.db.insert(inviteRequests).values([{ email: "old@kumiban.test", createdAt: new Date(now.getTime() - 91 * DAY) }, { email: "new@kumiban.test", createdAt: new Date(now.getTime() - 89 * DAY) }]);
   const out = await runRetention(h.db, now, { unverifiedAccounts: false });
   assert.equal(out.inviteRequests, 1);
   assert.deepEqual((await rows(h)).map((x) => x.email), ["new@kumiban.test"]);
@@ -159,7 +139,7 @@ test("landing: the form, Turnstile and the #request-invite links only when on; t
   assert.match(on, /<section id="request-invite"[\s\S]*<form id="invite-form"[\s\S]*<input name="email" type="email"[\s\S]*class="cf-turnstile" data-sitekey="1x00000000000000000000AA"[\s\S]*<\/section>\n\n<!-- FOOTER -->/);
   assert.match(on, /<script src="https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js" async defer><\/script>\n<\/head>/);
   assert.match(on, /fetch\('\/api\/invite-requests'/);
-  for (const over of [{}, { turnstileSiteKey: "" }, { allowSignup: true }, { contactEmail: "" }]) {
+  for (const over of [{}, { turnstileSiteKey: "" }, { allowSignup: true }]) {
     const off = landingHtml({ ...readEnv({ APP_URL }), ...ON, ...over } as Env, null);
     for (const gone of ["request-invite", "challenges.cloudflare.com", "cf-turnstile", "invite-form"]) assert.equal(off.includes(gone), Object.keys(over).length === 0, `${JSON.stringify(over)}: ${gone}`);
   }

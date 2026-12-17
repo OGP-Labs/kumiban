@@ -58,7 +58,7 @@ export interface Env {
   // only the public landing page carries the beacon; the app, its sign-in pages, the API and OAuth pages never do.
   cfAnalyticsToken: string;
   // 1.18.0: TURNSTILE_SITE_KEY (public) and TURNSTILE_SECRET_KEY (secret): Cloudflare Turnstile for the landing page's
-  // "Request an invite" form. The form is on only when sign-up is by invite, both keys and CONTACT_EMAIL are set
+  // "Request an invite" form. The form is on only when sign-up is by invite and both keys are set
   // (inviteRequestsOn); otherwise "Request an invite" stays the mail link.
   turnstileSiteKey: string;
   turnstileSecretKey: string;
@@ -182,6 +182,6 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
 }
 
 // 1.18.0: the "Request an invite" form (src/server/routes/invite-requests.ts) is on only on an invite-only server with
-// both Turnstile keys and a CONTACT_EMAIL to send requests to
-export const inviteRequestsOn = (env: Pick<Env, "allowSignup" | "turnstileSiteKey" | "turnstileSecretKey" | "contactEmail">) =>
-  !env.allowSignup && !!env.turnstileSiteKey && !!env.turnstileSecretKey && !!env.contactEmail;
+// both Turnstile keys; requests are read in the invite_requests table (no email is sent)
+export const inviteRequestsOn = (env: Pick<Env, "allowSignup" | "turnstileSiteKey" | "turnstileSecretKey">) =>
+  !env.allowSignup && !!env.turnstileSiteKey && !!env.turnstileSecretKey;
