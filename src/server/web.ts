@@ -101,18 +101,18 @@ const INVITE_MAIL = /href="mailto:[^"?]*@kumiban\.example\?subject=Kumiban%20inv
 const INVITE_SECTION = /<!-- REQUEST AN INVITE[\s\S]*?-->\n?<section id="request-invite" hidden data-invite-form[\s\S]*?<\/section>\n*/;
 const INVITE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
 const INVITE_SCRIPT = `(function(){var sec=document.getElementById('request-invite'),f=document.getElementById('invite-form');if(!sec||!f)return;
-var i=f.querySelector('input[type=email]'),b=f.querySelector('button[type=submit]'),line=document.getElementById('invite-error'),icon=${JSON.stringify(INVITE_ICON)};
+var i=f.querySelector('input[type=email]'),b=f.querySelector('button[type=submit]'),line=document.getElementById('invite-error'),sending=false,icon=${JSON.stringify(INVITE_ICON)};
 function state(k){sec.querySelectorAll('[data-invite-state]').forEach(function(e){e.hidden=e.getAttribute('data-invite-state')!==k})}
 function clear(){var g=line.querySelector('svg');if(g)g.remove();line.querySelectorAll('[data-invite-error]').forEach(function(e){e.hidden=true});i.removeAttribute('aria-invalid');i.style.borderColor='';b.disabled=false}
 function err(k){clear();var e=line.querySelector('[data-invite-error="'+k+'"]');if(!e)return;e.hidden=false;line.insertAdjacentHTML('afterbegin',icon);
 if(k==='email'){i.setAttribute('aria-invalid','true');i.style.borderColor='#B42318';i.focus()}if(k==='busy')b.disabled=true;if(k!=='email'&&window.turnstile)window.turnstile.reset()}
-i.addEventListener('input',function(){if(b.disabled||!line.querySelector('[data-invite-error]:not([hidden])'))return;clear()});
+i.addEventListener('input',function(){if(!sending&&line.querySelector('[data-invite-error]:not([hidden])'))clear()});
 f.addEventListener('submit',function(e){e.preventDefault();var d=new FormData(f),email=String(d.get('email')||'').trim(),t=String(d.get('cf-turnstile-response')||'');
 if(!email||!i.checkValidity())return err('email');if(!t)return err('check');
-clear();b.disabled=true;
-fetch('/api/invite-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,turnstileToken:t})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){
+clear();b.disabled=true;sending=true;
+fetch('/api/invite-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,turnstileToken:t})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){sending=false;
 if(r.ok){var m=sec.querySelector('[data-invite-email]');if(m)m.textContent=email;state('sent');return}
-var x=j&&j.error||{};err(r.status===429?'busy':x.code==='check_failed'?'check':x.code==='invalid'&&x.field==='email'?'email':'error');});}).catch(function(){err('error')});});})();`;
+var x=j&&j.error||{};err(r.status===429?'busy':x.code==='check_failed'?'check':x.code==='invalid'&&x.field==='email'?'email':'error');});}).catch(function(){sending=false;err('error')});});})();`;
 export function inviteRequestForm(html: string, on: boolean, siteKey: string) {
   if (!on) return html.replace(INVITE_SECTION, "");
   return html
