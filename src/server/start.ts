@@ -2,6 +2,7 @@
 // The server process wiring, shared by src/server/main.ts (production) and e2e/server.ts (end-to-end tests on an
 // in-memory database): background jobs (per JOBS_DRIVER), realtime and the HTTP server, around a database the caller opened.
 import { inBackground } from "./email/send.ts";
+import { realStripe } from "./stripe.ts";
 import { rekeyAtStartup } from "./secrets-rekey.ts";
 import { serve } from "@hono/node-server";
 import type { DB } from "./db/index.ts";
@@ -71,7 +72,7 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
   const slackKick = () => (timerGroups.includes("notify") ? runners?.kickSlack() : env.jobsDriver === "worker" ? void kickSlack(db).catch((e: unknown) => console.error(JSON.stringify({ level: "error", msg: "slack kick failed", error: safeError(e) }))) : undefined);
   // error tracking only when SENTRY_DSN is set; otherwise nothing leaves the server
   const reporter = env.sentryDsn ? dsnReporter(env.sentryDsn, fetch, env.production ? "production" : "development") : noReporter;
-  const app = createApp({ db, env, mailer, limiter: new PgRateLimiter(db), storage, now: () => new Date(), google, webDir, hub, slack, github, trello, imports: importer, slackKick, reporter, ...(inngest ? { inngest: inngest.handler } : {}) });
+  const app = createApp({ db, env, mailer, limiter: new PgRateLimiter(db), storage, now: () => new Date(), google, webDir, hub, slack, github, trello, imports: importer, slackKick, reporter, stripe: env.billingEnabled && env.stripe ? realStripe(env.stripe.secretKey) : null, ...(inngest ? { inngest: inngest.handler } : {}) });
   // 1.17.0: secrets sealed with an older per-integration key move to ENCRYPTION_KEY's keys (src/server/secrets-rekey.ts)
   inBackground("re-encrypting secrets", () => rekeyAtStartup({ db, env }));
   const port = env.port;

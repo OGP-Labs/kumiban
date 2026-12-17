@@ -234,3 +234,12 @@ aside.chatp{z-index:56;border-left:1px solid var(--line);background:var(--panel)
 dialog.cfdlg{font:var(--fs-md)/1.45 Inter,system-ui,sans-serif}
 .cfbox{padding:var(--s-22)}.cft{font-size:var(--fs-lg);font-weight:700}.cfacts{justify-content:flex-end;margin-top:var(--s-xs)}
 .cfacts .btn.danger.solid{font-weight:600;color:var(--on-fill)}
+
+/* 1.19.0 billing banner and read-only tags (prototype design/shared.css, screens/shell.css) */
+.bbwrap{padding:12px 24px 0}
+.bbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line2);background:var(--panel);border-radius:10px;font-size:13.5px;box-shadow:var(--shc)}
+.bbanner>svg{color:var(--acc-text);flex:none}
+.bbanner.warn{border-color:color-mix(in srgb,var(--bad-ink) 35%,var(--line))}
+.bbanner.warn>svg{color:var(--bad-ink)}
+.rotag{font-size:11px;font-weight:600;color:var(--sub);background:var(--sunk);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.rotag.sm{font-size:10.5px;padding:0 5px}

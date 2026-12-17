@@ -49,11 +49,12 @@ export function NotificationBell({ ws }: { ws: WorkspaceRef }) {
     else if (n.decisionId) { if (n.decisionNum) nav(decisionHref({ number: n.decisionNum })); else goId("decision", n.decisionId); }
     else if (n.cardId) { if (n.cardRef) nav(cardHref(n.cardRef)); else goId("card", n.cardId); }
     else if (n.agentId) chat.show(n.agentId);
-    else if (n.type === "import") nav(`${wsBase()}?settings=workspace`); // opens Settings › Workspace › Import
+    else if (n.type === "import") nav(`${wsBase()}?settings=workspace`);
+    else if (n.type === "billing") nav(`${wsBase()}?settings=billing`); // 1.19.0: payment failed, asked to upgrade // opens Settings › Workspace › Import
   };
   // prototype top() › .nfpop: the type mark on the avatar (ask = the decision mark, answer = check, mention = @,
   // reply = chat, assign = people, import = Trello, comment = lines); a board proposal is an ask from the agent
-  const MARK: Record<Notification["type"], ReactNode> = { ask: <Icon n="decision" />, answer: <Icon n="check" />, mention: <Icon n="mention" />, reply: <Icon n="chat" />, assign: <Icon n="users" />, import: <Icon n="trello" />, comment: <Icon n="lines" />, unpicked: <Icon n="clock" />, decision_on_card: <Icon n="decision" />, card_moved: <Icon n="arrow" />, due: <Icon n="cal" />, limit: <Icon n="alert" /> };
+  const MARK: Record<Notification["type"], ReactNode> = { ask: <Icon n="decision" />, answer: <Icon n="check" />, mention: <Icon n="mention" />, reply: <Icon n="chat" />, assign: <Icon n="users" />, import: <Icon n="trello" />, comment: <Icon n="lines" />, unpicked: <Icon n="clock" />, decision_on_card: <Icon n="decision" />, card_moved: <Icon n="arrow" />, due: <Icon n="cal" />, limit: <Icon n="alert" />, billing: <Icon n="info" /> };
   const unread = data?.unread ?? 0;
   return (
     <div ref={box} style={{ position: "relative" }} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.preventDefault(); setOpen(false); btn.current?.focus(); } }}>

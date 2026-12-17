@@ -252,7 +252,23 @@ Every variable in [`.env.example`](../.env.example):
 | `RATE_LIMIT_API_PER_MIN`, `RATE_LIMIT_AGENT_PER_MIN`, `RATE_LIMIT_AGENT_IP_PER_MIN` | `1200`, `120`, `600` | Calls a minute: app API per IP, per agent, agent calls per IP |
 | `LOG_REQUESTS` | `true` | One JSON log line per request |
 | `SENTRY_DSN` | empty | Opt-in error tracking; nothing is sent when empty |
-| `BILLING_ENABLED`, `STRIPE_*` | `false` | Billing; leave off when self-hosting. While off, the landing page's pricing section shows only the Free plan, without limits |
+| `BILLING_ENABLED` | `false` | Billing (the Pro plan through Stripe); leave off when self-hosting. While off, the landing page's pricing section shows only the Free plan, without limits. See "Billing" |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty | Stripe's secret key and the webhook endpoint's signing secret; used only with billing on |
+| `STRIPE_AUTOMATIC_TAX` | `true` | Stripe Tax at Checkout and on every invoice (Stripe charges a fee per payment); `false` collects no tax |
+| `BILLING_EXEMPT_DOMAINS` | empty | Comma-separated email domains. A workspace whose current owner has a verified address on one of them (exact domain, not subdomains) gets Pro's limits and is never billed |
+
+## Billing
+
+Off unless `BILLING_ENABLED=true`; then workspaces are on Free (3 editable boards, 10 MB files) or Pro (per billed person: owner, admins and members; guests and agents are free). Stripe holds the plan: Kumiban changes it only when Stripe's webhook says so.
+
+1. **Prices.** Kumiban finds the two Pro prices by lookup key: `kumiban_pro_monthly` (recurring monthly, per unit) and `kumiban_pro_yearly` (recurring yearly, per unit). In test mode, `STRIPE_SECRET_KEY=sk_test_… npm run stripe:setup` creates the product and both prices (it refuses a live key and changes nothing on a second run). In live mode create them by hand in the Stripe Dashboard: one product, two recurring prices with those exact lookup keys, tax behaviour "exclusive" when you collect tax.
+2. **Webhook.** Add an endpoint at `<APP_URL>/api/stripe/webhook` with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Events are checked against the signature on the raw body and handled once each (redeliveries change nothing).
+3. **Customer Portal.** Turn it on in Stripe (Settings › Billing › Customer portal) so owners and admins can update the payment method, company name, address and tax IDs.
+4. **Tax.** With `STRIPE_AUTOMATIC_TAX=true` (the default) Checkout collects the billing address and tax IDs, and Stripe Tax calculates tax. Turn on Stripe Tax and add your tax registrations in the Stripe Dashboard first; Stripe charges a fee per payment for it.
+5. **Failed payments.** Set Stripe's subscription retries (Settings › Billing › Revenue recovery) to retry for 7 days, then **cancel the subscription**: the workspace shows "Payment failed" with that date and moves to Free when Stripe cancels.
+6. **Exempt domains.** `BILLING_EXEMPT_DOMAINS` gives your own team's workspaces Pro without a subscription: the workspace's current owner needs a verified address on a listed domain. An unverified sign-up on that domain stays on Free.
+
+Seats follow the member list: a few seconds after someone joins, changes role or leaves, Kumiban sets the subscription's quantity, with prorations on the next invoice. On Free, boards beyond 3 are read-only for people and agents (nothing is deleted); owners and admins pick which 3 stay editable in Settings › Billing.
 
 ## Demo data for development
 

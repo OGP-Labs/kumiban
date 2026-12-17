@@ -56,6 +56,11 @@ x-app: &app
     TRELLO_API_KEY: ${TRELLO_API_KEY:-}
     ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
     BILLING_ENABLED: "false"
+    # 1.19.0: only used with BILLING_ENABLED=true (docs/self-hosting.md "Billing")
+    STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    STRIPE_AUTOMATIC_TAX: ${STRIPE_AUTOMATIC_TAX:-true}
+    BILLING_EXEMPT_DOMAINS: ${BILLING_EXEMPT_DOMAINS:-}
     # background jobs run in the worker service below, not in the app (docs/self-hosting.md "Background jobs").
     # With the optional inngest profile set JOBS_DRIVER=inngest and the INNGEST_* keys in .env.
     JOBS_DRIVER: ${JOBS_DRIVER:-worker}

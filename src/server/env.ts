@@ -20,6 +20,10 @@ export interface Env {
   allowSignup: boolean; // false: sign-up is by invite (self-hosted default)
   firstRunSetup: boolean; // false: no "Set up Kumiban" page; the first person signs up like anyone else (hosted service)
   billingEnabled: boolean;
+  // 1.19.0: Stripe (SPEC §6b), used only while billing is on. null = STRIPE_SECRET_KEY unset: billing actions answer 503.
+  stripe: { secretKey: string; webhookSecret: string; automaticTax: boolean } | null;
+  // 1.19.0: BILLING_EXEMPT_DOMAINS, lower-cased email domains whose workspaces (owner verified on one) get Pro for free
+  billingExemptDomains: string[];
   maintenance: boolean;
   // the maintenance page: MAINTENANCE_UNTIL is free text ("14:00 UTC"), STATUS_URL an http(s) address; both optional
   maintenanceUntil: string;
@@ -143,6 +147,8 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
     allowSignup: flag(e.ALLOW_SIGNUP, false),
     firstRunSetup: flag(e.FIRST_RUN_SETUP, true),
     billingEnabled: flag(e.BILLING_ENABLED, false),
+    stripe: e.STRIPE_SECRET_KEY ? { secretKey: e.STRIPE_SECRET_KEY, webhookSecret: e.STRIPE_WEBHOOK_SECRET || "", automaticTax: flag(e.STRIPE_AUTOMATIC_TAX, true) } : null,
+    billingExemptDomains: domainList(e.BILLING_EXEMPT_DOMAINS),
     maintenance: flag(e.MAINTENANCE, false),
     maintenanceUntil: (e.MAINTENANCE_UNTIL ?? "").trim().slice(0, 60),
     statusUrl: httpUrl(e.STATUS_URL),
@@ -183,5 +189,10 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
 
 // 1.18.0: the "Request an invite" form (src/server/routes/invite-requests.ts) is on only on an invite-only server with
 // both Turnstile keys; requests are read in the invite_requests table (no email is sent)
+// "a.example, B.example " → ["a.example", "b.example"]; a leading "@" is dropped, anything that isn't a domain is ignored
+export function domainList(v: string | undefined): string[] {
+  return [...new Set((v ?? "").split(",").map((x) => x.trim().toLowerCase().replace(/^@/, "")).filter((x) => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(x)))];
+}
+
 export const inviteRequestsOn = (env: Pick<Env, "allowSignup" | "turnstileSiteKey" | "turnstileSecretKey">) =>
   !env.allowSignup && !!env.turnstileSiteKey && !!env.turnstileSecretKey;

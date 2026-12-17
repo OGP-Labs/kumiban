@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The boards you can see (sidebar Boards section, Home tiles) and the New board dialog (SPEC §7 Sidebar, New board).
+import { UpgradeButton } from "./billing.tsx";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BOARD_KEYS, colorCss, keyName, pickUnusedColor } from "../../shared/palette.ts";
 import type { PaletteKey } from "../../shared/palette.ts";
@@ -152,7 +153,7 @@ function SidebarBoard({ b, i }: { b: BoardRef; i: number }) {
     <li ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, "--i": i } as CSSProperties} className={s.isDragging ? "dragging" : ""}>
       {/* the link is the drag handle: a click opens the board, a 5 px drag (or Space) moves it */}
       <NavLink to={boardHref(b)} className="nav sboard" {...s.attributes} {...s.listeners} role="link" aria-roledescription="draggable board" aria-label={`${b.name}${b.visibility === "private" ? ", private" : ""}${b.starred ? ", starred" : ""}`}>
-        <BoardDot color={b.color} /><span className="grow nm">{b.name}</span>
+        <BoardDot color={b.color} /><span className="grow nm">{b.name}</span>{b.readOnly && <span className="rotag sm" title="Read-only on Free">Read-only</span>}
         {/* the star and the ⋯ share one slot (prototype .sslot): star at rest, ⋯ on hover or focus */}
         <span className="sslot">{b.starred && <span className="staron" title="Starred"><Icon n="star" size={13} /></span>}</span>
       </NavLink>
@@ -183,7 +184,7 @@ export function BoardTile({ b, stats, i }: { b: BoardRef; stats: TileStats | und
     <div className="btw" style={{ "--i": i } as CSSProperties}>
     <Link to={boardHref(b)} className="btile" style={{ "--i": i } as CSSProperties} aria-label={`Open ${b.name}`}>
       <span className="bd">
-        <b className="tname"><BoardDot color={b.color} /><span className="ell">{b.name}</span>{b.visibility === "private" && <span className="muted" title="Private board"><Icon n="lock" size={13} /></span>}</b>
+        <b className="tname"><BoardDot color={b.color} /><span className="ell">{b.name}</span>{b.visibility === "private" && <span className="muted" title="Private board"><Icon n="lock" size={13} /></span>}{b.readOnly && <span className="rotag">Read-only</span>}</b>
         {w > 0 && <span className="row small muted"><span className="badge2 b-dec" title={`${w} decision${w === 1 ? "" : "s"} waiting on you${wn ? ` (${wn} new)` : ""}`} aria-label={`${w} decision${w === 1 ? "" : "s"} waiting on you`}><Icon n="decision" size={15} />{w} decision{w === 1 ? "" : "s"}</span></span>}
         <TileFoot t={stats} />
       </span>
@@ -367,7 +368,7 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
             <div className="colors" role="group" aria-labelledby="nb-col">{BOARD_COLORS.map((c) => <button key={c} type="button" aria-pressed={c === color} aria-label={keyName(c as PaletteKey)} style={{ background: colorCss(c) }} onClick={() => setColor(c)} />)}</div>
           </div>
         </BoardFields>
-        {limitNote && <div className="note row" role="alert"><Icon n="info" size={15} /><span className="grow">{limitNote}</span><button type="button" className="btn sm" onClick={() => { onClose(); nav(`${wsBase()}?settings=workspace`); }}>Upgrade</button></div>}
+        {limitNote && <div className="note row" role="alert"><Icon n="info" size={15} /><span className="grow">{limitNote}</span><UpgradeButton ws={ws} onGo={onClose} /></div>}
         {err && <p className="ferr" role="alert">{err}</p>}
         <div className="row propfoot"><span className="t1 muted grow">⌘/Ctrl+Enter creates it</span><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy} onClick={() => void submit()}>Create board</button></div>
       </div>

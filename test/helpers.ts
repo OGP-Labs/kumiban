@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Test harness: the real app on an in-memory Postgres (PGlite) with a mailer that keeps emails. No network.
+import type { StripeApi } from "../src/server/stripe.ts";
 import "./net-guard.ts";
 import { after, afterEach, beforeEach } from "node:test";
 import { createApp } from "../src/server/app.ts";
@@ -30,7 +31,7 @@ after(() => closeMemoryDatabases());
 export const APP_URL = "http://kumiban.test";
 export const TEST_WEBHOOK_KEY = Buffer.alloc(32, 7).toString("base64"); // test-only
 
-export async function harness(over: Partial<Env> = {}, fetchImpl?: typeof fetch, slack?: SlackApi, trello?: TrelloApi, google?: GoogleOAuth, github?: GitHubApi) {
+export async function harness(over: Partial<Env> = {}, fetchImpl?: typeof fetch, slack?: SlackApi, trello?: TrelloApi, google?: GoogleOAuth, github?: GitHubApi, stripe?: StripeApi) {
   const { db, close, listen } = await memory();
   const hub = new Hub();
   await listen(hub.receive);
@@ -40,7 +41,7 @@ export async function harness(over: Partial<Env> = {}, fetchImpl?: typeof fetch,
   // quiet logs; per-IP budgets high (every test browser shares one IP); test/hardening.test.ts sets its own
   const env = { ...readEnv({ APP_URL, ALLOW_SIGNUP: "true", WEBHOOK_SECRET_KEY: TEST_WEBHOOK_KEY, LOG_REQUESTS: "false", RATE_LIMIT_API_PER_MIN: "1000000", RATE_LIMIT_AGENT_IP_PER_MIN: "1000000" }), ...over };
   const storage = signedStorage("memory", memoryBlobs(), Buffer.alloc(32, 7), () => t);
-  const deps = { db, env, mailer, limiter: new PgRateLimiter(db, () => t), storage, now: clock.now, hub, ...(fetchImpl ? { fetchImpl } : {}), ...(slack ? { slack } : {}), ...(trello ? { trello } : {}), ...(google ? { google } : {}), ...(github ? { github } : {}) };
+  const deps = { db, env, mailer, limiter: new PgRateLimiter(db, () => t), storage, now: clock.now, hub, ...(fetchImpl ? { fetchImpl } : {}), ...(slack ? { slack } : {}), ...(trello ? { trello } : {}), ...(google ? { google } : {}), ...(github ? { github } : {}), ...(stripe ? { stripe } : {}) };
   const app = createApp(deps);
   // a second app server on the same database, like another replica: its own Hub (events and long-poll waiters) and its
   // own LISTEN subscription, so anything it hears from the first one came through Postgres NOTIFY

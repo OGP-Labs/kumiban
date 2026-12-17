@@ -2,6 +2,8 @@
 // What an agent can do (SPEC §3.3, §6.2), shared by the MCP server and the REST API. Every read and write goes
 // through boardsFor/boardRef/cardRef, which apply agentSees with the owner's current role: an agent never sees
 // more than its owner, and loses access the moment the owner does.
+import { boardReadOnly, uploadLimitMb } from "../billing.ts";
+import { READ_ONLY_MESSAGE } from "../../shared/billing.ts";
 import { peopleWhoSee, rerouteCard } from "../decisions.ts";
 import { publish } from "../events.ts";
 import { addCardPeople, cardPeopleWhoSee, removeCardPeople } from "../card-people.ts";
@@ -18,7 +20,7 @@ import { MEMORY_TYPES } from "../db/schema.ts";
 import { agentSessions, agentTokens, agents, attachments, decisionMessages, sessionCards, boardMembers, boardPrefixAliases, boards, cardAgents, cardAliases, cardLabels, cards, checklistItems, checklists, comments, activityEvents, decisions, labels, lists, oauthTokens, users, workspaceMembers } from "../db/schema.ts";
 import { agentSees, canSee } from "../access.ts";
 import { UUID_RE } from "../../shared/ids.ts";
-import { MAX_LISTS } from "../../shared/boards.ts";
+import { FREE_BOARDS, MAX_LISTS } from "../../shared/boards.ts";
 import { TITLE_MAX, WHY_MAX } from "../../shared/memory.ts";
 import { LABEL_KEYS } from "../../shared/palette.ts";
 import { emit } from "../live.ts";
@@ -209,6 +211,10 @@ const PERM_WHAT: Record<Perm, string> = { create: "create cards", move: "move ca
 export function perm(ag: Ag, p: Perm) {
   const a = ag.agent, on = { create: a.permCreate, move: a.permMove, edit: a.permEdit, post: a.permPost, archive: a.permArchive, lists: a.permLists }[p];
   if (!on) throw new AgentError(403, `${a.name} isn't allowed to ${PERM_WHAT[p]} without asking. Ask a person to do it instead (your owner is ${ag.owner.name}), or ask them to allow it in this agent's settings.`);
+}
+// 1.19.0: no writes on a board that is read-only on the Free plan (SPEC §6b scenario 7)
+export async function writable(ag: Pick<Ag, "d">, b: Board) {
+  if (await boardReadOnly(ag.d, b)) throw new AgentError(403, `${READ_ONLY_MESSAGE}: ${b.name} can be read but not changed. Ask the workspace owner or an admin to upgrade to Pro, or to make it one of the ${FREE_BOARDS} editable boards.`);
 }
 export function notPaused(ag: Ag) {
   if (ag.agent.paused) throw new AgentError(403, `${ag.agent.name} is paused by its owner. Reading still works; ask ${ag.owner.name} to resume it.`);
@@ -614,6 +620,7 @@ export async function createCard(ag: Ag, x: { board_id?: unknown; list_id?: unkn
   const db = ag.d.db, a = ag.agent, now = ag.d.now();
   const b = x.board_id ? await boardRef(ag, x.board_id) : ag.session?.boardId ? (await boardsFor(ag, { ids: [ag.session.boardId] }))[0] : null;
   need(b, x.board_id ? 404 : 400, x.board_id ? `Board ${String(x.board_id)} not found or not visible to this agent.` : "board_id is required (or call hello first so this session has a board).");
+  await writable(ag, b);
   const title = s(x.title, 500);
   need(title, 400, "title is required.");
   const l = await listOn(ag, b, x.list_id);
@@ -673,6 +680,8 @@ export async function updateCard(ag: Ag, x: { card_id?: unknown; move_to_list?: 
   // move_to_board (1.3.3): a board this agent sees, like a person's "Move to another board"; move_to_list then
   // names the list there (default its first)
   const tb = boardMove ? await boardRef(ag, x.move_to_board) : b, toBoard = tb.id !== b.id;
+  await writable(ag, b);
+  if (toBoard) await writable(ag, tb);
   // people on the card (1.2.1): like a person adding them, so never for an agent of a guest; only people who can see the
   // board (an agent sees no more than its owner), by id or exact name as hello lists them
   let pAdd: { id: string; name: string }[] = [], pRemove: { id: string; name: string }[] = [];
@@ -811,6 +820,7 @@ export async function updateCard(ag: Ag, x: { card_id?: unknown; move_to_list?: 
 export async function addComment(ag: Ag, x: { card_id?: unknown; body?: unknown }) {
   notPaused(ag); perm(ag, "post");
   const { card: k, board: b } = await cardRef(ag, x.card_id);
+  await writable(ag, b);
   const text = s(x.body, 10000);
   need(text, 400, "body is required.");
   const now = ag.d.now();
@@ -835,6 +845,7 @@ export async function copyCard(ag: Ag, x: { card_id?: unknown; board_id?: unknow
   const { card: k0, board: b0 } = await cardRef(ag, x.card_id);
   const db = ag.d.db, a = ag.agent, now = ag.d.now(), ws = a.workspaceId;
   const tb = x.board_id !== undefined && x.board_id !== null && x.board_id !== "" ? await boardRef(ag, x.board_id) : b0;
+  await writable(ag, tb);
   const same = tb.id === b0.id, named = x.list_id !== undefined && x.list_id !== null && x.list_id !== "";
   const l = named || !same ? await listOn(ag, tb, x.list_id) : null; // null: right after the original
   const title = x.title !== undefined ? s(x.title, 500) : `${k0.title} (copy)`.slice(0, 500);
@@ -874,6 +885,7 @@ async function ownComment(ag: Ag, id: unknown) {
 export async function updateComment(ag: Ag, x: { comment_id?: unknown; body?: unknown }) {
   notPaused(ag); perm(ag, "post");
   const { m, card: k, board: b } = await ownComment(ag, x.comment_id);
+  await writable(ag, b);
   const text = s(x.body, 10000);
   need(text, 400, "body is required (delete_comment removes a comment).");
   const now = ag.d.now();
@@ -887,6 +899,7 @@ export async function updateComment(ag: Ag, x: { comment_id?: unknown; body?: un
 export async function deleteComment(ag: Ag, x: { comment_id?: unknown }) {
   notPaused(ag); perm(ag, "post");
   const { m, card: k, board: b } = await ownComment(ag, x.comment_id);
+  await writable(ag, b);
   const now = ag.d.now();
   await ag.d.db.transaction(async (tx) => {
     await tx.update(comments).set({ deletedAt: now }).where(and(eq(comments.id, m.id), eq(comments.workspaceId, k.workspaceId)));
@@ -903,6 +916,7 @@ export async function deleteAttachment(ag: Ag, x: { attachment_id?: unknown }) {
   const [f] = await ag.d.db.select().from(attachments).where(and(eq(attachments.id, r), eq(attachments.workspaceId, ag.agent.workspaceId), eq(attachments.status, "ready"), isNull(attachments.deletedAt)));
   if (!f || !f.cardId) throw notVisible(`File ${r}`);
   const { card: k, board: b } = await cardRef(ag, f.cardId);
+  await writable(ag, b);
   need(f.uploaderType === "agent" && f.uploaderId === ag.agent.id, 403, "You can only delete files you uploaded. Ask a person to remove someone else's.");
   const now = ag.d.now();
   await ag.d.db.transaction(async (tx) => {
@@ -942,6 +956,7 @@ export async function setWorking(ag: Ag, x: { card_id?: unknown; note?: unknown;
     return { ok: true, working: null };
   }
   const { card: k, board: b } = await cardRef(ag, x.card_id);
+  await writable(ag, b); // working on a card moves it through the workflow: not on a read-only board
   const stage: AgentStage = x.stage === "self_review" || x.stage === "review" ? x.stage : "working";
   const resumed = await holdCard(ag, b, k, note);
   await working(ag, k, note);
@@ -1046,7 +1061,8 @@ async function fetchPublic(d: Deps, url: string, max: number): Promise<{ bytes: 
 export async function uploadFile(ag: Ag, x: { card_id?: unknown; name?: unknown; mime?: unknown; base64?: unknown; url?: unknown }) {
   notPaused(ag); perm(ag, "edit");
   const { card: k, board: b } = await cardRef(ag, x.card_id);
-  const d = ag.d, max = d.env.maxUploadMb * 1048576;
+  await writable(ag, b);
+  const d = ag.d, limitMb = await uploadLimitMb(d, b.workspaceId), max = limitMb * 1048576;
   const name = s(x.name, 255).replace(/[\u0000-\u001f/\\]/g, "_");
   need(name, 400, "name is required (the file name, with its extension).");
   if (BLOCKED.has(extOf(name))) throw new AgentError(400, `“${name}” can't be attached: Windows programs and scripts are blocked for safety. Zip it if it really needs sharing.`);
@@ -1054,7 +1070,7 @@ export async function uploadFile(ag: Ag, x: { card_id?: unknown; name?: unknown;
   let bytes: Uint8Array, mime = s(x.mime, 200);
   if (x.base64) {
     const b64 = String(x.base64);
-    if (b64.length * 0.75 > max + 4) throw new AgentError(413, `“${name}” is over the ${d.env.maxUploadMb} MB limit per file.`);
+    if (b64.length * 0.75 > max + 4) throw new AgentError(413, `“${name}” is over the ${limitMb} MB limit per file.`);
     need(/^[A-Za-z0-9+/=_-]*$/.test(b64.replace(/\s+/g, "")), 400, "base64 isn't valid base64.");
     bytes = Buffer.from(b64, "base64");
   } else {
@@ -1062,7 +1078,7 @@ export async function uploadFile(ag: Ag, x: { card_id?: unknown; name?: unknown;
     bytes = got.bytes; mime ||= got.mime;
   }
   need(bytes.byteLength > 0, 400, "The file is empty.");
-  if (bytes.byteLength > max) throw new AgentError(413, `“${name}” is over the ${d.env.maxUploadMb} MB limit per file.`);
+  if (bytes.byteLength > max) throw new AgentError(413, `“${name}” is over the ${limitMb} MB limit per file.`);
   mime = /^[\w.+-]+\/[\w.+-]+$/.test(mime) ? mime.toLowerCase() : "application/octet-stream";
   const key = `${b.workspaceId}/${b.id}/${crypto.randomUUID()}`;
   await d.storage.put(key, bytes, mime);

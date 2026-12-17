@@ -22,6 +22,7 @@ const updated = () => timestamp("updated_at", { withTimezone: true }).notNull().
 export const roleEnum = pgEnum("workspace_role", ["owner", "admin", "member", "guest"]);
 export const tokenKindEnum = pgEnum("email_token_kind", ["verify", "reset"]);
 export const planEnum = pgEnum("plan", ["free", "pro"]);
+export const billingStatusEnum = pgEnum("billing_status", ["active", "past_due", "canceling"]); // 1.19.0 (SPEC §6b States)
 export const visibilityEnum = pgEnum("board_visibility", ["workspace", "private"]);
 export const actorEnum = pgEnum("actor_type", ["user", "agent", "system"]);
 export const priorityEnum = pgEnum("card_priority", ["none", "low", "high", "urgent"]);
@@ -82,6 +83,13 @@ export const workspaces = pgTable("workspaces", {
   stripeSubscriptionId: text("stripe_subscription_id"),
   billingInterval: text("billing_interval"),
   seats: integer("seats").notNull().default(0),
+  // 1.19.0 (SPEC §6b Data): written only by Stripe's webhooks (src/server/billing.ts), never by the client
+  billingStatus: billingStatusEnum("billing_status"),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  graceEnd: timestamp("grace_end", { withTimezone: true }),
+  pendingInterval: text("pending_interval"),
+  billingEmail: text("billing_email"),
+  editableBoardIds: uuid("editable_board_ids").array(), // the 3 boards that stay editable on Free; null = the first 3 in board order
   decisionsOnly: boolean("decisions_only").notNull().default(false), // onboarding "Decisions only for now"
   startPage: text("start_page").$type<"home" | "decisions">().notNull().default("home"), // Settings › Layout "Open the workspace on"
   minimalEmail: boolean("minimal_email").notNull().default(false), // Data and privacy › Minimal email content, for everyone
@@ -648,7 +656,7 @@ export const decisionViews = pgTable("decision_views", {
   createdAt: created(),
 }, (t) => [index("decision_views_user_idx").on(t.workspaceId, t.userId)]);
 // in-app notifications: the five types of SPEC §5.2, plus "import" (an import from Trello finished or stopped)
-export type NotificationType = "ask" | "answer" | "mention" | "reply" | "assign" | "import" | "comment" | "unpicked" | "decision_on_card" | "card_moved" | "due" | "limit";
+export type NotificationType = "ask" | "answer" | "mention" | "reply" | "assign" | "import" | "comment" | "unpicked" | "decision_on_card" | "card_moved" | "due" | "limit" | "billing"; // 1.19.0 billing: bell only (payment failed, asked to upgrade)
 export const notifications = pgTable("notifications", {
   id: id(),
   workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
@@ -1094,3 +1102,10 @@ export const inviteRequests = pgTable("invite_requests", {
   email: text("email").notNull(),
   createdAt: created(),
 }, (t) => [uniqueIndex("invite_requests_email_idx").on(t.email), index("invite_requests_created_idx").on(t.createdAt)]);
+
+// 1.19.0: Stripe webhook events already handled, so a redelivered event changes nothing (SPEC §6b, webhooks are idempotent)
+export const stripeEvents = pgTable("stripe_events", {
+  id: text("id").primaryKey(), // Stripe's event id (evt_…)
+  type: text("type").notNull(),
+  createdAt: created(),
+});

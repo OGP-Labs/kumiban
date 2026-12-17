@@ -23,7 +23,7 @@ import { auditLog } from "./db/schema.ts";
 // slack: the Slack Web API when the Slack app is configured (a fake in tests). slackKick: reply to stored Slack DMs now
 // (1.12.0; set by start.ts, absent in tests).
 // storage: attachment files (src/server/storage.ts). google: the OAuth client when GOOGLE_CLIENT_ID/SECRET are set (a fake in tests). webDir: the built SPA (dist/web).
-export interface Deps { db: DB; env: Env; mailer: Mailer; limiter: RateLimiter; storage: Storage; now: () => Date; fetchImpl?: typeof fetch; resolve?: import("./netsafe.ts").Resolve; google?: GoogleOAuth | null; webDir?: string; hub?: Hub; slack?: SlackApi | null; github?: GitHubApi | null; trello?: TrelloApi | null; imports?: { kick: () => void }; reporter?: ErrorReporter; inngest?: (c: import("hono").Context) => Promise<Response>; webhooks?: WebhookSender; slackKick?: () => void }
+export interface Deps { db: DB; env: Env; mailer: Mailer; limiter: RateLimiter; storage: Storage; now: () => Date; fetchImpl?: typeof fetch; resolve?: import("./netsafe.ts").Resolve; google?: GoogleOAuth | null; webDir?: string; hub?: Hub; slack?: SlackApi | null; github?: GitHubApi | null; trello?: TrelloApi | null; imports?: { kick: () => void }; reporter?: ErrorReporter; inngest?: (c: import("hono").Context) => Promise<Response>; webhooks?: WebhookSender; slackKick?: () => void; stripe?: import("./stripe.ts").StripeApi | null }
 export interface AppEnv { Variables: { deps: Deps; user: User | null; sessionId: string | null; requestId: string } }
 export type C = Context<AppEnv>;
 

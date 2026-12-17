@@ -17,7 +17,7 @@ export interface Boot { config: Config; me: Me | null }
 // boards (SPEC §4, §7 Board)
 export type Priority = "none" | "low" | "high" | "urgent";
 export interface Background { kind: "preset" | "image"; value: string }
-export interface BoardRef { id: string; name: string; prefix: string; color: string; background: Background | null; visibility: "workspace" | "private"; createdBy: string; archivedAt: string | null; position: string; starred: boolean; repo?: string | null; description?: string; workflow?: Workflow | null; adoptSameOwner?: boolean; adoptOthers?: boolean; can?: { edit: boolean; delete: boolean } } // can: board lists only (sidebar and Home tile menus)
+export interface BoardRef { readOnly?: boolean; id: string; name: string; prefix: string; color: string; background: Background | null; visibility: "workspace" | "private"; createdBy: string; archivedAt: string | null; position: string; starred: boolean; repo?: string | null; description?: string; workflow?: Workflow | null; adoptSameOwner?: boolean; adoptOthers?: boolean; can?: { edit: boolean; delete: boolean } } // can: board lists only (sidebar and Home tile menus)
 export interface List { id: string; name: string; position: string; wipLimit: number | null; archivedAt: string | null }
 export interface Label { id: string; name: string; color: string; position: string }
 export interface Card { id: string; ref: string; number: number; boardId: string; listId: string; title: string; description: string; ownerId: string | null; dueDate: string | null; priority: Priority; done: boolean; position: string; archivedAt: string | null; labelIds: string[]; agentIds?: string[]; peopleIds?: string[]; counts?: CardCounts; linkUrls?: string[]; prMergedAt?: string | null }
@@ -79,9 +79,20 @@ export interface DecisionDetail extends DecisionRow {
 }
 export interface DecView { id: string; name: string; status: "open" | "resolved" | "any" | "archived"; waitingOn: string; agentId: string | null; boardId: string | null }
 export interface DecisionsData { decisions: DecisionRow[]; next: string | null; total: number; unread: number; oldestWaiting: string | null; counts?: Record<string, number>; view: string | null; me: string; views: DecView[]; boards: { id: string; name: string; prefix: string; color: string }[]; agents: { id: string; name: string }[] }
-export interface Notification { id: string; ids?: string[]; count?: number; type: "ask" | "answer" | "mention" | "reply" | "assign" | "import" | "comment" | "unpicked" | "decision_on_card" | "card_moved" | "due" | "limit"; text: string; actor: { type: Actor; name: string; initials: string; avatarColor: string | null }; decisionId: string | null; decisionNum?: number | null; cardId: string | null; cardRef: string | null; boardId: string | null; agentId: string | null; agentSlug?: string | null; proposal?: boolean; read: boolean; createdAt: string }
+export interface Notification { id: string; ids?: string[]; count?: number; type: "ask" | "answer" | "mention" | "reply" | "assign" | "import" | "comment" | "unpicked" | "decision_on_card" | "card_moved" | "due" | "limit" | "billing"; text: string; actor: { type: Actor; name: string; initials: string; avatarColor: string | null }; decisionId: string | null; decisionNum?: number | null; cardId: string | null; cardRef: string | null; boardId: string | null; agentId: string | null; agentSlug?: string | null; proposal?: boolean; read: boolean; createdAt: string }
 
 // Settings › Slack (1.12.0): GET /api/workspaces/:id/slack and the channel picker
 export interface SlackMapping { id: string; boardId: string | null; board: string | null; channelId: string; channelName: string; events: string[]; brokenAt: string | null; brokenReason: string | null; createdAt: string }
 export interface SlackSettings { configured: boolean; connected: { team: string; by: string | null; at: string } | null; mappings: SlackMapping[]; events: string[]; boards: { id: string; name: string; prefix: string }[] }
 export interface SlackChannelPage { channels: { id: string; name: string }[]; next: string }
+
+// Settings › Billing (1.19.0, SPEC §6b): GET /api/workspaces/:id/billing (owner and admins)
+export interface Billing {
+  plan: "free" | "pro"; exempt: boolean; status: "active" | "past_due" | "canceling" | null;
+  interval: "month" | "year" | null; pendingInterval: "month" | null; currentPeriodEnd: string | null; graceEnd: string | null;
+  seats: number; guests: number; agents: number; prices: { month: number; year: number }; freeBoards: number;
+  boards: { id: string; name: string; color: string; readOnly: boolean }[];
+  billingEmail: string; card: { brand: string; last4: string } | null; canCancel: boolean; stripeReady: boolean;
+  invoices: { id: string; date: string; description: string; amount: number; currency: string; status: "paid" | "failed" | "credit" | "open"; pdf: string | null }[];
+}
+export interface SwitchPreview { due: number; credit: number; yearly: number; renews: string; seats: number; card: { brand: string; last4: string } | null; currency: string; workspace: string }

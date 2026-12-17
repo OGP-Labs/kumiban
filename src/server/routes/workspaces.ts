@@ -22,6 +22,8 @@ import { recordUndo, removeMember, undoRemoval } from "../removals.ts";
 import { freeSlug, newWorkspaceSlug, resolveWorkspaceRef, slugOwner } from "../ws-slugs.ts";
 import { WS_SLUG_LONG, WS_SLUG_MAX, wsSlugFrom, wsSlugProblem } from "../../shared/ws-slug.ts";
 import { isUniqueViolation } from "../db/errors.ts";
+import { planOf, queueSeatSync, readOnlyBoardIds } from "../billing.ts";
+import { cancelOnDelete } from "./billing.ts";
 
 // a short name in a request: trimmed and lowercased, then checked against the rules
 export const slugField = z.string().trim().toLowerCase().max(64).superRefine((s, ctx) => { const p = wsSlugProblem(s); if (p) ctx.addIssue({ code: "custom", message: p }); });
@@ -61,6 +63,12 @@ async function insertWorkspace(c: C, userId: string, v: { name: string; title: s
 }
 
 // the caller's membership, or 404 (never reveal that a workspace exists to someone outside it)
+// 1.19.0: the workspace's plan as its limits apply (exempt workspaces count as Pro) and how many boards are read-only
+async function planFields(d: Deps, workspaceId: string) {
+  const p = await planOf(d, workspaceId);
+  return { plan: p?.plan ?? "free", exempt: !!p?.exempt, readOnlyBoards: (await readOnlyBoardIds(d, workspaceId)).size };
+}
+
 export async function membership(c: C, workspaceId: string) {
   const u = requireUser(c);
   if (!z.string().uuid().safeParse(workspaceId).success) return fail(404, "not_found", "Page not found.");
@@ -174,7 +182,7 @@ export const ws = new Hono<AppEnv>()
     const m = await membership(c, c.req.param("id"));
     const [w] = await c.get("deps").db.select().from(workspaces).where(eq(workspaces.id, m.workspaceId));
     const billing = c.get("deps").env.billingEnabled;
-    return c.json({ workspace: { id: w?.id, name: w?.name, slug: w?.slug, color: w?.color, decisionsOnly: w?.decisionsOnly, startPage: w?.startPage ?? "home", minimalEmail: !!w?.minimalEmail, ...(billing ? { plan: w?.plan } : {}) }, role: m.role });
+    return c.json({ workspace: { id: w?.id, name: w?.name, slug: w?.slug, color: w?.color, decisionsOnly: w?.decisionsOnly, startPage: w?.startPage ?? "home", minimalEmail: !!w?.minimalEmail, ...(billing ? await planFields(c.get("deps"), m.workspaceId) : {}) }, role: m.role });
   })
   .patch("/workspaces/:id", async (c) => {
     const m = await membership(c, c.req.param("id"));
@@ -215,6 +223,8 @@ export const ws = new Hono<AppEnv>()
     if (!w || v.confirm.trim() !== w.name) return fail(400, "confirm_mismatch", "Type the workspace name to confirm.", "confirm");
     const everyone = await d.db.select({ email: users.email }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(eq(workspaceMembers.workspaceId, w.id));
     // the rows go with the workspace; its files are queued in the same transaction and removed right after (src/server/storage-deletions.ts)
+    // 1.19.0: a paid workspace's subscription ends now (SPEC §6b scenario 9)
+    await cancelOnDelete(d, w);
     const files = await d.db.transaction((tx) => deleteWorkspaces(tx, [w.id], d.now()));
     inBackground("removing a deleted workspace's files", () => removeQueued(d.db, d.storage, d.now(), files));
     await sendQuiet(d.mailer, everyone.map((p) => workspaceDeletedEmail(d.env.appUrl, p.email, { by: m.user.name, workspace: w.name, at: d.now() })));
@@ -266,6 +276,7 @@ export const ws = new Hono<AppEnv>()
       const [w] = await d.db.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, m.workspaceId));
       if (who) await sendQuiet(d.mailer, roleChangedEmail(d.env.appUrl, who.email, { by: m.user.name, workspace: w?.name ?? "", role: v.role, from: target.role, billing: d.env.billingEnabled, agents: gone, handedOver }));
     }
+    queueSeatSync(c.get("deps"), m.workspaceId); // 1.19.0: a billed role may have changed
     return c.json({ ok: true });
   })
 
@@ -286,7 +297,8 @@ export const ws = new Hono<AppEnv>()
       // the emails go once that window has passed
       const undo = await removeMember(d, m.workspaceId, target, m.user);
       await audit(c, "member_removed", { workspaceId: m.workspaceId, target: target.userId });
-      return c.json({ ok: true, undo });
+      queueSeatSync(c.get("deps"), m.workspaceId);
+    return c.json({ ok: true, undo });
     }
     await d.db.transaction(async (tx) => {
       await tx.delete(boardMembers).where(and(eq(boardMembers.userId, target.userId), sql`${boardMembers.boardId} in (select id from boards where workspace_id = ${m.workspaceId})`));
@@ -298,6 +310,7 @@ export const ws = new Hono<AppEnv>()
     });
     await audit(c, "member_left", { workspaceId: m.workspaceId, target: target.userId });
     await removeOwnersAgents(d, m.workspaceId, target.userId, { by: m.user.name, why: "left" });
+    queueSeatSync(c.get("deps"), m.workspaceId);
     return c.json({ ok: true });
   })
 
@@ -309,6 +322,7 @@ export const ws = new Hono<AppEnv>()
     if (!z.string().uuid().safeParse(rid).success) return fail(404, "not_found", "Nothing to undo.");
     const out = await undoRemoval(c.get("deps"), rid, u, (ws) => membership(c, ws));
     await audit(c, "removal_undone", { workspaceId: out.workspaceId, target: rid });
+    if (out.workspaceId) queueSeatSync(c.get("deps"), out.workspaceId);
     return c.json({ ok: true, kind: out.kind, subjectId: out.subjectId, agents: out.agents });
   })
 
@@ -438,5 +452,6 @@ export const invites = new Hono<AppEnv>()
     if (!c.get("user")) await signIn(c, user.id);
     await audit(c, "invite_accepted", { workspaceId: r.i.workspaceId, actorId: user.id });
     if (r.by.id !== user.id) await sendQuiet(d.mailer, inviteAcceptedEmail(d.env.appUrl, r.by.email, { name: user.name, email: user.email, workspace: r.w.name, role: r.i.role }));
+    queueSeatSync(d, r.i.workspaceId);
     return c.json({ workspaceId: r.i.workspaceId, user: publicUser({ ...user, emailVerifiedAt: user.emailVerifiedAt ?? d.now() }) });
   });

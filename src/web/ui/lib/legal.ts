@@ -51,6 +51,7 @@ export const SUBPROCESSORS: [string, string, string][] = [
   ["Supabase", "Hosts the database and stores files (attachments and exports)", "USA"],
   ["Resend", "Sends account and notification emails", "USA"],
   ["Cloudflare", "CDN and network in front of the site, and the bot check (Turnstile) on the invite request form", "Global"],
+  ["Stripe (only for workspaces that pay)", "Processes payments, invoices and sales tax for workspaces on a paid plan", "USA"],
   ["Slack (only if a workspace connects it)", "Sends notifications to Slack and reads the messages you send the Kumiban app there", "—"],
   ["GitHub (only if a workspace connects it)", "Lists your repositories so you can link one to a board", "—"],
   ["Trello (only if a workspace connects it)", "Reads the boards you choose to import", "—"],
@@ -75,6 +76,7 @@ export const LEGAL: Record<"privacy" | "terms", LegalPage> = {
           ["Activity:", "who changed what and when, notifications, and an audit log of sign-ins and admin actions with IP addresses."],
           ["Connections:", "agent names, owners and permissions, agent tokens (stored only as a hash), and the repositories and branches sessions report."],
           ["Connected services:", "if your workspace connects Slack or GitHub, the tokens and IDs Kumiban needs to reach them; webhook signing secrets; and a Trello API key if a workspace adds its own. All of these are stored encrypted."],
+          ["Billing:", "for a workspace that pays for a plan, the billing email, the plan and when it renews, and the Stripe IDs that link the workspace to its subscription. Card and bank details go straight to Stripe and never reach Kumiban; we see only the card brand and last 4 digits, and the invoices Stripe makes."],
           ["Invite requests:", "if you ask for an invite on the home page, your email address and when you asked, deleted 90 days after the request. The form uses Cloudflare Turnstile to check that you’re not a bot; your IP address is used only to limit repeated tries and isn’t kept with the request."],
         ] },
         p("We don’t use advertising or tracking cookies and don’t sell data. Kumiban sets a cookie that keeps you signed in, and a short-lived one (10 minutes) while you connect a service such as Slack. Cloudflare, which sits in front of the site, may set its own cookies to protect it."),
@@ -114,7 +116,7 @@ export const LEGAL: Record<"privacy" | "terms", LegalPage> = {
     ],
   },
 };
-export const LAST_UPDATED = "December 16, 2026";
+export const LAST_UPDATED = "December 17, 2026";
 
 // every placeholder left on a page: [Legal text] boxes and [bracketed] words (the release check fails on any)
 export function placeholdersIn(p: LegalPage, k: Keep = DEFAULT_KEEP): string[] {

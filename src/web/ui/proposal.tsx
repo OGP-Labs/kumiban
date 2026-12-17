@@ -22,6 +22,7 @@ import "./memory.css"; // the uppercase type tag (.memtype)
 import { wsBase } from "../integration/ws-path.ts";
 import { PROPOSAL_DAYS, boardLimitMessage } from "../../shared/boards.ts";
 import { isStaff } from "../../shared/access.ts";
+import { UpgradeButton } from "./billing.tsx";
 import { answerProposal } from "../integration/proposals.ts";
 
 export type { MemoryProposalView };
@@ -36,6 +37,7 @@ const daysLeft = (expires: string) => Math.max(1, Math.ceil((Date.parse(expires)
 
 export function ProposalCard({ p, agent, avatar, workspace, onChanged }: { p: ProposalView; agent: string; avatar?: ReactNode; workspace: string; onChanged: () => void }) {
   const nav = useNavigate();
+  const { ws } = useBoards();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
   const [editing, setEditing] = useState(false);
@@ -56,7 +58,7 @@ export function ProposalCard({ p, agent, avatar, workspace, onChanged }: { p: Pr
   const limitNote = limit ?? (p.limit ? boardLimitMessage(workspace) : null);
   let foot = null;
   if (pending) foot = (<>
-    {limitNote && <div className="propnote" role="alert"><Icon n="info" size={15} /><span>{limitNote}</span><button type="button" className="btn sm" onClick={() => nav(`${wsBase()}?settings=workspace`)}>Upgrade</button></div>}
+    {limitNote && <div className="propnote" role="alert"><Icon n="info" size={15} /><span>{limitNote}</span><UpgradeButton ws={ws} /></div>}
     {err && <p className="ferr small" role="alert">{err}</p>}
     {declining
       ? <form className="stack propdecl" onSubmit={(e) => { e.preventDefault(); void run("decline", { note: why }); }}>

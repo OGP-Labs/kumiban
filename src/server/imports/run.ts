@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The import job (SPEC "Import from Trello"): each queued import is claimed with FOR UPDATE SKIP LOCKED, then its boards
+import { uploadLimitMb } from "../billing.ts";
 import { BOARD_KEYS, labelKey, paletteKey } from "../../shared/palette.ts"; // Trello colours map to the nearest palette key
 // are imported one by one, each in a single transaction, so a board comes over fully or not at all. Files are fetched
 // into storage before the transaction (and removed again if it fails); files that can't be fetched or are over the
@@ -68,7 +69,7 @@ async function importBoard(d: D, imp: typeof imports.$inferSelect, tb: TBoard, o
   const user = (memberId: string | null) => (memberId && o.people[memberId]) || null;
 
   // files first, outside the transaction: uploads within the limit come over, everything else stays a link
-  const token = tokens.get(imp.id), max = d.env.maxUploadMb * 1048576;
+  const token = tokens.get(imp.id), max = (await uploadLimitMb(d, ws)) * 1048576;
   // the key the token was made with: the workspace's, else the server's (1.17.0); none, and files stay links
   const apiKey = token && d.trello ? await trelloKeyFor(d, ws) : null;
   const files = new Map<string, { key: string; size: number; mime: string }>();

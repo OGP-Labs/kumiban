@@ -12,10 +12,11 @@ const s = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 export interface AgentBlob { name: string; bytes: Buffer; mime: string; key: string }
 
 // check every file before anything is stored: one bad file refuses the call with a clear error
-export function agentFiles(ag: Pick<Ag, "d">, v: unknown, board: { id: string; workspaceId: string }): AgentBlob[] {
+// mb: the workspace's per-file limit (src/server/billing.ts uploadLimitMb)
+export function agentFiles(ag: Pick<Ag, "d">, v: unknown, board: { id: string; workspaceId: string }, mb: number): AgentBlob[] {
   const files = (Array.isArray(v) ? v : []) as { name?: unknown; mime?: unknown; base64?: unknown }[];
   if (files.length > 10) throw new AgentError(400, "At most 10 files per message.");
-  const mb = ag.d.env.maxUploadMb, max = mb * 1048576;
+  const max = mb * 1048576;
   return files.map((f) => {
     const name = s(f.name, 255).replace(/[\u0000-\u001f/\\]/g, "_");
     if (!name || typeof f.base64 !== "string") throw new AgentError(400, "attachments need name and base64.");
