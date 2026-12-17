@@ -223,7 +223,7 @@ test("retention: old sessions, links, invitations, notifications, deliveries, au
   ]);
 
   const out = await run();
-  assert.deepEqual(out, { sessions: 1, emailTokens: 2, invitations: 2, notifications: 2, webhookDeliveries: 2, auditLog: 2, imports: 1, exports: 1, chat: 0, agentEvents: 0, events: 0, githubDeliveries: 0, activity: 0, unverifiedAccounts: 0 });
+  assert.deepEqual(out, { sessions: 1, emailTokens: 2, invitations: 2, notifications: 2, webhookDeliveries: 2, auditLog: 2, imports: 1, exports: 1, chat: 0, agentEvents: 0, events: 0, githubDeliveries: 0, activity: 0, inviteRequests: 0, unverifiedAccounts: 0 });
   assert.deepEqual((await h.db.select().from(sessions)).map((s) => s.id).sort(), ["just-expired", "live"]);
   assert.deepEqual((await h.db.select().from(emailTokens)).map((t) => t.tokenHash), ["t3"]);
   assert.deepEqual((await h.db.select().from(invitations)).map((i) => i.email).sort(), ["x2@example.test", "x4@example.test"]);
@@ -234,7 +234,7 @@ test("retention: old sessions, links, invitations, notifications, deliveries, au
   assert.equal((await h.db.select().from(workspaceExports)).length, 1);
   await removeQueued(h.db, h.storage, now);
   assert.equal(blobs(h).has(`exports/${ws}/old.json`), false, "the export's file went with its row");
-  assert.deepEqual(await run(), { sessions: 0, emailTokens: 0, invitations: 0, notifications: 0, webhookDeliveries: 0, auditLog: 0, imports: 0, exports: 0, chat: 0, agentEvents: 0, events: 0, githubDeliveries: 0, activity: 0, unverifiedAccounts: 0 });
+  assert.deepEqual(await run(), { sessions: 0, emailTokens: 0, invitations: 0, notifications: 0, webhookDeliveries: 0, auditLog: 0, imports: 0, exports: 0, chat: 0, agentEvents: 0, events: 0, githubDeliveries: 0, activity: 0, inviteRequests: 0, unverifiedAccounts: 0 });
   await h.close();
 });
 

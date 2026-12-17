@@ -133,6 +133,7 @@ export function SignUp() {
       <h1>Sign-up is by invite</h1>
       <p className="asub">This Kumiban server only lets people in by invite. Ask an admin to invite you.</p>
       <Link className="btn big" to="/signin">Sign in</Link>
+      {config.inviteRequests && <p className="afoot">No invite yet? <a href="/#request-invite">Request an invite</a></p>}
     </AuthCard>
   );
   const submit = () => {

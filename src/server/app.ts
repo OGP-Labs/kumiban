@@ -37,6 +37,7 @@ import { slackRoutes } from "./routes/slack.ts";
 import { githubWebhook } from "./github-webhook.ts";
 import { slackInboundRoutes } from "./routes/slack-inbound.ts";
 import { shortRoutes } from "./routes/short.ts";
+import { inviteRequestRoutes } from "./routes/invite-requests.ts";
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -97,6 +98,7 @@ export function createApp(deps: Deps) {
   app.route("/api", auth);
   app.route("/api", ws);
   app.route("/api", invites);
+  app.route("/api", inviteRequestRoutes); // 1.18.0: "Request an invite" (404 unless on)
   app.route("/api", google);
   app.route("/api", account);
   app.route("/api", exportRoutes);

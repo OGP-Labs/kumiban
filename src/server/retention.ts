@@ -10,7 +10,7 @@ import { log, safeError } from "./observe.ts";
 import type { SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { DB } from "./db/index.ts";
-import { activityEvents, agentEvents, events, githubDeliveries, auditLog, dmMessages, emailTokens, imports, invitations, notifications, sessions, users, webhookDeliveries, workspaceExports, workspaceMembers } from "./db/schema.ts";
+import { activityEvents, agentEvents, events, githubDeliveries, auditLog, inviteRequests, dmMessages, emailTokens, imports, invitations, notifications, sessions, users, webhookDeliveries, workspaceExports, workspaceMembers } from "./db/schema.ts";
 import { deleteWorkspaces, queueFiles } from "./storage-deletions.ts";
 import { AGENT_EVENT_DAYS } from "./agent-inbox.ts";
 export const GITHUB_DELIVERY_DAYS = 30;
@@ -25,6 +25,7 @@ export const WEBHOOK_DELIVERY_KEEP_MS = 30 * DAY; // finished webhook deliveries
 export const AUDIT_KEEP_MS = 365 * DAY; // audit log entries ("entries kept 1 year"), a deleted workspace's included
 export const IMPORT_KEEP_MS = 30 * DAY; // finished imports (done or stopped), with what a stopped one kept to retry
 export const EXPORT_KEEP_MS = 30 * DAY; // finished export requests (their files already go after 7 days)
+export const INVITE_REQUEST_KEEP_MS = 30 * DAY; // 1.18.0: "Request an invite" addresses, 30 days after the request
 export const UNVERIFIED_KEEP_MS = 30 * DAY; // accounts never verified that hold nothing (see unverifiedEmpty)
 export const CHAT_KEEP_DAYS = 365; // chat messages with agents, from each message (CHAT_KEEP_DAYS overrides)
 export const ACTIVITY_KEEP_DAYS = 730; // activity history on cards and boards (ACTIVITY_KEEP_DAYS overrides)
@@ -123,6 +124,7 @@ export async function runRetention(db: DB, now: Date, o: RetentionOptions): Prom
   // (keyed by delivery id, no id column, and small: one delete)
   out.githubDeliveries = (await db.delete(githubDeliveries).where(sql`${githubDeliveries.createdAt} < ${ago(GITHUB_DELIVERY_DAYS * DAY)}`).returning({ d: githubDeliveries.deliveryId })).length;
   out.activity = await sweep(db, activityEvents, sql`${activityEvents.createdAt} < ${ago((o.activityKeepDays ?? ACTIVITY_KEEP_DAYS) * DAY)}`);
+  out.inviteRequests = await sweep(db, inviteRequests, sql`${inviteRequests.createdAt} < ${ago(INVITE_REQUEST_KEEP_MS)}`);
   out.unverifiedAccounts = o.unverifiedAccounts ? await deleteUnverifiedAccounts(db, now) : 0;
   return out;
 }

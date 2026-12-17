@@ -47,7 +47,7 @@ async function make(over: Record<string, string> = {}, google?: GoogleOAuth) {
 test("GET /api/config tells the signed-out pages what is on", async () => {
   const h = await make();
   const b = browser(h);
-  assert.deepEqual((await b.get("/api/config")).json, { setupNeeded: true, allowSignup: false, google: false, billing: false, sourceUrl: "https://git.example/kb", chatKeepDays: 365, activityKeepDays: 730, contactEmail: "" });
+  assert.deepEqual((await b.get("/api/config")).json, { setupNeeded: true, allowSignup: false, google: false, billing: false, sourceUrl: "https://git.example/kb", chatKeepDays: 365, activityKeepDays: 730, contactEmail: "", inviteRequests: false });
   await setUp(h);
   assert.equal((await b.get("/api/config")).json.setupNeeded, false);
   await h.close();

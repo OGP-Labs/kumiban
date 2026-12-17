@@ -57,6 +57,11 @@ export interface Env {
   // CLOUDFLARE_ANALYTICS_TOKEN: Cloudflare Web Analytics' public site token. Empty (the default) = no analytics. When set,
   // only the public landing page carries the beacon; the app, its sign-in pages, the API and OAuth pages never do.
   cfAnalyticsToken: string;
+  // 1.18.0: TURNSTILE_SITE_KEY (public) and TURNSTILE_SECRET_KEY (secret): Cloudflare Turnstile for the landing page's
+  // "Request an invite" form. The form is on only when sign-up is by invite, both keys and CONTACT_EMAIL are set
+  // (inviteRequestsOn); otherwise "Request an invite" stays the mail link.
+  turnstileSiteKey: string;
+  turnstileSecretKey: string;
   // DATABASE_URL (empty when unset: main.ts stops with a message), DB_SSL, DB_SSL_CA, DB_POOL_MAX (default 10)
   database: DatabaseEnv;
   port: number; // PORT, default 3000
@@ -159,6 +164,8 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
     proxyHops: num(e.PROXY_HOPS, 1),
     clientIpHeader: /^[A-Za-z0-9-]{1,64}$/.test((e.TRUSTED_CLIENT_IP_HEADER ?? "").trim()) ? (e.TRUSTED_CLIENT_IP_HEADER as string).trim().toLowerCase() : "",
     cfAnalyticsToken: /^[A-Za-z0-9_-]{1,128}$/.test((e.CLOUDFLARE_ANALYTICS_TOKEN ?? "").trim()) ? (e.CLOUDFLARE_ANALYTICS_TOKEN as string).trim() : "",
+    turnstileSiteKey: /^[A-Za-z0-9_-]{1,128}$/.test((e.TURNSTILE_SITE_KEY ?? "").trim()) ? (e.TURNSTILE_SITE_KEY as string).trim() : "",
+    turnstileSecretKey: (e.TURNSTILE_SECRET_KEY ?? "").trim(),
     webhookKey: keyring(keyFrom(e.ENCRYPTION_KEY), "webhooks", keyFrom(e.WEBHOOK_SECRET_KEY)),
     webhooksAllowPrivate: flag(e.WEBHOOKS_ALLOW_PRIVATE, false),
     rate: { apiPerIp: num(e.RATE_LIMIT_API_PER_MIN, 1200), agent: num(e.RATE_LIMIT_AGENT_PER_MIN, 120), agentPerIp: num(e.RATE_LIMIT_AGENT_IP_PER_MIN, 600) },
@@ -173,3 +180,8 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
     ...jobsFrom(e),
   };
 }
+
+// 1.18.0: the "Request an invite" form (src/server/routes/invite-requests.ts) is on only on an invite-only server with
+// both Turnstile keys and a CONTACT_EMAIL to send requests to
+export const inviteRequestsOn = (env: Pick<Env, "allowSignup" | "turnstileSiteKey" | "turnstileSecretKey" | "contactEmail">) =>
+  !env.allowSignup && !!env.turnstileSiteKey && !!env.turnstileSecretKey && !!env.contactEmail;

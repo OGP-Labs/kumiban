@@ -1085,3 +1085,12 @@ export const githubPrStatus = pgTable("github_pr_status", {
   mergedAt: timestamp("merged_at", { withTimezone: true }), // when merged (the card status line's "Merged Dec 3")
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
 }, (t) => [primaryKey({ columns: [t.workspaceId, t.repo, t.number] }), index("github_pr_status_repo_idx").on(t.repo, t.number)]);
+
+// 1.18.0: "Request an invite" on an invite-only server (src/server/routes/invite-requests.ts). One row per address,
+// lower-cased; nothing else is kept (no IP: the per-IP limit lives only in rate_limits while its window is open).
+// Deleted after INVITE_REQUEST_KEEP_MS by the retention job.
+export const inviteRequests = pgTable("invite_requests", {
+  id: id(),
+  email: text("email").notNull(),
+  createdAt: created(),
+}, (t) => [uniqueIndex("invite_requests_email_idx").on(t.email), index("invite_requests_created_idx").on(t.createdAt)]);
