@@ -29,7 +29,7 @@ import { useLive } from "../integration/live.ts";
 import { agentHref } from "../integration/paths.ts";
 import { useAgentRef } from "../integration/short-routes.tsx";
 import { ago as agoAt } from "./lib/activity-text.ts";
-import { splitSessions } from "./lib/session-rows.ts";
+import { agentBoards, splitSessions } from "./lib/session-rows.ts";
 import { CONNECTED_HINT, CONNECTED_WORD, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, listenCount, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
 import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
@@ -175,10 +175,11 @@ function SessionRow({ a, s, staff, onChanged }: { a: AgentRow; s: Session; staff
   const sub = usesListen(a) ? listenSub(s, a.listen) : { text: st === "idle" || st === "ended" ? `last seen ${ago(s.lastSeenAt)}` : "now", not: null };
   return (<li>
     <span className="agsst">{conn ? <span className="stline"><StDot st="idle" /><b>{CONNECTED_WORD}</b><span className="sthint">· {CONNECTED_HINT}</span></span> : <StLine st={st} />}<span className="t1 muted">{sub.text}{"push" in sub && sub.push && <PushMark />}{sub.not && <span className="nolisten" title={sub.not.tip}>{sub.not.word}</span>}</span></span>
-    <span className="grow agssm">{b ? <IdLink kind="board" id={b.id} className="chip c-n">{b.name}</IdLink> : <span className="t1 muted">No board</span>}
+    {/* 1.19.1: the prototype's .srow cells (status · board and repository · card · actions), one grid for every row */}
+    <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="chip c-n">{b.name}</IdLink> : <span className="t1 muted">No board</span>}
       {/* the repository from hello, branch on hover; "No repository" only while it hasn't said hello */}
-      {s.repo ? <span className="code ell" title={s.branch ? `Branch ${s.branch}` : undefined}>{s.repo}</span> : <span className="t1 muted">No repository</span>}
-      {cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t1 muted ell">{s.task}</span> : null}</span>
+      {s.repo ? <span className="code ell" title={s.branch ? `Branch ${s.branch}` : undefined}>{s.repo}</span> : <span className="t1 muted">No repository</span>}</span>
+    <span className="agssc">{cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t1 muted ell">{s.task}</span> : null}</span>
     {/* opens this session's own chat (read-only history once it has ended); Release before it (prototype releaseSess) */}
     <span className="row srowacts">
       {staff && cards.length > 0 && isOpen(s) && <button type="button" className="btn sm ghost" disabled={busy} title={`Free ${cards.length > 1 ? "these cards" : "this card"} so another session or agent can work on ${cards.length > 1 ? "them" : "it"}`} onClick={() => void release()}>Release</button>}
@@ -206,7 +207,7 @@ function SessionList({ a, flat, staff, onChanged }: { a: AgentRow; flat?: boolea
   </ul>{flat && <span className="sample">A session is one running copy of {a.name} (a window, a restart or a subagent). It has no permissions of its own. A session that runs subagents can work on several cards at once.</span>}</>);
 }
 // a session that hasn't said hello: Starting, "No repository yet · Shows once it says hello"
-const StartingRow = ({ s }: { s: Session }) => (<li><span className="agsst"><span className="stline"><StDot st="idle" /><b>Starting</b></span><span className="t1 muted">{statusOf(s) === "idle" ? `last seen ${ago(s.lastSeenAt)}` : "now"}</span></span><span className="grow agssm"><span className="t1 muted">{STARTING_LINE}</span></span></li>);
+const StartingRow = ({ s }: { s: Session }) => (<li><span className="agsst"><span className="stline"><StDot st="idle" /><b>Starting</b></span><span className="t1 muted">{statusOf(s) === "idle" ? `last seen ${ago(s.lastSeenAt)}` : "now"}</span></span><span className="agssm"><span className="t1 muted">{STARTING_LINE}</span></span></li>);
 
 /* ---------- routes under /app/agents ---------- */
 export function AgentsPage({ ws }: { ws: WorkspaceRef }) {
@@ -246,8 +247,7 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
   const close = () => { q.delete("connect"); setQ(q, { replace: true }); void load(); };
   const shown = (data?.agents ?? []).filter((a) => (who === "all" || a.mine) && (a.name + " " + (a.owner?.name ?? "")).toLowerCase().includes(find.trim().toLowerCase()));
   // SPEC "Agents": a table with agent + client, owner and the boards it works on (its sessions' boards and the card it's on now)
-  const worksOn = (a: AgentRow) => [...new Set([a.working?.boardId, ...a.sessions.map((x) => x.boardId)].filter((x): x is string => !!x))]
-    .map((id) => (boards ?? []).find((b) => b.id === id)).filter((b): b is NonNullable<typeof b> => !!b);
+  const worksOn = (a: AgentRow) => agentBoards([a.working?.boardId, ...a.sessions.map((x) => x.boardId)], boards ?? []);
   // prototype agentsView(): eyebrow, title and line; the address box (layer p10); search + All/Mine; the table in a box
   return (<>
     <div className="row wrap aghead">

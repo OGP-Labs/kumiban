@@ -39,7 +39,7 @@ test("busiest first: Working, Listening, Idle, Ended; ended ones fold", () => {
   const ss = [{ id: "e", status: "ended" as const }, { id: "i", status: "idle" as const }, { id: "l", status: "listening" as const }, { id: "w", status: "working" as const }];
   assert.deepEqual(sortByStatus(ss).map((s) => s.id), ["w", "l", "i", "e"]);
   const { open, ended } = splitSessions(ss);
-  assert.deepEqual(open.map((s) => s.id), ["w", "l", "i"]);
+  assert.deepEqual(open.map((s) => s.id), ["l", "w", "i"], "1.19.1: live ones (Working, Listening) together, by start time, then idle");
   assert.deepEqual(ended.map((s) => s.id), ["e"]);
   assert.equal(topStatus(ss), "working");
   assert.equal(topStatus([{ status: "ended" }]), null);
