@@ -25,6 +25,8 @@ import { AgentLinks, MarkdownText } from "./links.tsx";
 import { useSession } from "../integration/session.ts";
 import { chatGoneLine } from "./lib/legal.ts";
 import { MemoryProposalCard, ProposalCard } from "./proposal.tsx";
+import { chatTarget } from "./lib/chat-to.ts";
+import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
 import { LISTEN_BANNER, STATUS_HINT, STATUS_WORD, endedLine, isActive, listenBanner, mainChatLine, restatus, saidHello, sessProject, sortByStatus, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
@@ -272,6 +274,8 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const [handing, setHanding] = useState<"agent" | "session" | null>(null);
   const [noShare, setNoShare] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
+  // 1.19.1: every session seen in this conversation and the default To held per board in view (lib/chat-to.ts)
+  const toKnown = useRef(new Map<string, Target>()), toHeld = useRef<ToHeld>(null);
   const { boards: myBoards } = useBoards();
   const [picker, setPicker] = useState(false);
   const [pill, setPill] = useState(false);
@@ -378,9 +382,11 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const ctx: Viewing | null = viewing && noShare !== `${viewing.type}:${viewing.id}` ? viewing : null;
   const ctxSeen = !!ctx && conv.boards.some((b) => b.id === ctx.boardId);
   const ctxBoard = ctx && ctxSeen ? conv.boards.find((b) => b.id === ctx.boardId) ?? null : null;
-  // prototype chatTo: the session picked, else one on the board you're viewing (live first), else the first
-  const onViewed = ctxBoard ? conv.targets.filter((t) => t.boardId === ctxBoard.id) : [];
-  const target = conv.targets.find((t) => t.sessionId === to) ?? onViewed.find(isActive) ?? onViewed[0] ?? conv.targets[0] ?? null;
+  // prototype chatTo: the session picked, else one on the board you're viewing (live first), else the first; held
+  // until the person picks another or views another board (1.19.1)
+  const toPick = chatTarget({ targets: conv.targets, known: toKnown.current, to, viewedBoardId: ctxBoard?.id ?? null, held: toHeld.current, isActive });
+  toHeld.current = toPick.held;
+  const target = toPick.target && restatus(toPick.target, now);
   const refBoard = refs.find((r) => r.type === "board")?.id ?? null;
   // the message goes to the board of the session in the To row (prototype chatBoardId), else the one in view
   const boardId = target?.boardId ?? ctxBoard?.id ?? refBoard ?? fileBoard ?? null;
