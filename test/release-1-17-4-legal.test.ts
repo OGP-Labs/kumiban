@@ -43,7 +43,7 @@ test("legal 1.17.4: invite-only, contract age, cookies, encrypted secrets, 30 da
   assert.ok(all.includes("old enough to enter a binding contract where you live") && !all.includes("at least 16"));
   assert.ok(!all.includes("The only cookie") && all.includes("cookie that keeps you signed in") && all.includes("while you connect a service") && all.includes("Cloudflare, which sits in front of the site, may set its own cookies"));
   assert.ok(all.includes("All of these are stored encrypted.") && all.includes("our database host encrypts data at rest") && all.includes("(AES-256-GCM)"));
-  assert.ok(all.includes("update this page 30 days before") && all.includes("workspace owners 30 days ahead"));
+  assert.ok(all.includes("update this page 30 days before") && all.includes("workspace owners at least 30 days before"));
 });
 
 test("legal 1.17.4: the contact email comes from CONTACT_EMAIL at runtime, never from the repo", () => {

@@ -313,7 +313,7 @@ test("retention wording: the table in plain words, and what chat and activity sa
 /* ---------- item 4: /privacy and /terms ---------- */
 test("legal pages: every heading in order, the fixed content sentence, the retention table", () => {
   assert.deepEqual(LEGAL.privacy.sections.map((s) => s.title), ["Who we are", "What we collect", "Your workspace content", "Agents you connect", "Service providers (subprocessors)", "How long we keep it", "Deleting and exporting", "Security", "Your rights", "Changes to this policy", "Contact"]);
-  assert.deepEqual(LEGAL.terms.sections.map((s) => s.title), ["The service", "Your account", "Your content", "Agents you connect", "Acceptable use", "Free service and future plans", "Source code", "Ending the agreement", "Disclaimers and liability", "Changes to these terms", "Contact"]);
+  assert.deepEqual(LEGAL.terms.sections.map((s) => s.title), ["The service", "Your account", "Your content", "Agents you connect", "Acceptable use", "Plans and billing", "Source code", "Ending the agreement", "Disclaimers and liability", "Changes to these terms", "Contact"]);
   const content = LEGAL.privacy.sections[2]!.body[0]!;
   assert.ok(content.k === "fixed" && `${content.lead} ${content.t}`.startsWith("Your workspace content is yours.") && content.t.endsWith("We don’t use them to train AI models, we don’t sell them, and we don’t read them except when you ask us to help or the law requires it."));
   assert.deepEqual(LEGAL.privacy.sections[5]!.body, [{ k: "retention" }]);
