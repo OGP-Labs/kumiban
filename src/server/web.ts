@@ -12,7 +12,8 @@ import { readSession } from "./auth/session.ts";
 import { users } from "./db/schema.ts";
 import { SERVICE_WORKER, offlineHtml } from "./offline.ts";
 import { meFor, publicConfig } from "./routes/auth.ts";
-import { CF_BEACON_SCRIPT, cspHeader } from "./csp.ts";
+import { CF_BEACON_SCRIPT, TURNSTILE_ORIGIN, cspHeader } from "./csp.ts";
+import { inviteRequestsOn } from "./env.ts";
 import { storageOrigins } from "./storage.ts";
 import { log, safeError } from "./observe.ts";
 
@@ -89,6 +90,43 @@ export function contactLinks(html: string, email: string) {
   return html.replace(MAIL, "").replace(STAND_IN, (_m, a: string, b: string, label: string, nl: string) => `<a ${a}${b}>${label}</a>${nl}`);
 }
 
+// Request an invite (1.18.0): with the form on (inviteRequestsOn: invite-only, both Turnstile keys), every
+// "Request an invite" link points at #request-invite instead of the mail link, and the server adds that section (an email
+// field, Cloudflare's Turnstile widget and a submit button, made of the page's own inline styles) before the footer, the
+// Turnstile script in <head> and the form's script before </body>. The design file is not edited; with the form off
+// nothing changes and contactLinks handles the mail links as before. Runs after signupLinks, before contactLinks.
+const INVITE_MAIL = /href="mailto:[^"?]*@kumiban\.example\?subject=Kumiban%20invite"/g;
+const INVITE_SCRIPT = `(function(){var f=document.getElementById('invite-form'),s=document.getElementById('invite-status');if(!f)return;
+var M={sent:'Thanks. We have your request and will reply by email.',check:'The check didn\u2019t pass. Try again.',busy:'Too many tries. Wait a while and try again.',error:'Something went wrong. Try again in a minute.'};
+function again(b,t){s.textContent=t;b.disabled=false;if(window.turnstile)window.turnstile.reset();}
+f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button'),i=f.querySelector('input[type=email]'),d=new FormData(f),email=String(d.get('email')||'').trim(),t=String(d.get('cf-turnstile-response')||'');
+if(!email||!i.checkValidity()){s.textContent='Enter a valid email address.';i.focus();return}
+if(!t){s.textContent='Complete the check first.';return}
+b.disabled=true;s.textContent='';
+fetch('/api/invite-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,turnstileToken:t})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){
+if(r.ok){f.hidden=true;s.textContent=M.sent;return}
+var x=j&&j.error||{};again(b,r.status===429?M.busy:x.code==='check_failed'?M.check:x.code==='invalid'&&x.field==='email'?'Enter a valid email address.':M.error);});}).catch(function(){again(b,M.error)});});})();`;
+export function inviteRequestForm(html: string, siteKey: string) {
+  const section = `<!-- REQUEST AN INVITE: added by the server (src/server/web.ts inviteRequestForm), not part of the design file -->
+<section id="request-invite" style="max-width: 760px; margin: 0 auto; padding: 120px 24px 0; text-align: center">
+<h2 style="margin: 0; font-size: clamp(30px, 3.6vw, 42px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800">Request an invite</h2>
+<p style="margin: 18px auto 0; max-width: 500px; font-size: 17px; line-height: 1.6; color: #4A4D55">Kumiban is invite-only for now. Leave your email and we’ll reply.</p>
+<form id="invite-form" novalidate style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px">
+<input name="email" type="email" autocomplete="email" required aria-label="Email" placeholder="Email" style="flex: 1 1 240px; max-width: 360px; box-sizing: border-box; font: inherit; font-size: 15px; padding: 12px 16px; border: 1px solid #DAD8D2; border-radius: 10px; background: #FFFFFF; color: #1F2124">
+<button type="submit" style="border: 0; font: inherit; cursor: pointer; background: #D93A3F; color: #FFFFFF; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 10px">Request an invite</button>
+<div class="cf-turnstile" data-sitekey="${attr(siteKey)}" style="flex-basis: 100%; display: flex; justify-content: center"></div>
+</form>
+<p id="invite-status" role="status" aria-live="polite" style="margin: 14px 0 0; font-size: 13px; color: #686C75"></p>
+</section>
+
+`;
+  return html
+    .replace(INVITE_MAIL, 'href="#request-invite"')
+    .replace("<!-- FOOTER -->", () => `${section}<!-- FOOTER -->`)
+    .replace("</head>", () => `<script src="${TURNSTILE_ORIGIN}/turnstile/v0/api.js" async defer></script>\n</head>`)
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>\n${INVITE_SCRIPT}\n</script>\n</body>`);
+}
+
 // Cloudflare Web Analytics' standard tag, for public pages only (CLOUDFLARE_ANALYTICS_TOKEN; empty = none). The token is
 // JSON-encoded, then escaped for the single-quoted attribute.
 export function cfBeacon(token: string) {
@@ -113,7 +151,8 @@ export function landingHtml(env: Deps["env"], fontsCss: string | null) {
   const footer = (s: string) => !repo ? s : s
     .replace(/<a href="#how"([^>]*)>(Docs|MCP server|REST API)<\/a>/g, (_m, rest: string, label: string) => `<a href="${attr(repo + (docs[label] ?? ""))}"${rest}>${label}</a>`)
     .replace(/<a href="#faq"([^>]*)>Security<\/a>/, (_m, rest: string) => `<a href="${attr(`${repo}/blob/main/SECURITY.md`)}"${rest}>Security</a>`);
-  const page = footer(contactLinks(signupLinks(pricing(html, env.billingEnabled), env.allowSignup), env.contactEmail));
+  const signup = signupLinks(pricing(html, env.billingEnabled), env.allowSignup);
+  const page = footer(contactLinks(inviteRequestsOn(env) ? inviteRequestForm(signup, env.turnstileSiteKey) : signup, env.contactEmail));
   const beacon = cfBeacon(env.cfAnalyticsToken);
   return (beacon ? page.replace("</head>", () => `${beacon}\n</head>`) : page)
     .replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n?/, "")
@@ -132,8 +171,10 @@ export function web(deps: Deps) {
   const manifest = dir && fs.existsSync(path.join(dir, "index.html")) ? JSON.parse(fs.readFileSync(path.join(dir, ".vite/manifest.json"), "utf8")) as Record<string, { file: string }> : {};
   const fontsFile = manifest["ui/styles/fonts.css"]?.file ?? null; // the build input src/web/ui/styles/fonts.css (vite.config.ts)
   const landing = landingHtml(deps.env, fontsFile);
-  // the landing page is the one public page: with analytics on, its policy also allows the beacon (src/server/csp.ts)
-  const landingCsp = deps.env.cfAnalyticsToken ? cspHeader(landing, storageOrigins(deps.env.storage), { analytics: true }) : null;
+  // the landing page is the one public page: with analytics on, its policy also allows the beacon, and with the invite
+  // request form on, Turnstile's script and frame (src/server/csp.ts)
+  const turnstile = inviteRequestsOn(deps.env);
+  const landingCsp = deps.env.cfAnalyticsToken || turnstile ? cspHeader(landing, storageOrigins(deps.env.storage), { analytics: !!deps.env.cfAnalyticsToken, turnstile }) : null;
   const index = dir ? read(path.join(dir, "index.html"))?.toString("utf8") ?? null : null;
 
   // the app's page, with the boot block for this session (not while down for maintenance: the app fetches and shows that).

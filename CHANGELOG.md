@@ -6,6 +6,18 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.18.0 — 2026-12-17
+
+"Request an invite" can be a form that stores the address, instead of opening the visitor's mail app.
+
+- `Code` `POST /api/invite-requests` {email, turnstileToken} (`src/server/routes/invite-requests.ts`). It checks the Cloudflare Turnstile token at Cloudflare's siteverify (with the client IP) before anything is written, keeps the address once, lower-cased, in `invite_requests`. No email is sent; the operator reads the table. It answers `{ok: true}` whether or not the address was already there. A failed check is `400 check_failed`, Cloudflare unreachable `503 check_unavailable`, over 5 tries an hour per IP `429`. On only when sign-up is by invite, both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (`inviteRequestsOn`, `src/server/env.ts`); otherwise 404 and nothing changes. `GET /api/config` has `inviteRequests`.
+- `Code` New table `invite_requests` (id, email unique, created_at; no IP), migration `drizzle/0050_release_1_18_0_invite_requests.sql`. The retention job deletes requests 90 days after they were made (`INVITE_REQUEST_KEEP_MS`, `src/server/retention.ts`).
+- `Landing` With the form on, the server points every "Request an invite" at `#request-invite` and adds that section before the footer (email field, Turnstile widget, submit; states: sent, already requested (same text), check failed, too many tries, error), plus Turnstile's script and the form's script (`inviteRequestForm`, `src/server/web.ts`). The design file is not edited; the section uses the page's own inline styles. The landing page's Content-Security-Policy then allows `https://challenges.cloudflare.com` for script and frame (`src/server/csp.ts`).
+- `Code` /signup on an invite-only server links to the form ("No invite yet? Request an invite") when it is on (`src/web/ui/auth.tsx`).
+- `Docs` Privacy: invite requests under What we collect (email and time, deleted after 90 days; Turnstile; the IP only limits tries) and Turnstile in Cloudflare's provider row (`src/web/ui/lib/legal.ts`, `design/legal/privacy.md`). `.env.example`, `docker-compose.selfhost.yml` and `docs/self-hosting.md` (settings table, Data retention) list the two keys.
+- `Spec` "Sign-up by invite" on the landing page and Self-hosting › Sign-up describe the form. `DECISIONS.md`: built before its design; same reply for a known address; no requests view in Kumiban.
+- `Code` Version 1.18.0.
+
 ## 1.17.5 — 2026-12-16
 
 Search engines can list the Privacy and Terms pages, and the privacy page says how deleted data leaves backups.

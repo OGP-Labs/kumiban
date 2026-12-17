@@ -15,6 +15,9 @@ x-app: &app
     APP_URL: ${APP_URL:-http://localhost:3000}
     SOURCE_URL: ${SOURCE_URL:-}
     CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    # optional: the "Request an invite" form on an invite-only server; docs/self-hosting.md
+    TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
     # optional, off by default: Cloudflare Web Analytics on the public landing page only (never the app)
     # CLOUDFLARE_ANALYTICS_TOKEN: ${CLOUDFLARE_ANALYTICS_TOKEN:-}
     NODE_ENV: production

@@ -30,16 +30,21 @@ export function inlineScriptHashes(html: string): string[] {
 export const CF_BEACON_SCRIPT = "https://static.cloudflareinsights.com";
 export const CF_BEACON_CONNECT = "https://cloudflareinsights.com";
 
-export function cspHeader(html: string, storage: string[], o: { analytics?: boolean } = {}): string {
+// Cloudflare Turnstile (1.18.0): its script and its challenge frame, only on the landing page with the "Request an
+// invite" form on (src/server/web.ts)
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
+export function cspHeader(html: string, storage: string[], o: { analytics?: boolean; turnstile?: boolean } = {}): string {
   const files = storage.length ? ` ${storage.join(" ")}` : "";
   return [
     "default-src 'self'",
-    `script-src 'self'${o.analytics ? ` ${CF_BEACON_SCRIPT}` : ""}${inlineScriptHashes(html).map((h) => ` ${h}`).join("")}`,
+    `script-src 'self'${o.analytics ? ` ${CF_BEACON_SCRIPT}` : ""}${o.turnstile ? ` ${TURNSTILE_ORIGIN}` : ""}${inlineScriptHashes(html).map((h) => ` ${h}`).join("")}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob:${files}`,
     "font-src 'self' data:",
     `connect-src 'self'${files}${o.analytics ? ` ${CF_BEACON_CONNECT}` : ""}`,
     `media-src 'self' blob:${files}`,
+    ...(o.turnstile ? [`frame-src ${TURNSTILE_ORIGIN}`] : []),
     "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

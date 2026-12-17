@@ -8,6 +8,7 @@ import type { AppEnv, C, Deps } from "../http.ts";
 import { audit, body, clearCookie, colorFor, fail, initialsOf, ip, limit, normEmail, readCookie, requireUser, writeCookie } from "../http.ts";
 import { decisions, dmMessages, emailTokens, users, workspaceMembers, workspaces } from "../db/schema.ts";
 import { checkPassword, hashPassword, passwordProblem } from "../auth/password.ts";
+import { inviteRequestsOn } from "../env.ts";
 import { createSession, revokeAllSessions, revokeSession } from "../auth/session.ts";
 import type { User } from "../auth/session.ts";
 import { hashToken, newToken } from "../auth/tokens.ts";
@@ -57,7 +58,7 @@ export const setupOpen = async (c: C) => c.get("deps").env.firstRunSetup && !(aw
 
 // GET /api/config and GET /api/me, as functions: the app's HTML carries both for the first paint (src/server/web.ts)
 export async function publicConfig(d: Deps) {
-  return { setupNeeded: d.env.firstRunSetup && !(await anyAccount(d)), allowSignup: d.env.allowSignup, google: !!d.google, billing: d.env.billingEnabled, sourceUrl: d.env.sourceUrl, chatKeepDays: d.env.chatKeepDays, activityKeepDays: d.env.activityKeepDays, contactEmail: d.env.contactEmail };
+  return { setupNeeded: d.env.firstRunSetup && !(await anyAccount(d)), allowSignup: d.env.allowSignup, google: !!d.google, billing: d.env.billingEnabled, sourceUrl: d.env.sourceUrl, chatKeepDays: d.env.chatKeepDays, activityKeepDays: d.env.activityKeepDays, contactEmail: d.env.contactEmail, inviteRequests: inviteRequestsOn(d.env) };
 }
 export async function meFor(d: Deps, u: User) {
   const ws = await d.db.select({ id: workspaces.id, name: workspaces.name, slug: workspaces.slug, color: workspaces.color, role: workspaceMembers.role, title: workspaceMembers.title, decisionsOnly: workspaces.decisionsOnly, startPage: workspaces.startPage, minimalEmail: workspaces.minimalEmail, minimalMe: workspaceMembers.minimalEmail })

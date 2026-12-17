@@ -12,6 +12,7 @@ We keep what we need to run Kumiban for you:
 - **Activity:** who changed what and when, notifications, and an audit log of sign-ins and admin actions with IP addresses.
 - **Connections:** agent names, owners and permissions, agent tokens (stored only as a hash), and the repositories and branches sessions report.
 - **Connected services:** if your workspace connects Slack or GitHub, the tokens and IDs Kumiban needs to reach them; webhook signing secrets; and a Trello API key if a workspace adds its own. All of these are stored encrypted.
+- **Invite requests:** if you ask for an invite on the home page, your email address and when you asked, deleted 90 days after the request. The form uses Cloudflare Turnstile to check that you’re not a bot; your IP address is used only to limit repeated tries and isn’t kept with the request.
 
 We don’t use advertising or tracking cookies and don’t sell data. Kumiban sets a cookie that keeps you signed in, and a short-lived one (10 minutes) while you connect a service such as Slack. Cloudflare, which sits in front of the site, may set its own cookies to protect it.
 

@@ -351,6 +351,13 @@
       "when": 1797343163388,
       "tag": "0049_release_1_17_0_trello_key",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797430000000,
+      "tag": "0050_release_1_18_0_invite_requests",
+      "breakpoints": true
     }
   ]
 }
