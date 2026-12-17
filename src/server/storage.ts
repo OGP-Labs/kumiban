@@ -80,7 +80,8 @@ export function s3Storage(cfg: S3Config): Storage {
     async downloadUrl(key, o) {
       const inline = !!o.inline && INLINE_IMAGES.has(o.mime);
       const cmd = new GetObjectCommand({ Bucket: cfg.bucket, Key: key, ResponseContentDisposition: contentDisposition(o.fileName, inline), ResponseContentType: inline ? o.mime : "application/octet-stream" });
-      return getSignedUrl(signer, cmd, { expiresIn: o.expiresSec ?? 300 });
+      const w = linkWindow(Date.now(), o.expiresSec ?? 300);
+      return getSignedUrl(signer, cmd, { signingDate: new Date(w.from), expiresIn: w.seconds });
     },
     async size(key) {
       try { const r = await client.send(new HeadObjectCommand({ Bucket: cfg.bucket, Key: key })); return r.ContentLength ?? 0; } catch (e) {
@@ -148,6 +149,15 @@ function limited(body: ReadableStream<Uint8Array>, max: number, count: (n: numbe
   }));
 }
 
+// 1.19.1: download links are signed from the start of a 4-minute window, so every load in that window gets the same
+// link and the browser shows an image it already has instead of fetching it again (an empty box each time the chat
+// reloaded). Each link still works for at least the asked lifetime from now.
+export const LINK_WINDOW_MS = 240e3;
+export function linkWindow(now: number, lifetimeSec: number) {
+  const from = Math.floor(now / LINK_WINDOW_MS) * LINK_WINDOW_MS;
+  return { from, seconds: lifetimeSec + LINK_WINDOW_MS / 1000 };
+}
+
 export function memoryBlobs(): Blobs & { map: Map<string, Uint8Array> } {
   const map = new Map<string, Uint8Array>();
   return {
@@ -209,7 +219,8 @@ export function signedStorage(driver: "local" | "memory", blobs: Blobs, secret: 
       return { url: `/api/files/${t}`, method: "PUT", headers: { "content-type": o.mime } };
     },
     async downloadUrl(key, o) {
-      return `/api/files/${signGrant(secret, { k: key, op: "get", exp: now() + (o.expiresSec ?? 300) * 1000, name: o.fileName, mime: o.mime, inline: !!o.inline && INLINE_IMAGES.has(o.mime) })}`;
+      const w = linkWindow(now(), o.expiresSec ?? 300);
+      return `/api/files/${signGrant(secret, { k: key, op: "get", exp: w.from + w.seconds * 1000, name: o.fileName, mime: o.mime, inline: !!o.inline && INLINE_IMAGES.has(o.mime) })}`;
     },
     size: (key) => blobs.size(key),
     remove: (key) => blobs.remove(key),

@@ -204,9 +204,16 @@ code.addr{display:block;padding:var(--s-sm) var(--s-md);background:var(--sunk);b
 .agsn:hover{color:var(--ink)}
 .agsn[aria-expanded="true"] svg{transform:rotate(180deg)}
 .agssrow>td{padding-top:var(--s-sm)}
-.agss{list-style:none;margin:0 0 0 42px;padding:0;display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:var(--s-md)}
+/* 1.19.1: prototype .srow's four columns (status · board and repository · card · actions) on the list itself, every row a
+   subgrid of it, so the columns line up row to row whatever each row holds (Release or not, a long status). The status
+   column is as wide as its longest line, so "Connected · not checking messages" and "now · woken by push" don't wrap. */
+.agss{list-style:none;margin:0 0 0 42px;padding:0;display:grid;grid-template-columns:minmax(max-content,1.2fr) minmax(120px,1fr) minmax(140px,1.2fr) auto;column-gap:var(--s-md);border-left:1px solid var(--line);padding-left:var(--s-md)}
 /* every row, the first included, has the same rule and gap above it */
-.agss li{display:flex;align-items:center;gap:var(--s-md);flex-wrap:wrap;padding:var(--s-xs) 0;border-top:1px solid var(--line)}
+.agss>li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:var(--s-xs) 0;border-top:1px solid var(--line);min-width:0}
+.agss>li.agssend{display:flex;align-items:center;gap:var(--s-md)}
+.agss .agssm,.agss .agssc{min-width:0}
+.agss .srowacts{justify-self:end}
+@media (max-width:760px){.agss{grid-template-columns:minmax(0,1fr) auto}.agss .hide-m{display:none}}
 .agshelp{margin:0 0 var(--s-xs) 42px}
 .agshelp.flat{margin-left:0}
 /* Manage › Sessions: the same rows without the indent under an agent; the "N ended" fold row */
@@ -224,7 +231,7 @@ code.addr{display:block;padding:var(--s-sm) var(--s-md);background:var(--sunk);b
 .wkline.relline svg{flex:none;color:var(--mut)}
 /* prototype .srowacts: Release before Message on a session row */
 .srowacts{gap:var(--s-2xs)}
-.agsst{display:flex;flex-direction:column;gap:2px;min-width:180px}
+.agsst{display:flex;flex-direction:column;gap:2px;min-width:0}
 /* v1.3.0: How agents work here */
 dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 .howag .dlgb{max-height:calc(100vh - 160px);overflow-y:auto}

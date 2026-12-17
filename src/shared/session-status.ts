@@ -36,6 +36,9 @@ export const LISTEN_MS = listenWindow();
 // 1.6.0: whether a stream is open is read from the database, so every server agrees
 export const PUSH_STREAM_MS = 90e3;
 export const streamOpen = (s: { streamSeenAt?: T }, now: T) => { const t = ms(s.streamSeenAt); return t !== null && ms(now)! - t < PUSH_STREAM_MS; };
+// 1.19.1 (SPEC §6.3a): a session holds a message sent "To" it while it is open and, if it has used a stream (push), while
+// that stream is open: a push session whose process went away stops holding at once, so a new session can take it
+export const holdsTo = (s: SessionTimes | null | undefined, now: T) => sessionState(s, now) !== "ended" && (!s!.streamedAt || streamOpen(s!, now));
 export const pushOpen = (s: { push?: string | null; streamSeenAt?: T }, now: T) => !!s.push && streamOpen(s, now);
 // the one "checks" signal: an open session that called read_messages within its interval (+1 min); a session with push
 // (the Kumiban bridge wakes it) checks while its MCP stream is open

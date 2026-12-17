@@ -13,6 +13,7 @@ import type { ChatRef } from "./db/schema.ts";
 import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, lists, users, workspaceMembers } from "./db/schema.ts";
 import type { Ag, Session } from "./agents/core.ts";
 import { STREAM_GONE_MS } from "./sessions.ts";
+import { holdsTo } from "../shared/session-status.ts";
 import { AgentError, ENDED_MS, boardsFor, sessionState, notPaused, perm } from "./agents/core.ts";
 import { boardAccess, chatTakeoverLine, wake } from "./decisions.ts";
 import { canSee } from "./access.ts";
@@ -127,17 +128,32 @@ async function conversationWith(ag: Ag, userId: string) {
   return { person_id: userId, recent, older_messages: older, ...(older > 0 ? { history: `older messages: read_messages {history_before: "${recent[0]?.id}", person_id: "${userId}"}` } : {}) };
 }
 
+// SQL: the session with this id is open (not ended: isOpen), the same rule as sessionState
+const openSessionSql = (id: typeof dmMessages.claimedSessionId, now: Date) =>
+  sql`exists (select 1 from ${agentSessions} s where s.id = ${id} and s.ended_at is null and s.last_seen_at > (case when s.streamed_at is null then ${new Date(now.getTime() - ENDED_MS).toISOString()}::timestamptz else ${new Date(now.getTime() - STREAM_GONE_MS).toISOString()}::timestamptz end))`;
+
 // person messages this session may take now (and, with take, takes them: one session per message)
 export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const db = ag.d.db, a = ag.agent, sess = ag.session, now = ag.d.now();
-  const rows = await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "user"), isNull(dmMessages.handedToId),
-    gt(dmMessages.createdAt, new Date(now.getTime() - CLAIM_DAYS * 86400e3)),
-    // the same cases as the filter below, so read messages after `since` don't fill the 300 rows ahead of unread ones
-    or(isNull(dmMessages.fetchedAt), sql`${dmMessages.claimedSessionId} is not null`, and(gt(dmMessages.createdAt, new Date(since)), sess ? eq(dmMessages.threadSessionId, sess.id) : isNull(dmMessages.claimedSessionId))))).orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(300);
+  const base = and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "user"), isNull(dmMessages.handedToId),
+    gt(dmMessages.createdAt, new Date(now.getTime() - CLAIM_DAYS * 86400e3)));
+  // 1.19.1: unread messages are read on their own, so messages already read can never push them past the 300 rows
+  // (before, every message a session had taken this week was in the same oldest-first window, and a busy agent's new
+  // message, even one sent "To" a live session, waited until older ones aged out of it)
+  const fresh = await db.select().from(dmMessages).where(and(base, isNull(dmMessages.fetchedAt))).orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(300);
+  // read ones only in the cases the filter below can return: this caller's own after `since`, a session chat's after
+  // `since`, and ones taken by a session that is no longer open and wasn't answered (orphans), newest first
+  const answeredSql = sql`exists (select 1 from dm_messages r where r.workspace_id = ${dmMessages.workspaceId} and r.agent_id = ${dmMessages.agentId} and r.user_id = ${dmMessages.userId} and r.sender = 'agent' and r.thread_session_id is null and r.created_at > ${dmMessages.createdAt})`;
+  const read = await db.select().from(dmMessages).where(and(base, sql`${dmMessages.fetchedAt} is not null`, or(
+    and(gt(dmMessages.createdAt, new Date(since)), sess ? or(eq(dmMessages.threadSessionId, sess.id), eq(dmMessages.claimedSessionId, sess.id)) : isNull(dmMessages.claimedSessionId)),
+    and(sql`${dmMessages.claimedSessionId} is not null`, isNull(dmMessages.threadSessionId), sql`not ${openSessionSql(dmMessages.claimedSessionId, now)}`, sql`not ${answeredSql}`),
+  ))).orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(300);
+  const rows = [...fresh, ...read].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime() || x.seq - y.seq);
   if (!rows.length) return [];
   const sids = [...new Set(rows.flatMap((m) => [m.targetSessionId, m.claimedSessionId]).filter((x): x is string => !!x))];
   const ss = sids.length ? await db.select().from(agentSessions).where(and(inArray(agentSessions.id, sids), eq(agentSessions.agentId, a.id))) : [];
   const live = (id: string | null) => !!id && isOpen(ss.find((s) => s.id === id), now);
+  const holds = (id: string | null) => !!id && holdsTo(ss.find((s) => s.id === id), now);
   const replies = await db.select({ u: dmMessages.userId, at: sql<string>`max(${dmMessages.createdAt})` }).from(dmMessages)
     .where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "agent"), isNull(dmMessages.threadSessionId))).groupBy(dmMessages.userId);
   const answered = (m: Dm) => { const r = replies.find((x) => x.u === m.userId); return !!r && new Date(r.at).getTime() > m.createdAt.getTime(); };
@@ -145,8 +161,8 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const ok = rows.filter((m) => {
     // a session chat's message: that session only, never re-offered (the chat is read-only once it ends)
     if (m.threadSessionId) return !!sess && m.threadSessionId === sess.id && (m.createdAt.getTime() > since || !m.fetchedAt);
-    // sent "To" a live session: only that one reads it
-    if (m.targetSessionId && live(m.targetSessionId) && sess?.id !== m.targetSessionId) return false;
+    // sent "To" an open session: only that one reads it (1.19.1: a push session only while its stream is open)
+    if (m.targetSessionId && holds(m.targetSessionId) && sess?.id !== m.targetSessionId) return false;
     if (sess?.boardId && m.boardId && m.boardId !== sess.boardId && !(m.targetSessionId && m.targetSessionId === sess.id)) return false;
     if (sess?.repo && !sess.boardId && m.boardId && m.targetSessionId !== sess.id) return false;
     if (m.claimedSessionId && !mine(m) && live(m.claimedSessionId)) return false;
@@ -164,7 +180,7 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const unread = new Set(ok.filter((m) => !m.fetchedAt).map((m) => m.id));
   const taken = sess
     ? await db.update(dmMessages).set({ claimedSessionId: sess.id, fetchedAt: sql`coalesce(${dmMessages.fetchedAt}, ${now.toISOString()}::timestamptz)` })
-      .where(and(inArray(dmMessages.id, ids), eq(dmMessages.workspaceId, a.workspaceId), sql`(${dmMessages.claimedSessionId} is null or ${dmMessages.claimedSessionId} = ${sess.id} or not exists (select 1 from ${agentSessions} s where s.id = ${dmMessages.claimedSessionId} and s.ended_at is null and s.last_seen_at > (case when s.streamed_at is null then ${new Date(now.getTime() - ENDED_MS).toISOString()}::timestamptz else ${new Date(now.getTime() - STREAM_GONE_MS).toISOString()}::timestamptz end)))`)).returning()
+      .where(and(inArray(dmMessages.id, ids), eq(dmMessages.workspaceId, a.workspaceId), sql`(${dmMessages.claimedSessionId} is null or ${dmMessages.claimedSessionId} = ${sess.id} or not ${openSessionSql(dmMessages.claimedSessionId, now)})`)).returning()
     : await db.update(dmMessages).set({ fetchedAt: sql`coalesce(${dmMessages.fetchedAt}, ${now.toISOString()}::timestamptz)` }).where(and(inArray(dmMessages.id, ids), eq(dmMessages.workspaceId, a.workspaceId))).returning();
   if (taken.length) for (const u of new Set(taken.map((m) => m.userId))) await emit(db, { type: "dm", ws: a.workspaceId, agent: a.id, users: [u] });
   return taken.map((m) => ({ ...m, firstRead: unread.has(m.id) })).sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime() || x.seq - y.seq);

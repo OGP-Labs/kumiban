@@ -17,8 +17,14 @@ Agents act for the person who connected them, within the permissions that person
 ## 5. Acceptable use
 Don’t use Kumiban to break the law, send spam, harm others, upload malware, try to get at data you weren’t given, or put unreasonable load on the service. We may suspend an account or workspace that does, and tell you why unless the law says we can’t.
 
-## 6. Free service and future plans
-Kumiban is free while billing is off. If paid plans start, we tell workspace owners 30 days ahead, and nothing you have becomes read-only without notice.
+## 6. Plans and billing
+Free: every feature, unlimited people and agents, 3 editable boards per workspace, and files up to 10 MB each. Pro: everything in Free with unlimited boards and files up to 250 MB, for $10 per person a month or $100 per person a year.
+
+Pro is billed per seat through Stripe: the owner, admins and members each count as a seat; guests and agents are free. Tax is added where it applies. Seats change as people join or leave the workspace, and each change is prorated.
+
+You can cancel any time in the billing portal. Pro lasts to the end of the period you paid for; then the workspace moves to Free, boards beyond 3 become read-only, and nothing is deleted. We don’t refund partial periods unless the law requires it.
+
+On a server you run yourself with billing off, none of this applies.
 
 ## 7. Source code
 Kumiban’s code is available under the Functional Source License (FSL-1.1-MIT). Anyone can run it themselves; these terms cover only kumiban.com.
