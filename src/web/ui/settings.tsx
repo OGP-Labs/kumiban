@@ -21,6 +21,7 @@ import { EMAIL, Field, Form, PwField, Select, raw, useForm, val } from "./compon
 import type { UndoRef } from "./components/toasts.tsx";
 import { ThemeMini, setCurrentWs } from "./shell.tsx";
 import { NotificationSettings } from "./notify-settings.tsx";
+import { BillingTab, useSeatNote } from "./billing.tsx";
 import { DataPrivacy } from "./data-privacy.tsx";
 import { ImportBox, RecentImports, TrelloKeyBox } from "./import.tsx";
 import { ago } from "./activity.tsx";
@@ -42,7 +43,7 @@ import { loadImports } from "../integration/imports.ts";
 import { createSlackMapping, createWebhook, deleteSlackMapping, deleteWebhook, disconnectGithub, disconnectSlack, loadAudit, loadGithub, loadGithubInstallUrl, loadGithubRepos, loadSlack, loadSlackChannels, loadSlackInstallUrl, loadWebhookDeliveries, loadWebhooks, resendWebhookDelivery, rotateWebhookSecret, testWebhook, updateSlackMapping, updateWebhook } from "../integration/settings.ts";
 import { GOOGLE_LINK_URL, auditCsvUrl } from "../integration/urls.ts";
 
-export type Tab = "account" | "notifications" | "workspace" | "members" | "webhooks" | "github" | "slack" | "audit";
+export type Tab = "account" | "notifications" | "workspace" | "billing" | "members" | "webhooks" | "github" | "slack" | "audit";
 // the prototype's workspace colours (COLORS + the near-black last swatch)
 const COLORS = ["#3343B8", "#0F766E", "#B45309", "#7C3AED", "#BE123C", "#0369A1", "#4D7C0F", "#475569", "#111522"];
 const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member", guest: "Guest" };
@@ -62,7 +63,7 @@ interface Confirm { title: string; body: string; action: string; run: () => Prom
 const MINE: Tab[] = ["account", "notifications"];
 export function Settings({ ws, me, tab, onTab, onClose, onChanged, githubRefused }: { ws: WorkspaceRef; me: Me; tab: Tab; onTab: (t: Tab) => void; onClose: () => void; onChanged: () => Promise<unknown>; githubRefused?: boolean }) {
   const guest = ws.role === "guest", staff = isStaff(ws.role);
-  const tabs: [Tab, string][] = [["account", "Account"], ["notifications", "Notifications"], ...(guest ? [] : [["workspace", "Workspace"], ["members", "Members and roles"], ...(staff ? [["webhooks", "Webhooks"], ["github", "GitHub"], ["slack", "Slack"], ["audit", "Audit log"]] : [])] as [Tab, string][])];
+  const tabs: [Tab, string][] = [["account", "Account"], ["notifications", "Notifications"], ...(guest ? [] : [["workspace", "Workspace"], ...(staff && me.config.billing ? [["billing", "Billing"]] : []), ["members", "Members and roles"], ...(staff ? [["webhooks", "Webhooks"], ["github", "GitHub"], ["slack", "Slack"], ["audit", "Audit log"]] : [])] as [Tab, string][])];
   const cur = tabs.some((t) => t[0] === tab) ? tab : "account";
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const btn = ([id, label]: [Tab, string]) => <button key={id} type="button" className={`nav${cur === id ? " active" : ""}`} id={`tab-${id}`} aria-controls={`panel-${id}`} aria-current={cur === id ? "page" : undefined} onClick={() => onTab(id)}>{label}</button>;
@@ -83,6 +84,7 @@ export function Settings({ ws, me, tab, onTab, onClose, onChanged, githubRefused
           {cur === "notifications" && <><h2>Notifications</h2><p className="t2 muted" style={{ margin: 0 }}>Yours, in every workspace you’re in. Everything shows in the bell; pick what also comes by email and Slack.</p>
             <NotificationSettings admin={me.workspaces.some((w) => isStaff(w.role))} ws={ws} me={me.user.id} zone={me.user.timeZone ?? browserZone() ?? "UTC"} onChanged={onChanged} onZone={toZone} onSlackTab={staff ? () => onTab("slack") : undefined} /></>}
           {cur === "workspace" && <WorkspaceTab ws={ws} me={me} onChanged={onChanged} ask={setConfirm} onClose={onClose} />}
+          {cur === "billing" && <BillingTab ws={ws} />}
           {cur === "members" && <Members ws={ws} me={me} ask={setConfirm} />}
           {cur === "webhooks" && <WebhooksSection ws={ws} />}
           {cur === "github" && <GitHubSection ws={ws} refused={!!githubRefused} ask={setConfirm} onClose={onClose} />}
@@ -359,6 +361,7 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
   const [guestBoard, setGuestBoard] = useState("");
   const { boards } = useBoards();
   const staff = isStaff(ws.role);
+  const seatNote = useSeatNote(ws, staff && me.config.billing); // 1.19.0: on Pro, what a change does to the bill (prototype seatNote)
   const load = useCallback(() => loadMembers<{ members: Member[]; invitations: Invitation[] }>(ws.id).then(setData), [ws.id]);
   useEffect(() => { void load(); }, [load]);
   const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); await load(); } catch (e) { toast(e instanceof ApiErr ? e.message : "That didn't work."); } };
@@ -370,7 +373,7 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
       // the invite stands even when its email failed: say so, and Resend on its row sends it again
       // a guest's invite names the board
       const gb = newRole === "guest" ? (boards ?? []).find((b) => b.id === guestBoard)?.name : null;
-      toast(r.emailSent === false ? `Invited ${email}, but the email couldn't be sent. Use Resend to try again.` : gb ? `Invited ${email} to ${gb}.` : `Invite sent to ${email}`);
+      toast(r.emailSent === false ? `Invited ${email}, but the email couldn't be sent. Use Resend to try again.` : gb ? `Invited ${email} to ${gb}.` : `Invite sent to ${email}${seatNote.pro ? " · adds 1 seat when they join" : ""}`);
       await load();
     }, ["email", "board"]);
   };
@@ -393,13 +396,13 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
               <td><div className="who"><Avatar u={m} /><div style={{ minWidth: 0 }}><b>{m.name}</b>{m.id === me.user.id && <> <span className="chip c-n">You</span></>}<div className="t1 muted">{[m.title, m.email].filter(Boolean).join(" · ")}</div></div></div></td>
               <td title={ROLE_HINT[m.role]}>{m.role === "owner" ? <span className="chip c-ag">Owner</span>
                 : <Select small label={`Role of ${m.name}`} disabled={!choices.length} value={m.role} options={[m.role, ...choices.filter((r) => r !== m.role)].map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
-                  onChange={(r) => { if (r !== m.role) void act(() => updateMember(ws.id, m.id, { role: r }), `${m.name} is now ${ROLE_LABEL[r].toLowerCase()}`); }} />}</td>
+                  onChange={(r) => { if (r !== m.role) void act(() => updateMember(ws.id, m.id, { role: r }), `${m.name} is now ${ROLE_LABEL[r].toLowerCase()}${(m.role === "guest") !== (r === "guest") ? seatNote(r === "guest" ? -1 : 1) : ""}`); }} />}</td>
               <td className="acts">
                 {can(ws.role, "transferOwnership") && m.id !== me.user.id && m.role !== "guest" && (
                   <button type="button" className="btn sm ghost" onClick={() => ask({ title: `Make ${m.name} the owner?`, body: `${m.name} gets full control, including billing and deleting the workspace. You become an admin.`, action: "Transfer ownership", run: async () => { await transferOwnership(ws.id, { userId: m.id }); toast(`${m.name} is now the owner`); window.location.reload(); } })}>Make owner</button>
                 )}
                 {choices.length > 0 && (
-                  <button type="button" className="btn sm ghost danger" onClick={() => ask({ title: `Remove ${m.name}?`, body: `${m.name} loses access to ${ws.name} and its boards.`, action: "Remove", run: async () => {
+                  <button type="button" className="btn sm ghost danger" onClick={() => ask({ title: `Remove ${m.name}?`, body: `${m.name} loses access to ${ws.name} and its boards.${m.role !== "guest" && seatNote.pro ? " That frees 1 seat: a prorated credit on the next invoice." : ""}`, action: "Remove", run: async () => {
                     const r = await removeMember<{ undo?: { id: string } }>(ws.id, m.id);
                     const undo = r.undo;
                     // Undo (7 s) brings back their role, boards and cards; their agents come back paused (src/server/removals.ts)

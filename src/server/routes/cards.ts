@@ -2,6 +2,7 @@
 // The card detail (SPEC §7 Card detail, milestone 3): checklists and items, comments, attachments (§6c), card activity.
 // Every route finds the card (or the row's card) through cardFor, which authorises with canSee and 404s outsiders.
 // Deletes are soft (deleted_at) so Undo restores the row; purge.ts drops them after 30 days.
+import { uploadLimitMb } from "../billing.ts";
 import { notify, readNotesFor } from "../decisions.ts";
 import { addCardPeople, cardPeopleWhoSee, peopleOnCards, removeCardPeople, sessionLabels } from "../card-people.ts";
 import { Hono } from "hono";
@@ -15,7 +16,7 @@ import { can } from "../access.ts";
 import type { Role } from "../db/schema.ts";
 import { INLINE_IMAGES, MIME_TYPE, TooLarge, readGrant, contentDisposition } from "../storage.ts";
 import type { Blobs } from "../storage.ts";
-import { agentsWhoSee, boardFor, boardPeople, cardFor, cardOut, isUuid, log } from "./boards.ts";
+import { agentsWhoSee, boardFor, boardPeople, cardFor, cardOut, isUuid, log, orNotFound } from "./boards.ts";
 import { makeThumb } from "../thumbs.ts";
 import { publish } from "../events.ts";
 import { addLinks, linkOut, linksOf, removeLinks, tooMany } from "../card-links.ts";
@@ -43,9 +44,9 @@ const fileIn = z.object({
   size: z.number().int().min(0),
   forComment: z.boolean().optional(), // staged in the comment box: attached to the comment when it's saved
 });
-function checkFile(c: C, f: z.infer<typeof fileIn>, purpose: "card" | "background" | "chat" | "comment") {
+async function checkFile(c: C, f: z.infer<typeof fileIn>, purpose: "card" | "background" | "chat" | "comment", workspaceId: string) {
   if (BLOCKED.has(extOf(f.fileName))) fail(400, "blocked_type", `“${f.fileName}” can't be attached: Windows programs and scripts are blocked for safety. Zip it if it really needs sharing.`, "fileName");
-  const max = purpose === "background" ? BACKGROUND_MAX : c.get("deps").env.maxUploadMb * MB;
+  const max = purpose === "background" ? BACKGROUND_MAX : (await uploadLimitMb(c.get("deps"), workspaceId)) * MB;
   if (purpose === "background" && !INLINE_IMAGES.has(f.mime)) fail(400, "invalid", "Pick a PNG, JPEG, GIF or WebP photo.", "mime");
   if (f.size > max) fail(413, "file_too_large", `“${f.fileName}” is ${fmtMb(f.size)}, over the ${fmtMb(max)} limit per file.`, "size", { limit: max });
   return max;
@@ -63,7 +64,7 @@ export async function startUpload(c: C, a: { board: { id: string; workspaceId: s
   await limit(c, `upload:${a.user.id}`, 300, 3600e3);
   const v = await body(c, fileIn);
   if (purpose === "card" && v.forComment) purpose = "comment";
-  checkFile(c, v, purpose);
+  await checkFile(c, v, purpose, a.board.workspaceId);
   const d = c.get("deps");
   const key = `${a.board.workspaceId}/${a.board.id}/${crypto.randomUUID()}`;
   const [f] = await d.db.insert(attachments).values({ workspaceId: a.board.workspaceId, boardId: a.board.id, cardId, decisionId, purpose, uploaderType: "user", uploaderId: a.user.id, fileName: v.fileName, mime: v.mime, size: v.size, storageKey: key, createdAt: d.now() }).returning();
@@ -77,7 +78,7 @@ async function checklistFor(c: C, id: string, o: { deleted?: boolean } = {}) {
   if (!isUuid(id)) return notFound("checklist");
   const [l] = await c.get("deps").db.select().from(checklists).where(and(eq(checklists.id, id), o.deleted ? sql`${checklists.deletedAt} is not null` : isNull(checklists.deletedAt)));
   if (!l) return notFound("checklist");
-  const a = await cardFor(c, l.cardId).catch(() => notFound("checklist"));
+  const a = await cardFor(c, l.cardId).catch(orNotFound(() => notFound("checklist")));
   if (a.card.workspaceId !== l.workspaceId) return notFound("checklist");
   return { checklist: l, ...a };
 }
@@ -85,7 +86,7 @@ async function itemFor(c: C, id: string, o: { deleted?: boolean } = {}) {
   if (!isUuid(id)) return notFound("item");
   const [i] = await c.get("deps").db.select().from(checklistItems).where(and(eq(checklistItems.id, id), o.deleted ? sql`${checklistItems.deletedAt} is not null` : isNull(checklistItems.deletedAt)));
   if (!i) return notFound("item");
-  const a = await checklistFor(c, i.checklistId).catch(() => notFound("item"));
+  const a = await checklistFor(c, i.checklistId).catch(orNotFound(() => notFound("item")));
   if (a.card.workspaceId !== i.workspaceId) return notFound("item");
   return { item: i, ...a };
 }
@@ -93,7 +94,7 @@ async function commentFor(c: C, id: string, o: { deleted?: boolean } = {}) {
   if (!isUuid(id)) return notFound("comment");
   const [m] = await c.get("deps").db.select().from(comments).where(and(eq(comments.id, id), o.deleted ? sql`${comments.deletedAt} is not null` : isNull(comments.deletedAt)));
   if (!m) return notFound("comment");
-  const a = await cardFor(c, m.cardId).catch(() => notFound("comment"));
+  const a = await cardFor(c, m.cardId).catch(orNotFound(() => notFound("comment")));
   if (a.card.workspaceId !== m.workspaceId) return notFound("comment");
   return { comment: m, ...a };
 }
@@ -102,7 +103,7 @@ async function attachmentFor(c: C, id: string, o: { deleted?: boolean; pending?:
   if (!isUuid(id)) return notFound("file");
   const [f] = await c.get("deps").db.select().from(attachments).where(and(eq(attachments.id, id), o.deleted ? sql`${attachments.deletedAt} is not null` : isNull(attachments.deletedAt), o.pending ? undefined : eq(attachments.status, "ready")));
   if (!f) return notFound("file");
-  const a = f.cardId ? await cardFor(c, f.cardId).catch(() => notFound("file")) : await boardFor(c, f.boardId).catch(() => notFound("file"));
+  const a = f.cardId ? await cardFor(c, f.cardId).catch(orNotFound(() => notFound("file"))) : await boardFor(c, f.boardId).catch(orNotFound(() => notFound("file")));
   if (a.board.workspaceId !== f.workspaceId || (!f.cardId && a.board.id !== f.boardId)) return notFound("file");
   // a chat file belongs to one conversation: only the person in it (its uploader, or whoever it was sent to)
   if (f.purpose === "chat") {
@@ -158,7 +159,7 @@ export const cardRoutes = new Hono<AppEnv>()
       people, // who can be @mentioned: the people who can see the board
       agents: a.role === "guest" ? [] : await agentsWhoSee(db, a.board, a.memberIds), // and the agents that can see it (the @ picker); guests don't get the workspace's agents
       me: { id: a.user.id, role: a.role },
-      maxUploadMb: c.get("deps").env.maxUploadMb,
+      maxUploadMb: await uploadLimitMb(c.get("deps"), a.board.workspaceId),
     });
   })
 
@@ -431,7 +432,7 @@ export const cardRoutes = new Hono<AppEnv>()
     if (f.status === "ready") return c.json({ attachment: await attachmentOut(c, f) });
     const size = await d.storage.size(f.storageKey);
     if (size === null) return fail(409, "not_uploaded", "The file hasn't arrived yet. Try again.");
-    const max = f.purpose === "background" ? BACKGROUND_MAX : d.env.maxUploadMb * MB;
+    const max = f.purpose === "background" ? BACKGROUND_MAX : (await uploadLimitMb(d, f.workspaceId)) * MB;
     if (size > max || size !== f.size) {
       await d.storage.remove(f.storageKey);
       await d.db.delete(attachments).where(and(eq(attachments.id, f.id), eq(attachments.workspaceId, f.workspaceId)));

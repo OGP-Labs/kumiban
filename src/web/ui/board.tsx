@@ -152,7 +152,8 @@ export function BoardScreen({ id }: { id: string }) {
   // the board plus its open decisions (card-face chips)
   const load = useCallback(async () => {
     const [b, ds] = await Promise.all([loadBoard<BoardData>(id), loadBoardDecisions<{ decisions: BoardData["decisions"] }>(id)]);
-    return { ...b, decisions: ds.decisions };
+    // 1.19.0: read-only on the Free plan: no list, label or board edits, no adding or dragging cards (the server refuses them too)
+    return { ...b, can: b.board.readOnly ? { ...b.can, edit: false } : b.can, decisions: ds.decisions };
   }, [id]);
   useEffect(() => {
     let live = true;
@@ -458,6 +459,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
             ? <span className="bren"><InlineName value={b.name} label="Board name" onDone={(v) => { setEditing(false); if (v && v !== b.name) void setBoard({ name: v }); }} /></span>
             : data.can.edit ? <button type="button" className="bname" onClick={() => setEditing(true)} title="Rename board" aria-label={`Rename board ${b.name}`}>{b.name}</button> : <span className="bname ro">{b.name}</span>}
           {b.visibility === "private" && <span className="bchip" title="Private board"><PI n="lock" /><span className="sr">Private board</span></span>}
+          {b.readOnly && <span className="chip c-n" style={{ marginLeft: 8 }}>Read-only</span>}
         </h1>
         <button type="button" className={`btn ghost icon sm hstar${b.starred ? " on" : ""}`} aria-pressed={b.starred} aria-label={b.starred ? "Unstar board" : "Star board"} onClick={star}>{b.starred ? <StarFilled /> : <PI n="star" />}</button>
       </div>
@@ -824,7 +826,7 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
           {cards.map((k) => <SortableCard key={k.id} card={k} data={data} mutate={mutate} />)}
         </SortableContext>
       </div>
-      {adding
+      {data.board.readOnly ? null : adding
         ? <Composer draft={draft} setDraft={setDraft} onAdd={(t) => { void addCard(t); }} onClose={() => setAdding(false)} />
         : <div className="colfoot"><button type="button" className="addc addcard" onClick={() => setAdding(true)}>+ Add a card</button></div>}
       {deleting && <DeleteListDialog list={list} cards={data.cards.filter((k) => k.listId === list.id && !k.archivedAt)} decisions={data.decisions ?? []} others={data.lists.filter((l) => l.id !== list.id).sort(byPos)} onClose={() => setDeleting(false)} onDelete={(to) => void remove(to)} />}
@@ -900,7 +902,7 @@ function WipInput({ value, onSave }: { value: number | null; onSave: (n: number 
 
 /* ---------- cards ---------- */
 function SortableCard({ card, data, mutate }: { card: Card; data: BoardData; mutate: Mutate }) {
-  const s = useSortable({ id: K(card.id), disabled: card.id.startsWith("tmp-"), transition: SLIDE });
+  const s = useSortable({ id: K(card.id), disabled: card.id.startsWith("tmp-") || !!data.board.readOnly, transition: SLIDE });
   const open = useContext(OpenCard);
   const quick = useContext(QuickCtx);
   const fc = useContext(FiltCtx);
@@ -909,7 +911,7 @@ function SortableCard({ card, data, mutate }: { card: Card; data: BoardData; mut
   const setCard = (p: Partial<Card>) => mutate((d) => ({ ...d, cards: d.cards.map((k) => (k.id === card.id ? { ...k, ...p } : k)) }), () => updateCard(card.id, p));
   return (
     <div ref={s.setNodeRef} data-card="" style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition }} className={`${s.isDragging ? "ghosted" : ""}${shown(card, fc) ? "" : " fhide"}`}>
-      <CardFace card={card} data={data} enter={enter} tip={fc.tipCard === card.id} handle={{ ...s.attributes, ...s.listeners }} onOpen={() => open(card)} onEdit={(el) => quick(card, el)} onDone={() => void setCard({ done: !card.done })} />
+      <CardFace card={card} data={data} enter={enter} tip={fc.tipCard === card.id} handle={{ ...s.attributes, ...s.listeners }} onOpen={() => open(card)} onEdit={data.board.readOnly ? undefined : (el) => quick(card, el)} onDone={() => void setCard({ done: !card.done })} />
     </div>
   );
 }

@@ -6,13 +6,16 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Deps } from "./http.ts";
 import { boards, workspaces } from "./db/schema.ts";
 import { FREE_BOARDS, boardLimitMessage } from "../shared/boards.ts";
+import { isExempt } from "./billing.ts";
 
 export { FREE_BOARDS, boardLimitMessage };
 
 type D = Pick<Deps, "db" | "env">;
 // the workspace's name when it is on Free and billing is on; null when no limit applies
+// (1.19.0: an exempt workspace, BILLING_EXEMPT_DOMAINS, counts as Pro)
 async function freeWorkspace(d: D, workspaceId: string): Promise<string | null> {
   if (!d.env.billingEnabled) return null;
+  if (await isExempt(d, workspaceId)) return null;
   const [w] = await d.db.select({ plan: workspaces.plan, name: workspaces.name }).from(workspaces).where(eq(workspaces.id, workspaceId));
   return w?.plan === "free" ? w.name : null;
 }

@@ -17,6 +17,7 @@ All permissive; installed from npm, not copied into this repository.
 | [fractional-indexing](https://github.com/rocicorp/fractional-indexing) | Ordering (`position`) | CC0-1.0 |
 | [@aws-sdk/client-s3, s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) | Attachment storage on S3-compatible services | Apache-2.0 |
 | [sharp](https://sharp.pixelplumbing.com) | Image thumbnails for attachments | Apache-2.0; its prebuilt libvips binaries (`@img/sharp-libvips-*`) are LGPL-3.0-or-later, used unmodified as separate dynamically linked libraries |
+| [stripe](https://github.com/stripe/stripe-node) 23.x | Billing with `BILLING_ENABLED=true` only: Checkout, Customer Portal, subscriptions, webhook signatures | MIT |
 | [inngest](https://github.com/inngest/inngest-js) 4.x | Background jobs with `JOBS_DRIVER=inngest` only (loaded lazily; never by the worker or inline driver) | Apache-2.0 |
 | [@electric-sql/pglite](https://pglite.dev) (dev) | In-memory Postgres for tests | Apache-2.0 |
 | typescript (dev) | Type checking | Apache-2.0 |

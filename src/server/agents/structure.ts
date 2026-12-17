@@ -3,6 +3,7 @@
 // create and rename labels; edit the board description. Behind the per-agent permission "Edit lists and labels"
 // (agents.perm_lists, on for agents created from 1.8.1) and the owner's own right to change boards (a guest owner can't, so neither can
 // the agent). Deleting, people, roles, settings and visibility stay a person's job; boards are still proposed.
+import { writable } from "./core.ts";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { place, siblings } from "../positions.ts";
 import { boards, labels, lists } from "../db/schema.ts";
@@ -24,6 +25,7 @@ async function gate(ag: Ag, boardId: unknown): Promise<Board> {
   notPaused(ag);
   perm(ag, "lists");
   const b = await sessionOr(ag, boardId);
+  await writable(ag, b);
   if (!can(ag.owner.role, "editBoard")) throw new AgentError(403, `${b.name} is read-only for ${ag.agent.name}: its owner (${ag.owner.name}) can't change boards, lists or labels in this workspace.`);
   return b;
 }

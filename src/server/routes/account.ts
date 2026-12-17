@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Settings › Account (SPEC §7 Settings modal): Sign-in methods (Google disconnect, sign out everywhere else) and
 // Delete account. Connecting Google starts at /api/auth/google/start?link=1 (routes/google.ts).
+import { queueSeatSync } from "../billing.ts";
 import { Hono } from "hono";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
@@ -93,6 +94,7 @@ export const account = new Hono<AppEnv>()
     await revokeAllSessions(d.db, u.id);
     // open live streams (this person's other tabs) re-check access and close; other members refresh their lists
     for (const wsId of rest) await emit(d.db, { type: "access", ws: wsId }).catch(() => {});
+    for (const wsId of rest) queueSeatSync(d, wsId); // 1.19.0: one billed seat fewer on Pro
     clearCookie(c);
     await audit(c, "account_deleted", { actorId: u.id, target: `${mine.length} workspaces` });
     await sendQuiet(d.mailer, accountDeletedEmail(d.env.appUrl, u.email, { workspaces: mine.map((w) => w.name), agents: agentCount, at: now }));

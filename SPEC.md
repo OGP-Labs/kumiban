@@ -456,13 +456,25 @@ Acceptance:
 |---|---|---|
 | Price | $0 | **$10 per person a month** billed monthly, or **$100 per person a year** billed yearly (2 months free). Monthly is the default everywhere (landing toggle, upgrade dialog). |
 | Boards per workspace | 3 editable | Unlimited |
-| Cards per workspace | 100 (archived cards count; deleted don't) | Unlimited |
+| Cards per workspace | Unlimited (the 100-card limit was dropped, D-23) | Unlimited |
 | File size (per attachment) | 10 MB | 250 MB |
 | People, agents, features | Unlimited, all | Unlimited, all |
 | Billed seats | – | Owner, Admins, Members. **Guests and agents are never billed.** |
 | Trial | **None.** Free is the way to try Kumiban. | – |
 
 Billing is per **workspace**. Stripe is the source of truth (Checkout, Customer Portal, Billing with per-seat quantity, automatic tax). The app never sees card data.
+
+**Built in 1.19.0** (`src/server/billing.ts`, `src/server/routes/billing.ts`, `src/server/stripe.ts`, `src/web/ui/billing.tsx`):
+- **Prices by lookup key:** `kumiban_pro_monthly` and `kumiban_pro_yearly` (recurring, per unit). `npm run stripe:setup` creates the product and both prices in Stripe **test mode only** (it refuses a live key); live prices are made by hand with the same lookup keys (`docs/self-hosting.md` "Billing").
+- **Checkout:** mode subscription, quantity = billed people (at least 1), the Stripe customer created first (workspace name, billing email or the upgrader's address), `client_reference_id` and metadata = the workspace id, billing address required, tax IDs collected, `customer_update` address and name. **Automatic tax** is on by default (`STRIPE_AUTOMATIC_TAX=true`; `false` turns it off).
+- **Webhook:** `POST /api/stripe/webhook`, outside the session and CSRF checks; the `Stripe-Signature` is checked over the raw body with `STRIPE_WEBHOOK_SECRET` (5-minute tolerance). Each event id is stored in `stripe_events` in the same transaction as its change, so a redelivered event changes nothing. Subscription events read the subscription again from Stripe (events can arrive out of order). An older subscription ending after a re-upgrade changes nothing.
+- **Past due:** `invoice.payment_failed` sets `past_due` and `grace_end` = 7 days later (kept on later failures), notifies owner and admins in the bell (type `billing`) and emails the owner and the billing email. Stripe's retry settings must cancel the subscription when retries end; `customer.subscription.deleted` then moves the workspace to Free.
+- **Yearly → monthly** is a Stripe subscription schedule (the paid year, then monthly; released afterwards); "Keep yearly" / Undo releases it. `pending_interval` comes from the subscription's schedule in the webhook. **Monthly → yearly** updates the item with `proration_behavior=always_invoice` and `billing_cycle_anchor=now`; the confirm dialog's credit and Due today come from Stripe's invoice preview.
+- **Seat sync:** invite accepted, role change, removal, undoing a removal, leaving or deleting an account queue a sync for the workspace, run 5 seconds after the last change; it sets the item quantity with `create_prorations` (both schedule phases while a switch to monthly is scheduled).
+- **Read-only boards (Free):** the 3 editable boards are `editable_board_ids` (live boards only, filled up in board order; null = the first 3). A state-changing request on another board is `403 board_read_only` for people; star, archive or restore, delete, board members and moving the board to another workspace stay allowed. Agent writes get "Board is read-only on the Free plan…". Boards in `GET /workspaces/:id/boards` and `GET /boards/:id` carry `readOnly`; `GET /workspaces/:id` carries `plan`, `exempt` and `readOnlyBoards` while billing is on.
+- **Upload limit:** with billing on, 10 MB on Free and 250 MB on Pro per file, for people, agents and imports; `MAX_UPLOAD_MB` applies only with billing off.
+- **Exempt domains (`BILLING_EXEMPT_DOMAINS`):** a comma-separated list of email domains. A workspace is exempt when its **current owner's address is verified** and its domain is on the list (exact domain, case-insensitive; `evil-x.example`, `x.example.evil` and `sub.x.example` don't match `x.example`). Exempt workspaces get Pro's limits, are never sent to Checkout and have no subscription; Settings › Billing shows Pro without a price, seats line or invoices. Everyone else, including an unverified sign-up on a listed domain, has the normal plans.
+- **Ask to upgrade:** a member at the board limit sends a bell notice to the owner and admins (once an hour).
 
 ### Seats (Pro): every scenario
 
@@ -1668,6 +1680,6 @@ Signed-out pages use the sign-in card; signed-in 404 shows inside the app.
 - **/privacy and /terms:** public layout with header (logo, link to the other page, Sign in / Open Kumiban), sticky **Contents** list (chips on phones; §11e item 3), article up to 680 px, 16 px text, "Last updated", footer links. Legal text is supplied by Kumiban.
 
 ### Self-hosted (billing off)
-- With `BILLING_ENABLED=false`: no plan labels (workspace menu shows only your role), no Billing tab, no plan box in Settings › Workspace, no upgrade prompts or seat notes, no Free limits; upload size from `MAX_UPLOAD_MB` (default 250).
+- With `BILLING_ENABLED=false` (1.19.0: also Stripe is never loaded or called, the webhook is 404 and `BILLING_EXEMPT_DOMAINS` does nothing): no plan labels (workspace menu shows only your role), no Billing tab, no plan box in Settings › Workspace, no upgrade prompts or seat notes, no Free limits; upload size from `MAX_UPLOAD_MB` (default 250).
 - **First run:** while the server has no accounts, every page goes to **Set up Kumiban**: full name, email, password, workspace name → creates the Owner account and workspace, then Home. Never shown again.
 - **Sign-up:** `ALLOW_SIGNUP=false` (default when self-hosted) shows "Sign-up is by invite" on /signup; invites still work. `ALLOW_SIGNUP=true` opens sign-up. With the "Request an invite" form on (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`), /signup also links to it.

@@ -3,6 +3,8 @@
 // update_decision (withdraw, close, reopen) and read_messages. v1.3.0 (SPEC §6.2a): a decision belongs to the
 // session that asked it (owner_session_id); other sessions of the agent don't see it in read_messages or hello and can't
 // act on it. It crosses only when a person hands it over or a new session resumes its card. Other agents can't.
+import { writable } from "./core.ts";
+import { uploadLimitMb } from "../billing.ts";
 import { publish } from "../events.ts";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { DB } from "../db/index.ts";
@@ -196,6 +198,7 @@ export async function askPerson(ag: Ag, x: Record<string, unknown>) {
   else if (x.board_id) b = await boardRef(ag, x.board_id);
   else if (ag.session?.boardId) [b] = await boardsFor(ag, { ids: [ag.session.boardId] });
   need(b, 400, "board_id (or card_id) is required, or call hello first so this session has a board.");
+  await writable(ag, b);
   const title = s(x.question, 500);
   need(title, 400, "question is required.");
   const people = await peopleWhoSee(db, b);
@@ -209,7 +212,7 @@ export async function askPerson(ag: Ag, x: Record<string, unknown>) {
   const pr = prOf(x.pr);
   const columns = cleanColumns(x.columns), options = cleanOptions(x.options, columns), blocks = await checkImageAttachments(db, a.workspaceId, b.id, cleanBlocks(x.blocks));
   // files: base64, stored like any upload; links: shown as links, never fetched (SPEC §6c)
-  const blobs = agentFiles(ag, x.attachments, b), links = agentLinks(x.links);
+  const blobs = agentFiles(ag, x.attachments, b, await uploadLimitMb(ag.d, b.workspaceId)), links = agentLinks(x.links);
   await storeFiles(ag, blobs);
   const blockItems = (Array.isArray(x.blocks_items) ? x.blocks_items : []).map(String).slice(0, 100);
   if (blockItems.length) need(card, 400, "blocks_items needs card_id: the items are checklist items on that card.");
@@ -248,6 +251,7 @@ export async function sendMessage(ag: Ag, x: Record<string, unknown>) {
   // nothing is dropped silently: files and links go in chat or with ask_person, not in a decision comment
   need(!(Array.isArray(x.attachments) && x.attachments.length) && !(Array.isArray(x.links) && x.links.length), 400, "Files and links can't go in a decision comment. Send them in chat (send_message without decision_id) or with ask_person.");
   const { dec: d0, board } = await decisionFor(ag, x.decision_id, { mine: true });
+  if (board) await writable(ag, board);
   const dec = await claim(ag, d0);
   const now = ag.d.now();
   const [m] = await ag.d.db.insert(decisionMessages).values({ workspaceId: dec.workspaceId, decisionId: dec.id, authorType: "agent", authorId: ag.agent.id, body, createdAt: now }).returning();
@@ -267,7 +271,8 @@ export function prOf(v: unknown): string | null {
 
 export async function updateDecision(ag: Ag, x: Record<string, unknown>) {
   notPaused(ag);
-  const { dec: d0 } = await decisionFor(ag, x.decision_id, { mine: true });
+  const { dec: d0, board: db0 } = await decisionFor(ag, x.decision_id, { mine: true });
+  if (db0) await writable(ag, db0);
   // only the pull request: no status change, no notification
   if (x.pr !== undefined && (x.status === undefined || x.status === "")) {
     const pr = prOf(x.pr);

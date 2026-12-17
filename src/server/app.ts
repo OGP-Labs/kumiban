@@ -35,6 +35,7 @@ import { linkRoutes } from "./routes/links.ts";
 import { githubRoutes } from "./routes/github.ts";
 import { slackRoutes } from "./routes/slack.ts";
 import { githubWebhook } from "./github-webhook.ts";
+import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { slackInboundRoutes } from "./routes/slack-inbound.ts";
 import { shortRoutes } from "./routes/short.ts";
 import { inviteRequestRoutes } from "./routes/invite-requests.ts";
@@ -68,6 +69,8 @@ export function createApp(deps: Deps) {
   app.route("/v1", rest);
   // GitHub's pull request events: signed, no session or CSRF origin (v1.3.0; src/server/github-webhook.ts)
   app.route("/api/github", githubWebhook(deps));
+  // 1.19.0: Stripe's billing events: signed (STRIPE_WEBHOOK_SECRET), no session or CSRF origin (src/server/routes/billing.ts)
+  app.route("/api/stripe", stripeWebhook(deps));
   // Slack button clicks and DM events: signed, no session or CSRF origin (1.12.0; src/server/routes/slack-inbound.ts)
   app.route("/api/slack", slackInboundRoutes(deps));
   // JOBS_DRIVER=inngest (src/server/inngest.ts): Inngest syncs and runs functions here; the SDK checks each call's
@@ -103,6 +106,7 @@ export function createApp(deps: Deps) {
   app.route("/api", account);
   app.route("/api", exportRoutes);
   app.route("/api", boardRoutes);
+  app.route("/api", billingRoutes); // 1.19.0: Settings › Billing (404 while billing is off)
   app.route("/api", shortRoutes);
   app.route("/api", boardMoveRoutes);
   app.route("/api", searchRoutes);

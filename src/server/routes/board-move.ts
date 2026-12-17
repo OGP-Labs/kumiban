@@ -18,7 +18,7 @@ const forbid = (msg: string): never => fail(403, "forbidden", msg);
 export const boardMoveRoutes = new Hono<AppEnv>()
   // the dialog: what moves, what stays, and for each workspace it can go to the card-id prefix it would get
   .get("/boards/:id/workspace-move", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     const db = c.get("deps").db;
     if (!(await canCreateIn(db, a.user.id, a.board.workspaceId))) forbid("Only people who can create boards here can move one.");
     const [w] = await db.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, a.board.workspaceId));
@@ -26,7 +26,7 @@ export const boardMoveRoutes = new Hono<AppEnv>()
   })
 
   .post("/boards/:id/move", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     const v = await body(c, z.object({ workspaceId: z.string().uuid() }));
     const d = c.get("deps");
     await limit(c, `boardmove:${a.user.id}`, 30, 3600e3);
@@ -48,7 +48,7 @@ export const boardMoveRoutes = new Hono<AppEnv>()
 
   // Undo (within the window, by the person who moved it): back to the workspace it came from, with what the move changed
   .post("/boards/:id/move/undo", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     const v = await body(c, z.object({ undoId: z.string().uuid() }));
     const d = c.get("deps"), now = d.now();
     const [x] = await d.db.select().from(removals).where(and(eq(removals.id, v.undoId), eq(removals.workspaceId, a.board.workspaceId), eq(removals.subjectId, a.board.id), eq(removals.removedBy, a.user.id), gt(removals.undoUntil, now)));

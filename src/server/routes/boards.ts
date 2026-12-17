@@ -11,7 +11,8 @@ import { generateNKeysBetween } from "fractional-indexing";
 import { appendN, lockSiblings, place, placeFields, placing, setPositions, siblings, type Placed } from "../positions.ts";
 import { randomUUID } from "node:crypto";
 import type { AppEnv, C, Deps } from "../http.ts";
-import { audit, body, fail, limit, pictureUrl } from "../http.ts";
+import { ApiError, audit, body, fail, limit, pictureUrl } from "../http.ts";
+import { assertWritable, readOnlyBoardIds } from "../billing.ts";
 import type { DB } from "../db/index.ts";
 import { peopleOnCards } from "../card-people.ts";
 import { activityEvents, agentSessions, decisionReads, agents, attachments, boardMembers, boardPrefixAliases, cardAgents, cardPeople, checklistItems, checklists, comments, decisions, boardStars, boardViews, boards, cardAliases, cardLabels, cards, invitations, labels, lists, removals, users, workspaceMembers, workspaces } from "../db/schema.ts";
@@ -41,6 +42,8 @@ export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 type Board = typeof boards.$inferSelect;
 
 const notFound = (what = "board"): never => fail(404, "not_found", `No such ${what}.`);
+// for .catch() after boardFor/cardFor: a read-only board stays a 403, anything else becomes a 404
+export const orNotFound = (nf: () => never) => (e: unknown): never => { if (e instanceof ApiError && e.code === "board_read_only") throw e; return nf(); };
 const forbid = (msg = "You don't have permission to do that."): never => fail(403, "forbidden", msg);
 export const isUuid = (s: string) => z.string().uuid().safeParse(s).success;
 
@@ -114,7 +117,9 @@ export async function visibleBoards(db: DB, workspaceId: string, viewer: { userI
 
 // the board, if the caller is in its workspace and canSee it; otherwise 404 (never reveal that it exists).
 // A deleted board is gone unless the caller asks for it (undo within the 30-day window).
-export async function boardFor(c: C, boardId: string, o: { deleted?: boolean } = {}) {
+// 1.19.0: a state-changing request on a board that is read-only on the Free plan is 403 board_read_only, unless the route
+// is one read-only boards still allow (readOnlyOk: star, archive, delete, restore, members, move to another workspace).
+export async function boardFor(c: C, boardId: string, o: { deleted?: boolean; readOnlyOk?: boolean } = {}) {
   if (!isUuid(boardId)) return notFound();
   const db = c.get("deps").db;
   const [b] = await db.select().from(boards).where(and(eq(boards.id, boardId), o.deleted ? sql`${boards.deletedAt} is not null` : isNull(boards.deletedAt)));
@@ -122,6 +127,7 @@ export async function boardFor(c: C, boardId: string, o: { deleted?: boolean } =
   const m = await membership(c, b.workspaceId).catch(() => notFound());
   const mem = await memberIds(db, b.id);
   if (!canSee({ visibility: b.visibility, memberIds: mem }, { userId: m.user.id, role: m.role })) return notFound();
+  if (!o.readOnlyOk && c.req.method !== "GET" && c.req.method !== "HEAD") await assertWritable(c.get("deps"), b);
   return { board: b, user: m.user, role: m.role, memberIds: mem };
 }
 type Access = Awaited<ReturnType<typeof boardFor>>;
@@ -136,7 +142,7 @@ export async function cardFor(c: C, cardId: string, o: { deleted?: boolean } = {
   if (!isUuid(cardId)) return notFound("card");
   const [k] = await c.get("deps").db.select().from(cards).where(and(eq(cards.id, cardId), o.deleted ? sql`${cards.deletedAt} is not null` : isNull(cards.deletedAt)));
   if (!k) return notFound("card");
-  const a = await boardFor(c, k.boardId).catch(() => notFound("card"));
+  const a = await boardFor(c, k.boardId).catch(orNotFound(() => notFound("card")));
   if (a.board.workspaceId !== k.workspaceId) return notFound("card");
   return { card: k, ...a };
 }
@@ -369,7 +375,8 @@ export const boardRoutes = new Hono<AppEnv>()
     const ids = visible.map((b) => b.id);
     const stars = new Set(ids.length ? (await db.select({ b: boardStars.boardId }).from(boardStars).where(and(eq(boardStars.userId, m.user.id), inArray(boardStars.boardId, ids)))).map((r) => r.b) : []);
     // can: the board menu's rules (GET /boards/:id), so the sidebar and Home tile menus show the same items (1.3.2)
-    const out = visible.map((b) => ({ ...boardOut(b, stars.has(b.id)), can: { edit: can(m.role, "editBoard"), delete: can(m.role, "deleteBoard", { isBoardCreator: b.createdBy === m.user.id }) } }));
+    const ro = await readOnlyBoardIds(c.get("deps"), m.workspaceId); // 1.19.0: read-only on the Free plan
+    const out = visible.map((b) => ({ ...boardOut(b, stars.has(b.id)), readOnly: ro.has(b.id), can: { edit: can(m.role, "editBoard"), delete: can(m.role, "deleteBoard", { isBoardCreator: b.createdBy === m.user.id }) } }));
     if (c.req.query("stats") !== "1" || !ids.length) return c.json({ boards: out });
     return c.json({ boards: out, stats: await tileStats(c.get("deps"), m.workspaceId, m.user.id, ids, m.role) });
   })
@@ -446,7 +453,7 @@ export const boardRoutes = new Hono<AppEnv>()
       // Board menu › Move to another workspace: createBoard here and in at least one other workspace
       moveWorkspace: (await moveTargets(d.db, a.user.id, b.workspaceId)).length > 0 };
     return c.json({
-      board: boardOut(b, star.length > 0), can: can_, backgroundUrl: await backgroundUrl(d, b),
+      board: { ...boardOut(b, star.length > 0), readOnly: (await readOnlyBoardIds(d, b.workspaceId)).has(b.id) }, can: can_, backgroundUrl: await backgroundUrl(d, b),
       lists: ls.map(listOut), labels: lbs.map(labelOut),
       cards: ks.map((k) => ({ ...cardOut(k, b.prefix, lmap.get(k.id) ?? []), counts: counts.get(k.id) ?? { comments: 0, files: 0, items: 0, done: 0, links: 0 }, linkUrls: linkUrls.get(k.id) ?? [], agentIds: agentsOn.get(k.id) ?? [],
         peopleIds: (onPeople.get(k.id) ?? []).filter((u) => sees.has(u)), prMergedAt: merged.get(k.id) ?? null })),
@@ -456,11 +463,13 @@ export const boardRoutes = new Hono<AppEnv>()
   })
 
   .patch("/boards/:id", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     const v = await body(c, z.object({ name: z.string().trim().min(1, "Name the board.").max(80).optional(), color: color.optional(), background: background.optional(), visibility: z.enum(["workspace", "private"]).optional(), prefix: prefix.optional(), ...placeFields, archived: z.boolean().optional(),
       description: z.string().trim().max(2000).optional(), workflow: workflowIn.nullable().optional(), adoptSameOwner: z.boolean().optional(), adoptOthers: z.boolean().optional(),
       repo: z.string().max(300).nullable().optional().transform((r, ctx) => { if (r === null || r === undefined || r.trim() === "") return r === undefined ? undefined : null; const n = normRepo(r); if (!n) { ctx.addIssue({ code: "custom", message: REPO_FORMAT, path: [] }); return z.NEVER; } return n; }) }));
     editBoard(a);
+    // read-only on Free: archiving or restoring the board is the only change allowed (SPEC §6b scenario 7)
+    if (Object.keys(v).some((k) => k !== "archived" && v[k as keyof typeof v] !== undefined)) await assertWritable(c.get("deps"), a.board);
     // linking a repository routes agent sessions to this board: owners and admins only, like the board menu
     // (pending confirmation, DECISIONS.md 2026-12-09)
     if (v.repo !== undefined && v.repo !== a.board.repo && a.role !== "owner" && a.role !== "admin") forbid("Only the owner or an admin can link a repository to a board.");
@@ -525,14 +534,14 @@ export const boardRoutes = new Hono<AppEnv>()
 
   // §3.1: owner and admins, or the member who created it. Soft delete: purged after 30 days, undo restores it.
   .delete("/boards/:id", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     if (!can(a.role, "deleteBoard", { isBoardCreator: a.board.createdBy === a.user.id })) forbid("Only admins and the person who created this board can delete it.");
     await c.get("deps").db.update(boards).set({ deletedAt: c.get("deps").now() }).where(and(eq(boards.id, a.board.id), eq(boards.workspaceId, a.board.workspaceId)));
     await audit(c, "board_deleted", { workspaceId: a.board.workspaceId, target: `${a.board.id}:${a.board.name}` });
     return c.json({ ok: true });
   })
   .post("/boards/:id/restore", async (c) => {
-    const a = await boardFor(c, c.req.param("id"), { deleted: true });
+    const a = await boardFor(c, c.req.param("id"), { deleted: true, readOnlyOk: true });
     if (!can(a.role, "deleteBoard", { isBoardCreator: a.board.createdBy === a.user.id })) forbid();
     await c.get("deps").db.update(boards).set({ deletedAt: null }).where(and(eq(boards.id, a.board.id), eq(boards.workspaceId, a.board.workspaceId)));
     await audit(c, "board_restored", { workspaceId: a.board.workspaceId, target: `${a.board.id}:${a.board.name}` });
@@ -600,7 +609,7 @@ export const boardRoutes = new Hono<AppEnv>()
     return c.json({ visibility: b.visibility, canShare: share, me: a.user.id, people, candidates, invitations: pending });
   })
   .put("/boards/:id/members/:userId", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     if (!can(a.role, "shareBoard")) forbid("Guests can't share boards.");
     const uid = c.req.param("userId");
     if (!isUuid(uid)) return notFound("person");
@@ -624,7 +633,7 @@ export const boardRoutes = new Hono<AppEnv>()
   })
   // remove someone (anyone who can share), or Leave (yourself, SPEC "Private boards keep a member")
   .delete("/boards/:id/members/:userId", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     const uid = c.req.param("userId"), self = uid === a.user.id;
     if (!self && !can(a.role, "shareBoard")) forbid("Guests can't share boards.");
     if (!isUuid(uid) || !a.memberIds.includes(uid)) return notFound("person");
@@ -647,12 +656,12 @@ export const boardRoutes = new Hono<AppEnv>()
   })
 
   .put("/boards/:id/star", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     await c.get("deps").db.insert(boardStars).values({ boardId: a.board.id, userId: a.user.id }).onConflictDoNothing();
     return c.json({ starred: true });
   })
   .delete("/boards/:id/star", async (c) => {
-    const a = await boardFor(c, c.req.param("id"));
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     await c.get("deps").db.delete(boardStars).where(and(eq(boardStars.boardId, a.board.id), eq(boardStars.userId, a.user.id)));
     return c.json({ starred: false });
   })
@@ -1018,7 +1027,7 @@ export const boardRoutes = new Hono<AppEnv>()
     // where the card goes: another board must be in the same workspace and visible to the caller
     let target: { board: Board; memberIds: string[] } = a;
     if (v.boardId && v.boardId !== k0.boardId) {
-      const t = await boardFor(c, v.boardId).catch(() => notFound("board"));
+      const t = await boardFor(c, v.boardId).catch(orNotFound(() => notFound("board")));
       if (t.board.workspaceId !== k0.workspaceId) notFound("board");
       target = t;
       if (!v.listId) return fail(400, "invalid", "Pick a list on the other board.", "listId");

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The signed-in app shell (SPEC §7 Top bar, Sidebar; §10 Layout; §7.1 Mobile). Later groups fill the placeholders.
+import { BillingBanner } from "./billing.tsx";
+import { isStaff } from "../../shared/access.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import type { BoardRef, Card, Me, Theme, WorkspaceRef } from "../integration/types.ts";
@@ -147,9 +149,10 @@ export function Shell() {
   // back from connecting Google (?settings=account&google=…) or from an export link that no longer works (?settings=workspace&export=gone)
   useEffect(() => {
     const t = q.get("settings");
-    if (t !== "account" && t !== "workspace") return;
-    const g = q.get("google"), x = q.get("export");
-    q.delete("settings"); q.delete("google"); q.delete("export"); setQ(q, { replace: true }); setSettings(t);
+    if (t !== "account" && t !== "workspace" && t !== "billing") return;
+    const g = q.get("google"), x = q.get("export"), paid = q.get("checkout");
+    q.delete("settings"); q.delete("google"); q.delete("export"); q.delete("checkout"); setQ(q, { replace: true }); setSettings(t);
+    if (paid === "done") shellToast("Payment received. Pro turns on in a few seconds."); // back from Stripe Checkout (1.19.0)
     if (g) shellToast(g === "connected" ? "Google connected. You can sign in with it now." : g === "taken" ? "That Google account is already used by another Kumiban account." : "Couldn't connect Google. Try again.");
     if (x === "gone") shellToast("That export link has expired or isn't yours. Ask for a new export here.");
   }, [q, setQ]);
@@ -221,6 +224,7 @@ export function Shell() {
         </header>
         <main className={`main${onBoard ? " wide" : ""}${onDecisions ? " wide dfill" : ""}`} id="main">
           <VerifyBanner me={me} onChangeEmail={() => setSettings("account")} />
+          {me.config.billing && isStaff(ws.role) && <BillingBanner key={ws.id} ws={ws} onSettings={() => setSettings("billing")} />}
           {missing ? <NotFoundBody inApp /> : <Routes>
             <Route index element={boardsOff || firstOpenOnDecisions(ws) ? <Navigate to={wsPath("/decisions")} replace /> : <Home ws={ws} me={me} />} />
             <Route path="b/:prefix/:slug?" element={boardsOff ? <Navigate to={wsPath("/decisions")} replace /> : <BoardRoute />} />

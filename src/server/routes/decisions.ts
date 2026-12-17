@@ -12,7 +12,7 @@ import { agentSessions, agents, attachments, boards, cards, decisionMessages, de
 import type { Role } from "../db/schema.ts";
 import type { Decision, DecisionFilter } from "../decisions.ts";
 import { decisionStats, decisionsOn, handlerOf, logDecision, names, readNotesFor, waitingOnPerson, optionLabel, peopleWhoSee, projectNames, readDecisionNotifications, threadOf, unblockItems, decisionKeys, sendWake, wakeDecision } from "../decisions.ts";
-import { boardFor, cardFor, isUuid, visibleBoards } from "./boards.ts";
+import { boardFor, cardFor, isUuid, orNotFound, visibleBoards } from "./boards.ts";
 import type { Tx } from "./boards.ts";
 import type { DB } from "../db/index.ts";
 import { membership } from "./workspaces.ts";
@@ -33,13 +33,13 @@ const notFound = (): never => fail(404, "not_found", "Decision not found.");
 const forbid = (m: string): never => fail(403, "forbidden", m);
 
 // the decision, if the caller can see its board (and its card isn't deleted)
-async function decisionFor(c: C, id: string) {
+async function decisionFor(c: C, id: string, o: { readOnlyOk?: boolean } = {}) {
   if (!isUuid(id)) return notFound();
   const db = c.get("deps").db;
   const [dec] = await db.select().from(decisions).where(eq(decisions.id, id));
   if (!dec) return notFound();
   // board proposals (no board) are only answered in the owner's chat (src/server/routes/proposals.ts)
-  const a = await boardFor(c, dec.boardId ?? "").catch(() => notFound());
+  const a = await boardFor(c, dec.boardId ?? "", o).catch(orNotFound(notFound));
   if (a.board.workspaceId !== dec.workspaceId) return notFound();
   let card: typeof cards.$inferSelect | undefined;
   if (dec.cardId) { [card] = await db.select().from(cards).where(and(eq(cards.id, dec.cardId), eq(cards.workspaceId, dec.workspaceId))); if (!card || card.deletedAt) return notFound(); }
@@ -241,7 +241,7 @@ export const decisionRoutes = new Hono<AppEnv>()
   })
   // opening one marks it read for you only; Mark as unread removes that
   .post("/decisions/:id/read", async (c) => {
-    const a = await decisionFor(c, c.req.param("id"));
+    const a = await decisionFor(c, c.req.param("id"), { readOnlyOk: true });
     const v = await body(c, z.object({ read: z.boolean() }));
     const db = c.get("deps").db;
     if (v.read) await markRead(c, a.dec, a.user.id);

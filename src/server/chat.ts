@@ -6,6 +6,7 @@
 // by one session (claimed_session_id); another session gets it only if that one stops before answering.
 // v1.3.0 (SPEC §6.3a): a message sent in a session's own chat (thread_session_id) goes to that session only, is
 // never re-offered to another, and the session's replies to it stay in that chat. Everything else is the main chat.
+import { uploadLimitMb } from "./billing.ts";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { ChatRef } from "./db/schema.ts";
@@ -250,7 +251,7 @@ export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; us
     fileBoard = both.find((b) => b.id === board) ?? both[0] ?? null;
     need(fileBoard, 400, "Files in chat are kept on a board you and that person can both see, and there is none. Send a link instead.");
   }
-  const blobs = fileBoard ? agentFiles(ag, x.attachments, fileBoard) : [];
+  const blobs = fileBoard ? agentFiles(ag, x.attachments, fileBoard, await uploadLimitMb(ag.d, fileBoard.workspaceId)) : [];
   await storeFiles(ag, blobs);
   // "Now replying from …" when another session answered before and has gone idle or ended (SPEC §6.2a)
   let line: string | null = null;

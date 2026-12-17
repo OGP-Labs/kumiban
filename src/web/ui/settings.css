@@ -231,3 +231,9 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 .npchan{margin:0}
 /* item 7 · a broken Slack channel's reason in its row (prototype .hookrow .ghrefused) */
 .set .hookrow .ghrefused{margin-top:2px;font-size:var(--fs-sm)}
+
+/* 1.19.0 Billing (prototype design/shared.css, screens/settings.css) */
+.box.plan{padding:16px 18px}
+@media (max-width:760px){.invtbl{min-width:520px}}
+.billsum{font-size:var(--t2)}
+.billsum .billdue{border-top:1px solid var(--line);padding-top:8px}

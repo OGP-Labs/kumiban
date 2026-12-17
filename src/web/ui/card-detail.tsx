@@ -310,6 +310,7 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
       </div>
       {(d.formerly?.length ?? 0) > 0 && <span className="formerly" title={`Links to ${d.formerly!.at(-1)} still open this card`}><span className="mono">{k.ref}</span> · formerly <span className="mono">{d.formerly!.at(-1)}</span></span>}
       {k.archivedAt && <span className="chip c-n">Archived</span>}
+      {data.board.readOnly && <span className="t2 muted row" style={{ gap: 6 }}><Icon n="lock" size={14} /> Read-only on the Free plan</span>}
       <span className="sr">{k.ref}</span>
       <span className="end" />
       <div className="rel" onKeyDown={escPop}>

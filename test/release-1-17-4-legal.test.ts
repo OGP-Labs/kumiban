@@ -15,7 +15,7 @@ test("legal 1.17.4: no placeholder on either page, for any retention periods, so
   for (const keep of [undefined, { chatKeepDays: 30, activityKeepDays: 90 }]) {
     assert.deepEqual([...placeholdersIn(LEGAL.privacy, keep), ...placeholdersIn(LEGAL.terms, keep)], []);
   }
-  assert.equal(LAST_UPDATED, "December 16, 2026");
+  assert.equal(LAST_UPDATED, "December 17, 2026"); // 1.19.0: Stripe added
   const page = read("src/web/ui/legal.tsx");
   assert.match(page, /placeholdersIn\(d, keep\)\.length > 0 && <div className="lgph"><b>Draft for review\.<\/b>/, "the note shows only while a placeholder is left");
   assert.ok(!page.includes("[Backup period]"), "no hard-coded backups row");
@@ -24,7 +24,7 @@ test("legal 1.17.4: no placeholder on either page, for any retention periods, so
 
 test("legal 1.17.4: the providers kumiban.com uses, and none it doesn't", () => {
   assert.deepEqual(SUBPROCESSORS.map(([name, , where]) => [name, where]), [
-    ["Railway", "USA"], ["Supabase", "USA"], ["Resend", "USA"], ["Cloudflare", "Global"],
+    ["Railway", "USA"], ["Supabase", "USA"], ["Resend", "USA"], ["Cloudflare", "Global"], ["Stripe (only for workspaces that pay)", "USA"],
     ["Slack (only if a workspace connects it)", "—"], ["GitHub (only if a workspace connects it)", "—"], ["Trello (only if a workspace connects it)", "—"],
   ]);
   for (const off of ["Google", "Sentry", "Inngest", "Web Analytics"]) assert.ok(!all.includes(off), off);
