@@ -191,7 +191,8 @@ async function applySub(d: Deps, tx: Tx, w: Workspace, sub: Sub, after: After, o
     pendingInterval: sub.schedule && sub.interval === "year" ? "month" : null, seats: sub.quantity,
     graceEnd: status === "past_due" ? (w.graceEnd ?? new Date(now.getTime() + PAST_DUE_GRACE_DAYS * DAY)) : null, updatedAt: now,
   }).where(eq(workspaces.id, w.id));
-  if (o.started && w.plan !== "pro") {
+  // Pro starts: whichever event gets here first (Checkout's or the subscription's) sends the email, once
+  if (w.plan !== "pro") {
     const to = await recipients(tx, w), owner = await ownerOf(tx, w.id);
     const card = d.stripe ? await d.stripe.card(sub.customer).catch(() => null) : null;
     after.push(async () => {

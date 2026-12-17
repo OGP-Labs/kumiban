@@ -956,6 +956,7 @@ export async function setWorking(ag: Ag, x: { card_id?: unknown; note?: unknown;
     return { ok: true, working: null };
   }
   const { card: k, board: b } = await cardRef(ag, x.card_id);
+  await writable(ag, b); // working on a card moves it through the workflow: not on a read-only board
   const stage: AgentStage = x.stage === "self_review" || x.stage === "review" ? x.stage : "working";
   const resumed = await holdCard(ag, b, k, note);
   await working(ag, k, note);
