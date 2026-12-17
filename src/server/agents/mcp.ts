@@ -148,6 +148,15 @@ export function mcpRoutes(d: Deps) {
           // "dm" (a chat row changed) wakes nothing by itself: a person's message is a "chat" inbox event above
         };
         d.hub?.subs.add(onEvent);
+        // 1.19.1: a new stream (no Last-Event-ID) is woken once when something already waits for its session (the same
+        // subset as hello's unread_messages), so a restarted process hears a message sent before it connected. Checked
+        // again on the first pings, while a closed stream of an earlier session may still count as open (PUSH_STREAM_MS).
+        let woke = false, rechecks = after === null ? 4 : 0;
+        const waiting = async () => {
+          if (!streamSession || found.agent.paused) return false;
+          const [row] = await d.db.select().from(agentSessions).where(and(eq(agentSessions.id, streamSession), eq(agentSessions.workspaceId, a.workspaceId)));
+          return !!row && (await sessionInbox({ ...found, session: row }, { take: false })).count > 0;
+        };
         // a reconnect with Last-Event-ID (one of our seqs): what this stream missed meanwhile, from any replica, up to 100;
         // more than that, or an id we don't know, and the client simply re-reads its inbox (read_messages)
         // inside the try: a failed replay still gives the stream slot back and drops the listener
@@ -158,7 +167,7 @@ export function mcpRoutes(d: Deps) {
               .from(agentEvents).where(and(eq(agentEvents.agentId, a.id), eq(agentEvents.workspaceId, a.workspaceId), gt(agentEvents.seq, after))).orderBy(asc(agentEvents.seq)).limit(100);
             for (const r of missed) if (r.ended || streamHears(r.sessionId, streamSession)) push({ seq: r.seq, event: r.type, decision: r.decisionId, card: r.cardId });
             wake.flushNow();
-          }
+          } else if (await waiting()) { woke = true; wake.add({ seq: null, event: "inbox" }); }
           // 1.10.2: the wait between pings ends when the client closes the stream, so a closed stream stops at once and
           // never reads the database again (it used to sleep out the 25 s, then look up the token once more)
           const gone = new Promise<void>((done) => st.onAbort(done));
@@ -173,6 +182,7 @@ export function mcpRoutes(d: Deps) {
             pushStats.streamBytes += 8;
             await touch(still);
             if (sidIn) await touchSession(d, a, sidIn);
+            if (!woke && rechecks-- > 0 && await waiting()) { woke = true; wake.add({ seq: null, event: "inbox" }); }
           }
         } catch (e) {
           // one structured line instead of the streaming helper's default dump; the stream ends either way

@@ -13,6 +13,7 @@ import type { ChatRef } from "./db/schema.ts";
 import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, lists, users, workspaceMembers } from "./db/schema.ts";
 import type { Ag, Session } from "./agents/core.ts";
 import { STREAM_GONE_MS } from "./sessions.ts";
+import { holdsTo } from "../shared/session-status.ts";
 import { AgentError, ENDED_MS, boardsFor, sessionState, notPaused, perm } from "./agents/core.ts";
 import { boardAccess, chatTakeoverLine, wake } from "./decisions.ts";
 import { canSee } from "./access.ts";
@@ -152,6 +153,7 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const sids = [...new Set(rows.flatMap((m) => [m.targetSessionId, m.claimedSessionId]).filter((x): x is string => !!x))];
   const ss = sids.length ? await db.select().from(agentSessions).where(and(inArray(agentSessions.id, sids), eq(agentSessions.agentId, a.id))) : [];
   const live = (id: string | null) => !!id && isOpen(ss.find((s) => s.id === id), now);
+  const holds = (id: string | null) => !!id && holdsTo(ss.find((s) => s.id === id), now);
   const replies = await db.select({ u: dmMessages.userId, at: sql<string>`max(${dmMessages.createdAt})` }).from(dmMessages)
     .where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "agent"), isNull(dmMessages.threadSessionId))).groupBy(dmMessages.userId);
   const answered = (m: Dm) => { const r = replies.find((x) => x.u === m.userId); return !!r && new Date(r.at).getTime() > m.createdAt.getTime(); };
@@ -159,8 +161,8 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const ok = rows.filter((m) => {
     // a session chat's message: that session only, never re-offered (the chat is read-only once it ends)
     if (m.threadSessionId) return !!sess && m.threadSessionId === sess.id && (m.createdAt.getTime() > since || !m.fetchedAt);
-    // sent "To" a live session: only that one reads it
-    if (m.targetSessionId && live(m.targetSessionId) && sess?.id !== m.targetSessionId) return false;
+    // sent "To" an open session: only that one reads it (1.19.1: a push session only while its stream is open)
+    if (m.targetSessionId && holds(m.targetSessionId) && sess?.id !== m.targetSessionId) return false;
     if (sess?.boardId && m.boardId && m.boardId !== sess.boardId && !(m.targetSessionId && m.targetSessionId === sess.id)) return false;
     if (sess?.repo && !sess.boardId && m.boardId && m.targetSessionId !== sess.id) return false;
     if (m.claimedSessionId && !mine(m) && live(m.claimedSessionId)) return false;
