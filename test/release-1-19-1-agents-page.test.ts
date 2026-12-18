@@ -31,7 +31,7 @@ test("agents 1.19.1: an agent's board chips follow the board order, whatever ord
 
 test("agents 1.19.1: session rows share one grid, so status, board, card and actions line up row to row", () => {
   const css = fs.readFileSync(new URL("../src/web/ui/agents.css", import.meta.url), "utf8");
-  assert.match(css, /\.agss\{[^}]*display:grid;grid-template-columns:minmax\(max-content,1\.2fr\) minmax\(120px,1fr\) minmax\(140px,1\.2fr\) auto/);
+  assert.match(css, /\.agss\{[^}]*display:grid;grid-template-columns:max-content minmax\(120px,1fr\) minmax\(140px,1\.2fr\) auto/);
   assert.match(css, /\.agss>li\{[^}]*grid-column:1\/-1;display:grid;grid-template-columns:subgrid/);
   const tsx = fs.readFileSync(new URL("../src/web/ui/agents.tsx", import.meta.url), "utf8");
   assert.match(tsx, /agentBoards\(\[a\.working\?\.boardId, \.\.\.a\.sessions\.map\(\(x\) => x\.boardId\)\], boards \?\? \[\]\)/);
