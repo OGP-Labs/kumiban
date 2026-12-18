@@ -80,6 +80,10 @@ Real data never waits in the prototype, so the dev panel (wrench) shows each sta
 | Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
 | Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
 
+## Additions for the 2026-12-17 design update
+
+Dev panel → **Design update 2026-12-17**: billing for a never-billed workspace and with tax; the landing page's Request an invite form in each state; sign-in and sign-up on invite-only servers (`signupMode` in `screens/auth.js`); a muted board (`isMuted`, `muteBoard` in `screens/board.js`) and Settings › Notifications › Muted boards; pull request chips on card faces (`PR_DEMO`, `prOf`); Crisp on board backgrounds; How to sign in again (`signAgainHow` in `screens/agents.js`); the final legal text (`LEGAL_FINAL` in `screens/legal.js`); `freshColor` in `app.js`.
+
 ## Additions for the 2026-12-15 design update
 
 Dev panel → **Design update 2026-12-15**: Free without a card limit (Billing, Workspace, emails), the live Slack payloads in the gallery, decision reminders, "A decision gets a comment" in Add channel, the hint about your agents' questions in Notifications, the landing page invite-only and open, and the Trello API key in Settings › Workspace › Import (`trelloKeyBox`, `tkForm` in `screens/import.js`; "Trello key" demos). `screens/landing.js` shows the landing page invite-only by default (`landSignup`); `screens/landing-source.js` is the landing page with the screenshot inline.

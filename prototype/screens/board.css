@@ -98,3 +98,27 @@ div:hover>.hstar,.hstar:focus-visible{opacity:1}
 .it .needfix{color:var(--bad-ink);font-weight:600}
 /* Build 11 · activity drawer retention line */
 .actkeep{margin:var(--s-md) 0 var(--s-lg);text-align:center}
+
+/* design update 2026-12-17 · muted board mark in the header (neutral; not a problem, not new) */
+.bmute{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:6px;border:0;border-radius:var(--r-chip,6px);background:none;color:var(--mut);cursor:pointer;vertical-align:middle}
+.bmute:hover{background:var(--hov);color:var(--ink)}
+
+/* design update 2026-12-17 · pull request on the card face: neutral chip, the mark carries the state colour, failing checks in --bad */
+.cpr{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;background:var(--sunk);color:var(--sub);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cpr svg{flex:none}
+.cpr.pr-open svg{color:var(--ok-ink)}
+.cpr.pr-draft svg{color:var(--mut)}
+.cpr.pr-merged svg{color:light-dark(#6E40C9,#C9A8FF)}
+.cpr.pr-closed svg{color:var(--bad-ink)}
+.cprck{font-size:10.5px;line-height:1}
+.cprck.ck-passing{color:var(--ok-ink)}
+.cprck.ck-failing{color:var(--bad-ink)}
+.cprck.ck-pending{color:var(--mut)}
+
+/* design update 2026-12-17 · Crisp on a board background. Crisp lists are bare on plain boards; on any background (colour,
+   gradient or photo, light or dark) they get Crisp's own panel: --panel nearly opaque, the hairline ring, --r-list, and the
+   padding other themes use, so titles, counts, ⋯ and "Add a card" read and an empty list still shows its shape. Cards keep
+   their hairline. The app maps .hasbg to its .bgdark/.bglight. */
+:root.th-crisp .main.isboard.hasbg .colm:not(.addl){background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 0 0 1px var(--line);border-radius:var(--r-list);padding:var(--s-sm)}
+:root.th-crisp .main.isboard.hasbg .colm:not(.addl) .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)}
+:root.th-crisp .main.isboard.hasbg .colm:not(.addl):has(.cards:empty){min-height:96px}

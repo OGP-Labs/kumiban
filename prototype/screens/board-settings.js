@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Kumiban prototype · screens/board-settings.js · see prototype/README.md
 function boardModal(){
- const b=ui.editBoard?board(ui.editBoard):null,col=b?b.color:COLORS[W.boards.length%COLORS.length];
+ const b=ui.editBoard?board(ui.editBoard):null,col=b?b.color:freshColor(W.boards.map(b=>b.color));
  return `<form class="modal narrow" data-f="saveBoard" role="dialog" aria-modal="true" aria-label="${b?'Edit board':'New board'}">${mhead(b?'Edit board':'New board',1)}<div style="${grid}">
  <label class="f" ${b?'':'style="grid-column:1/-1"'}>Board name<input class="in" name="bname" required autofocus value="${esc(b?.name||'')}" placeholder="e.g. Mobile app v3"></label>
  ${b?`<label class="f"><span>Card id prefix</span><input class="in mono" name="prefix" maxlength="5" value="${esc(b.prefix||'')}" style="text-transform:uppercase"></label>`:''}
@@ -38,8 +38,8 @@ Object.assign(act,{swatch(v,t){t.closest('fieldset').querySelectorAll('.sw').for
 Object.assign(act,{togLabel(v){const c=card(ui.card),i=c.labels.indexOf(v);i>=0?c.labels.splice(i,1):c.labels.push(v);{const L=(board(c.board).labels||[]).find(x=>x.id===v||x.n===v);log(c,`${me().name} ${i>=0?'removed':'added'} label ${L?.n||v}`)}commit()}});
 Object.assign(act,{labelsModal(v){ui.lblBoard=v||ui.board;ui.modal='labels';ui.pop=null;render()}});
 Object.assign(act,{delLabel(v){const b=board(ui.lblBoard),l=b.labels[+v],s=snap();b.labels.splice(+v,1);W.cards.forEach(c=>{if(c.board===b.id)c.labels=c.labels.filter(x=>x!==l.n)});commit();toast(`Label “${l.n}” deleted`,s)}});
-Object.assign(forms,{newLabel(f){const n=f.elements.n.value.trim();if(!n)return;const c=card(ui.card),L=board(c.board).labels;if(!L.find(l=>l.n.toLowerCase()===n.toLowerCase()))L.push({n,c:COLORS[L.length%COLORS.length]});const l=L.find(x=>x.n.toLowerCase()===n.toLowerCase());if(!c.labels.includes(l.n))c.labels.push(l.n);commit()}});
-Object.assign(forms,{addLabel(f){const L=board(ui.lblBoard).labels,n=f.elements.n.value.trim();if(!n||L.find(l=>l.n.toLowerCase()===n.toLowerCase()))return;L.push({n,c:COLORS[L.length%COLORS.length]});commit()}});
+Object.assign(forms,{newLabel(f){const n=f.elements.n.value.trim();if(!n)return;const c=card(ui.card),L=board(c.board).labels;if(!L.find(l=>l.n.toLowerCase()===n.toLowerCase()))L.push({n,c:freshColor(L.map(l=>l.c))});const l=L.find(x=>x.n.toLowerCase()===n.toLowerCase());if(!c.labels.includes(l.n))c.labels.push(l.n);commit()}});
+Object.assign(forms,{addLabel(f){const L=board(ui.lblBoard).labels,n=f.elements.n.value.trim();if(!n||L.find(l=>l.n.toLowerCase()===n.toLowerCase()))return;L.push({n,c:freshColor(L.map(l=>l.c))});commit()}});
 Object.assign(forms,{shareAdd(f){const b=board(ui.board),e=f.elements;let id=e.u.value;if(id==='__new'){const em=e.email.value.trim();if(!em){e.email.focus();toast('Type the guest\'s email');return}id=uid('u');const nm=em.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,x=>x.toUpperCase());W.users.push({id,name:nm,ini:initials(nm),title:'Guest',role:'Guest',email:em,color:COLORS[(W.users.length+3)%COLORS.length]})}
   if(!id)return;if(!b.members.includes(id))b.members.push(id);commit();toast(user(id).name+' can now see '+b.name)}});
 function moveBoardWs(bid,to){const b=board(bid),T=S.data[to],cs=W.cards.filter(c=>c.board===bid),ids=new Set(cs.map(c=>c.id)),tw=S.wss.find(x=>x.id===to);
@@ -141,7 +141,7 @@ Object.assign(act,{nbMove(v){const m=ui.p10m,[i,d]=v.split(':').map(Number),j=i+
 Object.assign(act,{rpPick(v){const[id,r]=v.split('|');ui.rpOpen=null;if(ui.p10m&&id==='nbRepo')ui.p10m.repo=r;const el=document.getElementById(id);if(el)el.value=r;render()}});
 Object.assign(act,{nbSave(){const m=ui.p10m;if(!m.name.trim()){toast('Name the board');$('#nbName')?.focus();return}if(m.repo&&(!/^[\w.-]+\/[\w.-]+$/.test(m.repo)||W.boards.some(b=>b.repo===m.repo))){toast('Pick another repository');return}
   if(BILLING()&&isFree()&&liveBoards().length>=FREE_BOARDS){act.boardModal_free&&act.boardModal_free();toast(`The Free plan has ${FREE_BOARDS} boards`);return}
-  const id=uid('b'),lists=m.lists.map(x=>x.trim()).filter(Boolean);W.boards.push({id,name:m.name.trim(),prefix:(m.prefix||autoPrefix(m.name)).toUpperCase(),color:COLORS[W.boards.length%COLORS.length],labels:DEF_LABELS(),visibility:m.vis,members:m.vis==='private'?[S.me]:[],star:false,cols:(lists.length?lists:['To do']).map(n=>({id:uid('c'),name:n})),createdBy:S.me,repo:m.repo||undefined,tpl:m.tpl});W.seq[id]=0;W.chan[id]=[];
+  const id=uid('b'),lists=m.lists.map(x=>x.trim()).filter(Boolean);W.boards.push({id,name:m.name.trim(),prefix:(m.prefix||autoPrefix(m.name)).toUpperCase(),color:freshColor(W.boards.map(b=>b.color)),labels:DEF_LABELS(),visibility:m.vis,members:m.vis==='private'?[S.me]:[],star:false,cols:(lists.length?lists:['To do']).map(n=>({id:uid('c'),name:n})),createdBy:S.me,repo:m.repo||undefined,tpl:m.tpl});W.seq[id]=0;W.chan[id]=[];
   ui.modal=null;ui.p10m=null;commit();act.board(id);toast(`${m.name.trim()} created`)}});
 document.addEventListener('input',e=>{const t=e.target,c=t.dataset&&t.dataset.c,m=ui.p10m;
  if(c==='rpIn'){ui.rpOpen=t.dataset.v;if(m&&t.dataset.v==='nbRepo')m.repo=t.value;const p=t.selectionStart;render();const n=document.getElementById(t.dataset.v);if(n){n.focus();n.setSelectionRange(p,p)}return}
@@ -208,7 +208,7 @@ function flowProblem(b,w){if(!b||!w||!w.on||!w.people_only)return'';const ix=id=
 /* ---------- Build 11 · New board, Edit board, Labels, Share, load errors ---------- */
 const MAX_LISTS=10;
 // New board: starts on the Code review flow; Colour row; up to 10 lists
-{const _bm=act.boardModal;act.boardModal=function(){const r=_bm.apply(this,arguments);const m=ui.p10m;if(!ui.editBoard&&m&&m.k==='newBoard'){m.tpl='code';m.lists=[...TEMPLATES.code[1]];m.color=COLORS[W.boards.length%COLORS.length];render();setTimeout(()=>$('#nbName')?.focus(),30)}return r}}
+{const _bm=act.boardModal;act.boardModal=function(){const r=_bm.apply(this,arguments);const m=ui.p10m;if(!ui.editBoard&&m&&m.k==='newBoard'){m.tpl='code';m.lists=[...TEMPLATES.code[1]];m.color=freshColor(W.boards.map(b=>b.color));render();setTimeout(()=>$('#nbName')?.focus(),30)}return r}}
 {const _nb=newBoardModal;newBoardModal=function(){const m=ui.p10m;let h=_nb();
  const col=m.color||COLORS[0],row=`<div class="f"><span id="nb-col">Colour</span><div class="colors" role="group" aria-labelledby="nb-col">${COLORS.map(c=>`<button type="button" aria-pressed="${c===col}" aria-label="Colour ${esc(c)}" style="background:${esc(c)}" data-a="nbColor" data-v="${esc(c)}"></button>`).join('')}</div></div>`;
  h=h.replace(/(<div class="f" style="display:flex;flex-direction:column;align-items:flex-start;gap:var\(--s-xs\)"><span>Visibility<\/span>[\s\S]*?<\/div><\/div>)/,`$1${row}`);

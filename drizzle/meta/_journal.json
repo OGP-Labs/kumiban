@@ -365,6 +365,13 @@
       "when": 1797520000000,
       "tag": "0051_release_1_19_0_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797610000000,
+      "tag": "0052_release_1_20_0_board_mutes",
+      "breakpoints": true
     }
   ]
 }

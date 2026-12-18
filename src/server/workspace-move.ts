@@ -12,7 +12,7 @@ import type { DB } from "./db/index.ts";
 import type { Deps } from "./http.ts";
 import type { RemovalData, Role } from "./db/schema.ts";
 import {
-  activityEvents, agentSessions, agents, attachments, memories, sessionCards, boardMembers, boardPrefixAliases, boardStars, boardViews, boards, cardAgents, cardPeople, cards,
+  activityEvents, agentSessions, agents, attachments, memories, sessionCards, boardMembers, boardPrefixAliases, boardMutes, boardStars, boardViews, boards, cardAgents, cardPeople, cards,
   cardLinks, checklistItems, checklists, comments, decisionMessages, decisionReads, decisionViews, decisions, dmMessages, invitations, labels, lists,
   notifications, recentItems, removals, slackChannels, users, workspaceMembers, workspaces,
 } from "./db/schema.ts";
@@ -199,6 +199,7 @@ export async function moveBoardTx(tx: Tx, o: MoveOpts): Promise<MoveResult> {
   }
   await tx.update(decisionViews).set({ boardId: null }).where(and(eq(decisionViews.workspaceId, from), eq(decisionViews.boardId, b.id)));
   await tx.delete(boardStars).where(and(eq(boardStars.boardId, b.id), notInArray(boardStars.userId, [...there.keys()])));
+  await tx.delete(boardMutes).where(and(eq(boardMutes.boardId, b.id), notInArray(boardMutes.userId, [...there.keys()])));
   await tx.delete(boardViews).where(and(eq(boardViews.boardId, b.id), notInArray(boardViews.userId, [...there.keys()])));
   // Recent is per workspace: nothing from this board stays in the old one's lists
   await tx.delete(recentItems).where(and(eq(recentItems.workspaceId, from), inArray(recentItems.itemId, [b.id, ...cardIds, ...decIds])));

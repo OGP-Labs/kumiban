@@ -97,15 +97,15 @@ test("SPA routes get the app (noindex), /privacy and /terms are indexable and in
   await h.close();
 });
 
-test("landing, billing off: Kumiban is free; no Pro card, price or toggle", () => {
+test("landing, billing off: one plan, everything in it; no Pro card, price or toggle", () => {
   const html = landingHtml(readEnv({ APP_URL, ALLOW_SIGNUP: "true" }), null);
   for (const gone of ["Get Pro", "pro-price", "Priority support", "2 months free", "Billing period", "bill-m", "Up to 3 boards", "Simple pricing", "pricing-free"]) {
     assert.ok(!html.includes(gone), gone);
   }
   assert.match(html, /<section id="pricing" style=/);
-  assert.match(html, />Kumiban is free<\/h2>/);
+  assert.match(html, />One plan, everything in it<\/h2>/);
   assert.match(html, /href="\/signup"[^>]*>Start free<\/a>/);
-  assert.match(html, /Unlimited agents: Claude Code, Codex, Cursor and more<\/li>/);
+  assert.match(html, /Unlimited agents, from any MCP client<\/li>/);
   assert.match(html, /<\/section>\n\n<!-- FAQ -->/); // the section still closes where the design's does
   assert.ok(html.includes('"description":"Free"'));
 });

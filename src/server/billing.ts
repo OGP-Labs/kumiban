@@ -10,7 +10,7 @@ import { ApiError } from "./http.ts";
 import { boards, notifications, stripeEvents, users, workspaceMembers, workspaces } from "./db/schema.ts";
 import type { DB } from "./db/index.ts";
 import { FREE_BOARDS } from "../shared/boards.ts";
-import { FREE_UPLOAD_MB, LOOKUP_KEYS, PAST_DUE_GRACE_DAYS, PRO_PRICE, PRO_UPLOAD_MB, READ_ONLY_MESSAGE, domainExempt } from "../shared/billing.ts";
+import { FREE_UPLOAD_MB, LOOKUP_KEYS, PAST_DUE_GRACE_DAYS, PRO_PRICE, PRO_UPLOAD_MB, READ_ONLY_MESSAGE, domainExempt, emailDomain } from "../shared/billing.ts";
 import type { Interval } from "../shared/billing.ts";
 import type { StripeApi, Sub } from "./stripe.ts";
 import { downgradedFreeEmail, paymentFailedEmail, proStartedEmail } from "./email/account.ts";
@@ -34,9 +34,13 @@ async function ownerOf(db: DB | Tx, workspaceId: string) {
 
 // BILLING_EXEMPT_DOMAINS: the current owner's address is verified and its domain is on the list (exact match)
 export async function isExempt(d: D, workspaceId: string): Promise<boolean> {
-  if (!d.env.billingEnabled || !d.env.billingExemptDomains.length) return false;
+  return !!(await exemptBy(d, workspaceId));
+}
+// why a workspace is never billed (Settings › Billing "Not billed", 1.20.0): its owner's name and the listed domain; null if billed
+export async function exemptBy(d: D, workspaceId: string): Promise<{ owner: string; domain: string } | null> {
+  if (!d.env.billingEnabled || !d.env.billingExemptDomains.length) return null;
   const o = await ownerOf(d.db, workspaceId);
-  return !!o?.verified && domainExempt(o.email, d.env.billingExemptDomains);
+  return o?.verified && domainExempt(o.email, d.env.billingExemptDomains) ? { owner: o.name, domain: emailDomain(o.email) } : null;
 }
 
 // the plan whose limits apply: null while billing is off (no limits at all)

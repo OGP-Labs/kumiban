@@ -40,3 +40,6 @@
 /* prototype screens/legal.css: the bulleted "What we collect" list */
 .lgart ul{padding-left:var(--s-xl);margin:var(--s-sm) 0}
 .lgart li+li{margin-top:var(--s-2xs)}
+
+/* 1.20.0 (design update 2026-12-17) · the header's content sits on the page's centred width */
+.lghead .lgheadin{display:flex;align-items:center;gap:8px;width:100%;max-width:948px;margin:0 auto}

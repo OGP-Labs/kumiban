@@ -8,6 +8,7 @@ import { openSearch } from "./search.tsx";
 import "./legal.css";
 import "./system.css";
 import { wsBase } from "../integration/ws-path.ts";
+import { useSession } from "../integration/session.ts";
 
 // sys: the prototype's system-page card (.acard.sys): centred logo, icon, text and full-width buttons
 export function AuthCard({ children, wide, sys }: { children: ReactNode; wide?: boolean; sys?: boolean }) {
@@ -42,7 +43,18 @@ export function NotFoundBody({ inApp }: { inApp?: boolean }) {
 }
 
 export function NotFound() {
+  const { me } = useSession();
   useTitle("Page not found");
+  // 1.20.0 (prototype sysBody('404') signed out): a visitor gets sign-in, not "a workspace you're not in"
+  if (!me) return (
+    <AuthCard sys>
+      <span className="aico"><Icon n="search" size={22} /></span>
+      <h1>Page not found</h1>
+      <p className="asub">This link may be old or mistyped. If it points into a workspace, sign in first.</p>
+      <a className="btn pri big" href="/signin">Sign in</a>
+      <p className="afoot"><a href="/">Go to the Kumiban home page</a></p>
+    </AuthCard>
+  );
   return (
     <AuthCard sys>
       <span className="aico"><Icon n="search" size={22} /></span>

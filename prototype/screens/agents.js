@@ -487,3 +487,21 @@ PLAYBOOK[0]=['Start a session','It calls Kumiban with its repository, so the ses
 const agentTopWord=a=>{const ss=(a.sessions||[]).filter(s=>sessStatus(s)!=='ended').map(sessStatus);return ss.includes('working')?'Working':ss.includes('listening')?'Listening':null};
 {const _sg=setAgents;setAgents=function(){let h=_sg();if(ui.conn||!ui.editAgent)return h;const a=agent(ui.editAgent);if(!a)return h;const st=agentState(a);if(st!=='running'&&st!=='idle')return h;
  const w=agentTopWord(a);if(!w)return h;return h.split(`<span class="dot d-${st}"></span>${stateLabel[st]} · `).join(`<span class="dot d-running"></span>${w} · `).split(`<span class="dot d-${st}"></span> ${stateLabel[st]}</dd>`).join(`<span class="dot d-running"></span> ${w}</dd>`)}}
+
+/* ---------- design update 2026-12-17 · signing back in: say how, per client ---------- */
+// "Sign-in ended" now says how to sign in again, for the agent's owner, from the steps in docs/connect-your-agent.md. Claude Code
+// with the plugin opens the Allow tab itself at its next call; with the direct entry it's /mcp › kumiban › Authenticate. Nothing
+// is lost. The connect guide's plugin step also says to remove the direct entry, so there is one sign-in.
+const SIGN_AGAIN={
+ 'Claude Code':'In Claude Code, type <code>/mcp</code>, pick <b>kumiban</b>, choose <b>Authenticate</b>.',
+ 'Claude Code+plugin':'Use Claude Code as usual. Its next Kumiban call opens the <b>Allow</b> tab in your browser; click <b>Allow</b>.',
+ 'Cursor':'In Cursor Settings › MCP, click <b>Connect</b> next to kumiban.','Codex':'Run <code>codex mcp login kumiban</code>.',
+ 'Gemini CLI':'In Gemini CLI, type <code>/mcp auth kumiban</code>.','VS Code':'In VS Code, click <b>Start</b> on the kumiban server, then <b>Allow</b>.',
+ 'Claude':'In Claude, open Settings › Connectors and click <b>Connect</b> on Kumiban.','ChatGPT':'In ChatGPT, open Settings › Apps & Connectors and connect Kumiban again.'};
+const usesPlugin=a=>(a.sessions||[]).some(s=>s.push);
+function signAgainHow(a){const k=a.client==='Claude Code'&&usesPlugin(a)?'Claude Code+plugin':a.client;return SIGN_AGAIN[k]||`Open ${esc(a.client)} and sign in to Kumiban again from its MCP or connector settings.`}
+{const _se=signEndChip;signEndChip=function(a){let h=_se(a);if(!a.signinEnded||!agOwn(a))return h;
+ return h.replace(/<\/div>$/,`</div><details class="signhow"><summary>How to sign in again</summary><p>${signAgainHow(a)} Its cards, decisions and chat stay as they are.</p></details>`)}}
+// the plugin's code block gains the line that removes the direct entry, wherever the plugin step shows
+{const _ps=pushStep;pushStep=function(){return _ps().split('/plugin install kumiban@kumiban').join('/plugin install kumiban@kumiban\nclaude mcp remove --scope user kumiban').replace('It’s one more install step.','It’s one more install step. The last line removes the direct entry, so Kumiban is there once and signs in once.')}}
+{const _av=agentsView;agentsView=function(){return _av().replace('install the Kumiban plugin for Claude Code:','install the Kumiban plugin for Claude Code, then remove the direct entry so it signs in once (<code>claude mcp remove --scope user kumiban</code>):')}}

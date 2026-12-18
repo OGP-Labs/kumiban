@@ -81,3 +81,6 @@ const SLK_IC='<rect x="3" y="10" width="7" height="3" rx="1.5"/><rect x="14" y="
 Object.assign(act,{addToSlack(){if(!S.auth){ui.afterAuth='integrations-slack';location.hash='signin';return}
  if(isAdmin()){location.hash='home';setTimeout(()=>{ui.modal='settings';ui.set='slack';render();act.slConnect()},30)}
  else{location.hash='home';setTimeout(()=>{ui.modal='settings';ui.set='notify';render();toast('Connect Slack here for your own DMs. An owner or admin connects channels.')},30)}}});
+
+/* design update 2026-12-17 · the signed-out 404 talks to a visitor, not to a signed-in user */
+{const _sb=sysBody;sysBody=function(r){if(r==='404'&&S.auth===false)return `<span class="aico">${sv('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',22)}</span><h1>Page not found</h1><p class="asub">This link may be old or mistyped. If it points into a workspace, sign in first.</p><a class="btn pri big" href="#signin">Sign in</a><p class="afoot"><a href="#landing">Go to the Kumiban home page</a></p>`;return _sb(r)}}

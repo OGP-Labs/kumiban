@@ -33,8 +33,9 @@ import type { PaletteKey } from "../../shared/palette.ts";
 import { BOARD_KEYS, LABEL_KEYS, boardKey, labelKey, paletteKey, pickUnusedColor } from "../../shared/palette.ts";
 import { DEFAULT_BOARD_LISTS, DEFAULT_TEMPLATE, TEMPLATES, TEMPLATE_KEYS, inferWorkflow, workflowProblem } from "../../shared/workflow.ts";
 import { boardWorkflow } from "../workflow.ts";
-import { cardLinks } from "../db/schema.ts";
-import { mergedPrDates } from "../github-pr.ts";
+import { boardMutes, cardLinks } from "../db/schema.ts";
+import { PR_BOARD_MAX, mergedPrDates, prStatuses } from "../github-pr.ts";
+import type { PrStatus } from "../github-pr.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 import { BG_PRESETS, MAX_LISTS, prefixFrom } from "../../shared/boards.ts";
 
@@ -428,11 +429,12 @@ export const boardRoutes = new Hono<AppEnv>()
   .get("/boards/:id", async (c) => {
     const a = await boardFor(c, c.req.param("id"));
     const d = c.get("deps"), b = a.board;
-    const [ls, lbs, ks, star] = await Promise.all([
+    const [ls, lbs, ks, star, mute] = await Promise.all([
       d.db.select().from(lists).where(and(eq(lists.boardId, b.id), isNull(lists.archivedAt), isNull(lists.deletedAt))).orderBy(pos(lists.position), asc(lists.id)),
       d.db.select().from(labels).where(eq(labels.boardId, b.id)).orderBy(pos(labels.position), asc(labels.id)),
       d.db.select().from(cards).where(and(eq(cards.boardId, b.id), eq(cards.workspaceId, b.workspaceId), isNull(cards.archivedAt), isNull(cards.deletedAt))).orderBy(pos(cards.position), asc(cards.id)),
       d.db.select().from(boardStars).where(and(eq(boardStars.boardId, b.id), eq(boardStars.userId, a.user.id))),
+      d.db.select({ u: boardMutes.userId }).from(boardMutes).where(and(eq(boardMutes.boardId, b.id), eq(boardMutes.userId, a.user.id))),
     ]);
     const [lmap, { counts, linkUrls }, onCards, seeing] = await Promise.all([labelsOf(d.db, ks.map((k) => k.id)), cardCounts(d.db, b.id, b.workspaceId),
       ks.length ? d.db.select({ cardId: cardAgents.cardId, agentId: cardAgents.agentId }).from(cardAgents).where(and(eq(cardAgents.workspaceId, b.workspaceId), inArray(cardAgents.cardId, ks.map((k) => k.id)))) : Promise.resolve([]),
@@ -453,7 +455,7 @@ export const boardRoutes = new Hono<AppEnv>()
       // Board menu › Move to another workspace: createBoard here and in at least one other workspace
       moveWorkspace: (await moveTargets(d.db, a.user.id, b.workspaceId)).length > 0 };
     return c.json({
-      board: { ...boardOut(b, star.length > 0), readOnly: (await readOnlyBoardIds(d, b.workspaceId)).has(b.id) }, can: can_, backgroundUrl: await backgroundUrl(d, b),
+      board: { ...boardOut(b, star.length > 0), readOnly: (await readOnlyBoardIds(d, b.workspaceId)).has(b.id), muted: mute.length > 0 }, can: can_, backgroundUrl: await backgroundUrl(d, b),
       lists: ls.map(listOut), labels: lbs.map(labelOut),
       cards: ks.map((k) => ({ ...cardOut(k, b.prefix, lmap.get(k.id) ?? []), counts: counts.get(k.id) ?? { comments: 0, files: 0, items: 0, done: 0, links: 0 }, linkUrls: linkUrls.get(k.id) ?? [], agentIds: agentsOn.get(k.id) ?? [],
         peopleIds: (onPeople.get(k.id) ?? []).filter((u) => sees.has(u)), prMergedAt: merged.get(k.id) ?? null })),
@@ -664,6 +666,44 @@ export const boardRoutes = new Hono<AppEnv>()
     const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
     await c.get("deps").db.delete(boardStars).where(and(eq(boardStars.boardId, a.board.id), eq(boardStars.userId, a.user.id)));
     return c.json({ starred: false });
+  })
+
+  // 1.20.0: the card face's pull request chips, for the whole board in one request: per live card, its newest GitHub pull
+  // request link and that link's status (src/server/github-pr.ts: cached, at most PR_FETCH_MAX fetched per read). Only
+  // for people who can see the board; a repository the workspace's GitHub App doesn't cover gets no status (as the card detail).
+  .get("/boards/:id/pr-status", async (c) => {
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
+    await limit(c, `pr-status:${a.user.id}`, 600, 3600e3);
+    const d = c.get("deps"), b = a.board;
+    const rows = await d.db.select({ cardId: cardLinks.cardId, url: cardLinks.url }).from(cardLinks).innerJoin(cards, eq(cards.id, cardLinks.cardId))
+      .where(and(eq(cardLinks.workspaceId, b.workspaceId), eq(cards.boardId, b.id), isNull(cards.archivedAt), isNull(cards.deletedAt), sql`${cardLinks.url} like '%github.com/%/pull/%'`))
+      .orderBy(desc(cardLinks.createdAt), desc(cardLinks.id));
+    const newest = new Map<string, string>();
+    for (const r of rows) if (!newest.has(r.cardId)) newest.set(r.cardId, r.url);
+    const st = await prStatuses(d, b.workspaceId, [...newest.values()], PR_BOARD_MAX);
+    const out: Record<string, PrStatus> = {};
+    for (const [cardId, url] of newest) { const s = st.statuses[url]; if (s) out[cardId] = s; }
+    return c.json({ github: st.github, cards: out });
+  })
+  // 1.20.0: mute a board's notifications for yourself (Board menu › Mute notifications), for anyone who can see it
+  .put("/boards/:id/mute", async (c) => {
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
+    await c.get("deps").db.insert(boardMutes).values({ boardId: a.board.id, userId: a.user.id, createdAt: c.get("deps").now() }).onConflictDoNothing();
+    return c.json({ muted: true });
+  })
+  .delete("/boards/:id/mute", async (c) => {
+    const a = await boardFor(c, c.req.param("id"), { readOnlyOk: true });
+    await c.get("deps").db.delete(boardMutes).where(and(eq(boardMutes.boardId, a.board.id), eq(boardMutes.userId, a.user.id)));
+    return c.json({ muted: false });
+  })
+  // Settings › Notifications › Muted boards: your muted boards in this workspace that you can still see
+  .get("/workspaces/:id/muted-boards", async (c) => {
+    const m = await membership(c, c.req.param("id"));
+    const db = c.get("deps").db;
+    const visible = [...await visibleBoards(db, m.workspaceId, { userId: m.user.id, role: m.role }), ...await visibleBoards(db, m.workspaceId, { userId: m.user.id, role: m.role }, true)];
+    const ids = visible.map((b) => b.id);
+    const muted = new Set(ids.length ? (await db.select({ b: boardMutes.boardId }).from(boardMutes).where(and(eq(boardMutes.userId, m.user.id), inArray(boardMutes.boardId, ids)))).map((r) => r.b) : []);
+    return c.json({ boards: visible.filter((b) => muted.has(b.id)).map((b) => ({ id: b.id, name: b.name, prefix: b.prefix, color: boardKey(b.color) })) });
   })
 
   .get("/boards/:id/activity", async (c) => {

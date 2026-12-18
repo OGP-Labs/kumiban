@@ -437,3 +437,33 @@ act.devTk=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.tkForm=null;
  if(v==='remove'){set();setTimeout(()=>act.tkRemove(),400);return}
  if(v==='dlgNone'||v==='dlgMember'){location.hash='home';setTimeout(()=>{if(v==='dlgMember'){const m=W.users.find(u=>u.role==='Member');if(m)S.me=m.id}act.importStart();},150);return}
  set()};
+
+/* ---------- design update 2026-12-17 demos ---------- */
+{const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev1217" data-v="${v}">${I.list} ${l}</button>`;
+ return h.replace('<div class="dlbl">Design update 2026-12-15</div>',`<div class="dlbl">Design update 2026-12-17</div>${[
+  ['never','Billing · never billed'],['tax','Billing · Pro with tax'],['taxUp','Upgrade · tax added in checkout'],['taxPay','Checkout · tax line'],['taxSwitch','Switch to yearly · tax'],
+  ['invForm','Landing · Request an invite form'],['invSent','Landing · invite request sent'],['invEmail','Landing · invite, bad email'],['invCheck','Landing · invite, check failed'],['invBusy','Landing · invite, too many tries'],['invErr','Landing · invite, error'],
+  ['signinInv','Sign in · invite-only (form)'],['signinSelf','Sign in · invite-only (no form)'],['signupInv','Sign up · invite-only (form)'],
+  ['mute','Board · muted (menu and header)'],['muteSet','Notifications › Muted boards'],['pr','Board · pull requests on cards'],['crisp','Crisp · board with a photo-dark background'],['crispEmpty','Crisp · background, empty list'],
+  ['signAgain','Agents · sign-in ended, how to sign in again'],['legal','Privacy · final text'],['colour','New board · unused colour']].map(([v,l])=>it(v,l)).join('')}<div class="dlbl">Design update 2026-12-15</div>`)}}
+act.dev1217=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui.confirm=null;
+ const go=h=>{location.hash=h},later=(f,ms=220)=>setTimeout(f,ms),sett=t=>later(()=>{ui.modal='settings';ui.set=t;render()});
+ const pro=()=>{S.prefs.selfHost=false;const ws=curWs();ws.plan='pro';const b=bill();b.status='active';b.interval=b.interval||'month';b.periodEnd=b.periodEnd||Date.now()+20*864e5;b.tax=undefined;save()};
+ const land=st=>{S.prefs.landOpen=false;S.prefs.landInviteState=st;save();go('');later(()=>{ui.inviteJump=true;go('landing')},40)};
+ const auth=(r,mode)=>{S.prefs.signupMode=mode;save();S.auth=false;ui.auth=r;go(r)};
+ switch(v){
+ case'never':S.prefs.selfHost=false;curWs().plan='never';save();go('home');sett('billing');break;
+ case'tax':pro();bill().interval='month';save();go('home');sett('billing');break;
+ case'taxUp':S.prefs.selfHost=false;curWs().plan='free';save();go('home');later(()=>{ui.upStep=1;ui.upIv='month';ui.modal='upgrade';render()});break;
+ case'taxPay':S.prefs.selfHost=false;curWs().plan='free';save();go('home');later(()=>{ui.upStep=2;ui.upIv='month';ui.modal='upgrade';render()});break;
+ case'taxSwitch':pro();bill().interval='month';bill().pendingInterval=null;save();go('home');later(()=>{ui.modal='billSwitch';render()});break;
+ case'invForm':land('form');break;case'invSent':land('sent');break;case'invEmail':land('email');break;case'invCheck':land('check');break;case'invBusy':land('busy');break;case'invErr':land('error');break;
+ case'signinInv':auth('signin','invite-form');break;case'signinSelf':auth('signin','invite');break;case'signupInv':auth('signup','invite-form');break;
+ case'mute':S.prefs.muted={pay:true};save();go('board-pay');later(()=>{ui.pop='bm';render()},300);break;
+ case'muteSet':S.prefs.muted={pay:true,onb:true};save();go('home');sett('notify');later(()=>document.querySelector('.mutelist')?.scrollIntoView({block:'center'}),500);break;
+ case'pr':S.prefs.noGitHub=false;save();go('board-pay');break;
+ case'crisp':case'crispEmpty':S.prefs.theme='crisp';applyTheme();{const b=board('pay');b.bg=v==='crisp'?'night':'forest';if(v==='crispEmpty'&&!b.cols.some(c=>c.name==='Ideas'))b.cols.unshift({id:'ideas',name:'Ideas'})}save();go('board-pay');break;
+ case'signAgain':{const a=agent('cc');a.signinEnded=Date.now()-2*3600e3;ui.asAgentOwner=true;save();go('agents');break}
+ case'legal':S.auth=false;go('privacy');break;
+ case'colour':go('home');later(()=>act.boardModal());break;
+ }};

@@ -107,8 +107,11 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .colm .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)} /* prototype design/shared.css .colm .colh */
 /* Crisp lists are bare (styles/polish.css), which a board background swallows: on a board with a background, in light
    and dark mode alike, Crisp lists get the list surface and padding of the other themes (DECISIONS.md) */
-:root.th-crisp .isboard:is(.bgdark,.bglight) .colm:not(.addl){background:var(--sunk);padding:var(--s-sm)}
-:root.th-crisp .isboard:is(.bgdark,.bglight) .colm:not(.addl) .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)}
+/* 1.20.0 (design update 2026-12-17) · Crisp on a board background: Crisp's own panel (--panel nearly opaque, the hairline
+   ring, --r-list), the padding other themes use; an empty list keeps its shape. Replaces the 1.17.3 --sunk stopgap. */
+:root.th-crisp .isboard.hasbg .colm:not(.addl){background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 0 0 1px var(--line);border-radius:var(--r-list);padding:var(--s-sm)}
+:root.th-crisp .isboard.hasbg .colm:not(.addl) .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)}
+:root.th-crisp .isboard.hasbg .colm:not(.addl):has(.cards:empty){min-height:96px}
 .colh .n{flex:1;min-width:0;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-2xs));padding:var(--s-3xs) var(--s-2xs);border-radius:var(--r-chip);font-family:var(--font-head);font-size:var(--fs-12-5);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;touch-action:none}
 .colh .n:hover{background:var(--hov)}.colh .n:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .colh .in{flex:1;min-width:0;height:28px;padding-block:var(--s-2xs);font-weight:600}
@@ -323,3 +326,18 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .wfsh{font-size:var(--fs-xs,11px);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 @media (max-width:560px){.wfstepcols{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.wfsteps summary svg{transition:none}}
+
+/* 1.20.0 (design update 2026-12-17) · muted board mark in the header (neutral; not a problem, not new) */
+.bmute{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:6px;border:0;border-radius:var(--r-chip,6px);background:none;color:var(--mut);cursor:pointer;vertical-align:middle}
+.bmute:hover{background:var(--hov);color:var(--ink)}
+/* 1.20.0 · pull request on the card face: neutral chip, the mark carries the state colour, failing checks in --bad */
+.cpr{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;background:var(--sunk);color:var(--sub);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cpr svg{flex:none}
+.cpr.pr-open svg{color:var(--ok-ink)}
+.cpr.pr-draft svg{color:var(--mut)}
+.cpr.pr-merged svg{color:var(--gh-merged-ink)}
+.cpr.pr-closed svg{color:var(--bad-ink)}
+.cprck{font-size:10.5px;line-height:1}
+.cprck.ck-passing{color:var(--ok-ink)}
+.cprck.ck-failing{color:var(--bad-ink)}
+.cprck.ck-pending{color:var(--mut)}

@@ -11,7 +11,7 @@ import { agents, workspaceMembers, workspaces } from "../db/schema.ts";
 import { membership } from "./workspaces.ts";
 import { FREE_BOARDS } from "../../shared/boards.ts";
 import { PRO_PRICE } from "../../shared/billing.ts";
-import { billedSeats, handleEvent, isExempt, liveBoardsOf, notifyAdmins, pickEditable, priceFor, readOnlyBoardIds, writeMonthlySchedule } from "../billing.ts";
+import { billedSeats, exemptBy, handleEvent, liveBoardsOf, notifyAdmins, pickEditable, priceFor, readOnlyBoardIds, writeMonthlySchedule } from "../billing.ts";
 import type { StripeApi } from "../stripe.ts";
 import { ANCHOR_NOW, PREVIEW_ANCHOR_NOW, verifyEvent } from "../stripe.ts";
 import { proCanceledEmail, switchMonthlyScheduledEmail } from "../email/account.ts";
@@ -26,7 +26,8 @@ async function access(c: C, o: { owner?: boolean } = {}) {
   if (o.owner && m.role !== "owner") return fail(403, "forbidden", "Only the owner can cancel.");
   const [w] = await d.db.select().from(workspaces).where(eq(workspaces.id, m.workspaceId));
   if (!w) return fail(404, "not_found", "Page not found.");
-  return { d, m, w, exempt: await isExempt(d, w.id) };
+  const by = await exemptBy(d, w.id);
+  return { d, m, w, exempt: !!by, exemptBy: by };
 }
 const stripeOf = (d: Deps): StripeApi => d.stripe ?? fail(503, "not_configured", "Billing isn't set up on this server yet (no Stripe key).");
 // a Pro subscription to change: not while exempt, not on Free
@@ -64,7 +65,7 @@ export const billingRoutes = new Hono<AppEnv>()
       catch (e) { log("warn", "billing: Stripe read failed", { workspaceId: w.id, error: safeError(e) }); }
     }
     return c.json({
-      plan: pro ? "pro" : "free", exempt: a.exempt, status: pro && !a.exempt ? (w.billingStatus ?? "active") : null,
+      plan: pro ? "pro" : "free", exempt: a.exempt, exemptBy: a.exemptBy, status: pro && !a.exempt ? (w.billingStatus ?? "active") : null,
       interval: a.exempt ? null : w.billingInterval, pendingInterval: a.exempt ? null : w.pendingInterval,
       currentPeriodEnd: a.exempt ? null : (w.currentPeriodEnd?.toISOString() ?? null), graceEnd: a.exempt ? null : (w.graceEnd?.toISOString() ?? null),
       seats, guests: g?.n ?? 0, agents: ag?.n ?? 0, prices: PRO_PRICE, freeBoards: FREE_BOARDS,
@@ -113,7 +114,7 @@ export const billingRoutes = new Hono<AppEnv>()
     const sub = await stripe.subscription(subId), yearly = await priceFor(stripe, "year");
     const p = await stripe.preview({ customer: sub.customer, subscription: sub.id, subscription_details: { items: [{ id: sub.itemId, price: yearly.id, quantity: sub.quantity }], proration_behavior: "always_invoice", billing_cycle_anchor: PREVIEW_ANCHOR_NOW } });
     const renews = new Date(d.now().getTime() + 365 * 86400e3);
-    return c.json({ due: p.amountDue / 100, credit: p.credit / 100, yearly: (yearly.unitAmount * sub.quantity) / 100, renews: renews.toISOString(), seats: sub.quantity, card: await stripe.card(sub.customer).catch(() => null), currency: p.currency, workspace: w.name });
+    return c.json({ due: p.amountDue / 100, tax: p.tax / 100, credit: p.credit / 100, yearly: (yearly.unitAmount * sub.quantity) / 100, renews: renews.toISOString(), seats: sub.quantity, card: await stripe.card(sub.customer).catch(() => null), currency: p.currency, workspace: w.name });
   })
   // monthly → yearly now (prorated, charged today); yearly → monthly at the end of the paid year (a schedule)
   .post("/workspaces/:id/billing/switch", async (c) => {

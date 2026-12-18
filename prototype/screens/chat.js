@@ -192,7 +192,7 @@ function propApply(p,o={}){const a=agent(p.agent);if(!a)return;
  if(!canCreateIn(S.cur)){p.status='closed';p.decidedAt=Date.now();propTell(p,`${a.name} was told: the proposal closed`);commit();return}
  if(BILLING()&&isFree()&&liveBoards().length>=FREE_BOARDS){p.limit=true;render();return}
  const name=o.name||p.name,prefix=(o.prefix||p.prefix).toUpperCase(),lists=(o.lists||p.lists).filter(Boolean),repo=o.repo===undefined?p.repo:o.repo,vis=o.vis||'workspace';
- const id=uid('b');W.boards.push({id,name,prefix,color:COLORS[W.boards.length%COLORS.length],labels:DEF_LABELS(),visibility:vis,members:vis==='private'?[S.me]:[],star:false,cols:(lists.length?lists:['To do']).map(n=>({id:uid('c'),name:n})),createdBy:S.me,repo:repo||undefined});W.seq[id]=0;W.chan[id]=[];
+ const id=uid('b');W.boards.push({id,name,prefix,color:freshColor(W.boards.map(b=>b.color)),labels:DEF_LABELS(),visibility:vis,members:vis==='private'?[S.me]:[],star:false,cols:(lists.length?lists:['To do']).map(n=>({id:uid('c'),name:n})),createdBy:S.me,repo:repo||undefined});W.seq[id]=0;W.chan[id]=[];
  if(a.boards&&a.boards.length&&!a.boards.includes(id))a.boards.push(id);
  blog(board(id),`${me().name} created this board from ${a.name}’s proposal`);
  Object.assign(p,{status:'created',board:id,edited:!!o.edited,limit:false,decidedAt:Date.now()});

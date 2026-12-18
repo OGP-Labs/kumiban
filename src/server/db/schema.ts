@@ -250,6 +250,14 @@ export const boardStars = pgTable("board_stars", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
 }, (t) => [primaryKey({ columns: [t.boardId, t.userId] })]);
 
+// 1.20.0: a board's notifications muted for one person (Board menu › Mute notifications); what is addressed to them
+// still comes (src/server/decisions.ts notify, MUTE_KEEPS)
+export const boardMutes = pgTable("board_mutes", {
+  boardId: uuid("board_id").notNull().references(() => boards.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.boardId, t.userId] }), index("board_mutes_user_idx").on(t.userId)]);
+
 export const boardViews = pgTable("board_views", {
   boardId: uuid("board_id").notNull().references(() => boards.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),

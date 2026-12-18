@@ -18,3 +18,6 @@
 .nfpage .row{gap:var(--s-sm)}
 /* prototype h1 line height 1.2 (its global h1 rule) on the sign-in and system cards */
 .acard h1,.nfpage h1{line-height:var(--lh-tight)}
+
+/* 1.20.0 (design update 2026-12-17) · system page headings read as headings */
+.acard.sys h1{color:var(--ink)}

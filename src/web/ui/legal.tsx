@@ -35,12 +35,12 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
   };
   return (
     <div className="legal">
-      <header className="lghead">
+      <header className="lghead"><div className="lgheadin">
         <a href="/" className="alogo" aria-label="Kumiban home"><Logo size={22} /></a>
         <span className="grow" />
         <a className="btn sm ghost" href={d.other.href}>{d.other.label}</a>
         <a className="btn sm" href={signedIn ? "/app" : "/signin"}>{signedIn ? "Open Kumiban" : "Sign in"}</a>
-      </header>
+      </div></header>
       <div className="lgwrap">
         <nav className="lgtoc" aria-label="Contents"><b className="t1 muted">Contents</b>{d.sections.map((s, i) => <a key={s.title} href={`#lg-${i}`} onClick={(e) => jump(e, i)}>{i + 1}. {s.title}</a>)}</nav>
         <article className="lgart">

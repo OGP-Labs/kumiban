@@ -131,3 +131,34 @@ test("without GitHub connected: no status, GitHub is never asked", async () => {
   assert.ok(!w.fake.calls.some((c) => c.startsWith("pullStatus") || c.startsWith("installationToken")));
   await w.h.close();
 });
+
+// 1.20.0: the card faces' pull request chips come for the whole board in one request
+test("board pull request chips: one request per board, each card's newest pull request link, only for people who see the board", async () => {
+  const w = await world();
+  const lists = (await w.owner.get(`/api/boards/${w.board.id}`)).json.lists;
+  const two = (await w.owner.post(`/api/lists/${lists[0].id}/cards`, { title: "Dead letters" })).json.card;
+  const three = (await w.owner.post(`/api/lists/${lists[0].id}/cards`, { title: "No pull request" })).json.card;
+  assert.equal((await w.owner.post(`/api/cards/${two.id}/links`, { url: PR1 })).status, 201);
+  await new Promise((r) => setTimeout(r, 5)); // the link added later is the newest
+  assert.equal((await w.owner.post(`/api/cards/${two.id}/links`, { url: PR2 })).status, 201);
+  assert.equal((await w.owner.post(`/api/cards/${three.id}/links`, { url: "https://figma.com/file/y" })).status, 201);
+  const r = await w.owner.get(`/api/boards/${w.board.id}/pr-status`);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.github, true);
+  assert.deepEqual([r.json.cards[two.id].number, r.json.cards[two.id].state, r.json.cards[two.id].checks], [491, "open", "failing"], "the newest pull request link");
+  assert.ok(!(three.id in r.json.cards), "no pull request link: no chip");
+  assert.ok(Object.keys(r.json.cards).every((id) => [w.card.id, two.id].includes(id)));
+  // someone outside the workspace gets nothing
+  const stranger = browser(w.h);
+  await stranger.post("/api/auth/signup", { name: "Sam Stone", email: "sam@example.test", password: "a long passphrase" });
+  assert.equal(((await stranger.get(`/api/boards/${w.board.id}/pr-status`)).status) >= 400, true);
+  await w.h.close();
+});
+
+test("board pull request chips without GitHub: no statuses and no GitHub call", async () => {
+  const w = await world(false);
+  const r = await w.owner.get(`/api/boards/${w.board.id}/pr-status`);
+  assert.deepEqual(r.json, { github: false, cards: {} });
+  assert.ok(!w.fake.calls.some((c) => c.startsWith("pullStatus") || c.startsWith("installationToken")));
+  await w.h.close();
+});

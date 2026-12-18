@@ -12,6 +12,8 @@ import { useToast } from "./components/toasts.tsx";
 import { Select } from "./components/inputs.tsx";
 import { updateMember } from "../integration/members.ts";
 import { disconnectSlack, loadNotifyPrefs, saveNotifyPrefs, testSlack } from "../integration/account.ts";
+import { loadMutedBoards, unmuteBoard } from "../integration/boards.ts";
+import { colorVar } from "./components/icons.tsx";
 import { slackInstallUrl } from "../integration/urls.ts";
 
 type Ev = "ask" | "answer" | "mention" | "reminder" | "comment" | "chat" | "assign" | "moved" | "due" | "limit";
@@ -81,7 +83,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
   const slackOn = !!d.slack.connected;
   const test = async () => { try { await testSlack(); toast("Test DM sent. Check Slack."); } catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't send the test DM."); } };
   const disconnect = async () => { await disconnectSlack(); setD({ ...d, slack: { ...d.slack, connected: null } }); toast("Slack disconnected"); };
-  return (
+  return (<>
     <section className="box npbox" aria-label="Notification settings" id="notifications" style={{ gap: "var(--s-lg)" }}>
       {ws && me && onChanged && <MinimalMe ws={ws} me={me} onChanged={onChanged} />}
       {/* no Slack app on this server */}
@@ -121,5 +123,23 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
         <span className="t1 muted">Hours and times in emails and Slack are in your time zone, {zone}. {onZone ? <button type="button" className="lnk2" onClick={onZone}>Change it under Time zone</button> : <a href="#time-zone">Change it under Time zone</a>}.</span>
       </div>
     </section>
+    {ws && <MutedBoards ws={ws} />}
+  </>);
+}
+
+// 1.20.0 (prototype notifyPane › Muted boards): your muted boards in this workspace, each with Unmute
+function MutedBoards({ ws }: { ws: WorkspaceRef }) {
+  const toast = useToast();
+  const [list, setList] = useState<{ id: string; name: string; color: string }[] | null>(null);
+  useEffect(() => { loadMutedBoards(ws.id).then((r) => setList(r.boards), () => setList([])); }, [ws.id]);
+  const unmute = async (b: { id: string; name: string }) => {
+    try { await unmuteBoard(b.id); setList((l) => (l ?? []).filter((x) => x.id !== b.id)); toast(`${b.name} unmuted`); }
+    catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't unmute. Try again."); }
+  };
+  return (
+    <div className="box stack" style={{ gap: "var(--s-xs)" }}><b className="t2">Muted boards</b><span className="t2 muted">Nothing from these boards comes to your bell, email or Slack, except decisions waiting on you, @mentions, replies to you and agents answering you in chat. Only you are affected.</span>
+      {list && (list.length ? <ul className="mutelist">{list.map((b) => <li key={b.id}><span className="bsq" style={{ background: colorVar(b.color) }} /><span className="grow t2 ell">{b.name}</span><button type="button" className="btn sm" onClick={() => void unmute(b)}>Unmute</button></li>)}</ul>
+        : <span className="t1 muted">None. To mute one, open the board’s menu › Mute notifications.</span>)}
+    </div>
   );
 }

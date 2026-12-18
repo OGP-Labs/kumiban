@@ -237,3 +237,7 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 @media (max-width:760px){.invtbl{min-width:520px}}
 .billsum{font-size:var(--t2)}
 .billsum .billdue{border-top:1px solid var(--line);padding-top:8px}
+
+/* 1.20.0 (design update 2026-12-17) · Notifications › Muted boards */
+.mutelist{list-style:none;margin:var(--s-2xs) 0 0;padding:0;display:grid;gap:var(--s-2xs)}
+.mutelist li{display:flex;align-items:center;gap:var(--s-sm);min-height:32px}
