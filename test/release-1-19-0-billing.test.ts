@@ -289,7 +289,10 @@ test("monthly → yearly now (prorated, charged today); yearly → monthly sched
   const up = w.f.of("updateSubscription").at(-1)!.args[1] as Stripe.SubscriptionUpdateParams;
   assert.deepEqual(up.items, [{ id: "si_1", price: "price_year", quantity: 2 }]);
   assert.equal(up.proration_behavior, "always_invoice");
-  assert.equal(up.billing_cycle_anchor, "now");
+  // 1.20.1: the pinned API version takes the anchor as an object; the string "now" is refused by Stripe ("Invalid object")
+  assert.deepEqual(up.billing_cycle_anchor, { type: "now" });
+  const prev = w.f.of("preview").at(-1)!.args[0] as Stripe.InvoiceCreatePreviewParams;
+  assert.deepEqual(prev.subscription_details?.billing_cycle_anchor, { type: "now" });
   s.periodEnd = new Date(w.h.clock.now().getTime() + 365 * DAY);
   await send(w, "customer.subscription.updated", { id: "sub_1", object: "subscription" });
   assert.equal((await ws(w)).billingInterval, "year");
@@ -387,4 +390,18 @@ test("agents: writes on a read-only board fail with the §6b error; the Free boa
   assert.match(JSON.stringify(await r.json()), /Board is read-only on the Free plan/);
   const ok = await call("/cards", { board_id: bs[0]!.id, title: "Yes" });
   assert.equal(ok.status, 201, await ok.text());
+});
+
+test("1.20.1: Checkout's event and the subscription's arriving together start Pro once and send one Pro email", async () => {
+  const w = await world();
+  const s = sub(w);
+  const before = w.h.mailer.sent.length;
+  const [a, b] = await Promise.all([
+    send(w, "checkout.session.completed", { id: "cs_1", object: "checkout.session", mode: "subscription", subscription: s.id, customer: s.customer, client_reference_id: w.ws, metadata: { workspace_id: w.ws } }, { id: "evt_co" }),
+    send(w, "customer.subscription.created", { id: s.id, object: "subscription", customer: s.customer, metadata: { workspace_id: w.ws } }, { id: "evt_sc" }),
+  ]);
+  assert.deepEqual([a.status, b.status], [200, 200]);
+  assert.equal((await ws(w)).plan, "pro");
+  const pro = w.h.mailer.sent.slice(before).filter((m) => m.to === "ana@example.test" && /is on Kumiban Pro/.test(m.subject));
+  assert.equal(pro.length, 1);
 });

@@ -42,8 +42,9 @@ export interface StripeApi {
 }
 
 // "now" for billing_cycle_anchor: the SDK's types name a BillingCycleAnchor type they don't declare for these two params
-export const ANCHOR_NOW = "now" as unknown as NonNullable<Stripe.SubscriptionUpdateParams["billing_cycle_anchor"]>;
-export const PREVIEW_ANCHOR_NOW = "now" as unknown as NonNullable<NonNullable<Stripe.InvoiceCreatePreviewParams["subscription_details"]>["billing_cycle_anchor"]>;
+// 1.20.1: the pinned API version (2026-11-18.endive) takes the anchor as an object; the old string "now" is refused ("Invalid object")
+export const ANCHOR_NOW: NonNullable<Stripe.SubscriptionUpdateParams["billing_cycle_anchor"]> = { type: "now" };
+export const PREVIEW_ANCHOR_NOW: NonNullable<NonNullable<Stripe.InvoiceCreatePreviewParams["subscription_details"]>["billing_cycle_anchor"]> = { type: "now" };
 
 const intervalOf = (p: { recurring?: { interval?: string } | null }): Interval => (p.recurring?.interval === "year" ? "year" : "month");
 const idOf = (x: string | { id: string } | null | undefined) => (typeof x === "string" ? x : (x?.id ?? ""));

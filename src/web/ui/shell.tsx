@@ -74,6 +74,7 @@ function useMenu() {
 // Settings › Layout "Open the workspace on": the first time a workspace opens in this tab (after sign-in, or on switching
 // to it), Home goes to Decisions when the workspace says so; the Home link works as usual after that
 const opened = new Set<string>();
+const BILLING_ANCHORS = new Set(["#invoices", "#card", "#boards"]); // email anchors that belong to Settings › Billing (1.20.1)
 const firstOpenOnDecisions = (ws: WorkspaceRef) => ws.startPage === "decisions" && !opened.has(ws.id);
 
 export function Shell() {
@@ -151,7 +152,9 @@ export function Shell() {
     const t = q.get("settings");
     if (t !== "account" && t !== "workspace" && t !== "billing") return;
     const g = q.get("google"), x = q.get("export"), paid = q.get("checkout");
-    q.delete("settings"); q.delete("google"); q.delete("export"); q.delete("checkout"); setQ(q, { replace: true }); setSettings(t);
+    // 1.20.1: billing emails link to ?settings=workspace#invoices / #card / #boards (the prototype keeps billing in Workspace); the app has its own Billing page
+    const tab = t === "workspace" && BILLING_ANCHORS.has(window.location.hash) ? "billing" : t;
+    q.delete("settings"); q.delete("google"); q.delete("export"); q.delete("checkout"); setQ(q, { replace: true }); setSettings(tab);
     if (paid === "done") shellToast("Payment received. Pro turns on in a few seconds."); // back from Stripe Checkout (1.19.0)
     if (g) shellToast(g === "connected" ? "Google connected. You can sign in with it now." : g === "taken" ? "That Google account is already used by another Kumiban account." : "Couldn't connect Google. Try again.");
     if (x === "gone") shellToast("That export link has expired or isn't yours. Ask for a new export here.");

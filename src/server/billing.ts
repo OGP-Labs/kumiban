@@ -190,13 +190,15 @@ async function applySub(d: Deps, tx: Tx, w: Workspace, sub: Sub, after: After, o
   if (sub.status === "incomplete") return; // Checkout not finished yet
   const now = d.now();
   const status = sub.status === "past_due" ? "past_due" : sub.cancelAtPeriodEnd ? "canceling" : "active";
+  // 1.20.1: Checkout's event and the subscription's arrive together; the row lock makes only the first see "not Pro yet"
+  const [started] = await tx.update(workspaces).set({ plan: "pro" }).where(and(eq(workspaces.id, w.id), ne(workspaces.plan, "pro"))).returning({ id: workspaces.id });
   await tx.update(workspaces).set({
     plan: "pro", billingStatus: status, billingInterval: sub.interval, currentPeriodEnd: sub.periodEnd, stripeSubscriptionId: sub.id, stripeCustomerId: sub.customer || w.stripeCustomerId,
     pendingInterval: sub.schedule && sub.interval === "year" ? "month" : null, seats: sub.quantity,
     graceEnd: status === "past_due" ? (w.graceEnd ?? new Date(now.getTime() + PAST_DUE_GRACE_DAYS * DAY)) : null, updatedAt: now,
   }).where(eq(workspaces.id, w.id));
   // Pro starts: whichever event gets here first (Checkout's or the subscription's) sends the email, once
-  if (w.plan !== "pro") {
+  if (started) {
     const to = await recipients(tx, w), owner = await ownerOf(tx, w.id);
     const card = d.stripe ? await d.stripe.card(sub.customer).catch(() => null) : null;
     after.push(async () => {
