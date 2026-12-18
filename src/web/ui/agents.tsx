@@ -48,7 +48,7 @@ export interface Perms { create: boolean; move: boolean; edit: boolean; post: bo
 interface Session { id: string; hello?: boolean; checks?: boolean; woken?: boolean; clock?: SessionClock | null; repo: string | null; branch: string | null; task: string | null; cwd: string | null; boardId: string | null; startedAt: string; lastSeenAt: string; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; cards?: { cardId: string; ref: string; title: string }[]; working?: { cardId: string; ref: string; title: string }[] }
 export interface AgentRow {
   id: string; name: string; initials: string; picture: string | null; client: string; clientLabel: string; slug?: string; auth: "token" | "oauth"; status: "pending" | "connected"; paused: boolean; online: boolean; presence?: "live" | "idle" | "offline"; top?: SessionStatus | null;
-  owner: { id: string; name: string } | null; mine: boolean; canManage: boolean; perms: Perms; boardScope: string[]; boardScopeAll: boolean; instructions: string | null; tokenLast4: string | null;
+  owner: { id: string; name: string; initials: string; avatarColor: string } | null; mine: boolean; canManage: boolean; perms: Perms; boardScope: string[]; boardScopeAll: boolean; instructions: string | null; tokenLast4: string | null;
   lastSeenAt: string | null; connectedAt: string | null; createdAt: string; working: { cardId: string; ref: string; title: string; boardId: string; note: string | null; status?: SessionStatus; clock?: SessionClock | null } | null; sessions: Session[];
   capped: Capped | null;
   signinEndedAt?: string | null; // its sign-in was revoked and it hasn't signed in again
@@ -284,7 +284,7 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
             <Fragment key={a.id}><tr>
               <td><div className="row"><AgAv a={a} size={30} /><div className="agmain"><b>{a.name}</b><span className="t1 muted">{a.clientLabel}</span>{a.capped && <CapChip c={a.capped} />}<EndedChip a={a} />
                 {a.sessions.length > 0 && <button type="button" className="agsn" aria-expanded={openRows.has(a.id)} aria-controls={`agss-${a.id}`} onClick={() => flip(a.id)}>{countOf(a)}<Icon n="chev" size={13} /></button>}</div></div></td>
-              <td><div className="row agown">{a.owner ? <><span className="av s22 agownav" aria-hidden="true">{a.owner.name.split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()}</span>{a.owner.name}</> : "—"}</div></td>
+              <td><div className="row agown">{a.owner ? <><Avatar u={{ initials: a.owner.initials, avatarColor: a.owner.avatarColor, name: a.owner.name, picture: null }} size={22} />{a.owner.name}</> : "—"}</div></td>
               <td><div className="row wrap agbs">{bs.slice(0, 3).map((b) => <IdLink key={b.id} kind="board" id={b.id} className="chip c-n">{b.name}</IdLink>)}{bs.length > 3 && <span className="t1 muted">+{bs.length - 3}</span>}</div></td>
               <td className="agacts"><div className="row"><button type="button" className="btn sm" onClick={() => chat.show(a.id)}><Icon n="chat" size={15} />Message</button>{/* prototype agentsView: Manage only for people who can manage; a hidden placeholder keeps the column for everyone else */}
                 {a.canManage ? <Link className="btn sm" to={agentHref(a)}>Manage</Link> : <span className="btn sm" style={{ visibility: "hidden" }} aria-hidden="true">Manage</span>}</div></td>
@@ -593,7 +593,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
         <dt>Connected since</dt><dd>{a.connectedAt ? new Date(a.connectedAt).toLocaleDateString() : "Not yet"}</dd>
         <dt>Last call</dt><dd>{ago(a.lastSeenAt)}</dd>
         {d.metrics && <><dt>Requests, last {d.metrics.days} days</dt><dd>{metricsText(d.metrics)}</dd></>}
-        {a.auth === "oauth" ? <><dt>Sign-in</dt><dd><span className="chip" title="This agent signed in through the browser. There is no token to rotate.">Connected by sign-in</span></dd></>
+        {a.auth === "oauth" ? <><dt>Sign-in</dt><dd><span className="chip c-n" title="This agent signed in through the browser. There is no token to rotate.">Connected by sign-in</span></dd></>
           : <><dt>Token</dt><dd>{a.tokenLast4 ? <span className="code">kbn_…{a.tokenLast4}</span> : "—"}</dd></>}
       </dl>
     </section>
@@ -604,7 +604,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
     </section>
     <ConfirmDialog open={!!confirm} onCancel={() => setConfirm(null)} onOk={() => confirm && void act(confirm)}
       title={confirm === "remove" ? `Remove ${a.name}?` : confirm === "rotate" ? `Rotate ${a.name}’s token?` : `Disconnect ${a.name}?`}
-      body={confirm === "remove" ? `Its token stops working, it's taken off ${d.cards.length} cards and its open questions are withdrawn.` : confirm === "rotate" ? "The current token stops working right away. You’ll see the new one once, then paste it where the agent keeps its Kumiban token." : "It signs out right away and can’t call Kumiban until someone connects it again. Its cards and decisions stay."}
+      body={confirm === "remove" ? `Its token stops working, it's taken off ${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"} and its open questions are withdrawn.` : confirm === "rotate" ? "The current token stops working right away. You’ll see the new one once, then paste it where the agent keeps its Kumiban token." : "It signs out right away and can’t call Kumiban until someone connects it again. Its cards and decisions stay."}
       okLabel={confirm === "remove" ? "Remove agent" : confirm === "rotate" ? "Rotate token" : "Disconnect"} />
     {/* SPEC "Rotate token": shown once; closing before copying is blocked with a toast */}
     <Dialog open={!!token} onClose={() => { if (token && !token.copied) { toast("Copy the token first, or choose “I’ve saved it”"); return; } setToken(null); }} label={`New token for ${a.name}`} className="tiny">

@@ -166,7 +166,7 @@ export function SignUp() {
         <Field name="email" label="Work email" type="email" autoComplete="email" />
         <PwField name="password" label="Password" auto="new-password" hint="At least 8 characters." show={show} setShow={setShow} />
         <button className="btn pri big" disabled={f.busy}>Create account</button>
-        <p className="hint" style={{ textAlign: "center", margin: 0 }}>By creating an account you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+        <p className="sample" style={{ textAlign: "center", margin: 0 }}>By creating an account you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
       </Form>
       <p className="afoot">Already have an account? <Link to="/signin">Sign in</Link></p>
     </AuthCard>
@@ -232,7 +232,7 @@ export function Verify() {
   ) : (
     <AuthCard>
       <span className="aico bad"><Icon n="alert" size={22} /></span>
-      <h1>This link doesn't work</h1>
+      <h1>This link doesn’t work</h1>
       <p className="asub">{state.msg}</p>
       {me ? <Link className="btn pri big" to="/check-email">Send a new link</Link> : <Link className="btn pri big" to="/signin">Sign in</Link>}
     </AuthCard>
@@ -317,7 +317,7 @@ export function InvitePage() {
   if (inv === null) return <Loading />;
   const next = `/invite/${token}`;
   if (inv === false) return (
-    <AuthCard><span className="aico bad"><Icon n="alert" size={22} /></span><h1>This invite link isn't valid</h1><p className="asub">Check the link in the email, or ask for a new invite.</p><Link className="btn pri big" to="/signin">Sign in</Link></AuthCard>
+    <AuthCard><span className="aico bad"><Icon n="alert" size={22} /></span><h1>This invite link isn’t valid</h1><p className="asub">Check the link in the email, or ask for a new invite.</p><Link className="btn pri big" to="/signin">Sign in</Link></AuthCard>
   );
   if (inv.state === "used") return (
     <AuthCard sys><span className="aico"><Icon n="mail" size={22} /></span><h1>This invite was already used</h1><p className="asub">Each invite link works once. If you joined with it, sign in. If not, ask for a new invite.</p><Link className="btn pri big" to={me ? "/app" : "/signin"}>{me ? "Go to Home" : "Sign in"}</Link></AuthCard>
@@ -330,7 +330,7 @@ export function InvitePage() {
   if (me) {
     if (me.user.email !== inv.email) {
       const out = async () => { await signOutSession(); setMe(null); };
-      return <AuthCard>{head}<div className="note">This invite is for <b>{inv.email}</b>, but you're signed in as <b>{me.user.email}</b>.</div><button type="button" className="btn pri big" onClick={out}>Sign out and continue</button></AuthCard>;
+      return <AuthCard>{head}<div className="note">This invite is for <b>{inv.email}</b>, but you’re signed in as <b>{me.user.email}</b>.</div><button type="button" className="btn pri big" onClick={out}>Sign out and continue</button></AuthCard>;
     }
     return (
       <AuthCard>{head}

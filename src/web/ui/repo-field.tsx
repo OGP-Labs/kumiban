@@ -50,6 +50,8 @@ export function RepoField({ ws, value, onChange, boardId = null, label = <>Linke
   return (
     <div className="f repof" ref={box} onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <label htmlFor={id}>{label}</label>
+      {/* prototype .rpwrap: the list hangs under the input, whatever the label's height */}
+      <div className="rpwrap">
       <input id={id} className="in mono" role="combobox" aria-expanded={shown} aria-controls={lb} aria-autocomplete="list" aria-activedescendant={shown && act >= 0 ? `${lb}-${act}` : undefined}
         aria-invalid={problem ? true : undefined} aria-describedby={hintId} autoFocus={autoFocus} data-autofocus={autoFocus || undefined} value={value} placeholder="owner/name" maxLength={300} autoComplete="off" spellCheck={false}
         onFocus={() => setOpen(true)} onChange={(e) => { onChange(e.target.value); setOpen(true); setAct(-1); }} onKeyDown={key} />
@@ -64,6 +66,7 @@ export function RepoField({ ws, value, onChange, boardId = null, label = <>Linke
           </li>,
         ])}
       </ul>}
+      </div>
       {problem && value.trim() ? <span id={hintId} className="ferr small" role="alert">{problem}</span> : <span id={hintId} className="t1 muted">{hint}</span>}
       {(failed.hello || failed.gh) && <span className="ferr small" role="alert">{`Couldn’t load ${failed.hello && failed.gh ? "the repositories" : failed.hello ? "the repositories agents reported" : "the GitHub repositories"}. You can still type owner/name.`}</span>}
     </div>

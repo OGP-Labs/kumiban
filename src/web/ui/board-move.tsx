@@ -2,6 +2,7 @@
 // Board menu › Move to another workspace… (prototype layer p10 moveWsModal). Shown only to people
 // who can create boards here and in at least one other workspace; the server checks it again. After the move: the toast
 // "Moved to <workspace>" with Undo (7 s, ⌘Z), and "Moved to <workspace> by <name>" in the board's activity.
+import { Pending } from "./loading.tsx";
 import { useEffect, useState } from "react";
 import type { MoveInfo } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
@@ -34,6 +35,7 @@ export function MoveWorkspaceDialog({ boardId, onClose, onMoved }: { boardId: st
     <Dialog open onClose={onClose} title="Move to another workspace" className="narrow mvwsdlg">
       <div className="dlgb mvws">
         {err && <p className="ferr" role="alert" style={{ margin: 0 }}>{err}</p>}
+        {!info && !err && <Pending />}
         {info && info.targets.length === 0 && <p className="t2" style={{ margin: 0 }}>You need to be able to create boards in another workspace to move this board.</p>}
         {info && c && t && (<>
           <p className="t2" style={{ margin: 0 }}><b>{info.board.name}</b> moves with everything on it. Pick where it goes.</p>

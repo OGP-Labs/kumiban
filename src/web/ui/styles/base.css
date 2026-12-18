@@ -65,7 +65,7 @@ label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-
 .xsel{position:relative;display:inline-block}.xsel>button{justify-content:space-between;min-width:120px;width:100%}
 /* 1.8.2: the dropdown is a text-box control like the prototype's .in.xsel (design/shared.css .xsel), the same height as the text boxes beside it */
 .xsel>button.in{display:flex;align-items:center;gap:var(--s-sm);cursor:pointer;text-align:left;font:inherit;font-size:var(--fs-md);color:var(--ink)}.xsel>button.in>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xsel>button.in.sm{height:32px;font-size:13px;padding:4px 8px 4px 10px}.xsel>button.in:disabled{opacity:.5;cursor:default}
+.xsel>button.in.sm{height:32px;font-size:13px;padding:4px 8px 4px 10px}.xsel>button.in:disabled{opacity:.6;cursor:default}
 .xmenu{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;z-index:50;margin:0;padding:var(--s-2xs);background:var(--card);border-radius:var(--r-pop);box-shadow:var(--sh2);transform-origin:top left;animation:pop var(--fast) var(--ease);max-height:min(320px,60vh);overflow-y:auto;max-width:calc(100vw - 32px)}
 .xmenu ul{list-style:none;margin:0;padding:0}
 .xmenu.rich{width:320px}.xmenu.rich li{align-items:flex-start;white-space:normal;padding:8px 10px}
@@ -207,3 +207,6 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 
 /* 1.20.0 (design update 2026-12-17) · a focused text field is neutral (--mut border, soft ink ring); buttons and links keep the vermilion ring */
 .in:focus,input:not([type=checkbox]):not([type=radio]):focus-visible,textarea:focus-visible,.mded:focus-within{border-color:var(--mut);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent);outline:none}
+/* type helpers every screen uses (moved from system.css, 1.20.2); .sample is a <p> in the app, so no margin */
+.t1{font-size:var(--fs-11-5)}.t2{font-size:var(--fs-12-5)}
+.sample{font-size:var(--fs-11-5);color:var(--mut);margin:0}.sample .mono{font-size:var(--fs-xs);color:inherit;font-weight:400;background:none;padding:0}

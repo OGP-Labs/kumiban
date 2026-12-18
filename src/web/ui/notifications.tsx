@@ -78,7 +78,7 @@ export function NotificationBell({ ws }: { ws: WorkspaceRef }) {
               <li key={n.id}><button type="button" className={`nf${n.read ? "" : " un"}`} style={{ "--i": i } as CSSProperties} onClick={() => void go(n)}>
                 <span className="nfav">{n.actor.type === "system" || n.type === "import" ? <span className="nfsys" aria-hidden="true"><Icon n="bell" size={14} /></span> : <Avatar u={av(n.actor)} size={30} agent={n.actor.type === "agent"} />}<span className={`nfic t-${n.type}`} aria-hidden="true">{MARK[n.type]}</span></span>
                 <span className="grow" style={{ minWidth: 0 }}><span className="nftext">{n.text}</span><span className="nfmeta">{n.decisionNum ? <><span className="mono">{dnum(n.decisionNum)}</span> · </> : null}{n.cardRef && <><span className="mono">{n.cardRef}</span> · </>}{n.type === "import" ? "Trello import · " : ""}{ago(n.createdAt)}</span></span>
-                {!n.read && <span className="ddot" aria-label="Unread" />}
+                {!n.read && <><span className="ddot" aria-hidden="true" /><span className="sr">Unread</span></>}
               </button></li>
             ))}
           </ul>

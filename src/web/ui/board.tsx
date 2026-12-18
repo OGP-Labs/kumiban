@@ -46,6 +46,7 @@ import { useLive, useSetViewing } from "../integration/live.ts";
 import { useNow } from "../integration/clock.ts";
 import { useChat } from "./chat.tsx";
 import { boardHref } from "../integration/paths.ts";
+import { useMenu } from "./components/menus.tsx";
 import { faceStack } from "./lib/card-people.ts";
 import { onCount } from "./lib/memory-view.ts";
 import "./chat.css";
@@ -109,29 +110,6 @@ const FreshCtx = createContext<(id: string) => boolean>(() => false);
 const L = (id: string) => `l:${id}`, K = (id: string) => `c:${id}`;
 const raw = (id: string | number) => String(id).slice(2);
 
-// small menus: Esc closes and returns focus, a click outside closes, arrow keys move
-function useMenu() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    // preventScroll: focusing the first item must not scroll the board sideways (1.2.0)
-    box.current?.querySelector<HTMLElement>(".pop .mi, .pop button")?.focus({ preventScroll: true });
-    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", down);
-    return () => document.removeEventListener("mousedown", down);
-  }, [open]);
-  const onKeyDown = (e: ReactKeyboardEvent) => {
-    if (!open) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.current?.focus(); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const items = [...(box.current?.querySelectorAll<HTMLElement>(".pop .mi:not(:disabled)") ?? [])]; // skip disabled items (Move list left at the start)
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus({ preventScroll: true });
-  };
-  return { open, setOpen, box, btn, onKeyDown };
-}
 
 // due chip colour: red overdue, amber-free "soon" (≤ 1 day), green when done (SPEC §7 Card face)
 function dueState(due: string, done: boolean) {
@@ -390,7 +368,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
   // moved to another workspace: it leaves this one's list; Undo (7 s, ⌘Z) brings it back here
   const moved = (to: { id: string; name: string }, undo: { id: string } | null) => {
     setMoveOpen(false); boards.remove(b.id); nav(`${wsBase()}`);
-    toast(undoCopy.moved(to.name), undo ? { label: "Undo", run: () => void undoBoardMove(b.id, { undoId: undo.id }).then(() => boards.reload().then(() => nav(`${wsBase()}/boards/${b.id}`)), (e: unknown) => toast(e instanceof ApiErr ? e.message : "Couldn't undo.")) } : undefined);
+    toast(undoCopy.moved(to.name), undo ? { label: "Undo", run: () => void undoBoardMove<{ board: { prefix: string } }>(b.id, { undoId: undo.id }).then((r) => boards.reload().then(() => nav(boardHref(r.board))), (e: unknown) => toast(e instanceof ApiErr ? e.message : "Couldn't undo.")) } : undefined);
   };
   const [editOpen, setEditOpen] = useState(false);
   // the sidebar and Home tile ⋯ menus open these dialogs here (navigation state boardMenu, 1.3.2), once
@@ -444,7 +422,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
     m.setOpen(false);
     try {
       await saveBoard(b.id, { archived: true }); boards.remove(b.id); nav(`${wsBase()}`);
-      toast(undoCopy.boardArchived(b.name), { label: "Undo", run: () => { void saveBoard(b.id, { archived: false }).then(() => { void boards.reload(); nav(`${wsBase()}/boards/${b.id}`); }, () => toast("Couldn't undo.")); } });
+      toast(undoCopy.boardArchived(b.name), { label: "Undo", run: () => { void saveBoard(b.id, { archived: false }).then(() => { void boards.reload(); nav(boardHref(b)); }, () => toast("Couldn't undo.")); } });
     } catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't archive the board."); }
   };
   const remove = async () => {
@@ -455,7 +433,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
   };
   const copy = async () => {
     m.setOpen(false);
-    try { const r = await copyBoard<{ board: BoardRef }>(b.id); await boards.reload(); nav(`${wsBase()}/boards/${r.board.id}`); toast("Board duplicated"); }
+    try { const r = await copyBoard<{ board: BoardRef }>(b.id); await boards.reload(); nav(boardHref(r.board)); toast("Board duplicated"); }
     catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't copy the board."); }
   };
   const moveUp = () => {
@@ -804,7 +782,8 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
               title={data.can.edit ? "Click to rename, drag to move" : undefined} onPointerDown={() => { dragged.current = false; }} onClick={() => { if (dragged.current) { dragged.current = false; return; } if (data.can.edit) setRenaming(true); }}>{list.name}</h2>
             <span className={`c${over ? " x" : ""}`} title={list.wipLimit != null ? `WIP limit ${list.wipLimit}` : undefined}>{cards.length}{list.wipLimit != null ? `/${list.wipLimit}` : ""}</span>
           </>)}
-        <div ref={m.box} style={{ position: "relative" }} onKeyDown={m.onKeyDown}>
+        {/* a read-only board (Free plan over its limit) has no list menu: every item there writes (prototype .main.ro) */}
+        {!data.board.readOnly && <div ref={m.box} style={{ position: "relative" }} onKeyDown={m.onKeyDown}>
           <button ref={m.btn} type="button" className="addc colmenu" onPointerDown={(e) => e.stopPropagation()} aria-label={`List actions for ${list.name}`} aria-haspopup="menu" aria-expanded={m.open} onClick={() => m.setOpen(!m.open)}><PI n="dots" /></button>
           {m.open && sub === "moveall" && (
             <div className="pop" role="menu" aria-label="Move all cards to" style={{ right: -6, top: "calc(100% + 6px)", width: 250 }}>
@@ -840,7 +819,7 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
               </>)}
             </div>
           )}
-        </div>
+        </div>}
       </div>
       <div ref={drop.setNodeRef} className="clist cards pscroll">
         <SortableContext items={cards.map((k) => K(k.id))} strategy={verticalListSortingStrategy}>
@@ -1089,7 +1068,7 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
       onKeyDown={() => { /* keys go to the board's shortcut handler (SPEC §8); cards move between lists with , and . */ }}>
       {labels.length > 0 && <LabelBars labels={labels} />}
       <div className="ctop">
-        <button type="button" className="cdone" aria-pressed={card.done} aria-label={card.done ? "Mark incomplete" : "Mark complete"} title={card.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!card.done) setBump((n) => n + 1); onDone?.(); }} onPointerDown={(e) => e.stopPropagation()}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>
+        {!data.board.readOnly && <button type="button" className="cdone" aria-pressed={card.done} aria-label={card.done ? "Mark incomplete" : "Mark complete"} title={card.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!card.done) setBump((n) => n + 1); onDone?.(); }} onPointerDown={(e) => e.stopPropagation()}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>}
         <span className="ctitle">{card.title}</span>
       </div>
       <div className="badges">

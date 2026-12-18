@@ -73,7 +73,7 @@ export function ActivityDrawer({ boardId, people, agents, onClose, onOpenCard }:
       <div className="drawerb" role="tabpanel">
         {err && !data && <LoadError kind="rows" onRetry={() => setTries((n) => n + 1)} />}
         {!data && !err && <Pending kind="rows" />}
-        {data && shown.length === 0 && <p className="mut">{tab === "all" ? "No activity yet." : "Nothing here yet."}</p>}
+        {data && shown.length === 0 && <div className="empty">{tab === "all" ? "No activity yet." : "Nothing here yet."}</div>}
         <ul className="acts">
           {shown.map((r) => {
             const k = refOf(r.cardId);

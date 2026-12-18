@@ -5,7 +5,7 @@
 // (no timer). Agent text is shown as text or through the safe Markdown renderer, never as raw HTML.
 import { boardHref, cardHref } from "../integration/paths.ts";
 import { LoadError, Pending, Skeleton, useDelayedLoading } from "./loading.tsx";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rememberOpen } from "../integration/recent.ts";
 import { undoCopy } from "./lib/undo-copy.ts";
 import { useSplitWidth } from "./lib/split-width.ts";
@@ -14,6 +14,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { DecView, DecisionDetail, DecisionRow, DecisionsData, SessionRef, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr, errMsg } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
+import { useMenu, useMenuKeys } from "./components/menus.tsx";
 import { Avatar } from "./components/avatars.tsx";
 import { undoToast, useToast } from "./components/toasts.tsx";
 import { Dialog } from "./components/dialogs.tsx";
@@ -29,6 +30,9 @@ import { dnum, rowMeta, rowTime } from "./lib/decision-meta.ts";
 import { useTitle } from "./system.tsx";
 import { useLive, useSetViewing } from "../integration/live.ts";
 import { absHref, decisionHref, linkCopied } from "../integration/paths.ts";
+import { MentionPop, Viewer, mentionMatches } from "./card-detail.tsx";
+import type { MentionRow, ViewFile } from "./card-detail.tsx";
+import { mentionSub } from "./lib/card-people.ts";
 import { useDecisionRef } from "../integration/short-routes.tsx";
 import { useChat } from "./chat.tsx";
 import { AgentLinks, MarkdownText } from "./links.tsx";
@@ -259,7 +263,7 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
                 <span className="dtl">{r.title}</span>
                 {/* the person first, then when: never cut */}
                 <span className="dmeta">
-                  <span className="dto">{m.lead || m.asks}</span><span aria-hidden="true">·</span><span className="dage">{ago(rowTime(r))}</span>
+                  <span className="dwho">{m.lead || m.asks}</span><span aria-hidden="true">·</span><span className="dage">{ago(rowTime(r))}</span>
                 </span>
                 {/* the product (unless one board is filtered), D-12 and the card id: this line shrinks first, the card id
                     going before the board name */}
@@ -288,27 +292,10 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
 }
 
 function ViewMenu({ views, view, count, onPick, onManage }: { views: DecView[]; view: DecView; count: (v: DecView) => number; onPick: (id: string) => void; onManage: () => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    box.current?.querySelector<HTMLElement>(".pop .mi")?.focus();
-    const d = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", d);
-    return () => document.removeEventListener("mousedown", d);
-  }, [open]);
-  const key = (e: React.KeyboardEvent) => {
-    if (!open) return;
-    if (e.key === "Escape") { e.preventDefault(); setOpen(false); box.current?.querySelector<HTMLElement>(".dview")?.focus(); }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const it = [...(box.current?.querySelectorAll<HTMLElement>(".pop .mi") ?? [])], i = it.indexOf(document.activeElement as HTMLElement);
-      it[(i + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length]?.focus();
-    }
-  };
+  const { open, setOpen, box, btn, onKeyDown } = useMenu();
   return (
-    <div ref={box} className="dvwrap" onKeyDown={key}>
-      <button type="button" className="dview" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><span className="grow ell">{view.name}</span><span className="dn">{count(view)}</span><Icon n="chev" size={12} /></button>
+    <div ref={box} className="dvwrap" onKeyDown={onKeyDown}>
+      <button ref={btn} type="button" className="dview" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><span className="grow ell">{view.name}</span><span className="dn">{count(view)}</span><Icon n="chev" size={12} /></button>
       {open && (
         <div className="pop dvpop" role="menu">
           {views.map((v) => <button key={v.id} type="button" role="menuitemradio" aria-checked={v.id === view.id} className="mi" onClick={() => { onPick(v.id); setOpen(false); }}><span className="grow ell">{v.name}</span><span className="dn">{count(v)}</span></button>)}
@@ -407,6 +394,8 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
   const nav = useNavigate();
   const chat = useChat();
   const [menu, setMenu] = useState(false);
+  const [view, setView] = useState<number | null>(null); // the file viewer (prototype viewFile)
+  const mm = useMenuKeys(menu, () => setMenu(false)); // the ⋯ menu: arrow keys, click outside, Esc back to ⋯ (SPEC §10)
   const [handing, setHanding] = useState(false);
   const [handingSess, setHandingSess] = useState(false);
   const [passing, setPassing] = useState(false);
@@ -478,9 +467,9 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
         {/* a person's question opens the chat list with the decision attached: pick the agent there (prototype chatDec) */}
         <button type="button" className="btn sm ghost" title={`Chat with ${d.from.type === "agent" ? d.from.name : "an agent"} about this decision`} onClick={() => chat.show(d.from.type === "agent" && d.from.id ? d.from.id : null, { type: "decision", id, label: d.title, code: d.card?.ref ?? d.board.prefix })}><Icon n="chat" /><span className="hide-sm">Chat about this</span></button>
         {d.can.answer && d.options.length === 0 && <button type="button" className="btn sm pri" onClick={() => void act("answer", {}, answeredToast(d))}>Mark as answered</button>}
-        <div style={{ position: "relative" }}>
-          <button type="button" className="btn ghost icon sm dmore" aria-label="More actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon n="dots" /></button>
-          {menu && <div className="pop" role="menu" style={{ right: 0, left: "auto", top: "calc(100% + 6px)", width: 200, minWidth: 0, transformOrigin: "top right" }} onKeyDown={(e) => { if (e.key === "Escape") setMenu(false); }}>
+        <div ref={mm.box} style={{ position: "relative" }} onKeyDown={mm.onKeyDown}>
+          <button ref={mm.btn} type="button" className="btn ghost icon sm dmore" aria-label="More actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon n="dots" /></button>
+          {menu && <div className="pop" role="menu" style={{ right: 0, left: "auto", top: "calc(100% + 6px)", width: 200, minWidth: 0, transformOrigin: "top right" }}>
             {open && <button type="button" role="menuitem" className="mi" autoFocus onClick={() => void unreadIt()}>Mark as unread</button>}
             {d.can.reopen && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); void act("reopen", {}, "Reopened. It's waiting on you."); }}>Reopen</button>}
             {d.card && !ws.decisionsOnly && <button type="button" role="menuitem" className="mi" onClick={() => nav(cardHref(d.card!.ref))}>Open card</button>}
@@ -524,10 +513,11 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
         </section>}
         {d.attachments.length > 0 && <section className="dsec box" aria-labelledby="dd-att"><h3 id="dd-att">Attachments · {d.attachments.length}</h3>
           {/* prototype fileTiles: a thumbnail for pictures, the type tile for everything else, then name and size */}
-          <div className="files dfiles">{d.attachments.map((f) => <a key={f.id} className="file" href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${f.fileName}`}>
+          <div className="files dfiles">{d.attachments.map((f, i) => <button key={f.id} type="button" className="file" onClick={() => setView(i)} aria-label={`Open ${f.fileName}`}>
             <span className="th">{f.mime.startsWith("image/") && !f.mime.includes("svg") ? <img src={f.url} alt="" /> : <FtTile name={f.fileName} mime={f.mime} />}</span>
             <span className="nm"><b className="ell">{f.fileName}</b><span className="t1 muted">{f.size ? fsize(f.size) : ""}</span></span>
-          </a>)}</div>
+          </button>)}</div>
+          {view !== null && <Viewer files={viewFiles(d)} at={view} setAt={setView} link={() => decisionHref(d)} />}
         </section>}
         {(d.links?.length ?? 0) > 0 && <section className="dsec box" aria-labelledby="dd-links"><h3 id="dd-links">Links · {d.links?.length ?? 0}</h3><AgentLinks links={d.links ?? []} /></section>}
         <Answer d={d} onAnswer={(b) => act("answer", b, answeredToast(d))} onPass={d.can.reassign && d.to?.id === me ? () => setPassing(true) : undefined} />
@@ -537,6 +527,9 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
     </article>
   );
 }
+
+// a decision's files for the viewer: pictures preview from their signed address; Copy link copies the decision's
+const viewFiles = (d: DecisionDetail): ViewFile[] => d.attachments.map((f) => ({ ...f, previewUrl: f.mime.startsWith("image/") && !f.mime.includes("svg") ? f.url : null }));
 
 function Context({ src }: { src: string }) {
   const parts = useMemo(() => splitRecommendation(src), [src]);
@@ -692,7 +685,7 @@ function Answer({ d, onAnswer, onPass }: { d: DecisionDetail; onAnswer: (b: { op
             </tr>
           ))}
           {(can || other) && <tr className={pick === "other" || other ? "sel" : ""}><th scope="row" colSpan={cols.length + 1}>
-            <label className="dopt">{can && <input type="radio" name={`opt-${d.id}`} value="other" checked={pick === "other"} onChange={() => setPick("other")} />}<span className="okey">…</span><span>Something else{other && <span className="ochosen"><Icon n="check" size={12} /> Chosen</span>}{other && ans?.note && <span className="ansnote">{ans.note}</span>}</span></label>
+            <label className="dopt">{can && <input type="radio" name={`opt-${d.id}`} value="other" checked={pick === "other"} onChange={() => setPick("other")} />}<span>Something else{other && <span className="ochosen"><Icon n="check" size={12} /> Chosen</span>}{other && ans?.note && <span className="ansnote">{ans.note}</span>}</span></label>
           </th></tr>}
         </tbody>
       </table></div>
@@ -721,7 +714,6 @@ export function answerChip(d: Pick<DecisionDetail, "answer" | "options">) {
 // prototype .cform with menPop and cbar: @ suggests the people who can see the board and the asking agent; the paperclip
 // stages files (they upload now and attach when the comment is sent; sending waits for them); ⌘Enter sends
 type Up = { key: string; name: string; size: number; mime: string; done: number; att?: Attachment; failed?: string; ctl?: AbortController };
-type Mention = { id: string; name: string; initials: string; avatarColor: string | null; agent?: boolean };
 const MAX_FILES = 10;
 function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string; onSend: (body: string, attachmentIds: string[]) => Promise<unknown>; onDelete: (id: string) => Promise<void> }) {
   const toast = useToast();
@@ -731,9 +723,10 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
   const [q, setQ] = useState<{ start: number; text: string } | null>(null);
   const [actIdx, setActIdx] = useState(0);
   const ta = useRef<HTMLTextAreaElement>(null), pick = useRef<HTMLInputElement>(null);
-  const people: Mention[] = [...d.people.filter((p) => p.id !== me).map((p) => ({ ...p })), ...(d.from.type === "agent" && d.from.id ? [{ id: d.from.id, name: d.from.name, initials: d.from.initials, avatarColor: null, agent: true }] : [])];
-  const found = q ? people.filter((p) => p.name.toLowerCase().includes(q.text.toLowerCase())) : [];
-  const matches = [...found.filter((p) => !p.agent).slice(0, 5), ...found.filter((p) => p.agent).slice(0, 4)];
+  // the card comment's @ picker (prototype menPop 'dnote'); a decision mention inserts the full name
+  const people: MentionRow[] = [...d.people.filter((p) => p.id !== me).map((p) => ({ ...p, kind: "person" as const, ins: p.name, sub: mentionSub(p) })),
+    ...(d.from.type === "agent" && d.from.id ? [{ id: d.from.id, name: d.from.name, initials: d.from.initials, avatarColor: null, kind: "agent" as const, ins: d.from.name, sub: "Agent" }] : [])];
+  const matches = q ? mentionMatches(people, q.text) : [];
   const setUp = (key: string, p: Partial<Up>) => setUps((u) => u.map((x) => (x.key === key ? { ...x, ...p } : x)));
   const run = async (key: string, file: File) => {
     const ctl = new AbortController();
@@ -764,9 +757,9 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
     const m = /(^|\s)@([^\s@]{0,30})$/.exec(val.slice(0, caret));
     setQ(m ? { start: caret - (m[2]?.length ?? 0) - 1, text: m[2] ?? "" } : null); setActIdx(0);
   };
-  const choose = (p: Mention) => {
+  const choose = (p: MentionRow) => {
     if (!q || !ta.current) return;
-    const caret = ta.current.selectionStart, ins = `@${p.name} `;
+    const caret = ta.current.selectionStart, ins = `@${p.ins} `;
     setV(v.slice(0, q.start) + ins + v.slice(caret)); setQ(null);
     requestAnimationFrame(() => { ta.current?.focus(); ta.current?.setSelectionRange(q.start + ins.length, q.start + ins.length); });
   };
@@ -803,10 +796,7 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
             role="combobox" aria-expanded={!!q && matches.length > 0} aria-controls={`dmen-${d.id}`} aria-autocomplete="list" aria-activedescendant={q && matches[actIdx] ? `dmen-${d.id}-${matches[actIdx]?.id}` : undefined}
             onChange={(e) => { setV(e.target.value); track(e.target.value, e.target.selectionStart); }} onKeyDown={keys} onBlur={() => setTimeout(() => setQ(null), 150)}
             onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); stage([...e.clipboardData.files]); } }} />
-          {q && matches.length > 0 && <ul className="xmenu mentions" role="listbox" id={`dmen-${d.id}`} aria-label="Mention someone">
-            {matches.map((p, i) => <Fragment key={p.id}>{(i === 0 || !!matches[i - 1]?.agent !== !!p.agent) && <li role="presentation" className="mgroup mut sm">{p.agent ? "Agents" : "People"}</li>}
-              <li id={`dmen-${d.id}-${p.id}`} role="option" aria-selected={i === actIdx} className={i === actIdx ? "act" : ""} onMouseDown={(e) => { e.preventDefault(); choose(p); }}><Avatar u={av(p)} size={20} agent={p.agent} />{p.name}{p.agent && <span className="mut sm end">Agent</span>}</li></Fragment>)}
-          </ul>}
+          {q && matches.length > 0 && <MentionPop id={`dmen-${d.id}`} rows={matches} act={actIdx} onPick={choose} />}
         </div>
         {ups.length > 0 && <ul className="staged" aria-label="Files on this comment">{ups.map((x) => {
           const pct = Math.round(x.done * 100), going = !x.att && !x.failed;
@@ -903,6 +893,7 @@ const doneLabel = (d: DecisionDetail) => {
 // the expanded decision (prototype pinFull): context, full context link, options as boxed rows with the agent's pick,
 // files, then Pick an option / Choose X and Discuss
 function PinBody({ d, onAnswer }: { d: DecisionDetail; onAnswer: (b: { option?: string; note?: string }) => Promise<unknown> }) {
+  const [view, setView] = useState<number | null>(null);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const preview = d.context.replace(/[*`_#>]/g, "").replace(/\s+/g, " ").trim();
@@ -918,7 +909,8 @@ function PinBody({ d, onAnswer }: { d: DecisionDetail; onAnswer: (b: { option?: 
           <b>{o.key}</b><span className="grow">{o.label}</span>{o.recommended && <span className="rec">Agent&apos;s pick</span>}
         </button>
       ))}</div>}
-      {d.attachments.length > 0 && <div className="row wrap pinfiles">{d.attachments.map((f) => <a key={f.id} className="chipbtn" href={f.url} target="_blank" rel="noopener noreferrer"><PI n="clip" />{f.fileName}</a>)}</div>}
+      {d.attachments.length > 0 && <div className="row wrap pinfiles">{d.attachments.map((f, i) => <button key={f.id} type="button" className="chipbtn" onClick={() => setView(i)}><PI n="clip" />{f.fileName}</button>)}</div>}
+      {view !== null && <Viewer files={viewFiles(d)} at={view} setAt={setView} link={() => decisionHref(d)} />}
       {d.can.answer && <div className="row pinacts">
         {can && <button type="button" className="btn pri sm" aria-busy={busy || undefined} disabled={busy || !pick} onClick={() => void send()}>{pick ? `Choose ${pick}` : "Pick an option"}</button>}
         <Link to={decisionHref(d)} className="btn sm">Discuss</Link>

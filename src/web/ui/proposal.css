@@ -52,12 +52,13 @@
 /* Linked repository combobox (src/web/ui/repo-field.tsx) */
 .repof{position:relative}
 .repof .in{font-weight:400} /* the field reads as typed text, not as the 500-weight label (prototype repoField) */
-.repolist{position:absolute;left:0;right:0;top:calc(var(--s-lg) + 40px);z-index:5;max-height:240px;overflow:auto;margin:0;padding:var(--s-2xs);list-style:none}
+.rpwrap{position:relative}
+.repolist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;max-height:240px;overflow:auto;margin:0;padding:var(--s-2xs);list-style:none}
 .repolist .mi{display:flex;flex-direction:column;align-items:flex-start;gap:1px;cursor:pointer;min-width:0}
 .repolist .mi>*{max-width:100%}
 .repolist .dlbl{padding:var(--s-xs) var(--s-sm)}
 .repolist .mi.act{background:var(--hov)}
-.repolist .mi.off{cursor:not-allowed;color:var(--mut)}
+.repolist .mi.off{cursor:not-allowed;opacity:.55}
 /* prototype .modal.tiny:has(.rplist): the list may hang below the small dialog */
 dialog.dlg.tiny:has(.repolist){overflow:visible}
 /* v1.3.0: a memory proposal, and the memory entry form it shares with Agents › Memory */

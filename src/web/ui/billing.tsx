@@ -7,12 +7,10 @@ import { useEffect, useState } from "react";
 import type { Billing, SwitchPreview, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
 import { askToUpgrade, cancelPro, goTo, loadBilling, loadSwitchPreview, openPortal, resumePro, setBillingEmail, setEditableBoards, startCheckout, switchInterval, undoSwitch } from "../integration/billing.ts";
-import { Dialog } from "./components/dialogs.tsx";
+import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { Icon, colorVar } from "./components/icons.tsx";
 import { useToast } from "./components/toasts.tsx";
 import { isStaff } from "../../shared/access.ts";
-import { useNavigate } from "react-router";
-import { wsBase } from "../integration/ws-path.ts";
 import "./proposal.css"; // the period toggle (.seg)
 
 const money = (n: number) => "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0 });
@@ -45,7 +43,7 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
     try { await f(); toast(done); later(() => void reload()); } catch (e) { toast(errText(e, fail)); }
   };
   const portal = async () => { try { goTo((await openPortal(ws.id)).url); } catch (e) { toast(errText(e, "Couldn't open the payment page.")); } };
-  const status = free || b.exempt ? null : b.status === "canceling" ? <span className="chip c-n">Ends {fdate(b.currentPeriodEnd ?? Date.now())}</span> : b.status === "past_due" ? <span className="chip c-bad">Payment failed</span> : <span className="chip c-ok">Active</span>;
+  const status = free ? null : b.status === "canceling" ? <span className="chip c-n">Ends {fdate(b.currentPeriodEnd ?? Date.now())}</span> : b.status === "past_due" ? <span className="chip c-bad">Payment failed</span> : <span className="chip c-ok">Active</span>;
   const end = b.currentPeriodEnd ?? new Date().toISOString();
   // never billed (BILLING_EXEMPT_DOMAINS, prototype isNever): plan "Not billed", why (the owner's domain) and when it would stop; nothing to pay or cancel
   if (b.exempt) return (
@@ -57,17 +55,17 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
   const planBox = (
     <div className="box plan">
       <div className="row wrap" style={{ gap: 10 }}><div className="grow"><div className="row" style={{ gap: 8 }}><b style={{ fontSize: 16 }}>{free ? "Free" : "Pro"}</b>{status}</div>
-        <div className="t2 muted" style={{ marginTop: 4 }}>{free ? `${nb} of ${b.freeBoards} boards used · unlimited cards and agents` : b.exempt ? `${pl(seats, "person", "people")} · unlimited boards and cards` : `${iv === "year" ? "Yearly" : "Monthly"} · ${pl(seats, "person", "people")} · ${money(perPeriod(iv))} per ${iv} + tax · ${b.status === "canceling" ? "ends" : "renews"} ${fdate(end)}`}</div>
+        <div className="t2 muted" style={{ marginTop: 4 }}>{free ? `${nb} of ${b.freeBoards} boards used · unlimited cards and agents` : `${iv === "year" ? "Yearly" : "Monthly"} · ${pl(seats, "person", "people")} · ${money(perPeriod(iv))} per ${iv} + tax · ${b.status === "canceling" ? "ends" : "renews"} ${fdate(end)}`}</div>
         {free && <div className="gsbar" style={{ maxWidth: 260 }}><i style={{ width: `${Math.min(100, (nb / b.freeBoards) * 100)}%` }} /></div>}</div>
-        {!b.exempt && <div className="row wrap" style={{ gap: 8 }}>{free ? <button type="button" className="btn pri" onClick={() => setModal("upgrade")}>Upgrade to Pro</button>
+        <div className="row wrap" style={{ gap: 8 }}>{free ? <button type="button" className="btn pri" onClick={() => setModal("upgrade")}>Upgrade to Pro</button>
           : b.status === "canceling" ? <button type="button" className="btn pri" onClick={act(() => resumePro(ws.id), "Pro will renew as usual", "Couldn't keep Pro.")}>Keep Pro</button>
           : b.status === "past_due" ? <button type="button" className="btn pri" onClick={() => void portal()}>Update payment method</button>
           : b.pendingInterval ? <button type="button" className="btn" onClick={act(() => undoSwitch(ws.id), "Yearly billing stays", "Couldn't undo the switch.")}>Keep yearly</button>
-          : <button type="button" className="btn" onClick={() => setModal("switch")}>{iv === "year" ? "Switch to monthly" : "Switch to yearly · 2 months free"}</button>}</div>}</div>
-      {!free && !b.exempt && b.pendingInterval && <p className="t2 muted" style={{ margin: "10px 0 0" }}>Switches to monthly billing on {fdate(end)}: {money(perPeriod("month"))} a month from then. <button type="button" className="lnk2" onClick={act(() => undoSwitch(ws.id), "Yearly billing stays", "Couldn't undo the switch.")}>Undo</button></p>}
+          : <button type="button" className="btn" onClick={() => setModal("switch")}>{iv === "year" ? "Switch to monthly" : "Switch to yearly · 2 months free"}</button>}</div></div>
+      {!free && b.pendingInterval && <p className="t2 muted" style={{ margin: "10px 0 0" }}>Switches to monthly billing on {fdate(end)}: {money(perPeriod("month"))} a month from then. <button type="button" className="lnk2" onClick={act(() => undoSwitch(ws.id), "Yearly billing stays", "Couldn't undo the switch.")}>Undo</button></p>}
     </div>
   );
-  const seatsBox = free || b.exempt ? null : (
+  const seatsBox = free ? null : (
     <div className="box stack" style={{ gap: 6 }}><b className="t2">Who's billed</b><span className="t2 muted">{pl(seats, "person", "people")} (owner, admins and members) at {iv === "year" ? `${money(b.prices.year)} per person a year` : `${money(b.prices.month)} per person a month`}, plus tax. {b.guests ? `${pl(b.guests, "guest")} and ` : ""}{pl(b.agents, "agent")} are free.</span><span className="sample">Adding a member is charged for the rest of the billing period on your next invoice; removing one gives a credit.</span></div>
   );
   // Editable boards: untick one, tick another; the pick saves once it holds 3 again
@@ -83,16 +81,16 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
         <label key={x.id} className="row" style={{ gap: 8, fontSize: 13.5 }}><input type="checkbox" checked={on} disabled={!on && keep.length >= b.freeBoards} onChange={() => pick(x.id, !on)} /><span className="bsq" style={{ background: colorVar(x.color) }} />{x.name}{on ? "" : <> <span className="t1 muted">· read-only</span></>}</label>); })}
     </div>
   ) : null;
-  const payBox = b.exempt || (free && !b.card) ? null : (
+  const payBox = free && !b.card ? null : (
     <div className="box stack" style={{ gap: 10 }}><b className="t2">Payment and invoices</b>
       <div className="row wrap" style={{ gap: 10 }}><span className="t2">{b.card ? `${b.card.brand} ending ${b.card.last4}` : "No payment method"}</span><button type="button" className="btn sm" onClick={() => void portal()}>{b.card ? "Update" : "Add"} payment method</button><button type="button" className="btn sm ghost" onClick={() => void portal()}>Company and tax details</button></div>
       <label className="f" style={{ maxWidth: 360 }}>Billing email<input className="in" type="email" value={email ?? b.billingEmail} onChange={(e) => setEmail(e.target.value)} onBlur={() => { if (email !== null && email.trim() && email.trim() !== b.billingEmail) void setBillingEmail(ws.id, email.trim()).then(() => { toast("Billing email saved"); void reload(); }, (e: unknown) => toast(errText(e, "Couldn't save the billing email."))); }} /><span className="sample">Invoices and payment problems go here and to the owner.</span></label>
-      {b.invoices.length ? <div className="scroll" style={{ margin: "0 -4px" }}><table className="tbl invtbl"><thead><tr><th>Date</th><th>Description</th><th>Amount, incl. tax</th><th>Status</th><th></th></tr></thead><tbody>{b.invoices.map((i) => (
+      {b.invoices.length ? <div className="tblwrap" style={{ margin: "0 -4px" }}><table className="tbl invtbl"><thead><tr><th>Date</th><th>Description</th><th>Amount, incl. tax</th><th>Status</th><th></th></tr></thead><tbody>{b.invoices.map((i) => (
         <tr key={i.id}><td>{fdate(i.date)}</td><td>{i.description}</td><td>{money(i.amount)}</td><td>{i.status === "paid" ? <span className="chip c-ok">Paid</span> : i.status === "failed" ? <span className="chip c-bad">Failed</span> : <span className="chip c-n">{i.status === "credit" ? "Credit" : "Open"}</span>}</td><td style={{ textAlign: "right" }}>{i.pdf && <a className="btn sm ghost" href={i.pdf} target="_blank" rel="noopener noreferrer">PDF</a>}</td></tr>
       ))}</tbody></table></div> : <span className="t2 muted">No invoices yet.</span>}
     </div>
   );
-  const cancelBox = free || b.exempt || b.status === "canceling" ? null : (
+  const cancelBox = free || b.status === "canceling" ? null : (
     <div className="box stack" style={{ gap: 6 }}><b className="t2">Cancel Pro</b><span className="t2 muted">{`Pro stays active until ${fdate(end)}. Then ${ws.name} moves to Free: everything stays, but only ${b.freeBoards} boards stay editable.`}</span>
       <div>{b.canCancel ? <button type="button" className="btn" onClick={() => setModal("cancel")}>Cancel subscription</button> : <><button type="button" className="btn" disabled>Cancel subscription</button><span className="t1 muted" style={{ marginLeft: 8 }}>Only the owner can cancel.</span></>}</div></div>
   );
@@ -107,7 +105,7 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
 }
 
 // Upgrade (prototype upgradeModal step 1); "Continue to payment" opens Stripe Checkout (step 2 is Stripe's own page)
-export function UpgradeDialog({ ws, b, onClose }: { ws: WorkspaceRef; b: Pick<Billing, "seats" | "prices">; onClose: () => void }) {
+export function UpgradeDialog({ ws, b, onClose }: { ws: Pick<WorkspaceRef, "id" | "name">; b: Pick<Billing, "seats" | "prices">; onClose: () => void }) {
   const [iv, setIv] = useState<"month" | "year">("month");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -208,15 +206,28 @@ export function BillingBanner({ ws, onSettings }: { ws: WorkspaceRef; onSettings
   return null;
 }
 
-// at the Free board limit (prototype upgradeBox): the owner and admins go to Billing; members ask them (a bell notice)
-export function UpgradeButton({ ws, onGo }: { ws: Pick<WorkspaceRef, "id" | "role">; onGo?: () => void }) {
+// at the Free board limit (prototype upgradeBox): the owner and admins get "You've used your 3 free boards" with the
+// price plus tax, then See Pro opens the Upgrade dialog (§11k item 1); members ask them (a bell notice)
+export function UpgradeButton({ ws }: { ws: Pick<WorkspaceRef, "id" | "role" | "name"> }) {
   const toast = useToast();
-  const nav = useNavigate();
   const [asked, setAsked] = useState(false);
-  if (isStaff(ws.role)) return <button type="button" className="btn sm" onClick={() => { onGo?.(); nav(`${wsBase()}?settings=billing`); }}>Upgrade</button>;
+  const [b, setB] = useState<Billing | null>(null);
+  const [step, setStep] = useState<null | "prompt" | "upgrade">(null);
+  if (isStaff(ws.role)) {
+    const open = async () => { try { setB(await loadBilling(ws.id, true)); setStep("prompt"); } catch (e) { toast(errText(e, "Couldn't load billing.")); } };
+    return <>
+      <button type="button" className="btn sm" onClick={() => void open()}>Upgrade</button>
+      {b && <ConfirmDialog open={step === "prompt"} safe title={`You've used your ${b.freeBoards} free boards`} okLabel="See Pro" onCancel={() => setStep(null)} onOk={() => setStep("upgrade")}
+        body={`Pro gives this workspace unlimited boards. Everything else stays the same. ${money(b.prices.month)} per person a month, or ${money(b.prices.year)} a year, plus tax. Guests and agents are free.`} />}
+      {b && step === "upgrade" && <UpgradeDialog ws={ws} b={b} onClose={() => setStep(null)} />}
+    </>;
+  }
   const ask = async () => { try { await askToUpgrade(ws.id); setAsked(true); toast("Asked the owner and admins to upgrade"); } catch (e) { toast(errText(e, "Couldn't ask. Try again later.")); } };
   return <button type="button" className="btn sm" disabled={asked} onClick={() => void ask()}>Ask to upgrade</button>;
 }
+
+// the plan as the switcher and Settings › Workspace name it (prototype planLabel; SPEC §11k "Not billed")
+export const planName = (p: "free" | "pro" | "exempt") => (p === "pro" ? "Pro" : p === "exempt" ? "Not billed" : "Free");
 
 // " · adds 1 seat ($10 a month, prorated)" / " · frees 1 seat (prorated credit on the next invoice)" on Pro, else ""
 export function useSeatNote(ws: WorkspaceRef, on: boolean) {
@@ -225,5 +236,6 @@ export function useSeatNote(ws: WorkspaceRef, on: boolean) {
   const pro = !!b && b.plan === "pro" && !b.exempt;
   const iv = b?.interval ?? "month";
   const note = (n: number) => !pro || !b ? "" : ` · ${n > 0 ? "adds" : "frees"} 1 seat (${n > 0 ? `${money(b.prices[iv])} a ${iv}, prorated` : "prorated credit on the next invoice"})`;
-  return Object.assign(note, { pro });
+  // the price one more member or admin adds, for the invite form ("$10 a month")
+  return Object.assign(note, { pro, price: pro && b ? `${money(b.prices[iv])} a ${iv}` : "" });
 }

@@ -5,7 +5,8 @@
 // only hides what can't work.
 import { InlineLoad, LoadError, Pending } from "./loading.tsx";
 import { useLive } from "../integration/live.ts";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FREE_BOARDS } from "../../shared/boards.ts";
 import { undoCopy } from "./lib/undo-copy.ts";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { Invitation, Me, Member, Role, SlackChannelPage, SlackMapping, SlackSettings, Theme, WorkspaceRef } from "../integration/types.ts";
@@ -21,7 +22,7 @@ import { EMAIL, Field, Form, PwField, Select, raw, useForm, val } from "./compon
 import type { UndoRef } from "./components/toasts.tsx";
 import { ThemeMini, setCurrentWs } from "./shell.tsx";
 import { NotificationSettings } from "./notify-settings.tsx";
-import { BillingTab, useSeatNote } from "./billing.tsx";
+import { BillingTab, planName, useSeatNote } from "./billing.tsx";
 import { DataPrivacy } from "./data-privacy.tsx";
 import { ImportBox, RecentImports, TrelloKeyBox } from "./import.tsx";
 import { ago } from "./activity.tsx";
@@ -83,7 +84,7 @@ export function Settings({ ws, me, tab, onTab, onClose, onChanged, githubRefused
           {cur === "account" && <Account ws={ws} me={me} onChanged={onChanged} ask={setConfirm} />}
           {cur === "notifications" && <><h2>Notifications</h2><p className="t2 muted" style={{ margin: 0 }}>Yours, in every workspace you’re in. Everything shows in the bell; pick what also comes by email and Slack.</p>
             <NotificationSettings admin={me.workspaces.some((w) => isStaff(w.role))} ws={ws} me={me.user.id} zone={me.user.timeZone ?? browserZone() ?? "UTC"} onChanged={onChanged} onZone={toZone} onSlackTab={staff ? () => onTab("slack") : undefined} /></>}
-          {cur === "workspace" && <WorkspaceTab ws={ws} me={me} onChanged={onChanged} ask={setConfirm} onClose={onClose} />}
+          {cur === "workspace" && <WorkspaceTab ws={ws} me={me} onChanged={onChanged} ask={setConfirm} onClose={onClose} onBilling={() => onTab("billing")} />}
           {cur === "billing" && <BillingTab ws={ws} />}
           {cur === "members" && <Members ws={ws} me={me} ask={setConfirm} />}
           {cur === "webhooks" && <WebhooksSection ws={ws} />}
@@ -297,11 +298,14 @@ function ShortName({ ws, onChanged, disabled }: { ws: WorkspaceRef; onChanged: (
   );
 }
 
-function WorkspaceTab({ ws, me, onChanged, ask, onClose }: { ws: WorkspaceRef; me: Me; onChanged: () => Promise<unknown>; ask: (c: Confirm) => void; onClose: () => void }) {
+function WorkspaceTab({ ws, me, onChanged, ask, onClose, onBilling }: { ws: WorkspaceRef; me: Me; onChanged: () => Promise<unknown>; ask: (c: Confirm) => void; onClose: () => void; onBilling: () => void }) {
   const toast = useToast();
   const nav = useNavigate();
   const f = useForm();
   const staff = isStaff(ws.role);
+  // the plan box's board count comes with the session: refresh it once when the tab opens
+  const fresh = useRef(onChanged);
+  useEffect(() => { if (me.config.billing) void fresh.current(); }, [ws.id, me.config.billing]);
   const [color, setColor] = useState(ws.color);
   const save = () => { const name = val(f.ref.current, "name"); void f.run({ name: !name && "Name your workspace." }, async () => { await updateWorkspace(ws.id, { name, color }); await onChanged(); toast("Workspace saved"); }, ["name"]); };
   const gone = async (msg: string) => {
@@ -315,6 +319,10 @@ function WorkspaceTab({ ws, me, onChanged, ask, onClose }: { ws: WorkspaceRef; m
   return (<>
     <h2 id="w-gen">Workspace</h2>
     <AdminNote ws={ws} />
+    {/* prototype settings Workspace: the plan box (billing on); Manage billing for the owner and admins */}
+    {me.config.billing && ws.plan && <div className="box row wrap" style={{ gap: "var(--s-lg)" }}><div className="grow"><b className="t2">{planName(ws.plan)} plan</b>
+      <div className="t2 muted">{ws.plan !== "free" ? "Unlimited boards, cards and agents" : `${ws.planBoards !== undefined ? `${ws.planBoards} of ${FREE_BOARDS} boards · ` : ""}unlimited cards and agents · files up to 10 MB each`}</div></div>
+      {staff && <button type="button" className="btn" onClick={onBilling}>Manage billing</button>}</div>}
     <Form form={f} onSubmit={save} prefix="ws" className="stack">
       <div style={{ maxWidth: 360 }}><Field name="name" label="Name" defaultValue={ws.name} maxLength={60} disabled={!staff} /></div>
       <div><span className="flabel" id="w-col">Colour</span><div className="swrow" role="group" aria-labelledby="w-col">{COLORS.map((c) => <button key={c} type="button" className="sw" style={{ background: c }} aria-pressed={c.toLowerCase() === color.toLowerCase()} aria-label={`Colour ${c}`} disabled={!staff} onClick={() => setColor(c)} />)}</div></div>
@@ -416,7 +424,7 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
         })}
         {staff && data.invitations.map((i) => (
           <tr key={i.id}>
-            <td><div className="who"><span className="av" style={{ background: "var(--sunk)", color: "var(--sub)" }} aria-hidden="true"><Icon n="mail" size={13} /></span><div style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip c-n" title="Hasn't joined yet.">Invited</span><div className="t1 muted">{left(i) ? `Expires in ${left(i)} day${left(i) === 1 ? "" : "s"}` : "Expired"}</div></div></div></td>
+            <td><div className="who"><span className="av" style={{ background: "var(--sunk)", color: "var(--sub)" }} aria-hidden="true"><Icon n="mail" size={13} /></span><div style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip c-n" title={i.role === "guest" ? "Hasn't joined yet." : "Hasn't joined yet. Not billed until they do."}>Invited</span><div className="t1 muted">{left(i) ? `Expires in ${left(i)} day${left(i) === 1 ? "" : "s"}` : "Expired"}</div></div></div></td>
             <td><span className="chip c-n">{ROLE_LABEL[i.role]}</span></td>
             <td className="acts"><button type="button" className="btn sm ghost" onClick={() => resend(i)}>{left(i) ? "Resend" : "Send again"}</button><button type="button" className="btn sm ghost danger" onClick={() => revoke(i)}>Revoke</button></td>
           </tr>
@@ -441,6 +449,7 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
           <Field name="email" label="Email" type="email" placeholder="name@company.com" />
           <div className="f"><span aria-hidden="true">Role</span><Select label="Role" value={newRole} onChange={setNewRole} options={[{ value: "member" as const, label: "Member" }, ...(can(ws.role, "inviteMembers", { newRole: "admin" }) ? [{ value: "admin" as const, label: "Admin" }] : []), { value: "guest" as const, label: "Guest" }]} /></div>
           {newRole === "guest" && <div className="f"><span aria-hidden="true">Board</span><Select label="Board" value={guestBoard} onChange={setGuestBoard} options={[{ value: "", label: "Pick a board" }, ...guestBoardOpts(boards ?? [])]} />{f.errors.board && <span className="ferr" role="alert">{f.errors.board}</span>}<span className="t1 muted">Guests see only the boards they’re added to. Add more later from each board’s Share.</span></div>}
+          {seatNote.pro && <span className="sample full">On Pro, each new member or admin adds {seatNote.price} (prorated on the next invoice). Guests are free.</span>}
           <button className="btn pri" disabled={f.busy}>Send invite</button>
         </Form>
       </section>

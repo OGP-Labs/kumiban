@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Inputs (prototype components/inputs.js): forms with inline errors, fields, password field, the designed Select.
+import { enabledFrom } from "../lib/menu-keys.ts";
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
 import { ApiErr } from "../../integration/errors.ts";
@@ -73,7 +74,7 @@ export function PwField({ name, label, auto, extra, hint, show, setShow, ...rest
         <input id={id} name={name} className="in" type={show ? "text" : "password"} autoComplete={auto} aria-invalid={err ? true : undefined} aria-describedby={describedBy} {...rest} />
         <button type="button" className="pwt" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}>{show ? "Hide" : "Show"}</button>
       </span>
-      {hint && !err && <span id={`${id}-hint`} className="hint">{hint}</span>}
+      {hint && !err && <span id={`${id}-hint`} className="sample">{hint}</span>}
       {err && <span id={`${id}-err`} className="ferr"><Icon n="alert" size={14} />{err}</span>}
     </div>
   );
@@ -89,9 +90,9 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // aria-haspopup="listbox"; ↑/↓ move, Enter/Space pick, Esc closes, a typed letter jumps.
 // group: a heading shown above the first option of each run with that group (like an <optgroup>); disabled: shown, not pickable (1.4.0)
 export interface SelectOption<T extends string> { value: T; label: string; sub?: ReactNode; lead?: ReactNode; group?: string; disabled?: boolean }
-export function Select<T extends string>({ value, options, onChange, label, disabled, small, bare, trigger, heading, footer, className = "", title }: {
+export function Select<T extends string>({ value, options, onChange, label, disabled, small, bare, trigger, heading, footer, className = "", title, invalid, describedBy }: {
   value: T; options: SelectOption<T>[]; onChange: (v: T) => void; label: string; disabled?: boolean; small?: boolean; bare?: boolean
-  trigger?: ReactNode; heading?: string; footer?: ReactNode; className?: string; title?: string
+  trigger?: ReactNode; heading?: string; footer?: ReactNode; className?: string; title?: string; invalid?: boolean; describedBy?: string
 }) {
   const [open, setOpen] = useState(false);
   const [act, setAct] = useState(0);
@@ -114,9 +115,9 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   const pick = (i: number) => { const o = options[i]; if (o?.disabled) return; if (o) onChange(o.value); setOpen(false); btn.current?.focus(); };
   const key = (e: React.KeyboardEvent) => {
     if (!open) { if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); show(); } return; }
-    if (e.key === "ArrowDown") { e.preventDefault(); setAct((a) => Math.min(options.length - 1, a + 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setAct((a) => Math.max(0, a - 1)); }
-    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); setAct(e.key === "Home" ? 0 : options.length - 1); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setAct((a) => enabledFrom(options, a + 1, 1, a)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAct((a) => enabledFrom(options, a - 1, -1, a)); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); setAct((a) => (e.key === "Home" ? enabledFrom(options, 0, 1, a) : enabledFrom(options, options.length - 1, -1, a))); }
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(act); }
     else if (e.key === "Escape" || e.key === "Tab") { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } setOpen(false); }
     else if (e.key.length === 1) { const i = options.findIndex((o) => o.label.toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) setAct(i); }
@@ -126,7 +127,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   return (
     <div className={`xsel${bare ? " bare" : ""} ${className}`} ref={box}>
       <button ref={btn} type="button" className={bare ? "xbare" : `in${small ? " sm" : ""}`} aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${cur?.label ?? ""}`} aria-controls={open ? id : undefined}
-        aria-activedescendant={open ? `${id}-${act}` : undefined} disabled={disabled} title={title} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
+        aria-activedescendant={open ? `${id}-${act}` : undefined} disabled={disabled} title={title} aria-invalid={invalid || undefined} aria-describedby={describedBy} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
         {trigger ?? <span>{cur?.label}</span>}<Icon n="chev" size={bare ? 12 : 14} />
       </button>
       {open && (

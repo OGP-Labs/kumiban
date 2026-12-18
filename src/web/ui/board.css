@@ -130,7 +130,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .addform .row{margin-top:var(--s-xs);gap:var(--s-xs)}
 .colm.addl{flex-direction:column;align-self:flex-start;min-height:0;background:color-mix(in srgb,var(--panel) 55%,transparent);box-shadow:none}
 .addl .in{width:100%;border-color:transparent;background:transparent}
-.addl .in:hover{border-color:var(--line2)}.addl .in:focus{border-color:var(--acc);background:var(--panel)}
+.addl .in:hover{border-color:var(--line2)}.addl .in:focus{background:var(--panel)}
 .isboard.bgdark .colm.addl,:root.t-dark .isboard.bglight .colm.addl{background:color-mix(in srgb,var(--on-bg) 24%,transparent)}
 .isboard.bgdark .addl .in:not(:focus),:root.t-dark .isboard.bglight .addl .in:not(:focus){color:var(--on-bg)}
 .isboard.bgdark .addl .in:not(:focus)::placeholder,:root.t-dark .isboard.bglight .addl .in:not(:focus)::placeholder{color:color-mix(in srgb,var(--on-bg) 90%,transparent)}
@@ -283,7 +283,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .wflow .wfon{gap:var(--s3);align-items:flex-start}
 .wflow .wfon input{margin-top:3px}
 .wflow .wfrow{display:grid;grid-template-columns:1fr 180px;gap:var(--s-md);align-items:center;padding:var(--s-sm) 0;border-top:1px solid var(--line)}
-.wflow .wfrow select{width:100%}
+.wflow .wfrow .xsel{width:100%}
 @media (max-width:520px){.wflow .wfrow{grid-template-columns:1fr}}
 .wflow .wfadopt{border:0;border-top:1px solid var(--line);padding:var(--s3) 0 0;margin:0;display:flex;flex-direction:column;gap:var(--s2)}
 .wflow .wfadopt label{gap:var(--s2)}

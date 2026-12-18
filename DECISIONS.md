@@ -685,3 +685,11 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-17 (1.20.0) Muting is filtered where the bell's row is made, so email and Slack DMs (which follow the rows) stop with it; a notification made before the mute can still send.
 - 2026-12-17 (1.20.0) A card with several pull request links shows the newest one on its face; the card detail still lists them all.
 - 2026-12-17 (1.20.0) Tax shows as "tax" without a name or rate (Stripe gives the amount, not "VAT 21%", without another call); Switch to yearly shows the tax amount from Stripe's preview when there is one.
+- 2026-12-18 (1.20.2) The billing banner, verify banner and read-only tag keep their 10 px and 5 px radii as literals: no token equals 10 px in every theme (`--r-card` is 6 px in Crisp, 12 px in Warm), and the prototype draws them at 10 px everywhere.
+- 2026-12-18 (1.20.2) `.t1`, `.t2` and `.sample` moved to the shared base styles; `.sample` keeps `margin:0` because the app renders it as a `<p>`, while the prototype's helper lines are spans.
+- 2026-12-18 (1.20.2) A decision's files open in the card's file viewer; Copy link there copies the decision's address (a decision has no per-file link), and Download uses the file's signed address.
+- 2026-12-18 (1.20.2) The decision discussion uses the card comment's @ picker; a decision mention still inserts the full name (the card comment inserts the first name), as before.
+- 2026-12-18 (1.20.2) Settings › Workspace refreshes the session once on opening so the plan box's "N of 3 boards" is current; members see the count, guests see the plan without it.
+- 2026-12-18 (1.20.2) The free-boards prompt loads the prices when Upgrade is clicked, so it shows the server's prices, not fixed amounts; if billing can't load it says so and stays put.
+- 2026-12-18 (1.20.2) A sign-in request that fails to load for a reason other than "not found" shows the load error with Try again, not "This link has expired".
+- 2026-12-18 (1.20.2) The design drift test compares colours only where design/shared.css overrides itself, and margins only as side indents: the prototype's other margins depend on centred, width-capped containers the app lays out differently, so a blanket margin check would flag layout that is correct.

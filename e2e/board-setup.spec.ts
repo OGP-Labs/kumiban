@@ -30,7 +30,7 @@ test("Agent workflow: inferred map, off switch, save, and the agent's move in th
   await expect(map.locator(".wa")).toHaveText([/Doing/, /AI Review/, /PR Review/]);
   await expect(map.locator(".po")).toHaveText([/Prod Review/, /Done/]);
   await expect(dlg.getByText("Outlined: agents move cards into it. Dashed: people only.")).toBeVisible();
-  await expect(dlg.getByLabel(/^Working/)).toHaveValue(lists.find((l) => l.name === "Doing")!.id);
+  await expect(dlg.getByRole("button", { name: "Working: Doing" })).toBeVisible(); // the stage pickers are the custom Select (1.20.2)
   // the template stores its mapping, so it reads as saved; Use list names goes back to the guess
   await expect(dlg.getByText("Saved for this board.")).toBeVisible();
   await dlg.getByRole("button", { name: "Use list names" }).click();
@@ -39,7 +39,7 @@ test("Agent workflow: inferred map, off switch, save, and the agent's move in th
   await expect(dlg.getByText("Guessed from the list names. Save to keep it even if lists are renamed.")).toBeVisible();
   // off switch: the pickers turn off, and saving says so
   await dlg.getByRole("switch", { name: /Move cards as agents work/ }).uncheck();
-  await expect(dlg.getByLabel(/^Working/)).toBeDisabled();
+  await expect(dlg.getByRole("button", { name: /^Working: / })).toBeDisabled();
   await dlg.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Agent workflow is off.")).toBeVisible();
   await page.getByRole("button", { name: "Board menu" }).click();

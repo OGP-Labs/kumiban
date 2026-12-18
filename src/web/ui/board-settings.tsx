@@ -84,7 +84,7 @@ export function WorkflowDialog({ board, lists, onClose, onSaved }: { board: Boar
   return (
     <Dialog open onClose={onClose} title="Agent workflow" className="sheet narrow">
       <form className="dlgb wflow" onSubmit={(e) => { e.preventDefault(); void save(!board.workflow && JSON.stringify(w) === JSON.stringify(effectiveWorkflow(null, lists)) ? undefined : w); }}>
-        <label className="row wfon"><input type="checkbox" role="switch" checked={w.on} onChange={(e) => setW({ ...w, on: e.target.checked })} /> <span><b>Move cards as agents work</b><span className="small muted" style={{ display: "block" }}>When an agent reports what it’s doing, Kumiban moves its card to the matching list. A card never moves backwards, and stays put for 10 minutes after a person moves it back.</span></span></label>
+        <label className="row wfon"><input type="checkbox" role="switch" className="swi" checked={w.on} onChange={(e) => setW({ ...w, on: e.target.checked })} /> <span><b>Move cards as agents work</b><span className="small muted" style={{ display: "block" }}>When an agent reports what it’s doing, Kumiban moves its card to the matching list. A card never moves backwards, and stays put for 10 minutes after a person moves it back.</span></span></label>
         {/* the board's lists in order; outlined = an agent stage moves cards into it, dashed = people only */}
         <div className="wfmap" role="list" aria-label="How cards move">{flowMap(w, lists).map((x, i) => (
           <Fragment key={x.id}>{i > 0 && <Icon n="chevr" size={12} />}<span role="listitem" className={x.kind} title={x.title || undefined}>{x.name}{x.title && <span className="sr"> ({x.title})</span>}</span></Fragment>
@@ -92,11 +92,9 @@ export function WorkflowDialog({ board, lists, onClose, onSaved }: { board: Boar
         <span className="small muted wfkey">Outlined: agents move cards into it. Dashed: people only.</span>
         <div>{STAGES.map((st) => (
           <div key={st} className="wfrow">
-            <label htmlFor={`wf-${st}`}><b>{STAGE_NAME[st]}</b><span className="small muted" style={{ display: "block" }}>{HINT[st]}</span></label>
-            <select id={`wf-${st}`} className="in" disabled={!w.on} aria-invalid={problem && st === "people_only" ? true : undefined} aria-describedby={problem && st === "people_only" ? "wf-problem" : undefined} value={w[st] ?? ""} onChange={(e) => setW({ ...w, [st]: e.target.value || null })}>
-              <option value="">None</option>
-              {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
+            <div><b>{STAGE_NAME[st]}</b><span className="small muted" style={{ display: "block" }}>{HINT[st]}</span></div>
+            <Select small label={STAGE_NAME[st]} disabled={!w.on} invalid={!!problem && st === "people_only"} describedBy={problem && st === "people_only" ? "wf-problem" : undefined} value={w[st] ?? ""} onChange={(v) => setW({ ...w, [st]: v || null })}
+              options={[{ value: "", label: "None" }, ...lists.map((l) => ({ value: l.id, label: l.name }))]} />
           </div>
         ))}</div>
         {problem && <p className="ferr wferr" role="alert" id="wf-problem"><Icon n="alert" size={14} /><span>{problem}</span></p>}
@@ -161,7 +159,7 @@ export function RepoDialog({ board, ws, onClose, onSaved }: { board: BoardRef; w
   return (
     <Dialog open onClose={onClose} title="Linked repository" className="sheet tiny">
       <form className="dlgb" onSubmit={(e) => { e.preventDefault(); void save(v.trim() || null); }}>
-        <p className="t2 muted" style={{ margin: 0 }}>Agent sessions running in this repository show on <b>{board.name}</b>, and their questions land here.</p>
+        <p className="t2 muted" style={{ margin: 0 }}>Agent sessions running in this repository show as working on <b>{board.name}</b>, are labelled “agent · {board.name}”, and their questions go to this board by default.</p>
         <RepoField ws={ws} value={v} onChange={(x) => { setV(x); setErr(""); }} boardId={board.id} autoFocus err={err || null} />
         <div className="row" style={{ gap: 8 }}>{board.repo && <button type="button" className="btn ghost danger" disabled={busy} onClick={() => void save(null)}>Unlink</button>}<span className="grow" /><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn pri" aria-busy={busy || undefined} disabled={busy}>Save</button></div>
       </form>

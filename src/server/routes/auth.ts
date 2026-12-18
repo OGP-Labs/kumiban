@@ -16,6 +16,7 @@ import { resetEmail, verifyEmail } from "../email/index.ts";
 import { emailChangeConfirmEmail, emailChangedEmail, passwordChangedEmail, welcomeEmail } from "../email/account.ts";
 import { inBackground, sendQuiet } from "../email/send.ts";
 import { createWorkspace, slugField } from "./workspaces.ts";
+import { liveBoardsOf, planOf } from "../billing.ts";
 
 const VERIFY_MS = 24 * 3600e3, RESET_MS = 3600e3;
 const MIN = 60e3, HOUR = 3600e3;
@@ -67,7 +68,14 @@ export async function meFor(d: Deps, u: User) {
   const [answered] = await d.db.select({ id: decisions.id }).from(decisions).where(and(eq(decisions.answeredByType, "user"), eq(decisions.answeredById, u.id))).limit(1);
   const [chatted] = await d.db.select({ id: dmMessages.id }).from(dmMessages).where(and(eq(dmMessages.userId, u.id), eq(dmMessages.sender, "user"))).limit(1);
   const used = [...(answered ? ["dec", "decchip"] : []), ...(chatted ? ["chat"] : [])];
-  return { user: publicUser(u), tipsUsed: used, workspaces: ws, config: { billing: d.env.billingEnabled, sourceUrl: d.env.sourceUrl } };
+  // billing on: each workspace's plan for the switcher and Settings › Workspace (prototype planLabel), and on Free its
+  // live board count ("2 of 3 boards"), not for guests; only workspaces this person is a member of
+  const withPlan = d.env.billingEnabled ? await Promise.all(ws.map(async (w) => {
+    const p = await planOf(d, w.id);
+    const plan = p?.exempt ? "exempt" as const : p?.plan ?? "free";
+    return { ...w, plan, ...(plan === "free" && w.role !== "guest" ? { planBoards: (await liveBoardsOf(d.db, w.id)).length } : {}) };
+  })) : ws;
+  return { user: publicUser(u), tipsUsed: used, workspaces: withPlan, config: { billing: d.env.billingEnabled, sourceUrl: d.env.sourceUrl } };
 }
 
 export async function newUser(c: C, v: { name: string; email: string; password: string | null; verified: boolean }): Promise<User> {

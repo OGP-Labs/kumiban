@@ -77,5 +77,5 @@ test("an invite link works once and joins with the invited role", async ({ brows
   expect(r.status).toBeGreaterThanOrEqual(400);
   const page = await (await context(browser)).newPage();
   await page.goto(`/invite/${lee.token}`);
-  await expect(page.getByRole("heading").first()).toContainText(/used|expired|doesn't work|no longer/i);
+  await expect(page.getByRole("heading").first()).toContainText(/used|expired|doesn[’']t work|no longer/i);
 });

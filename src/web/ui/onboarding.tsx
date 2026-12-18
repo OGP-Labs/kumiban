@@ -122,7 +122,7 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
                 <Select label={`Role for teammate ${i + 1}`} value={roles[i] ?? "member"} options={[{ value: "member", label: "Member" }, { value: "admin", label: "Admin" }]} onChange={(v) => setRoles((r) => r.map((x, j) => (j === i ? v : x)))} />
               </div>
             ))}
-            <span className="hint">Admins can manage people, agents and settings. Add guests later from a board's Share menu.</span>
+            <span className="sample">Admins can manage people, agents and settings. Add guests later from a board's Share menu.</span>
             <button className="btn pri big" disabled={f.busy}>Send invites</button>
             <button type="button" className="btn ghost big" onClick={() => onStep(3)}>Skip for now</button>
           </Form>

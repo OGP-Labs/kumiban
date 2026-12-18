@@ -79,16 +79,21 @@ export function signupLinks(html: string, allow: boolean) {
 }
 
 // Contact: with CONTACT_EMAIL, "Book a demo" and the footer's "Contact" mail that address and the
-// data-no-contact stand-ins go; without it, the mailto links go and the stand-ins show ("See the code on GitHub",
-// "Questions on GitHub"). No mailto: and no placeholder address is left either way.
+// data-no-contact stand-ins go; without it, the mailto links go and the stand-ins right after them show ("See the code on
+// GitHub", "Questions on GitHub"). No mailto: and no placeholder address is left either way.
 const MAIL = /<a href="mailto:[^"?]*@kumiban\.example(\?[^"]*)?"([^>]*)>([^<]*)<\/a>\n?/g;
 const STAND_IN = /<a ([^>]*?)\s*\bhidden data-no-contact\b([^>]*)>([^<]*)<\/a>(\n?)/g;
 export function contactLinks(html: string, email: string) {
   if (email) return html
     .replace(MAIL, (m, q: string | undefined, rest: string, label: string) => `<a href="mailto:${attr(email)}${q ?? ""}"${rest}>${label}</a>${m.endsWith("\n") ? "\n" : ""}`)
     .replace(STAND_IN, "");
-  return html.replace(MAIL, "").replace(STAND_IN, (_m, a: string, b: string, label: string, nl: string) => `<a ${a}${b}>${label}</a>${nl}`);
+  // a stand-in shows only in place of the mail link right before it: with the invite form on, "Request an invite" points
+  // at the form instead and its stand-in goes too (else "Host it yourself" sits beside it as a second primary button)
+  const gone = html.replace(MAIL, GONE);
+  return gone.replace(AFTER_GONE, (_m, before: string | undefined, a: string, b: string, label: string, nl: string) => (before === undefined ? "" : `${before}<a ${a}${b}>${label}</a>${nl}`)).replaceAll(GONE, "");
 }
+const GONE = "\u0000";
+const AFTER_GONE = new RegExp(`(${GONE}\\s*)?${STAND_IN.source}`, "g");
 
 // Request an invite (1.18.0; the design's section since 1.20.0): the landing design file holds the section as hidden
 // #request-invite with its state blocks; the comment above it is the contract. Form on (inviteRequestsOn: invite-only, both

@@ -6,6 +6,52 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.20.2 — 2026-12-18
+
+Fixes from a file-by-file UI/UX audit of every screen against the prototype and SPEC §10: broken board links, menus without keyboard support, accent where it doesn't belong, missing states and smaller drift.
+
+Board links and menus:
+- `Code` **Copy board** (sidebar and tile menu, board menu), **Undo** after moving a board to another workspace and **Undo** after archiving opened `/w/<ws>/boards/<id>`, which is the in-app 404. They open the board's readable address (`boardHref`); Undo after a move uses the prefix the server returns, since moving back can change it (`src/web/ui/boards.tsx`, `board.tsx`). Both Copy board menus toast "Board duplicated".
+- `Code` **One menu behaviour** (SPEC §10 "menus support arrow keys and Esc"): `useMenu` moved to `src/web/ui/components/menus.tsx` (with `useMenuKeys` for menus sharing one open state); the shell's and the board's copies are gone. The card's Move card, Card actions, Add to card, Priority and Owner popovers and the decision ⋯ menu now move with ↑/↓, close on a click outside, and Esc returns focus to their button (`card-detail.tsx`, `decisions.tsx`; the decisions view picker uses it too). Pure steps in `src/web/ui/lib/menu-keys.ts`.
+- `Code` The custom Select's ↑/↓/Home/End skip disabled options (`components/inputs.tsx`); it can carry `aria-invalid` and `aria-describedby`.
+
+Shell, Home and boards:
+- `Code` The workspace switcher reads "Role · Free/Pro/Not billed" when billing is on, and Settings › Workspace has the prototype's plan box ("N of 3 boards · …", Manage billing for the owner and admins). `GET /api/me` adds `plan` (and `planBoards` on Free, not for guests) to each of the person's workspaces when billing is on (`src/server/routes/auth.ts`, `shell.tsx`, `settings.tsx`, `billing.tsx` `planName`).
+- `Code` Read-only boards (Free over its limit) show no list ⋯ menu and no complete ring on cards, as the prototype hides them (`board.tsx`).
+- `Code` Archived boards dialog: the prototype's body padding, board names at 500, and the loading rows (`home.tsx`, `shell.css`). Archived items: a failed load shows the error with Try again instead of "No archived cards" (`board-share.tsx`). Move to another workspace shows loading rows (`board-move.tsx`). The activity drawer's empty line uses `.empty` (`activity.tsx`).
+- `Code` Search: the Actions show while results load and when the search fails, and a failed search says so with Try again (`search.tsx`).
+- `Code` Board settings: the agent workflow stages use the custom Select and "Move cards as agents work" is the `.swi` switch; the linked repository intro has the prototype's full sentence (`board-settings.tsx`, `board.css`). The repository list hangs under the input (`.rpwrap`) and taken rows are dimmed (`repo-field.tsx`, `proposal.css`).
+- `Code` Accessibility: the sidebar board link says "read-only"; the tile's avatar group is announced (`role="img"`); unread notifications say "Unread" (`boards.tsx`, `notifications.tsx`).
+- `Code` "Mark all as read" is neutral (`settings.css`); "+ Add another list" focuses neutral (`board.css`); shell spacing and type use tokens (`shell.css`).
+
+Accent and design drift:
+- `Code` Neutral where the prototype's final rules are: the billing banner icons, the decision Recommendation star, comment file hover borders, card refs in rows (`shell.css`, `decisions.css`, `card-detail.css`).
+- `Code` The hand-off alert keeps its 38 px indent under the avatar column (and 520 px in decisions); the "being worked on" line and the chat's "Not listening" hint get the prototype's margins (`hand-off.css`, `agents.css`, `chat.css`).
+- `Code` Auth and consent icon tiles are slate again: import's grey tile is scoped to `.imcenter` (`import.css`). `--t2` (not an app token) replaced with `--fs-12-5`; consent row meta at 11.5 px; import notes at the `.sample` size; disabled menu items at 40 % and disabled selects at 60 % (`auth.css`, `settings.css`, `consent.css`, `import.css`, `styles/polish.css`, `styles/base.css`).
+- `Code` `.t1`, `.t2` and `.sample` live in `styles/base.css` instead of a screen file; card detail's 12 px `.hint` no longer overrides every hint; password and Terms helper lines and onboarding's invite line use `.sample` (`system.css`, `agents.css`, `card-detail.css`, `components/inputs.tsx`, `auth.tsx`, `onboarding.tsx`).
+
+Card, decisions and chat:
+- `Code` One @ picker: the decision discussion uses the card comment's (`MentionPop`, `mentionMatches`, `card-detail.tsx`); decision mentions still insert the full name.
+- `Code` Decision files (attachments and the pin's chips) open in the file viewer instead of a new tab (`Viewer` exported from `card-detail.tsx`).
+- `Code` Decision rows name the person at regular weight (`.dwho`); no "…" key on "Something else"; unused decision card and bell rules removed (`decisions.tsx`, `decisions.css`). An imported Trello author's avatar is 30 px like the others.
+- `Code` The chat "Not listening" hint's Copy and "Change in Manage agent" are `.lnk` links (`chat.tsx`).
+
+Agents, settings and billing:
+- `Code` At the Free board limit, Upgrade (owner, admins) shows "You've used your 3 free boards" with the price plus tax, then See Pro opens the Upgrade dialog (§11k item 1) (`billing.tsx` `UpgradeButton`).
+- `Code` On Pro, the invite form says what a new member or admin adds a month or year, prorated, and that guests are free; the Invited chip's tooltip adds "Not billed until they do." for members and admins, and a guest invite no longer says it (`settings.tsx`, `board-share.tsx`).
+- `Code` The invoices table scrolls inside its box on phones (`.tblwrap`); the never-reached exempt branches in the Pro boxes are gone (`billing.tsx`).
+- `Code` Memory: an empty title shows "Give it a title." under the field (`memory-form.tsx`). Agents: owners show their avatar, "taken off 1 card", and the neutral "Connected by sign-in" chip (`agents.tsx`). Data privacy: the members' note at `t1` (`data-privacy.tsx`).
+- `Code` Consent: a load failure other than "not found" shows the load error with Try again instead of "This link has expired" (`consent.tsx`, `loading.tsx` `what`). Curly apostrophes in three auth headings; the unused `AuthCard wide` is gone (`auth.tsx`, `system.tsx`, `auth.css`).
+
+Landing:
+- `Code` With the invite request form on and no `CONTACT_EMAIL`, "Host it yourself" no longer shows beside "Request an invite": a no-contact stand-in shows only in place of the mail link right before it (`contactLinks`, `src/server/web.ts`).
+
+Tests and docs:
+- `Code` `test/design-css-parity.test.ts` now also compares colours that `design/shared.css` overrides later for the same selector (and hover states of it in a scope), and side indents for every selector; the four drifts above would have failed it. Baseline: `dwho` and `rpwrap` are styled now, so their entries are gone (`test/design-css.ts`, `test/design-css-baseline.json`).
+- `Code` `test/release-1-20-2.test.ts`: board addresses, the shared menu, Select steps, the landing stand-ins, the plan in `/api/me` with billing on and off, and source checks for the smaller fixes. `e2e/signup.spec.ts` accepts the curly apostrophe; `e2e/board-setup.spec.ts` reads the stage pickers as the custom Select and `e2e/release-1-4-0-board.spec.ts` the new repository sentence.
+- `Docs` `docs/web-structure.md` maps `prototype/components/menus.js` to `ui/components/menus.tsx`; `DECISIONS.md` lines for the judgement calls.
+- `Code` Version 1.20.2 (`package.json`, `package-lock.json`).
+
 ## 1.20.1 — 2026-12-18
 
 Billing fixes found in an end-to-end test against Stripe test mode (sandbox): switching to yearly works, the Pro email goes out once, and billing email links open Settings › Billing.

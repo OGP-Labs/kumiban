@@ -247,7 +247,7 @@ a.kbchip:hover{background:var(--hov)}
 .kbsw{width:10px;height:10px;border-radius:2px;flex:none}
 .kbchip.nope{color:var(--mut);background:var(--soft);border-style:dashed;cursor:default}
 /* "Not picked up yet · Hand to another agent" under the last message */
-.mstat .linkbtn{border:0;background:none;padding:0;color:var(--acc);cursor:pointer;font:inherit;text-decoration:underline}
+
 
 /* v1.3.0 session chats: threads under their agent, the session header, the ended bar and
    the not-listening hint */
@@ -260,7 +260,7 @@ a.kbchip:hover{background:var(--hov)}
 .chstat .stline{vertical-align:middle}
 .endedbar{display:flex;flex-wrap:wrap;gap:var(--s-sm);align-items:center;padding:var(--s-md) var(--s-lg);border-top:1px solid var(--line);background:var(--soft);font-size:var(--fs-sm)}
 .endedbar span{flex:1;min-width:200px;color:var(--sub)}
-.listenhint{display:flex;gap:var(--s-sm);align-items:flex-start;font-size:var(--fs-sm);background:var(--sunk);border-radius:8px;padding:var(--s-sm) var(--s-md);margin:0 0 var(--s-sm)}
+.listenhint{display:flex;gap:var(--s-sm);align-items:flex-start;font-size:var(--fs-sm);background:var(--sunk);border-radius:8px;padding:var(--s-sm) var(--s-md);margin:var(--s-xs) var(--s-lg) 0}
 .listenhint .stdot{margin-top:4px}
 .listenhint code{font-size:var(--fs-xs);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
 .schead .scname{display:flex;align-items:center;gap:var(--s-xs);min-width:0}
@@ -268,3 +268,4 @@ a.kbchip:hover{background:var(--hov)}
 /* sessions the Kumiban plugin wakes (prototype agents.css .pushl) */
 .pushl{display:inline-flex;align-items:center;gap:3px;color:var(--ok-ink)}
 .pushl svg{flex:none}
+.mstat .linkbtn{border:0;background:none;padding:0;color:var(--acc-text);cursor:pointer;font:inherit;text-decoration:underline}

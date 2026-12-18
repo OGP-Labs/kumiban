@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Design drift guard (1.8.2): the app's CSS against the prototype's, as text, in about a second. It fails when
 // - a class the prototype styles has no rule in the app (a markup port without its CSS: the proposal sender line), or
-// - a selector both define differs in size, spacing, type or radius once tokens are resolved,
+// - a selector both define differs in size, spacing, type or radius once tokens are resolved, or in its side indent
+//   (margin-left/right as plain lengths), or
+// - design/shared.css sets a colour again later for a selector (its override blocks: the accent rules) and the app's rule
+//   for that selector, or for a state of it in a scope (".stream .mfile:hover"), still has the earlier value (1.20.2),
 // unless that exact difference is in test/design-css-baseline.json. The baseline only shrinks: an entry that no longer
 // matches (fixed, or changed to another value) fails too, so fixing one means deleting its line.
 // Every entry carries a reason that names its category (1.10.1 review): prototype-only, renamed, not in the app,
@@ -12,7 +15,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appFiles, classes, protoFiles, tokenMap, valueDiffs } from "./design-css.ts";
+import { appFiles, classes, overrides, protoFiles, tokenMap, valueDiffs } from "./design-css.ts";
 
 interface Baseline { missingClasses: Record<string, string>; valueDiffs: Record<string, { diff: string; reason: string }> }
 const base = JSON.parse(readFileSync(new URL("./design-css-baseline.json", import.meta.url), "utf8")) as Baseline;
@@ -41,6 +44,18 @@ test("design drift: every baseline entry says why, with its category", () => {
     ...Object.entries(base.valueDiffs).filter(([, e]) => !REASON.test(e.reason)).map(([k]) => `valueDiffs ${k}`),
   ];
   assert.deepEqual(bad, [], "give each entry a reason starting with prototype-only:, renamed:, not in the app:, false match: or deliberate:");
+});
+
+test("design drift: later override rules in design/shared.css are found, per selector and property (1.20.2)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kb-over-"));
+  try {
+    const f = join(dir, "shared.css");
+    writeFileSync(f, ".mfile:hover{border-color:red;padding:2px}\n.bbanner>svg{color:red}\n.x,.mfile:hover{border-color:gray}\n@media (max-width:760px){.bbanner>svg{color:blue}}\n.unpk{margin:0 0 0 38px}");
+    const o = overrides(f);
+    assert.deepEqual([...(o.get("|.mfile:hover") ?? [])], ["border-color"], "set again later: compared on that property");
+    assert.ok(!o.has("|.bbanner>svg"), "a media block is its own rule, not an override");
+    assert.ok(!o.has("|.unpk") && !o.has("|.x"), "set once: not an override (side indents are compared for every selector)");
+  } finally { rmSync(dir, { recursive: true }); }
 });
 
 test("design drift: token resolution follows the cascade for plain :root blocks (1.10.2)", () => {

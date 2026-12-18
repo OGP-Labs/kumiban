@@ -596,8 +596,8 @@ function ListenHint({ why, manage }: { why: ListenMode; manage: string | null })
   const t = LISTEN_BANNER[why];
   return (
     <div className="listenhint" role="note"><StDot st="listening" />
-      <span className="grow">{t.lead} {t.how} <code>{LISTEN_CMD}</code>{t.tail}{manage && <> <Link className="linkbtn" to={manage}>Change in Manage agent</Link></>}</span>
-      <button type="button" className="linkbtn" onClick={() => { void navigator.clipboard?.writeText(LISTEN_CMD).then(() => toast("Copied"), () => toast("Couldn't copy. Select the text instead.")); }}>Copy</button>
+      <span className="grow">{t.lead} {t.how} <code>{LISTEN_CMD}</code>{t.tail}{manage && <> <Link className="lnk" to={manage}>Change in Manage agent</Link></>}</span>
+      <button type="button" className="lnk" onClick={() => { void navigator.clipboard?.writeText(LISTEN_CMD).then(() => toast("Copied"), () => toast("Couldn't copy. Select the text instead.")); }}>Copy</button>
     </div>
   );
 }

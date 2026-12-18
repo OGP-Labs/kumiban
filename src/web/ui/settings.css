@@ -126,8 +126,8 @@ dialog.dlg.setdlg>.dlgh{flex:none}
 .nfseg button{border:0;background:none;cursor:pointer;font:inherit;padding:var(--s-2xs) var(--s-md);font-size:var(--fs-12-5);color:var(--sub);white-space:nowrap;transition:background-color var(--fast),color var(--fast)}
 .nfseg button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:500}
 .nfseg button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.nfread{border:0;background:none;padding:var(--s-2xs) var(--s-sm);border-radius:var(--r-chip);color:var(--acc-text);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer;white-space:nowrap}
-.nfread:hover{background:var(--hov)}
+.nfread{border:0;background:none;padding:var(--s-2xs) var(--s-sm);border-radius:var(--r-chip);color:var(--mut);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer;white-space:nowrap}
+.nfread:hover{background:var(--hov);color:var(--ink)}
 .nflist{list-style:none;margin:0;max-height:440px;overflow-y:auto;padding:var(--s-2xs)}
 .nf{display:flex;gap:var(--s-lg);align-items:flex-start;width:100%;padding:var(--s-md);border:0;border-radius:var(--r-ctl);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit;animation:fadeUp .22s var(--ease) both;animation-delay:calc(var(--i, 0) * 20ms)}
 .nf:hover{background:var(--hov)}.nf.un{background:var(--soft)}.nf.un:hover{background:var(--hov)}
@@ -235,7 +235,7 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 /* 1.19.0 Billing (prototype design/shared.css, screens/settings.css) */
 .box.plan{padding:16px 18px}
 @media (max-width:760px){.invtbl{min-width:520px}}
-.billsum{font-size:var(--t2)}
+.billsum{font-size:var(--fs-12-5)}
 .billsum .billdue{border-top:1px solid var(--line);padding-top:8px}
 
 /* 1.20.0 (design update 2026-12-17) · Notifications › Muted boards */
