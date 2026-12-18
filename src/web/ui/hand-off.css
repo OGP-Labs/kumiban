@@ -3,8 +3,8 @@
    the hand-off rows and the arrow on hand-over thread lines */
 .pickst{display:flex;align-items:center;gap:var(--s-2xs);justify-content:flex-end;min-width:0}
 .pickst svg{flex:none;color:var(--ok-ink)}
-.unpk{margin:var(--s-md) 0 var(--s-sm);padding:var(--s-md) var(--s-lg);border:1px solid var(--line);border-left:3px solid var(--warn-dot);border-radius:var(--r-card);background:var(--panel);display:flex;flex-direction:column;gap:var(--s-sm);max-width:520px;text-align:left}
-.unpk.dec{margin:var(--s-md) 0;max-width:none}
+.unpk{margin:var(--s-md) 0 var(--s-sm) 38px;padding:var(--s-md) var(--s-lg);border:1px solid var(--line);border-left:3px solid var(--warn-dot);border-radius:var(--r-card);background:var(--panel);display:flex;flex-direction:column;gap:var(--s-sm);max-width:520px;text-align:left}
+.unpk.dec{margin:var(--s-md) 0}
 .unpkact{gap:var(--s-xs)}
 .handlist{gap:var(--s-xs)}
 .handrow{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer;background:var(--panel)}

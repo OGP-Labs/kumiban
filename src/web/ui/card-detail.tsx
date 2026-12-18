@@ -22,6 +22,7 @@ import type { Attachment, BoardData, Card, CardDetail as Detail, DecisionDetail,
 import { ApiErr, errMsg } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
 import { Avatar } from "./components/avatars.tsx";
+import { useMenuKeys } from "./components/menus.tsx";
 import { useToast } from "./components/toasts.tsx";
 import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { firstName, mentionSub, peopleCopy, pickerRows } from "./lib/card-people.ts";
@@ -292,12 +293,14 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
   const it = (icon: PName, label: string, run: () => void, cls = "", kbd?: string) => <button type="button" role="menuitem" className={`mi${cls}`} onClick={run}><PI n={icon} />{label}{kbd && <kbd className="end">{kbd}</kbd>}</button>;
   const moved = (ref: string, name: string) => { setPop(null); onGone(k.id); onClose(); toast(ref === k.ref ? `Moved to ${name}.` : `Moved to ${name} as ${ref}. Links to ${k.ref} still open it.`); };
   const escPop = (e: ReactKeyboardEvent) => { if (e.key === "Escape" && pop) { e.stopPropagation(); e.preventDefault(); setPop(null); } };
+  // Move card and Card actions: arrow keys, a click outside closes, Esc returns focus to the button (SPEC §10)
+  const mStatus = useMenuKeys(pop === "status", () => setPop(null), ".pop .mi"), mMore = useMenuKeys(pop === "more", () => setPop(null), ".pop .mi");
   const listName = lists.find((l) => l.id === k.listId)?.name ?? "List";
   return (
     <div className="mh">
       {/* prototype cm-status: the list name as a bold button that opens "Move card" */}
-      <div className="rel" data-field="list" onKeyDown={escPop}>
-        <button type="button" className="btn sm mhlistbtn" aria-haspopup="menu" aria-expanded={pop === "status"} onClick={() => setPop(pop === "status" ? null : "status")}>{listName} <PI n="chev" /></button>
+      <div ref={mStatus.box} className="rel" data-field="list" onKeyDown={(e) => { mStatus.onKeyDown(e); escPop(e); }}>
+        <button ref={mStatus.btn} type="button" className="btn sm mhlistbtn" aria-haspopup="menu" aria-expanded={pop === "status"} onClick={() => setPop(pop === "status" ? null : "status")}>{listName} <PI n="chev" /></button>
         {pop === "status" && (
           <div className="pop" role="menu" aria-label="Move card" style={{ left: 0, top: "calc(100% + 6px)", width: 260 }}>
             <div className="ttl">Move card<button type="button" className="cl" aria-label="Close" onClick={() => setPop(null)}><PI n="x" /></button></div>
@@ -313,8 +316,8 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
       {data.board.readOnly && <span className="t2 muted row" style={{ gap: 6 }}><Icon n="lock" size={14} /> Read-only on the Free plan</span>}
       <span className="sr">{k.ref}</span>
       <span className="end" />
-      <div className="rel" onKeyDown={escPop}>
-        <button type="button" className="btn ghost icon" aria-label="Card actions" aria-haspopup="menu" aria-expanded={pop === "more"} onClick={() => setPop(pop === "more" ? null : "more")}><PI n="dots" /></button>
+      <div ref={mMore.box} className="rel" onKeyDown={(e) => { mMore.onKeyDown(e); escPop(e); }}>
+        <button ref={mMore.btn} type="button" className="btn ghost icon" aria-label="Card actions" aria-haspopup="menu" aria-expanded={pop === "more"} onClick={() => setPop(pop === "more" ? null : "more")}><PI n="dots" /></button>
         {pop === "more" && (
           <div className="pop" role="menu" aria-label="Card actions" style={{ right: 0, top: "calc(100% + 6px)", width: 230 }}>
             <div className="ttl">Card actions<button type="button" className="cl" aria-label="Close" onClick={() => setPop(null)}><PI n="x" /></button></div>
@@ -406,6 +409,7 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
   };
   const Ttl = ({ t }: { t: string }) => <div className="ttl">{t}<button type="button" className="cl" aria-label="Close" onClick={() => pop(null)}><PI n="x" /></button></div>;
   const escPop = (e: ReactKeyboardEvent) => { if (e.key === "Escape" && openPop) { e.stopPropagation(); e.preventDefault(); pop(null); } };
+  const mAdd = useMenuKeys<HTMLSpanElement>(openPop === "add", () => pop(null), ".pop .mi"), mPri = useMenuKeys(openPop === "pri", () => pop(null), ".pop .mi");
   const setDue = (days: number) => { const t = new Date(); t.setDate(t.getDate() + days); const v = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; void setCard({ dueDate: v }); };
   return (<>
     <div className={`ttlrow${k.done ? " done" : ""}`}>
@@ -416,8 +420,8 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
     <CardWorking cardId={k.id} cardRef={k.ref} d={ag.d} reload={ag.load} />
     {/* SPEC §7 Card detail: Add ▸ (Labels, Dates, Checklist, Members, Priority, Attachment, Link §5.6), Dates, Checklist, Members, Attachment */}
     <div className="acts" onKeyDown={escPop}>
-      <span className="rel">
-        <button type="button" className="btn sm" aria-haspopup="menu" aria-expanded={openPop === "add"} onClick={() => pop(openPop === "add" ? null : "add")}><PI n="plus" />Add</button>
+      <span ref={mAdd.box} className="rel" onKeyDown={mAdd.onKeyDown}>
+        <button ref={mAdd.btn} type="button" className="btn sm" aria-haspopup="menu" aria-expanded={openPop === "add"} onClick={() => pop(openPop === "add" ? null : "add")}><PI n="plus" />Add</button>
         {openPop === "add" && (
           <div className="pop" role="menu" aria-label="Add to card" style={{ left: 0, top: "calc(100% + 6px)", width: 240 }}>
             <Ttl t="Add to card" />
@@ -473,9 +477,9 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
           </div>
         )}
       </div></div>}
-      {(k.priority !== "none" || shown.has("priority")) && <div className="field" data-field="priority" onKeyDown={escPop}><span>Priority</span><div className="rel">
+      {(k.priority !== "none" || shown.has("priority")) && <div className="field" data-field="priority" onKeyDown={escPop}><span>Priority</span><div ref={mPri.box} className="rel" onKeyDown={mPri.onKeyDown}>
         {/* prototype cm-pri: a chip button with the level's chip; the pop lists each level as its chip, ✓ on the current one */}
-        <button type="button" className="chipbtn prib" aria-haspopup="menu" aria-expanded={openPop === "pri"} aria-label={`Priority: ${PRIORITY[k.priority]}`} onClick={() => pop(openPop === "pri" ? null : "pri")}>{k.priority !== "none" && <PriChip p={k.priority} />}<PI n="chev" /></button>
+        <button ref={mPri.btn} type="button" className="chipbtn prib" aria-haspopup="menu" aria-expanded={openPop === "pri"} aria-label={`Priority: ${PRIORITY[k.priority]}`} onClick={() => pop(openPop === "pri" ? null : "pri")}>{k.priority !== "none" && <PriChip p={k.priority} />}<PI n="chev" /></button>
         {openPop === "pri" && (
           <div className="pop" role="menu" aria-label="Priority" style={{ left: 0, top: "calc(100% + 6px)", width: 220 }}>
             <Ttl t="Priority" />
@@ -618,7 +622,7 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
 
 /* ---------- attachments ---------- */
 // a picture thumbnail only for images; every other file gets its type tile (file-tile.tsx)
-function FileTile({ a, big }: { a: Attachment; big?: boolean }) {
+function FileTile({ a, big }: { a: Pick<Attachment, "previewUrl" | "fileName" | "mime">; big?: boolean }) {
   return a.previewUrl ? <img className="fthumb" src={a.previewUrl} alt="" loading="lazy" /> : <FtTile name={a.fileName} mime={a.mime} big={big} />;
 }
 // ?file=<name> (a copied file link) opens that file's viewer once the card loads; a card file wins over a comment's.
@@ -633,7 +637,7 @@ function useFileParam(files: Attachment[], setView: (i: number) => void, before:
   }, [want, files.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return () => { if (want) setSp((p) => { const n = new URLSearchParams(p); n.delete("file"); return n; }, { replace: true }); };
 }
-async function download(a: Attachment, toast: (m: string) => void) {
+async function download(a: Pick<Attachment, "id">, toast: (m: string) => void) {
   try { const r = await loadFileUrl<{ url: string }>(a.id); window.location.assign(r.url); } catch (e) { toast(errMsg(e, "Couldn't get the file.")); }
 }
 
@@ -664,20 +668,23 @@ function Attachments({ d, setD, reload, uploading, onAdd }: { d: Detail; setD: S
           </li>
         ))}
       </ul>
-      {view !== null && <Viewer files={d.attachments} at={view} setAt={(i) => { setView(i); if (i === null) closeFile(); }} cardRef={d.card.ref} />}
+      {view !== null && <Viewer files={d.attachments} at={view} setAt={(i) => { setView(i); if (i === null) closeFile(); }} link={(f) => fileHref(d.card.ref, f.fileName)} />}
     </div></section>
   );
 }
 
 // the file viewer (prototype viewerModal): name and size, "‹ 1 / n ›", Copy link and × in the header; images full size,
 // other files as their tile with a hint and Download (SPEC §6c); ←/→ page through the item's files
-function Viewer({ files, at, setAt, cardRef }: { files: Attachment[]; at: number; setAt: (i: number | null) => void; cardRef: string }) {
+// the file viewer (prototype viewFile): name, size, ‹ n/m ›, Copy link. Card files fetch an inline address; a file that
+// comes with its own signed `url` (a decision's) uses that. `link` is the address Copy link copies.
+export type ViewFile = Pick<Attachment, "id" | "fileName" | "mime" | "size" | "previewUrl"> & { url?: string };
+export function Viewer({ files, at, setAt, link }: { files: ViewFile[]; at: number; setAt: (i: number | null) => void; link: (f: ViewFile) => string }) {
   const toast = useToast();
   const a = files[at];
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     setUrl(null);
-    if (a?.previewUrl) loadInlineFileUrl<{ url: string }>(a.id).then((r) => setUrl(r.url), () => setUrl(a.previewUrl));
+    if (a?.previewUrl) { if (a.url) setUrl(a.url); else loadInlineFileUrl<{ url: string }>(a.id).then((r) => setUrl(r.url), () => setUrl(a.previewUrl)); }
   }, [a]);
   if (!a) return null;
   const n = files.length;
@@ -688,13 +695,13 @@ function Viewer({ files, at, setAt, cardRef }: { files: Attachment[]; at: number
         <b className="ell">{a.fileName}</b><span>{a.size ? fmtSize(a.size) : ""}</span>
         <span className="end row vctl">
           {n > 1 && <><button type="button" className="btn sm" aria-label="Previous file" onClick={() => go(-1)}>‹</button><span className="t2">{at + 1} / {n}</span><button type="button" className="btn sm" aria-label="Next file" onClick={() => go(1)}>›</button></>}
-          <button type="button" className="btn sm ghost" onClick={() => void navigator.clipboard.writeText(absHref(fileHref(cardRef, a.fileName))).then(() => toast(linkCopied(fileHref(cardRef, a.fileName))), () => toast("Couldn't copy the link."))}><Icon n="link" size={14} />Copy link</button>
+          <button type="button" className="btn sm ghost" onClick={() => void navigator.clipboard.writeText(absHref(link(a))).then(() => toast(linkCopied(link(a))), () => toast("Couldn't copy the link."))}><Icon n="link" size={14} />Copy link</button>
           <button type="button" className="btn ghost icon" aria-label="Close" onClick={() => setAt(null)}><PI n="x" /></button>
         </span>
       </div>
       <div className="vbody" onKeyDown={(e) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}>
         {a.previewUrl ? (url ? <img className="fadeimg" src={url} alt={a.fileName} /> : <span className="skimg vskel" role="status" aria-label={`Loading ${a.fileName}`} />) : (
-          <div className="vfile"><FileTile a={a} big /><b>{a.fileName}</b><span className="mut">{fmtSize(a.size)} · This file type can't be previewed.</span><button type="button" className="btn pri sm" onClick={() => void download(a, toast)}>Download</button></div>
+          <div className="vfile"><FileTile a={a} big /><b>{a.fileName}</b><span className="mut">{fmtSize(a.size)} · This file type can't be previewed.</span><button type="button" className="btn pri sm" onClick={() => { if (a.url) window.location.assign(a.url); else void download(a, toast); }}>Download</button></div>
         )}
       </div>
     </Dialog>
@@ -859,7 +866,22 @@ const NOISE = new Set(["card_reordered", "comment_added", "comment_edited", "com
 // who the @ picker offers: the people and the agents that can see the card's board
 // (prototype menOptions): not you; people insert their first name, agents their name; card agents first; each row says
 // "Guest", or "Agent · on this card · not running" as it applies
-type Mention = Person & { kind: "person" | "agent"; ins: string; sub: string; picture?: string | null };
+type Mention = Person & MentionRow;
+// one @ picker for card comments and decision discussions (prototype menPop): People first, then Agents, each under a
+// small label; a name matches from the start of a word (prototype menOptions), seven at most; a sub-line per row
+export type MentionRow = { id: string; name: string; initials: string; avatarColor: string | null; picture?: string | null; kind: "person" | "agent"; ins: string; sub: string };
+export function mentionMatches<M extends MentionRow>(people: M[], text: string): M[] {
+  const ql = text.toLowerCase();
+  const hit = people.filter((p) => !ql || p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(ql)) || p.name.toLowerCase().startsWith(ql));
+  return [...hit.filter((p) => p.kind === "person"), ...hit.filter((p) => p.kind === "agent")].slice(0, 7);
+}
+export function MentionPop<M extends MentionRow>({ id, rows, act, onPick }: { id: string; rows: M[]; act: number; onPick: (p: M) => void }) {
+  return (
+    <div className="pop menpop" role="listbox" id={id} aria-label="Mention someone">
+      {rows.map((p, i) => <Fragment key={p.id}>{(i === 0 || rows[i - 1]?.kind !== p.kind) && <div role="presentation" className="lbl menlbl">{p.kind === "agent" ? "Agents" : "People"}</div>}<div id={`${id}-${p.id}`} role="option" aria-selected={i === act} className={`mi${i === act ? " act" : ""}${p.kind === "agent" ? " menag" : ""}`} onMouseDown={(e) => { e.preventDefault(); onPick(p); }}><Avatar u={{ initials: p.initials, avatarColor: p.avatarColor ?? "", name: p.name, picture: p.picture ?? null }} size={22} agent={p.kind === "agent"} /><b className="menn">{p.name}</b>{p.sub && <span className="t1 muted end">{p.sub}</span>}</div></Fragment>)}
+    </div>
+  );
+}
 type PickRows = { id: string; online: boolean; on: boolean }[] | undefined;
 const mentionable = (d: Detail, picker: PickRows): Mention[] => {
   const pr = (id: string) => picker?.find((x) => x.id === id);
@@ -944,7 +966,7 @@ function CommentFiles({ files, cardRef, cardFiles }: { files: Attachment[]; card
         ? <button key={a.id} type="button" className="mimg" onClick={() => setView(i)} aria-label={`Open ${a.fileName}`}><img src={a.previewUrl} alt={a.fileName} loading="lazy" /></button>
         : <button key={a.id} type="button" className="mfile" onClick={() => setView(i)} aria-label={`Open ${a.fileName}`}><FtTile name={a.fileName} mime={a.mime} /><span><b className="ell mfname">{a.fileName}</b><span className="t1 muted">{a.size ? fmtSize(a.size) : ""}</span></span></button>)}
     </div>
-    {view !== null && <Viewer files={files} at={view} setAt={(i) => { setView(i); if (i === null) closeFile(); }} cardRef={cardRef} />}
+    {view !== null && <Viewer files={files} at={view} setAt={(i) => { setView(i); if (i === null) closeFile(); }} link={(f) => fileHref(cardRef, f.fileName)} />}
   </>);
 }
 
@@ -960,7 +982,7 @@ function CommentRow({ c, d, picker, setD, onDelete, onReply }: { c: Comment; d: 
   return (
     <li className="ev cmt">
       {/* a Trello author with no match here gets outlined initials and "(from Trello)" */}
-      {c.authorName ? <span className="av tav" style={{ width: 24, height: 24 }} aria-hidden="true">{c.authorName.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span> : <Who people={d.people} id={c.authorId} type={c.authorType} agents={d.agents} />}
+      {c.authorName ? <span className="av tav" style={{ width: 30, height: 30 }} aria-hidden="true">{c.authorName.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span> : <Who people={d.people} id={c.authorId} type={c.authorType} agents={d.agents} />}
       <div className="grow">
         <div className="evhd"><b>{c.authorName ? `${c.authorName} (from Trello)` : nameOf(d.people, c.authorId, c.authorType, d.agents)}{c.authorType === "agent" && c.session ? ` · ${c.session}` : ""}</b> <span className="meta2">{fullDate(c.createdAt)}{c.source === "trello" && !c.authorName ? " · from Trello" : ""}</span></div>
         {edit ? <Composer people={mentionable(d, picker)} initial={c.body} onSend={save} onCancel={() => setEdit(false)} /> : c.body && <div className="bubble"><MarkdownText text={c.body} mentions /></div>}
@@ -991,10 +1013,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
   const [q, setQ] = useState<{ start: number; text: string } | null>(null);
   const [act, setAct] = useState(0);
   const ta = useRef<HTMLTextAreaElement>(null), pick = useRef<HTMLInputElement>(null);
-  // @ picker: People first, then Agents, each under a small label; a name matches from the start of a word
-  // (prototype menOptions), seven at most
-  const ql = q?.text.toLowerCase() ?? "";
-  const matches = q ? people.filter((p) => !ql || p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(ql)) || p.name.toLowerCase().startsWith(ql)).slice(0, 7) : [];
+  const matches = q ? mentionMatches(people, q.text) : [];
   const track = (val: string, caret: number) => {
     const m = /(^|\s)@([^\s@]{0,30})$/.exec(val.slice(0, caret));
     setQ(m ? { start: caret - (m[2]?.length ?? 0) - 1, text: m[2] ?? "" } : null); setAct(0);
@@ -1029,12 +1048,10 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
     <div className={`cform${v || staged.length ? " has" : ""}`} onDragOver={(e) => { if (cardId && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.stopPropagation(); } }}
       onDrop={(e) => { if (!cardId || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); void stage([...e.dataTransfer.files]); }}>
       <textarea ref={ta} className="in" aria-label={initial ? "Edit comment" : "Comment"} placeholder="Write a comment…" rows={initial ? 3 : 2} maxLength={10000} value={v}
-        role="combobox" aria-expanded={!!q && matches.length > 0} aria-controls="mention-list" aria-autocomplete="list" aria-activedescendant={q && matches[act] ? `mention-${matches[act]?.id}` : undefined}
+        role="combobox" aria-expanded={!!q && matches.length > 0} aria-controls="mention-list" aria-autocomplete="list" aria-activedescendant={q && matches[act] ? `mention-list-${matches[act]?.id}` : undefined}
         onChange={(e) => { setV(e.target.value); track(e.target.value, e.target.selectionStart); }} onKeyDown={keys} onBlur={() => setTimeout(() => setQ(null), 150)} />
       {q && matches.length > 0 && (
-        <div className="pop menpop" role="listbox" id="mention-list" aria-label="Mention someone">
-          {matches.map((p, i) => <Fragment key={p.id}>{(i === 0 || matches[i - 1]?.kind !== p.kind) && <div role="presentation" className="lbl menlbl">{p.kind === "agent" ? "Agents" : "People"}</div>}<div id={`mention-${p.id}`} role="option" aria-selected={i === act} className={`mi${i === act ? " act" : ""}${p.kind === "agent" ? " menag" : ""}`} onMouseDown={(e) => { e.preventDefault(); choose(p); }}>{p.kind === "agent" ? <Avatar u={{ initials: p.initials, avatarColor: "", name: p.name, picture: p.picture ?? null }} size={22} agent /> : <Avatar u={p} size={22} />}<b className="menn">{p.name}</b>{p.sub && <span className="t1 muted end">{p.sub}</span>}</div></Fragment>)}
-        </div>
+        <MentionPop id="mention-list" rows={matches} act={act} onPick={choose} />
       )}
       {staged.length > 0 && <ul className="staged" aria-label="Files on this comment">{staged.map((x) => <UpChip key={x.id} x={x} ups={ups} />)}</ul>}
       <div className="row cbtns">
@@ -1094,11 +1111,12 @@ function PeopleField({ people, ids, ownerId, board, cardRef, canEdit, onAdd, onR
 function OwnerPill({ people, ownerId, onPick }: { people: Person[]; ownerId: string | null; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const o = people.find((p) => p.id === ownerId) ?? null;
+  const m = useMenuKeys<HTMLSpanElement>(open, () => setOpen(false), ".pop .mi");
   const choose = (id: string) => { setOpen(false); if (id !== ownerId) onPick(id); };
   return (
     <div className="field" data-field="owner"><span>Owner</span>
-      <span style={{ position: "relative" }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }}>
-        <button type="button" className="chipbtn ownbtn" aria-haspopup="listbox" aria-expanded={open} aria-label="Change owner" onClick={() => setOpen(!open)}>
+      <span ref={m.box} style={{ position: "relative" }} onKeyDown={m.onKeyDown}>
+        <button ref={m.btn} type="button" className="chipbtn ownbtn" aria-haspopup="listbox" aria-expanded={open} aria-label="Change owner" onClick={() => setOpen(!open)}>
           {o ? <Avatar u={o} size={22} /> : <span className="ownnone" aria-hidden="true"><Icon n="user" size={12} /></span>}<span className="ell">{o?.name ?? "No owner"}</span>
         </button>
         {open && <div className="pop" role="listbox" aria-label="Owner" style={{ left: 0, top: "calc(100% + 6px)", width: 300 }}>

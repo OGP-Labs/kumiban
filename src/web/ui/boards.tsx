@@ -152,7 +152,7 @@ function SidebarBoard({ b, i }: { b: BoardRef; i: number }) {
   return (
     <li ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, "--i": i } as CSSProperties} className={s.isDragging ? "dragging" : ""}>
       {/* the link is the drag handle: a click opens the board, a 5 px drag (or Space) moves it */}
-      <NavLink to={boardHref(b)} className="nav sboard" {...s.attributes} {...s.listeners} role="link" aria-roledescription="draggable board" aria-label={`${b.name}${b.visibility === "private" ? ", private" : ""}${b.starred ? ", starred" : ""}`}>
+      <NavLink to={boardHref(b)} className="nav sboard" {...s.attributes} {...s.listeners} role="link" aria-roledescription="draggable board" aria-label={`${b.name}${b.visibility === "private" ? ", private" : ""}${b.starred ? ", starred" : ""}${b.readOnly ? ", read-only" : ""}`}>
         <BoardDot color={b.color} /><span className="grow nm">{b.name}</span>{b.readOnly && <span className="rotag sm" title="Read-only on Free">Read-only</span>}
         {/* the star and the ⋯ share one slot (prototype .sslot): star at rest, ⋯ on hover or focus */}
         <span className="sslot">{b.starred && <span className="staron" title="Starred"><Icon n="star" size={13} /></span>}</span>
@@ -172,7 +172,7 @@ function TileFoot({ t }: { t: TileStats | undefined }) {
   return <span className="tfoot">
     {n > 0 && <span className="small twork"><i className="wdot" aria-hidden="true" />{n === 1 ? `${t.working[0]} is working here` : `${n} agents working here`}</span>}
     <span className="row tline"><span className="small muted grow ell">{t.cards === 0 ? "No cards yet" : t.updatedAt ? `Updated ${ago(t.updatedAt)}` : "No activity yet"}</span>
-      {t.avatars.length > 0 && <span className="tavs" aria-label={t.avatars.map((a) => a.name).join(", ")}>{t.avatars.map((a, i) => <Avatar key={i} agent={a.type === "agent"} u={{ initials: a.initials, avatarColor: a.avatarColor ?? "var(--agent-bg)", name: a.name, picture: a.picture ?? null }} size={22} />)}</span>}</span>
+      {t.avatars.length > 0 && <span className="tavs" role="img" aria-label={t.avatars.map((a) => a.name).join(", ")}>{t.avatars.map((a, i) => <Avatar key={i} agent={a.type === "agent"} u={{ initials: a.initials, avatarColor: a.avatarColor ?? "var(--agent-bg)", name: a.name, picture: a.picture ?? null }} size={22} />)}</span>}</span>
   </span>;
 }
 // one board tile, the same everywhere on Home (Recently opened, Starred, All boards): the colour dot before the name,
@@ -243,7 +243,7 @@ export function BoardMini({ b, side }: { b: BoardRef; side?: boolean }) {
     catch (e) { update(b.id, { starred: b.starred }); toast(e instanceof ApiErr ? e.message : "Couldn't update the star."); }
   };
   const copy = async () => {
-    try { const r = await copyBoard<{ board: BoardRef }>(b.id); await reload(); nav(`${wsBase()}/boards/${r.board.id}`); toast(`Copied ${b.name}.`); }
+    try { const r = await copyBoard<{ board: BoardRef }>(b.id); await reload(); nav(boardHref(r.board)); toast("Board duplicated"); }
     catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't copy the board."); }
   };
   const removeIt = async () => {
@@ -368,7 +368,7 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
             <div className="colors" role="group" aria-labelledby="nb-col">{BOARD_COLORS.map((c) => <button key={c} type="button" aria-pressed={c === color} aria-label={keyName(c as PaletteKey)} style={{ background: colorCss(c) }} onClick={() => setColor(c)} />)}</div>
           </div>
         </BoardFields>
-        {limitNote && <div className="note row" role="alert"><Icon n="info" size={15} /><span className="grow">{limitNote}</span><UpgradeButton ws={ws} onGo={onClose} /></div>}
+        {limitNote && <div className="note row" role="alert"><Icon n="info" size={15} /><span className="grow">{limitNote}</span><UpgradeButton ws={ws} /></div>}
         {err && <p className="ferr" role="alert">{err}</p>}
         <div className="row propfoot"><span className="t1 muted grow">⌘/Ctrl+Enter creates it</span><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy} onClick={() => void submit()}>Create board</button></div>
       </div>

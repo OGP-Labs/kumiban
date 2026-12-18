@@ -3,7 +3,7 @@
 dialog.dlg.imp{width:min(620px,calc(100vw - 32px))}
 .imp .dlgb{max-height:calc(100vh - 200px);overflow-y:auto;padding:var(--s-xl) var(--s-2xl);gap:var(--s-xl)}
 .imp .t2{font-size:var(--fs-12-5)}.imp .t1{font-size:var(--fs-11-5)}
-.imp .sample{font-size:var(--fs-xs);color:var(--mut);margin:0}
+.imp .sample{color:var(--mut);margin:0}
 .imsteps{display:flex;flex-wrap:wrap;gap:var(--s-xs);margin:0;padding:0;list-style:none;font-size:var(--fs-sm);color:var(--mut)}
 .imsteps li[aria-current="step"]{color:var(--ink);font-weight:600}
 .imsteps li+li::before{content:"›";margin-right:var(--s-xs);color:var(--mut);font-weight:400}
@@ -14,7 +14,7 @@ dialog.dlg.imp{width:min(620px,calc(100vw - 32px))}
 .imico{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-card);background:var(--sunk);color:var(--sub)}
 .imcenter{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-md);padding:18px var(--s-sm)}
 .imcenter .t2{max-width:420px}
-.aico{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--sunk);color:var(--sub);flex:none}
+.imcenter .aico{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--sunk);color:var(--sub);flex:none}
 .aico svg{width:22px;height:22px}
 .aico.bad{background:var(--bad-bg);color:var(--bad-ink)}
 .aico.ok{background:var(--ok-bg);color:var(--ok-ink)}

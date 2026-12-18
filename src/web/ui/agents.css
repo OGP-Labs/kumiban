@@ -103,8 +103,7 @@
 .aghead{justify-content:space-between;align-items:flex-end}
 .aghead h1{margin:var(--s-2xs) 0 0}
 .aghead p{margin:var(--s-xs) 0 0}
-.t1{font-size:var(--fs-11-5)}.t2{font-size:var(--fs-12-5)}
-.sample{font-size:var(--fs-11-5);color:var(--mut)}
+
 .agfind{flex:0 1 280px}
 /* Kumiban's address */
 .addrbox{gap:var(--s-md)}
@@ -124,7 +123,7 @@
 .agtbl .agmain b{font-weight:600}
 .agtbl .agmain .capchip{align-self:flex-start}
 .agown{gap:var(--s-sm)}
-.agownav{background:var(--sub);color:var(--card)}
+
 .av.s22{width:22px;height:22px;font-size:9px}
 .agbs{gap:var(--s-2xs)}
 .agbs .chip.c-n,.mgbox .chip.c-n,.mgro{height:auto;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);font-size:var(--fs-2xs);font-weight:600;line-height:16px;background:var(--sunk);color:var(--mut);text-decoration:none}
@@ -222,7 +221,7 @@ code.addr{display:block;padding:var(--s-sm) var(--s-md);background:var(--sunk);b
 .agssm{display:flex;align-items:center;gap:var(--s-sm);min-width:0;flex-wrap:wrap}
 
 /* v1.3.0: the card's "Being worked on by <agent · board> · ● Working · also PAY-9" line */
-.wkline{display:flex;align-items:center;gap:var(--s-sm);margin:0;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--work) 8%,var(--card));font-size:var(--fs-sm);color:var(--sub);max-width:100%}
+.wkline{display:flex;align-items:center;gap:var(--s-sm);margin:var(--s-3xs) 0 var(--s-md) 34px;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--work) 8%,var(--card));font-size:var(--fs-sm);color:var(--sub);max-width:100%}
 .wkline b{color:var(--ink);font-weight:600}
 .wkline .ell{min-width:0;flex:1}
 .wkline .wkav{display:inline-flex;flex:none;border-radius:var(--r-chip);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--work)} /* design/shared.css .ag.wk */

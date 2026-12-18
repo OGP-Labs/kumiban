@@ -15,7 +15,7 @@ import { EMAIL, Select } from "./components/inputs.tsx";
 import type { UndoRef } from "./components/toasts.tsx";
 import { useBoards } from "./boards.tsx";
 import { wsBase } from "../integration/ws-path.ts";
-import { LoadError } from "./loading.tsx";
+import { LoadError, Pending } from "./loading.tsx";
 import { addBoardMember, loadArchivedItems, loadBoardMembers, removeBoardMember, updateList } from "../integration/boards.ts";
 import { sendInvitation, resendInvitation, revokeInvitation } from "../integration/members.ts";
 import { destroyCard, restoreDeletedCard, updateCard } from "../integration/cards.ts";
@@ -97,7 +97,7 @@ export function ShareDialog({ data, open, onClose, onVisibility }: { data: Board
             </li>
           ))}
           {s.invitations.map((i) => (
-            <li key={i.id} className="shrow"><span className="av" style={{ background: "var(--sunk)", color: "var(--sub)" }} aria-hidden="true"><Icon n="mail" size={13} /></span><span className="grow" style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip" title="Hasn't joined yet. Not billed until they do.">Invited</span><span className="t1" style={{ display: "block" }}>Guest</span></span>
+            <li key={i.id} className="shrow"><span className="av" style={{ background: "var(--sunk)", color: "var(--sub)" }} aria-hidden="true"><Icon n="mail" size={13} /></span><span className="grow" style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip" title="Hasn't joined yet.">Invited</span><span className="t1" style={{ display: "block" }}>Guest</span></span>
               {i.canManage && <><button type="button" className="btn sm ghost" disabled={busy} onClick={() => void run(() => resendInvitation(ws.id, i.id), `Invite sent again to ${i.email}.`)} aria-label={`Resend the invite to ${i.email}`}>Resend</button>
                 <button type="button" className="btn sm ghost danger" disabled={busy} onClick={() => void run(async () => { const r = await revokeInvitation<{ undo?: UndoRef }>(ws.id, i.id); undoToast(toast, undoCopy.invite(i.email), r.undo, load, `The invite to ${i.email} works again.`); })} aria-label={`Revoke the invite to ${i.email}`}>Revoke</button></>}
             </li>
@@ -115,7 +115,9 @@ export function ArchivedItems({ data, open, onClose, onRestoreList, onRestoreCar
   const toast = useToast();
   const [tab, setTab] = useState<"cards" | "lists">("cards");
   const [a, setA] = useState<{ lists: List[]; cards: Card[] } | null>(null);
-  const load = useCallback(() => loadArchivedItems<{ lists: List[]; cards: Card[] }>(data.board.id).then(setA, () => setA({ lists: [], cards: [] })), [data.board.id]);
+  const [failed, setFailed] = useState(false);
+  // a failed load says so with Retry (LoadError), never "No archived cards"
+  const load = useCallback(() => loadArchivedItems<{ lists: List[]; cards: Card[] }>(data.board.id).then((r) => { setFailed(false); setA(r); }, () => setFailed(true)), [data.board.id]);
   useEffect(() => { if (open) void load(); }, [open, load]);
   const restoreCard = async (k: Card) => {
     try { await updateCard(k.id, { archived: false }); onRestoreCard({ ...k, archivedAt: null }); await load(); toast(`Restored ${k.ref}.`); } catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't restore the card."); }
@@ -140,6 +142,7 @@ export function ArchivedItems({ data, open, onClose, onRestoreList, onRestoreCar
           <button type="button" role="tab" aria-selected={tab === "lists"} className={`btn sm${tab === "lists" ? "" : " ghost"}`} onClick={() => setTab("lists")}>Lists{a ? ` (${a.lists.length})` : ""}</button>
         </div>}
         <div role={hasLists ? "tabpanel" : undefined}>
+          {!a && (failed ? <LoadError kind="rows" onRetry={() => void load()} /> : <Pending />)}
           {a && (tab === "cards" || !hasLists) && (a.cards.length === 0 ? <div className="empty">No archived cards on this board.</div> : <ul className="arlist">{a.cards.map((k) => (
             <li key={k.id} className="mrow"><span className="ref">{k.ref}</span><span className="who"><b>{k.title}</b><span>{listName(k.listId)}</span></span>
               <button type="button" className="btn sm" onClick={() => void restoreCard(k)}>Restore</button>

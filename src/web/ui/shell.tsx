@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The signed-in app shell (SPEC §7 Top bar, Sidebar; §10 Layout; §7.1 Mobile). Later groups fill the placeholders.
-import { BillingBanner } from "./billing.tsx";
+import { BillingBanner, planName } from "./billing.tsx";
 import { isStaff } from "../../shared/access.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
@@ -38,6 +38,7 @@ import { loadDecisionSummaryAll } from "../integration/decisions.ts";
 import { updateMe } from "../integration/account.ts";
 import { signOutSession } from "../integration/auth.ts";
 import { Home } from "./home.tsx";
+import { useMenu } from "./components/menus.tsx";
 
 // which workspace this device last had open (a per-device convenience)
 export const setCurrentWs = (id: string) => { try { localStorage.setItem("kb-ws", id); } catch { /* private mode */ } };
@@ -47,29 +48,6 @@ export function currentWs(me: Me): WorkspaceRef | undefined {
   return me.workspaces.find((w) => w.id === id) ?? me.workspaces[0];
 }
 
-// menus: Esc closes and returns focus, arrow keys move between items, a click outside closes
-function useMenu() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const first = box.current?.querySelector<HTMLElement>(".pop .mi, .pop button");
-    first?.focus();
-    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", down);
-    return () => document.removeEventListener("mousedown", down);
-  }, [open]);
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!open) return;
-    if (e.key === "Escape") { e.preventDefault(); setOpen(false); btn.current?.focus(); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const items = [...(box.current?.querySelectorAll<HTMLElement>(".pop .mi, .pop .thsw") ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
-  };
-  return { open, setOpen, box, btn, onKeyDown };
-}
 
 // Settings › Layout "Open the workspace on": the first time a workspace opens in this tab (after sign-in, or on switching
 // to it), Home goes to Decisions when the workspace says so; the Home link works as usual after that
@@ -271,7 +249,7 @@ function Sidebar({ ws, me, onSwitch, onSettings, onNewWs }: { ws: WorkspaceRef; 
       <div ref={m.box} className="wsbox" onKeyDown={m.onKeyDown}>
         <button ref={m.btn} type="button" className="wsbtn" aria-haspopup="menu" aria-expanded={m.open} aria-label={`Switch workspace: ${ws.name}${elsewhere.size ? ", new decisions waiting on you in another workspace" : ""}`} onClick={() => m.setOpen(!m.open)}>
           <WsSquare w={ws} />
-          <span className="grow" style={{ minWidth: 0 }}><b className="nm">{ws.name}</b><span className="rl">{ws.role}</span></span>
+          <span className="grow" style={{ minWidth: 0 }}><b className="nm">{ws.name}</b><span className="rl">{ws.role}{ws.plan ? ` · ${planName(ws.plan)}` : ""}</span></span>
           {elsewhere.size > 0 && <span className="wsnew" title="New decisions waiting on you in another workspace" aria-hidden="true" />}
           <Icon n="chev" size={12} />
         </button>

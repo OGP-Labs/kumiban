@@ -50,7 +50,7 @@ export function DataPrivacy({ ws, onChanged }: { ws: WorkspaceRef; onChanged: ()
         <label htmlFor="minWs" className="stack" style={{ gap: "var(--s-2xs)" }}>
           <b className="t2">Minimal email content</b>
           <span className="t2 muted">Notification emails and Slack messages say who did what and link to Kumiban, with no card names, comments, decisions or chat. For example: “Claude Code · Lena asked you a decision on PAY-12”. Account and billing emails don’t change. Off by default.</span>
-          {!staff && <span className="t2 muted">Only the owner and admins can change this. You can turn it on just for you in Settings › Notifications.</span>}
+          {!staff && <span className="t1 muted">Only the owner and admins can change this. You can turn it on just for you in Settings › Notifications.</span>}
         </label>
       </div>
       <div className="stack" style={{ gap: "var(--s-xs)" }}>

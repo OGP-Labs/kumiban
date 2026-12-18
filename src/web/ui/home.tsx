@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Home (prototype screens/home.js): get started, decisions waiting on you, cards that need you, recent and all boards, archived boards.
-import { LoadError, Skeleton, useDelayedLoading } from "./loading.tsx";
+import { LoadError, Pending, Skeleton, useDelayedLoading } from "./loading.tsx";
 import { useCallback, useEffect, useState } from "react";
 import { undoCopy } from "./lib/undo-copy.ts";
 import type { CSSProperties } from "react";
@@ -119,7 +119,8 @@ export function ArchivedBoards({ ws, open, onClose }: { ws: WorkspaceRef; open: 
   const staff = isStaff(ws.role);
   return (
     <Dialog open={open} onClose={onClose} title="Archived boards" className="sheet narrow">
-      <div className="dlgb">
+      <div className="dlgb" style={{ padding: "var(--s-md) var(--s-2xl) var(--s-2xl)" }}>
+        {!list && !failed && <Pending />}
         {!list && failed && <LoadError kind="rows" onRetry={() => void load()} />}
         {list && list.length === 0 && <p className="muted" style={{ margin: 0 }}>No archived boards.</p>}
         {list && list.length > 0 && <ul className="arlist">{list.map((b) => (

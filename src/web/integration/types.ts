@@ -5,7 +5,7 @@ import type { Workflow } from "../../shared/workflow.ts";
 export type Theme = "system" | "light" | "dark" | "crisp" | "warm";
 export type Role = "owner" | "admin" | "member" | "guest";
 export interface User { id: string; email: string; name: string; initials: string; avatarColor: string; theme: Theme; timeZone?: string | null; tipsDismissed: string[]; verified: boolean; hasPassword: boolean; hasGoogle?: boolean }
-export interface WorkspaceRef { id: string; name: string; slug: string; color: string; role: Role; title: string | null; decisionsOnly: boolean; startPage?: "home" | "decisions"; minimalEmail?: boolean; minimalMe?: boolean }
+export interface WorkspaceRef { id: string; name: string; slug: string; color: string; role: Role; title: string | null; decisionsOnly: boolean; startPage?: "home" | "decisions"; minimalEmail?: boolean; minimalMe?: boolean; plan?: "free" | "pro" | "exempt"; planBoards?: number } // plan, planBoards: billing on only (1.20.2)
 export interface Me { user: User; tipsUsed: string[]; workspaces: WorkspaceRef[]; config: { billing: boolean; sourceUrl: string } }
 export interface Config { setupNeeded: boolean; allowSignup: boolean; google: boolean; billing: boolean; sourceUrl: string; chatKeepDays: number; activityKeepDays: number; contactEmail: string; inviteRequests?: boolean }
 export interface Member { id: string; name: string; email?: string; initials: string; avatarColor: string; role: Role; title: string | null }

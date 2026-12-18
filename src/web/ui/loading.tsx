@@ -87,11 +87,11 @@ export function Skeleton({ kind, phase, className = "" }: { kind: SkKind; phase:
 }
 
 // "Couldn’t load …" in the same area. A 403/404 keeps going to the existing no-access and 404 pages (callers check).
-export function LoadError({ kind, onRetry, className = "" }: { kind: SkKind; onRetry: () => void; className?: string }) {
+export function LoadError({ kind, onRetry, className = "", what }: { kind: SkKind; onRetry: () => void; className?: string; what?: string }) {
   return (
     <div className={`skerr ${className}`} role="alert" aria-busy="false">
       <span className="skico" aria-hidden="true"><Icon n="warn" size={22} /></span>
-      <b className="t2 skerrt">Couldn’t load {WHAT[kind]}</b>
+      <b className="t2 skerrt">Couldn’t load {what ?? WHAT[kind]}</b>
       <p className="t2 muted" style={{ margin: 0 }}>Check your connection and try again. Nothing you changed is lost.</p>
       <button type="button" className="btn" onClick={onRetry}>Try again</button>
     </div>

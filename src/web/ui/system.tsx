@@ -11,10 +11,10 @@ import { wsBase } from "../integration/ws-path.ts";
 import { useSession } from "../integration/session.ts";
 
 // sys: the prototype's system-page card (.acard.sys): centred logo, icon, text and full-width buttons
-export function AuthCard({ children, wide, sys }: { children: ReactNode; wide?: boolean; sys?: boolean }) {
+export function AuthCard({ children, sys }: { children: ReactNode; sys?: boolean }) {
   return (
     <main className="auth">
-      <div className={`acard${wide ? " wide" : ""}${sys ? " sys" : ""}`}>
+      <div className={`acard${sys ? " sys" : ""}`}>
         <a href="/" className="alogo" aria-label="Kumiban home"><Logo size={28} /></a>
         {children}
       </div>

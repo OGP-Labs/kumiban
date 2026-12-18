@@ -48,7 +48,7 @@ Business logic stays in `src/server`. Only `main.tsx` and `index.html` sit direc
 | `prototype/components/files.js` | `ui/components/files.tsx` |
 | `prototype/components/avatars.js` | `ui/components/avatars.tsx` |
 | `prototype/components/buttons.js` | none yet: the ring button is drawn in ui/board.tsx and ui/card-detail.tsx |
-| `prototype/components/menus.js` | none yet: each screen's popover menu lives in that screen |
+| `prototype/components/menus.js` | `ui/components/menus.tsx`: `useMenu` / `useMenuKeys`, one keyboard behaviour for every popover menu (1.20.2); the pure steps in `ui/lib/menu-keys.ts` |
 | `prototype/components/dialogs.js` | `ui/components/dialogs.tsx` |
 | `prototype/components/chips.js` | `ui/components/chips.tsx` (GitHub chip), `ui/components/id-link.tsx` (reference chips) |
 | `prototype/components/toasts.js` | `ui/components/toasts.tsx` |

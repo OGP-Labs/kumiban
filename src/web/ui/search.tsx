@@ -2,6 +2,7 @@
 // The search palette (SPEC "Search palette", §8 `/` and ⌘K / Ctrl+K): one centred modal for every entry point,
 // with nothing typed: Waiting on you, Recent (per person and workspace, any type), Actions; typing: Cards, Decisions, Boards, Agents (opens chat), People,
 // Actions. ↑/↓ move, Enter opens, Esc closes and returns focus.
+import { LoadError } from "./loading.tsx";
 import { boardHref, cardHref } from "../integration/paths.ts";
 import { useGoById } from "./components/id-link.tsx";
 import { useEffect, useRef, useState } from "react";
@@ -66,6 +67,7 @@ function addCardOn(board: { prefix: string; name: string }, nav: (to: string, o?
 function PaletteBody({ ws, onClose, onPeople, onSettings, onKeys }: { ws: WorkspaceRef; onClose: () => void } & PaletteActions) {
   const [q, setQ] = useState("");
   const [data, setData] = useState<SearchData | null>(null);
+  const [failed, setFailed] = useState(false), [tries, setTries] = useState(0);
   const [sel, setSel] = useState(0);
   const nav = useNavigate();
   const goId = useGoById();
@@ -80,9 +82,9 @@ function PaletteBody({ ws, onClose, onPeople, onSettings, onKeys }: { ws: Worksp
   const onBoard = boardsOn && here ? boards?.find((b) => b.prefix.toUpperCase() === here) : undefined;
   useEffect(() => {
     let live = true;
-    const t = setTimeout(() => { searchWorkspace<SearchData>(ws.id, encodeURIComponent(q.trim()), q.trim() ? undefined : onBoard?.id).then((d) => { if (live) { setData(d); setSel(0); } }, () => { if (live) setData(null); }); }, q ? 120 : 0);
+    const t = setTimeout(() => { searchWorkspace<SearchData>(ws.id, encodeURIComponent(q.trim()), q.trim() ? undefined : onBoard?.id).then((d) => { if (live) { setData(d); setFailed(false); setSel(0); } }, () => { if (live) { setData(null); setFailed(true); } }); }, q ? 120 : 0);
     return () => { live = false; clearTimeout(t); };
-  }, [q, ws.id, onBoard?.id]);
+  }, [q, ws.id, onBoard?.id, tries]);
 
   const go = (to: string) => { onClose(); nav(to); };
   const guest = ws.role === "guest";
@@ -93,26 +95,28 @@ function PaletteBody({ ws, onClose, onPeople, onSettings, onKeys }: { ws: Worksp
   const rows = ((): Row[] => {
     const t = q.trim().toLowerCase();
     const r: Row[] = [];
-    if (!data) return r;
-    for (const d of data.waiting ?? []) r.push(decRow(d, "Waiting on you"));
-    // Recent: what you opened here last, newest first, 8 at most, each with its type line
-    for (const x of data.recentItems ?? []) {
-      if (!boardsOn && (x.kind === "board" || x.kind === "card")) continue;
-      const base = { key: `r${x.kind}${x.id}`, group: "Recent", label: x.label, hint: x.hint };
-      if (x.kind === "board") r.push({ ...base, lead: sq(x.color ?? ""), run: () => { onClose(); goId("board", x.id); } });
-      else if (x.kind === "card") r.push({ ...base, lead: <span className="cmid">{x.ref}</span>, run: () => { if (x.ref) go(cardHref(x.ref)); else { onClose(); goId("card", x.id); } } });
-      else if (x.kind === "decision") r.push({ ...base, lead: <span className="cmdec"><Icon n="decision" /></span>, run: () => { onClose(); goId("decision", x.id); } });
-      else r.push({ ...base, lead: agav(x), run: () => { onClose(); chat.show(x.id); } });
+    // results need the reply; the actions after them do not, so they show while it loads and when it fails (prototype ACT)
+    if (data) {
+      for (const d of data.waiting ?? []) r.push(decRow(d, "Waiting on you"));
+      // Recent: what you opened here last, newest first, 8 at most, each with its type line
+      for (const x of data.recentItems ?? []) {
+        if (!boardsOn && (x.kind === "board" || x.kind === "card")) continue;
+        const base = { key: `r${x.kind}${x.id}`, group: "Recent", label: x.label, hint: x.hint };
+        if (x.kind === "board") r.push({ ...base, lead: sq(x.color ?? ""), run: () => { onClose(); goId("board", x.id); } });
+        else if (x.kind === "card") r.push({ ...base, lead: <span className="cmid">{x.ref}</span>, run: () => { if (x.ref) go(cardHref(x.ref)); else { onClose(); goId("card", x.id); } } });
+        else if (x.kind === "decision") r.push({ ...base, lead: <span className="cmdec"><Icon n="decision" /></span>, run: () => { onClose(); goId("decision", x.id); } });
+        else r.push({ ...base, lead: agav(x), run: () => { onClose(); chat.show(x.id); } });
+      }
+      if (boardsOn) for (const k of data.cards) r.push({ key: `c${k.id}`, group: "Cards", label: k.title, hint: k.board.name, lead: <span className="cmid">{k.ref}</span>, run: () => go(cardHref(k.ref)) });
+      for (const d of data.decisions ?? []) r.push(decRow(d, "Decisions"));
+      if (boardsOn) for (const b of data.boards) r.push({ key: `b${b.id}`, group: "Boards", label: b.name, hint: b.visibility === "private" ? "Board · Private" : "Board", lead: sq(b.color), run: () => go(boardHref(b)) });
+      for (const a of data.agents ?? []) r.push({ key: `g${a.id}`, group: "Agents", label: a.name, hint: "Chat", lead: agav(a), run: () => { onClose(); chat.show(a.id); } });
+      for (const p of data.people) r.push({ key: `p${p.id}`, group: "People", label: p.name, hint: p.role, lead: <Avatar u={p} size={22} />, run: () => { onClose(); onPeople(); } });
     }
-    if (boardsOn) for (const k of data.cards) r.push({ key: `c${k.id}`, group: "Cards", label: k.title, hint: k.board.name, lead: <span className="cmid">{k.ref}</span>, run: () => go(cardHref(k.ref)) });
-    for (const d of data.decisions ?? []) r.push(decRow(d, "Decisions"));
-    if (boardsOn) for (const b of data.boards) r.push({ key: `b${b.id}`, group: "Boards", label: b.name, hint: b.visibility === "private" ? "Board · Private" : "Board", lead: sq(b.color), run: () => go(boardHref(b)) });
-    for (const a of data.agents ?? []) r.push({ key: `g${a.id}`, group: "Agents", label: a.name, hint: "Chat", lead: agav(a), run: () => { onClose(); chat.show(a.id); } });
-    for (const p of data.people) r.push({ key: `p${p.id}`, group: "People", label: p.name, hint: p.role, lead: <Avatar u={p} size={22} />, run: () => { onClose(); onPeople(); } });
     type Act = [string, string, () => void, string?, string?];
     // SPEC "Search palette" (prototype search.js ACT): the empty state shows the first five actions on a board you can
     // edit (New card "in <first list>" with N), four elsewhere; typing searches the full list
-    const newCard: Act[] = onBoard && onBoard.can?.edit !== false && !guest ? [["New card", "plus", () => { onClose(); addCardOn(onBoard, nav); }, "N", `in ${data.firstList ?? "first list"}`]] : [];
+    const newCard: Act[] = onBoard && onBoard.can?.edit !== false && !guest ? [["New card", "plus", () => { onClose(); addCardOn(onBoard, nav); }, "N", `in ${data?.firstList ?? "first list"}`]] : [];
     const newBoard: Act[] = boardsOn && !guest ? [["New board", "plus", () => { onClose(); setNewOpen(true); }]] : [];
     const connect: Act[] = !guest ? [["Connect an agent", "agent", () => go(`${wsBase()}/agents?connect=1`)]] : [];
     const home: Act[] = boardsOn ? [["Go to Home", "home", () => go(`${wsBase()}`)]] : [];
@@ -142,6 +146,7 @@ function PaletteBody({ ws, onClose, onPeople, onSettings, onKeys }: { ws: Worksp
         <button type="button" className="palx" aria-label="Close search" onClick={onClose}>{typeof window !== "undefined" && window.matchMedia?.("(max-width:760px)").matches ? "Cancel" : "Esc"}</button>
       </div>
       <div className="pallist" id="pal-list" role="listbox" aria-label="Results" ref={list}>
+        {failed && <LoadError kind="rows" onRetry={() => setTries((n) => n + 1)} />}
         {q.trim() && data && !found && <div className="palnone"><b>No results for “{q.trim()}”</b><span>Try a card ID like PAY-142, a decision, a board or an agent.</span></div>}
         {rows.map((r, i) => {
           const head = r.group !== last ? (last = r.group) : null;

@@ -1,7 +1,5 @@
 /* System pages (SPEC "System pages", prototype sysBody / notFoundView): the centred sign-in card for 404, Something went
    wrong and Down for maintenance, and the in-app 404. Prototype values snapped to the design scales; tokens only. */
-.t1{font-size:var(--fs-11-5)}.t2{font-size:var(--fs-12-5)}
-.sample{font-size:var(--fs-11-5);color:var(--mut);margin:0}.sample .mono{font-size:var(--fs-xs);color:inherit;font-weight:400;background:none;padding:0}
 /* prototype .acard.sys */
 /* the card also takes the prototype's shared .sys rule (design/shared.css: 12 px, --mut), which the drawn system pages show */
 .acard.sys{text-align:center;align-items:stretch;font-size:var(--fs-xs);color:var(--mut)}

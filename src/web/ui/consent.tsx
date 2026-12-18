@@ -9,6 +9,7 @@ import { WsSquare } from "./components/avatars.tsx";
 import { Select } from "./components/inputs.tsx";
 import { colorCss } from "../../shared/palette.ts";
 import { AuthCard, Loading, useTitle } from "./system.tsx";
+import { LoadError } from "./loading.tsx";
 import { useSession, here } from "../integration/session.ts";
 import { currentWs } from "./shell.tsx";
 import { PermsBox } from "./agents.tsx";
@@ -22,7 +23,7 @@ interface Info { client: string; address: string; expires_at: string; workspace_
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const boardsN = (n: number) => `${n} board${n === 1 ? "" : "s"}`;
 const INSTR_PH = "e.g. Ask a person before schema changes, new infrastructure or anything customer-facing.\nLink the pull request in a comment when you finish a card.\nWrite comments in English.";
-type Result = { kind: "connected"; agent: string; ws: string; boards: number; names: string[] } | { kind: "cancelled" } | { kind: "expired" } | { kind: "guest" };
+type Result = { kind: "connected"; agent: string; ws: string; boards: number; names: string[] } | { kind: "cancelled" } | { kind: "expired" } | { kind: "guest" } | { kind: "failed" };
 
 export function Consent() {
   const { me } = useSession();
@@ -31,6 +32,7 @@ export function Consent() {
   const req = q.get("req") ?? "";
   const [info, setInfo] = useState<Info | null>(null);
   const [res, setRes] = useState<Result | null>(null);
+  const [tries, setTries] = useState(0);
   const [wsId, setWsId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [board, setBoard] = useState("");
@@ -57,8 +59,8 @@ export function Consent() {
       const pick = i.workspace_id ?? (ok.find((w) => w.id === last) ?? ok[0]!).id;
       setWsId(pick);
       setName((ok.find((w) => w.id === pick) ?? ok[0]!).suggested.name);
-    }, (e) => setRes(e instanceof ApiErr && e.status === 404 ? { kind: "expired" } : { kind: "expired" }));
-  }, [me, req]);
+    }, (e) => setRes(e instanceof ApiErr && e.status === 404 ? { kind: "expired" } : { kind: "failed" })); // a network or server error isn't an expired link
+  }, [me, req, tries]);
   // the link lives 10 minutes
   useEffect(() => {
     if (!info) return;
@@ -91,7 +93,7 @@ export function Consent() {
       else setErr(e instanceof ApiErr ? e.message : "Something went wrong.");
     } finally { setBusy(false); }
   };
-  if (res) return <ResultCard r={res} client={info?.client ?? "your agent"} names={info?.workspaces.map((x) => x.name) ?? []} onClose={() => void answer(false)} />;
+  if (res) return <ResultCard r={res} client={info?.client ?? "your agent"} names={info?.workspaces.map((x) => x.name) ?? []} onClose={() => void answer(false)} onRetry={() => { setRes(null); setTries((n) => n + 1); }} />;
   if (!info) return <Loading />;
   const many = info.workspaces.length > 1;
   // prototype authzView: wsRow (radio rows, or one plain row), the "It will see" chips, the closed permissions section
@@ -162,7 +164,7 @@ function ConsentHead({ client }: { client: string }) {
   return <div className="azlogos" aria-hidden="true"><span className="gico">{INITIALS[client] ?? "AG"}</span><span className="azdots">···</span><span className="azh"><Logo size={22} name={false} /></span></div>;
 }
 
-function ResultCard({ r, client, names, onClose }: { r: Result; client: string; names: string[]; onClose: () => void }) {
+function ResultCard({ r, client, names, onClose, onRetry }: { r: Result; client: string; names: string[]; onClose: () => void; onRetry: () => void }) {
   // SPEC "Agent sign-in, Connected": the boards it can see, up to 5 chips then "+N more"
   if (r.kind === "connected") return (
     <AuthCard><span className="aico ok"><Icon n="check" size={24} /></span><h1>{r.agent} is connected</h1>
@@ -180,5 +182,6 @@ function ResultCard({ r, client, names, onClose }: { r: Result; client: string; 
       <p className="asub">You’re a guest in {names.join(", ") || "this workspace"}. Ask an admin to make you a member, then connect {client} again.</p>
       <button type="button" className="btn big" onClick={onClose}>Close</button></AuthCard>
   );
+  if (r.kind === "failed") return <AuthCard><ConsentHead client={client} /><LoadError kind="rows" what="this sign-in request" onRetry={onRetry} /></AuthCard>;
   return <AuthCard><ConsentHead client={client} /><h1>This link has expired</h1><p className="asub">Sign-in links work for 10 minutes. Go back to {client} and connect again; it opens a fresh link.</p></AuthCard>;
 }

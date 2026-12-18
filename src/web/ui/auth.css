@@ -3,7 +3,6 @@
 /* prototype .acard: 400 px, 16 px radius, --sh1, 32 px padding, 16 px gap; the page fades in like every view */
 .acard{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);padding:var(--s-4xl);display:flex;flex-direction:column;gap:var(--s-xl);animation:fadeIn .2s ease-out}
 .acard form.stack{gap:14px}
-.acard.wide{max-width:520px}
 .acard h1{font-size:24px;letter-spacing:-.02em;margin:4px 0 0}
 .asub{margin:-6px 0 0;color:var(--sub);font-size:var(--fs-md);line-height:var(--lh-body)}
 .alogo{display:flex;align-items:center;gap:var(--s-md);color:var(--ink);font-size:var(--fs-xl);font-weight:700;margin-bottom:var(--s-2xs);align-self:flex-start}.alogo:hover{text-decoration:none}
@@ -56,5 +55,5 @@ dialog.dlg.ob{width:min(620px,calc(100vw - 32px))}
 /* Kumiban for Slack (prototype auth.css) */
 .slkfeat{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-md);text-align:left}
 .slkfeat li{display:flex;flex-direction:column;gap:2px;padding:var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);font-size:var(--fs-sm);color:var(--sub);line-height:1.5}
-.slkfeat b{color:var(--ink);font-size:var(--t2)}
+.slkfeat b{color:var(--ink);font-size:var(--fs-12-5)}
 .slkadd{gap:var(--s-xs)}
