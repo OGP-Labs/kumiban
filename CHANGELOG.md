@@ -6,6 +6,16 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.20.1 — 2026-12-18
+
+Billing fixes found in an end-to-end test against Stripe test mode (sandbox): switching to yearly works, the Pro email goes out once, and billing email links open Settings › Billing.
+
+- `Code` **Switch to yearly** (SPEC §6b): the preview (`GET /workspaces/:id/billing/switch-preview`) and the switch (`POST .../billing/switch`) failed with a server error. The Stripe library's pinned API version takes `billing_cycle_anchor` as an object (`{ type: "now" }`) in subscription updates and invoice previews; the old string `"now"` is refused ("Invalid object"). `ANCHOR_NOW` and `PREVIEW_ANCHOR_NOW` are now typed objects, without casts (`src/server/stripe.ts`).
+- `Code` **Pro email once** (`src/server/billing.ts`): Checkout's event and the subscription's arrive together; both saw the workspace as not yet Pro and each sent "… is on Kumiban Pro". A conditional update now marks it Pro first, and only the event that made the change sends the email.
+- `Code` **Billing links in emails**: the templates link to `?settings=workspace#invoices`, `#card` and `#boards` (the prototype keeps billing in Workspace); the app opens Settings › Billing for those anchors (`src/web/ui/shell.tsx`).
+- `Code` Tests: the switch test checks the anchor object in the update and the preview; a new test sends Checkout's and the subscription's events together and expects one Pro email (`test/release-1-19-0-billing.test.ts`).
+- `Code` Version 1.20.1 (`package.json`, `package-lock.json`).
+
 ## 1.20.0 — 2026-12-17
 
 The Build 14 design in the app: the landing's own Request an invite section, sign-in and sign-up wording by sign-up mode, a "Not billed" plan and prices before tax, muting a board for yourself, pull request chips on card faces, Crisp lists on a background, how an agent signs in again, and the design rules.
