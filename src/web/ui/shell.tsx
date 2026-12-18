@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The signed-in app shell (SPEC §7 Top bar, Sidebar; §10 Layout; §7.1 Mobile). Later groups fill the placeholders.
 import { BillingBanner, planName } from "./billing.tsx";
+import type { BillingBack } from "./billing.tsx";
 import { isStaff } from "../../shared/access.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
@@ -52,7 +53,7 @@ export function currentWs(me: Me): WorkspaceRef | undefined {
 // Settings › Layout "Open the workspace on": the first time a workspace opens in this tab (after sign-in, or on switching
 // to it), Home goes to Decisions when the workspace says so; the Home link works as usual after that
 const opened = new Set<string>();
-const BILLING_ANCHORS = new Set(["#invoices", "#card", "#boards"]); // email anchors that belong to Settings › Billing (1.20.1)
+const BILLING_ANCHORS = new Set(["#invoices", "#card", "#boards"]); // email anchors: sections of Settings › Billing (1.20.1; ids since 1.21.0)
 const firstOpenOnDecisions = (ws: WorkspaceRef) => ws.startPage === "decisions" && !opened.has(ws.id);
 
 export function Shell() {
@@ -61,6 +62,8 @@ export function Shell() {
   const [q, setQ] = useSearchParams();
   const [drawer, setDrawer] = useState(false);
   const [settings, setSettings] = useState<Tab | null>(null);
+  // 1.21.0: back from Stripe Checkout (?checkout=success|cancel) and the email anchor, for Settings › Billing
+  const [billBack, setBillBack] = useState<BillingBack>({ checkout: null, anchor: null });
   const [ghRefused, setGhRefused] = useState(false);
   const shellToast = useToast();
   const [palette, setPalette] = useState(false);
@@ -130,10 +133,13 @@ export function Shell() {
     const t = q.get("settings");
     if (t !== "account" && t !== "workspace" && t !== "billing") return;
     const g = q.get("google"), x = q.get("export"), paid = q.get("checkout");
-    // 1.20.1: billing emails link to ?settings=workspace#invoices / #card / #boards (the prototype keeps billing in Workspace); the app has its own Billing page
-    const tab = t === "workspace" && BILLING_ANCHORS.has(window.location.hash) ? "billing" : t;
+    // billing emails link to ?settings=billing#boards / #card / #invoices (1.21.0); links sent before it say
+    // ?settings=workspace#… (1.20.1) and still open Billing. The anchor is kept for Billing to scroll to its section.
+    const hash = window.location.hash, anchor = BILLING_ANCHORS.has(hash) ? hash.slice(1) : null;
+    const tab = t === "workspace" && anchor ? "billing" : t;
     q.delete("settings"); q.delete("google"); q.delete("export"); q.delete("checkout"); setQ(q, { replace: true }); setSettings(tab);
-    if (paid === "done") shellToast("Payment received. Pro turns on in a few seconds."); // back from Stripe Checkout (1.19.0)
+    // back from Stripe Checkout: the Billing page shows the state (1.21.0, replaces the 1.19.0 toast); "done" is the 1.19.0 return
+    if (tab === "billing") setBillBack({ checkout: paid === "success" || paid === "done" ? "paid" : paid === "cancel" ? "cancel" : null, anchor });
     if (g) shellToast(g === "connected" ? "Google connected. You can sign in with it now." : g === "taken" ? "That Google account is already used by another Kumiban account." : "Couldn't connect Google. Try again.");
     if (x === "gone") shellToast("That export link has expired or isn't yours. Ask for a new export here.");
   }, [q, setQ]);
@@ -221,7 +227,7 @@ export function Shell() {
         </main>
       </div>
       <SearchPalette ws={ws} open={palette} onClose={() => setPalette(false)} onPeople={() => setSettings("members")} onSettings={() => setSettings("account")} onKeys={() => setKeys(true)} />
-      {settings && <Settings ws={ws} me={me} tab={settings} onTab={setSettings} onClose={() => { setSettings(null); setGhRefused(false); }} onChanged={reload} githubRefused={ghRefused} />}
+      {settings && <Settings ws={ws} me={me} tab={settings} billBack={billBack} onBillBack={setBillBack} onTab={setSettings} onClose={() => { setSettings(null); setGhRefused(false); }} onChanged={reload} githubRefused={ghRefused} />}
       {(ob === "2" || ob === "3") && <OnboardingModal ws={ws} step={ob === "2" ? 2 : 3} onStep={(s) => { q.set("onboarding", String(s)); setQ(q, { replace: true }); }} onClose={closeOb} />}
       <ChatPanel ws={ws} />
       {!boardsOff && <SwitchBoard open={switcher} onClose={() => setSwitcher(false)} />}
@@ -258,7 +264,7 @@ function Sidebar({ ws, me, onSwitch, onSettings, onNewWs }: { ws: WorkspaceRef; 
             <div className="lbl" aria-hidden="true">Workspaces</div>
             {me.workspaces.map((w) => (
               <button key={w.id} type="button" role="menuitemradio" aria-checked={w.id === ws.id} className="mi" onClick={() => { onSwitch(w); m.setOpen(false); }}>
-                <WsSquare w={w} /><span className="grow ell">{w.name}</span>{(counts.get(w.id) ?? 0) > 0 && <span className="badge b wsbadge" aria-label={`${counts.get(w.id)} new`}>{counts.get(w.id)}</span>}{w.id === ws.id && <Icon n="check" size={14} />}
+                <WsSquare w={w} /><span className="grow ell">{w.name}</span>{(counts.get(w.id) ?? 0) > 0 && <span className="badge wsbadge" aria-label={`${counts.get(w.id)} new decision${(counts.get(w.id) ?? 0) > 1 ? "s" : ""}`}>{counts.get(w.id)}</span>}{w.id === ws.id && <Icon n="check" size={14} />}
               </button>
             ))}
             <div className="sep" />
@@ -278,7 +284,7 @@ function Sidebar({ ws, me, onSwitch, onSettings, onNewWs }: { ws: WorkspaceRef; 
 
 // new decisions waiting on you per workspace, from GET /me/decisions/summary; refreshed with the sidebar's own counts.
 // The switcher's dot (prototype otherWait, 1.3.2) is for the other workspaces; its menu shows every workspace's count
-// as a badge (prototype wspop .badge.b), the open one too
+// as a badge (prototype wspop .badge, 1.21.0: the amber decision badge with a label), the open one too
 function useNewCounts() {
   const [ids, setIds] = useState<Map<string, number>>(() => new Map());
   const load = useCallback(() => { loadDecisionSummaryAll<{ workspaces: { id: string; new: number }[] }>().then((r) => setIds(new Map(r.workspaces.filter((w) => w.new > 0).map((w) => [w.id, w.new]))), () => {}); }, []);

@@ -159,7 +159,7 @@ export function SignUp() {
   return (
     <AuthCard>
       <h1>Create your account</h1>
-      <p className="asub">Free for unlimited people and agents.</p>
+      <p className="asub">Start free with your whole team. Agents and guests are never billed.</p>
       <Google label="Sign up with Google" />
       <Form form={f} onSubmit={submit}>
         <Field name="name" label="Full name" autoComplete="name" autoFocus />

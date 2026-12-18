@@ -6,7 +6,43 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
-## Unreleased
+## 1.21.0 — 2026-12-19
+
+The design update below, built into the app (SPEC §11l).
+
+Installed app:
+- `Code` `src/web/index.html`: two `theme-color` metas (light `#FFFFFF`, dark `#17181B`) instead of the accent; `ui/lib/theme.ts` keeps one and sets it to the active theme's `--panel` on every theme change, and on a device change while the theme is System.
+- `Code` The app icons and `site.webmanifest` the server serves (`design/landing-page/`: `apple-touch-icon.png`, `icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) are the new `design/brand/` files; `theme_color` `#FFFFFF` in both manifests (the export's `design/brand/site.webmanifest` still had the accent).
+
+Agents and chat:
+- `Code` One count text for open sessions on the Agents page row, Manage › Sessions and the chat header: "1 working · 1 listening · 2 idle", "No open sessions" (`sessCountText`, `src/shared/session-status.ts`; `mainChatLine` uses it).
+- `Code` The sessions grid's status column is `max-content`; a session without a card shows its task line (`t2`, full text on hover); tool names in the Connect wizard are `--ink` (`agents.tsx`, `agents.css`).
+- `Code` Plugin connect step: the code block has the two plugin lines only and the line under it says "Then remove the direct entry, so Kumiban is there once and signs in once:" with the command (`agents.tsx`, `ui/lib/agent-tools.ts`); the address box's plugin line uses the same words.
+- `Code` Chat To picker: the Agents page order (`splitSessions`); each row reads the board, plus the branch when another open session has the same board, with "On PAY-142 · started 10:24" (else its task) under it (`toLabel`, `toSub` in `ui/lib/session-rows.ts`). The "To:" targets carry `startedAt` (`src/server/routes/chat.ts`, workspace-scoped as before).
+- `Code` A Claude Code session that uses the Kumiban plugin and isn't listening says a restart reconnects the plugin instead of offering `/mcp__kumiban__listen` (`chat.tsx`).
+
+Billing:
+- `Code` Copy: Home › Get started and onboarding › Invite your team say "Agents and guests are never billed."; sign-up says "Start free with your whole team. Agents and guests are never billed." (`home.tsx`, `onboarding.tsx`, `auth.tsx`).
+- `Code` Back from Stripe Checkout: Checkout returns to `?settings=billing&checkout=success` or `&checkout=cancel` (`src/server/routes/billing.ts`; the old `checkout=done` still reads as paid). Settings › Billing shows the line under its heading: paid (spinner, reads billing again every 3 s until Pro is on, then "You’re on Pro"), still not on after a minute (Reload), cancelled (Try again, dismiss). Replaces the toast (`billing.tsx`, `shell.tsx`, `settings.tsx`, `settings.css .cobar`).
+- `Code` Settings › Billing sections have the ids `boards`, `card` and `invoices`; an email link scrolls to its section. Billing emails link to `?settings=billing#…` (from `design/emails/`; snapshots in `test/__snapshots__/emails/`); links sent before it (`?settings=workspace#…`) still open Billing at that section (`shell.tsx` `BILLING_ANCHORS`).
+- `Code` A card on a read-only board: the dialog gets `.cardro` and a line under its top edge (lock, why, Upgrade for the owner and admins, Ask to upgrade for everyone else). Add/Dates/Checklist/Owner/Attachment buttons, the complete ring, Copy card, Move, Archive, Delete, every remove, the comment box, Reply/Edit/Delete on comments, adding items, links and files are not drawn; the list button, owner, labels, due and priority show disabled; title and checklist titles are read-only; empty labels and fields are left out; an empty description reads "No description." (`card-detail.tsx`, `card-links.tsx`, `card-detail.css .robar`). `UpgradeButton` takes `pri`.
+
+Design rules:
+- `Code` Text fields focus neutral (`--mut` border, `--ring-field`): `.in`, inputs and textareas, `.plain` titles, the description editor, the chat composer, the board rename field, the workspace short-name field and the search fields; an invalid field keeps `--bad-ink` with `--ring-bad` (`styles/base.css`, `card-detail.css`, `chat.css`, `board.css`, `decisions.css`, `shell.css`).
+- `Code` Info (i) buttons show the 2 px focus outline (`styles/base.css .tipi`).
+- `Code` Home's due chip is neutral when due soon and says "Tomorrow ·" as well as "Today ·" and "Overdue ·" (`ui/lib/home-view.ts`).
+- `Code` The workspace switcher's count of new decisions is the amber decision badge, labelled "N new decisions" (`shell.tsx`, `shell.css`).
+- `Code` Tokens: the app's own copies of `--spring`, `--scrim`, `--ft-*` and the link-kind colours are gone; `design/tokens.css` defines them (link kinds now as the prototype draws them, one colour in both themes; `--lk-github` replaces `--lk-github-tint`). The chat's spring and bounce easings, the quick-edit scrim and the phone sidebar scrim use `--ease-spring`, `--ease-bounce`, `--scrim-strong` and `--scrim-soft`.
+
+States:
+- `Code` An archived board opened from a link is read-only until restored: "Archived" chip, the `.archbar` line with Restore (not for guests), no Add a card, Add another list, list menus or dragging (`board.tsx`, `board.css`).
+- `Code` A decision link that can't be shown: "Decision not available" with Back to decisions, the back button on phones (`decisions.tsx`, `decisions.css .dmiss`).
+
+Tests and drift:
+- `Code` Ported for the drift test: `.ssub`, `.subtag`, `.tosub`, `.robar`, `.cardro`, `.cobar`, `.archbar`, `.barch`, `.dmiss`. `test/design-css-baseline.json` loses `dhd-top` and `topop` (now styled). Tests follow the new copy, counts and due colours; `e2e/design-check-shell.spec.ts` measures the switcher badge against `.wspop .badge`.
+
+Not built:
+- `Code` Subagent rows ("↳ Subagent of <branch>", "· 1 subagent", "Subagent of <branch>" in the To picker): the API has no parent session; reporting one needs a new `hello` field, an agent API change (SPEC §6). Their CSS is ported, no row uses it yet.
 
 ### Design update 2026-12-19
 

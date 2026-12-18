@@ -127,7 +127,7 @@
      full-screen scrim under it */
   .side{position:fixed;left:0;top:0;bottom:0;height:100vh;max-height:none;z-index:60;width:280px;max-width:85vw;transform:translateX(-105%);visibility:hidden;transition:transform var(--med) var(--ease),visibility 0s var(--med)}
   .shell.open .side{transform:none;visibility:visible;box-shadow:var(--sh2);transition:transform var(--med) var(--ease)}
-  .scrim{position:fixed;inset:0;z-index:59;background:color-mix(in srgb,var(--scrim) 70%,transparent);animation:fadeIn .18s ease-out}
+  .scrim{position:fixed;inset:0;z-index:59;background:var(--scrim-soft);animation:fadeIn .18s ease-out}
   .top{padding:0 var(--s-lg)}.top .mlogo,.top .menu{display:inline-flex}.top .menu{margin-left:calc(-1 * var(--s-xs))}
   .main{padding:var(--s-xl) 14px 32px}
   dialog.dlg.lg{width:100vw;height:100vh;max-height:100vh;max-width:100vw;border-radius:0}
@@ -138,7 +138,7 @@
 .search.sbtn{flex:1;width:100%;min-width:0;display:flex;align-items:center;gap:var(--s-sm);height:34px;padding:0 var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg);color:var(--mut);font:inherit;font-size:var(--fs-13-5);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
 :root.th-warm .search.sbtn{border-radius:999px}
 .search.sbtn:hover{border-color:var(--line2);background:var(--card)}
-.search.sbtn:focus-visible{outline:none;box-shadow:var(--ring);border-color:var(--acc)}
+.search.sbtn:focus-visible{outline:none;box-shadow:var(--ring-field);border-color:var(--mut)}
 .search.sbtn kbd,.palf kbd{font-family:inherit;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--card)}
 .search.sbtn kbd{opacity:0;transition:opacity .15s}.search.sbtn:hover kbd,.search.sbtn:focus-visible kbd{opacity:1}
 .msearch{display:none}
@@ -219,8 +219,8 @@ aside.chatp{z-index:56;border-left:1px solid var(--line);background:var(--panel)
 @keyframes cpIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 @media (max-width:760px){aside.chatp{z-index:70;border:0;animation:none}}
 
-/* workspace menu: each workspace's new decisions as a badge (prototype wspop .badge.b) */
-.wspop .wsbadge{flex:none;font-size:var(--fs-2xs);font-weight:600;padding:1px 7px;border-radius:10px;line-height:16px;background:var(--acc-bg);color:var(--acc-text)}
+/* workspace menu: each workspace's new decisions as the amber decision badge (prototype wspop .badge, 1.21.0) */
+.wspop .wsbadge{flex:none;font-size:var(--fs-2xs);font-weight:600;padding:1px 7px;border-radius:10px;line-height:16px;background:var(--warn-bg);color:var(--warn-ink)}
 /* B · Switch board (earlier prototype switchModal: .modal.tiny, 14 px around the field, .it rows) */
 .swin{padding:var(--s-14)}.swin .in{width:100%}
 .swlist{padding:0 var(--s-sm) var(--s-md);max-height:50vh;overflow-y:auto}

@@ -146,8 +146,14 @@ export function notListening(all: StatusIn[], mode: ListenMode | null | undefine
 
 // the main chat header: "Main chat · 2 open sessions" (the dot and word of the busiest follow); null with none open
 export function mainChatLine(ss: StatusIn[]) {
-  const n = ss.filter(isOpen).length;
-  return n ? `Main chat · ${n} open session${n === 1 ? "" : "s"}` : null;
+  return ss.some(isOpen) ? `Main chat · ${sessCountText(ss)}` : null;
+}
+// 1.21.0 (SPEC §11l): one count for the Agents page, the session box and the chat header: open sessions that said hello,
+// by status, only the parts that aren't zero ("1 working · 1 listening · 2 idle"); "No open sessions"
+export function sessCountText(all: StatusIn[]) {
+  const ss = all.filter((s) => saidHello(s) && isOpen(s));
+  const parts = (["working", "listening", "idle"] as const).map((k) => [k, ss.filter((s) => statusOf(s) === k).length] as const).filter(([, n]) => n > 0);
+  return parts.length ? parts.map(([k, n]) => `${n} ${k}`).join(" · ") : "No open sessions";
 }
 
 // the board's session pill: "Lena's agent is working here" for one, "2 agent sessions here" for more, and the counts

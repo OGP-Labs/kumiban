@@ -241,3 +241,7 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 /* 1.20.0 (design update 2026-12-17) · Notifications › Muted boards */
 .mutelist{list-style:none;margin:var(--s-2xs) 0 0;padding:0;display:grid;gap:var(--s-2xs)}
 .mutelist li{display:flex;align-items:center;gap:var(--s-sm);min-height:32px}
+
+/* 1.21.0 back from Checkout (prototype settings.css .cobar) */
+.cobar{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub)}
+.cobar b{color:var(--ink);font-weight:600}

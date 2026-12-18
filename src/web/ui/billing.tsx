@@ -3,7 +3,7 @@
 // billingBanner). Owner and admins only; the server checks every action. The plan changes only through Stripe's webhooks:
 // these buttons open Stripe (Checkout, the Customer Portal) or ask the server to change the subscription, then reload.
 // The prototype's "Simulate (demo only)" box is not ported (it stands in for Stripe's events).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Billing, SwitchPreview, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
 import { askToUpgrade, cancelPro, goTo, loadBilling, loadSwitchPreview, openPortal, resumePro, setBillingEmail, setEditableBoards, startCheckout, switchInterval, undoSwitch } from "../integration/billing.ts";
@@ -28,9 +28,25 @@ export function useBilling(ws: WorkspaceRef, lite = false) {
   return { b, err, reload: load };
 }
 
-export function BillingTab({ ws }: { ws: WorkspaceRef }) {
+// 1.21.0 (SPEC §11l): back from Stripe Checkout, and the section an email links to (#boards, #card, #invoices)
+export interface BillingBack { checkout: "paid" | "cancel" | null; anchor: string | null }
+const LAND_MS = 60e3, POLL_MS = 3e3;
+
+export function BillingTab({ ws, back, onBack }: { ws: WorkspaceRef; back?: BillingBack; onBack?: (b: BillingBack) => void }) {
   const toast = useToast();
   const { b, err, reload } = useBilling(ws);
+  // paid: read billing again until the subscription webhook turns Pro on, then "You’re on Pro"; after a minute, "slow"
+  const [co, setCo] = useState<"paid" | "slow" | "cancel" | null>(back?.checkout ?? null);
+  const since = useRef(Date.now());
+  const clearBack = () => onBack?.({ checkout: null, anchor: null });
+  useEffect(() => {
+    if (co !== "paid") return;
+    if (b?.plan === "pro") { setCo(null); clearBack(); toast("You’re on Pro"); return; }
+    const t = setTimeout(() => { if (Date.now() - since.current > LAND_MS) setCo("slow"); else void reload(); }, POLL_MS);
+    return () => clearTimeout(t);
+  }, [co, b]); // eslint-disable-line react-hooks/exhaustive-deps
+  const anchor = back?.anchor ?? null;
+  useEffect(() => { if (b && anchor) document.getElementById(anchor)?.scrollIntoView({ block: "start" }); }, [!!b, anchor]); // eslint-disable-line react-hooks/exhaustive-deps
   const [modal, setModal] = useState<null | "upgrade" | "switch" | "cancel">(null);
   const [email, setEmail] = useState<string | null>(null);
   const [sel, setSel] = useState<string[] | null>(null); // Editable boards while a pick is half made
@@ -52,6 +68,11 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
       <p className="t2" style={{ margin: "12px 0 0" }}>{ws.name} is never billed: its owner{b.exemptBy ? `, ${b.exemptBy.owner},` : ""} has a verified email at <b>{b.exemptBy?.domain}</b>, a domain this Kumiban doesn’t charge. Nothing to upgrade, no payment method, no invoices.</p>
       <p className="sample" style={{ margin: "8px 0 0" }}>This lasts while the owner’s verified email is at {b.exemptBy?.domain}. If ownership moves to someone outside it, {ws.name} goes to Free and its owner can upgrade from here.</p></div></>
   );
+  // prototype settings.js (design update 2026-12-19): the line under the heading
+  const coBar = co === "paid" ? <div className="cobar" role="status"><span className="spin" aria-hidden="true" /><span className="grow"><b>Payment received.</b> Pro turns on in a few seconds.</span></div>
+    : co === "slow" ? <div className="cobar" role="status"><Icon n="warn" size={16} /><span className="grow"><b>Payment received, Pro isn’t on yet.</b> It can take a minute. Nothing more to pay; reload this page shortly, or check the receipt Stripe emailed you.</span><button type="button" className="btn sm" onClick={() => { since.current = Date.now(); setCo("paid"); void reload(); }}>Reload</button></div>
+    : co === "cancel" ? <div className="cobar" role="status"><span className="grow"><b>Checkout was cancelled.</b> Nothing was charged.</span><button type="button" className="btn sm" onClick={() => setModal("upgrade")}>Try again</button><button type="button" className="btn ghost icon sm" aria-label="Dismiss" onClick={() => { setCo(null); clearBack(); }}><Icon n="x" size={15} /></button></div>
+    : null;
   const planBox = (
     <div className="box plan">
       <div className="row wrap" style={{ gap: 10 }}><div className="grow"><div className="row" style={{ gap: 8 }}><b style={{ fontSize: 16 }}>{free ? "Free" : "Pro"}</b>{status}</div>
@@ -76,16 +97,16 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
     if (next.length === need) void setEditableBoards(ws.id, next).then(() => reload().then(() => setSel(null)), (e: unknown) => { setSel(null); toast(errText(e, "Couldn't change the editable boards.")); });
   };
   const roBox = free && nb > b.freeBoards ? (
-    <div className="box stack" style={{ gap: 8 }}><b className="t2">Editable boards ({b.freeBoards} on Free)</b><span className="t2 muted">The other boards are read-only: everyone can still open them, nothing is deleted. Upgrade, or archive or delete boards, to edit them again.</span>
+    <div className="box stack" id="boards" style={{ gap: 8 }}><b className="t2">Editable boards ({b.freeBoards} on Free)</b><span className="t2 muted">The other boards are read-only: everyone can still open them, nothing is deleted. Upgrade, or archive or delete boards, to edit them again.</span>
       {b.boards.map((x) => { const on = keep.includes(x.id); return (
         <label key={x.id} className="row" style={{ gap: 8, fontSize: 13.5 }}><input type="checkbox" checked={on} disabled={!on && keep.length >= b.freeBoards} onChange={() => pick(x.id, !on)} /><span className="bsq" style={{ background: colorVar(x.color) }} />{x.name}{on ? "" : <> <span className="t1 muted">· read-only</span></>}</label>); })}
     </div>
   ) : null;
   const payBox = free && !b.card ? null : (
-    <div className="box stack" style={{ gap: 10 }}><b className="t2">Payment and invoices</b>
+    <div className="box stack" id="card" style={{ gap: 10 }}><b className="t2">Payment and invoices</b>
       <div className="row wrap" style={{ gap: 10 }}><span className="t2">{b.card ? `${b.card.brand} ending ${b.card.last4}` : "No payment method"}</span><button type="button" className="btn sm" onClick={() => void portal()}>{b.card ? "Update" : "Add"} payment method</button><button type="button" className="btn sm ghost" onClick={() => void portal()}>Company and tax details</button></div>
       <label className="f" style={{ maxWidth: 360 }}>Billing email<input className="in" type="email" value={email ?? b.billingEmail} onChange={(e) => setEmail(e.target.value)} onBlur={() => { if (email !== null && email.trim() && email.trim() !== b.billingEmail) void setBillingEmail(ws.id, email.trim()).then(() => { toast("Billing email saved"); void reload(); }, (e: unknown) => toast(errText(e, "Couldn't save the billing email."))); }} /><span className="sample">Invoices and payment problems go here and to the owner.</span></label>
-      {b.invoices.length ? <div className="tblwrap" style={{ margin: "0 -4px" }}><table className="tbl invtbl"><thead><tr><th>Date</th><th>Description</th><th>Amount, incl. tax</th><th>Status</th><th></th></tr></thead><tbody>{b.invoices.map((i) => (
+      {b.invoices.length ? <div className="tblwrap" style={{ margin: "0 -4px" }}><table className="tbl invtbl" id="invoices"><thead><tr><th>Date</th><th>Description</th><th>Amount, incl. tax</th><th>Status</th><th></th></tr></thead><tbody>{b.invoices.map((i) => (
         <tr key={i.id}><td>{fdate(i.date)}</td><td>{i.description}</td><td>{money(i.amount)}</td><td>{i.status === "paid" ? <span className="chip c-ok">Paid</span> : i.status === "failed" ? <span className="chip c-bad">Failed</span> : <span className="chip c-n">{i.status === "credit" ? "Credit" : "Open"}</span>}</td><td style={{ textAlign: "right" }}>{i.pdf && <a className="btn sm ghost" href={i.pdf} target="_blank" rel="noopener noreferrer">PDF</a>}</td></tr>
       ))}</tbody></table></div> : <span className="t2 muted">No invoices yet.</span>}
     </div>
@@ -96,7 +117,7 @@ export function BillingTab({ ws }: { ws: WorkspaceRef }) {
   );
   return (
     <>
-      <h2>Billing</h2>{planBox}{roBox}{seatsBox}{payBox}{cancelBox}
+      <h2>Billing</h2>{coBar}{planBox}{roBox}{seatsBox}{payBox}{cancelBox}
       {modal === "upgrade" && <UpgradeDialog ws={ws} b={b} onClose={() => setModal(null)} />}
       {modal === "switch" && <SwitchDialog ws={ws} b={b} onClose={() => setModal(null)} onDone={() => { setModal(null); later(() => void reload()); }} />}
       {modal === "cancel" && <CancelDialog ws={ws} b={b} onClose={() => setModal(null)} onDone={() => { setModal(null); later(() => void reload()); }} />}
@@ -208,7 +229,8 @@ export function BillingBanner({ ws, onSettings }: { ws: WorkspaceRef; onSettings
 
 // at the Free board limit (prototype upgradeBox): the owner and admins get "You've used your 3 free boards" with the
 // price plus tax, then See Pro opens the Upgrade dialog (§11k item 1); members ask them (a bell notice)
-export function UpgradeButton({ ws }: { ws: Pick<WorkspaceRef, "id" | "role" | "name"> }) {
+// pri: the read-only card's line shows Upgrade as the primary button (1.21.0)
+export function UpgradeButton({ ws, pri }: { ws: Pick<WorkspaceRef, "id" | "role" | "name">; pri?: boolean }) {
   const toast = useToast();
   const [asked, setAsked] = useState(false);
   const [b, setB] = useState<Billing | null>(null);
@@ -216,7 +238,7 @@ export function UpgradeButton({ ws }: { ws: Pick<WorkspaceRef, "id" | "role" | "
   if (isStaff(ws.role)) {
     const open = async () => { try { setB(await loadBilling(ws.id, true)); setStep("prompt"); } catch (e) { toast(errText(e, "Couldn't load billing.")); } };
     return <>
-      <button type="button" className="btn sm" onClick={() => void open()}>Upgrade</button>
+      <button type="button" className={`btn sm${pri ? " pri" : ""}`} onClick={() => void open()}>Upgrade</button>
       {b && <ConfirmDialog open={step === "prompt"} safe title={`You've used your ${b.freeBoards} free boards`} okLabel="See Pro" onCancel={() => setStep(null)} onOk={() => setStep("upgrade")}
         body={`Pro gives this workspace unlimited boards. Everything else stays the same. ${money(b.prices.month)} per person a month, or ${money(b.prices.year)} a year, plus tax. Guests and agents are free.`} />}
       {b && step === "upgrade" && <UpgradeDialog ws={ws} b={b} onClose={() => setStep(null)} />}

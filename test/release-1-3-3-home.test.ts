@@ -100,8 +100,9 @@ test("recently opened: at most 4 from the server", async () => {
 test("pure: due chip, Recently opened rule, caps", () => {
   const now = new Date(2031, 0, 10, 15);
   assert.deepEqual(dueChip("2031-01-09", now), { text: "Overdue · Jan 9", cls: "c-bad" });
-  assert.deepEqual(dueChip("2031-01-10", now), { text: "Today · Jan 10", cls: "c-w" });
-  assert.deepEqual(dueChip("2031-01-12", now), { text: "Jan 12", cls: "c-w" });
+  assert.deepEqual(dueChip("2031-01-10", now), { text: "Today · Jan 10", cls: "c-n" });
+  assert.deepEqual(dueChip("2031-01-11", now), { text: "Tomorrow · Jan 11", cls: "c-n" });
+  assert.deepEqual(dueChip("2031-01-12", now), { text: "Jan 12", cls: "c-n" });
   assert.deepEqual(dueChip("2031-01-20", now), { text: "Jan 20", cls: "c-n" });
   const five = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
   assert.deepEqual(recentToShow(["a", "b"], five.slice(0, 4)), [], "4 boards or fewer: not shown");

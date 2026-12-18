@@ -23,7 +23,7 @@ test("sign up, verify, onboarding, first board", async ({ browser }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   // steps 2 and 3 (prototype obStep): the address to send a developer, or the client tiles for your own agent
   const setup = page.getByRole("dialog", { name: "Set up Sam's team" });
-  await expect(setup.getByText("People are free on every plan.", { exact: false })).toBeVisible();
+  await expect(setup.getByText("Agents and guests are never billed.", { exact: false })).toBeVisible();
   await setup.getByRole("button", { name: "Skip for now" }).click();
   await expect(setup.getByRole("heading", { name: "Bring your developer’s agent" })).toBeVisible();
   await expect(setup.locator(".obaddr code")).toContainText("/mcp");

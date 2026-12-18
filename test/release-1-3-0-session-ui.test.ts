@@ -48,8 +48,8 @@ test("busiest first: Working, Listening, Idle, Ended; ended ones fold", () => {
 test("Agents page count, main chat header and board pill", () => {
   assert.equal(sessCount([{ status: "working" }, { status: "listening" }, { status: "idle" }]), "3 sessions · 2 live · 1 listening");
   assert.equal(sessCount([{ status: "ended" }]), "1 session");
-  assert.equal(mainChatLine([{ status: "working" }, { status: "idle" }, { status: "ended" }]), "Main chat · 2 open sessions");
-  assert.equal(mainChatLine([{ status: "listening" }]), "Main chat · 1 open session");
+  assert.equal(mainChatLine([{ status: "working" }, { status: "idle" }, { status: "ended" }]), "Main chat · 1 working · 1 idle");
+  assert.equal(mainChatLine([{ status: "listening" }]), "Main chat · 1 listening");
   assert.equal(mainChatLine([{ status: "ended" }]), null);
   const two = pillText([{ agent: "Claude Code · Lena", status: "working" }, { agent: "Cursor · Marek", status: "listening" }, { agent: "x", status: "ended" }]);
   assert.deepEqual(two, { label: "2 agent sessions here", counts: "1 working · 1 listening", top: "working", n: 2 });

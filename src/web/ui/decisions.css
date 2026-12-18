@@ -224,7 +224,7 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 /* page title with its info tooltip, and the search box (SPEC §7 Decisions) */
 .dtitle{gap:0}.dhead .dtitle h1{font-size:19px;margin:0}
 .dsearch{display:flex;align-items:center;gap:var(--s-xs);height:32px;margin:var(--s-sm) 0 0;padding:0 var(--s-md);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--mut)}
-.dsearch:focus-within{box-shadow:var(--ring)}
+.dsearch:focus-within{box-shadow:var(--ring-field)}
 .dsearch input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:13.5px;color:var(--ink)}
 @media (max-width:760px){.dsearch input{font-size:var(--fs-lg)}}
 /* CD-2: "Recommendation:" in the context is its own block */
@@ -271,3 +271,8 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 .ddmeta .passbtn{margin-left:auto;gap:var(--s-3xs);flex:none}
 .passlnk{font-size:var(--fs-sm)}
 .passlist{max-height:320px;overflow:auto}
+
+/* 1.21.0 decision not available (prototype decisions.css .dmiss) */
+.dmiss{display:flex;flex-direction:column;gap:var(--s-md);padding-bottom:var(--s-xl)}
+.dmiss .dhd-top{display:none}
+@media (max-width:760px){.dmiss .dhd-top{display:flex;padding:var(--s-sm) var(--s-md)}}

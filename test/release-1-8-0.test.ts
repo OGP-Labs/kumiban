@@ -140,7 +140,7 @@ test("the wizard's tool list is every tool the server has, once, grouped", () =>
 });
 
 test("the plugin commands use the source repository; the REST snippet starts with GET /me", () => {
-  assert.equal(pluginCode("https://github.com/example/kumiban/"), "/plugin marketplace add example/kumiban\n/plugin install kumiban@kumiban\nclaude mcp remove --scope user kumiban");
+  assert.equal(pluginCode("https://github.com/example/kumiban/"), "/plugin marketplace add example/kumiban\n/plugin install kumiban@kumiban");
   const ui = src("web/ui/agents.tsx");
   assert.match(ui, /# Who am I \(checks the token\)/);
   assert.match(ui, /Optional · Real-time updates \(plugin\)\./);

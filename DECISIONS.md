@@ -705,3 +705,9 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-19 (design update) A decision link that can't be shown says so instead of landing silently on the list.
 - 2026-12-19 (design update) With no request form and no contact address, each landing button falls back to a stand-in (Host it yourself, Sign in, Sign in to upgrade).
 - 2026-12-19 (design update) Landing features are three grouped lists and one Agents-page panel instead of a grid of same-size icon tiles.
+- 2026-12-19 (1.21.0) Link-kind colours come from design/tokens.css, one colour in both themes as the prototype draws them; the app's dark-mode variants are dropped.
+- 2026-12-19 (1.21.0) The board card face keeps its amber due-soon badge: the prototype's card face (board.js) still draws it; only Home's due chip turned neutral.
+- 2026-12-19 (1.21.0) Subagent rows are not built: the server has no parent session and adding one is an agent API change (SPEC §6).
+- 2026-12-19 (1.21.0) A paid Checkout return reads billing every 3 s and says "Pro isn't on yet" after a minute, the prototype's wording for "after a minute".
+- 2026-12-19 (1.21.0) On System theme the installed app's title bar also follows the device switching light/dark, so the kept meta never shows the wrong panel colour.
+- 2026-12-19 (1.21.0) An archived board opened from a link is read-only for everyone until restored, the same as Free read-only boards (no board, list or card edits).

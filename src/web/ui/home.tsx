@@ -45,7 +45,7 @@ export function Home({ ws, me }: { ws: WorkspaceRef; me: Me }) {
   // prototype gsPanel: title, one line and a chevron per step; a done step is struck through and disabled
   const items: [string, boolean, string, () => void][] = [
     ["Add your first card", !!home?.started.firstCard, "Open a board and press N, or click “Add a card”.", () => { if (boards?.[0]) go(boardHref(boards[0])); else setNewOpen(true); }],
-    ["Invite your team", invited, "People are free on every plan.", () => go(wsPath("?onboarding=2"))],
+    ["Invite your team", invited, "Agents and guests are never billed.", () => go(wsPath("?onboarding=2"))],
     ["Connect an agent", !!home?.started.agent, "Claude Code, Cursor or any MCP client, in about a minute.", () => go(wsPath("/agents?connect=1"))],
   ];
   const done = items.filter((i) => i[1]).length;

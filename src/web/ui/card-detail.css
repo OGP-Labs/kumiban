@@ -27,7 +27,7 @@
 .md hr{border:0;border-top:1px solid var(--line)}
 /* the description editor (prototype card-detail.css .mded, .mdbar, .mdb, .mdsep, .mdta, .mdprev, .mdfoot; design/shared.css .mdseg) */
 .mded{border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden;transition:border-color .15s,box-shadow .15s}
-.mded:focus-within{border-color:var(--acc);box-shadow:var(--ring)}
+.mded:focus-within{border-color:var(--mut);box-shadow:var(--ring-field)}
 .mdbar{display:flex;align-items:center;gap:2px;padding:5px 6px;border-bottom:1px solid var(--line);background:var(--soft);flex-wrap:wrap}
 .mdb{width:30px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--sub);cursor:pointer;padding:0}
 .mdb svg{width:16px;height:16px}
@@ -172,7 +172,7 @@ dialog.dlg.carddlg:focus{outline:none}
 .ttlrow.done .ring{background:var(--ok-dot);border-color:var(--ok-dot)}.ttlrow.done .ring svg{opacity:1;transform:none}
 .ttlrow .cdt{flex:1;height:auto;min-height:0;letter-spacing:-.01em;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-xs));padding:var(--s-3xs) var(--s-xs);resize:none;font-family:var(--font-head);font-size:var(--fs-title);font-weight:700;line-height:var(--lh-title);field-sizing:content}
 .in.plain{border-color:transparent;background:transparent}
-.in.plain:hover{border-color:var(--line2)}.in.plain:focus{border-color:var(--acc);background:var(--panel)}
+.in.plain:hover{border-color:var(--line2)}.in.plain:focus{border-color:var(--mut);background:var(--panel);box-shadow:var(--ring-field)}
 /* actions and fields line up with the title (past the ring) */
 .cm .acts{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-left:var(--cm-gut)}
 .rel{position:relative}
@@ -369,3 +369,9 @@ dialog.dlg.carddlg:focus{outline:none}
 .evhd>.meta2{flex:none;white-space:nowrap}
 .pplpop .mi .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cbtns .hint{font-size:var(--fs-xs);color:var(--mut)}
+
+/* 1.21.0 read-only card (prototype card-detail.css .robar, .cardro): one line says why; empty fields are left out */
+.robar{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-xl);background:var(--sunk);border-bottom:1px solid var(--line);font-size:var(--fs-sm);color:var(--sub)}
+.robar svg{flex:none;color:var(--mut)}
+.cardro .field:not(:has(.ownbtn,.lbar,.av,.agchip2,.pchip,img)){display:none}
+.cardro .robar .btn{flex:none}

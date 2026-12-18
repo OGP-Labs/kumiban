@@ -17,7 +17,7 @@ import { usePrStatus } from "../integration/pr-status.ts";
 const KIND_ICON: Record<string, string> = { github: "github", trello: "trello", figma: "figma", notion: "notion", linear: "linear", gdocs: "gdocs", slack: "slack" };
 export const linkIcon = (kind: string) => KIND_ICON[kind] ?? "globe";
 
-export function CardLinks({ cardId, links, adding, setAdding, onChange }: { cardId: string; links: CardLink[]; adding: boolean; setAdding: (v: boolean) => void; onChange: (f: (ls: CardLink[]) => CardLink[]) => void }) {
+export function CardLinks({ cardId, ro, links, adding, setAdding, onChange }: { cardId: string; ro?: boolean; links: CardLink[]; adding: boolean; setAdding: (v: boolean) => void; onChange: (f: (ls: CardLink[]) => CardLink[]) => void }) {
   const toast = useToast();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export function CardLinks({ cardId, links, adding, setAdding, onChange }: { card
   if (!links.length && !adding) return null;
   return (
     <section className="sec2" aria-labelledby="cd-links"><span className="ico"><PI n="link" /></span><div className="bd">
-      <div className="hd"><h3 id="cd-links" className="grow">Links</h3>{!adding && <button type="button" className="btn sm" onClick={() => setAdding(true)}>Add</button>}</div>
+      <div className="hd"><h3 id="cd-links" className="grow">Links</h3>{!adding && !ro && <button type="button" className="btn sm" onClick={() => setAdding(true)}>Add</button>}</div>
       {links.length > 0 && <ul className="lnks">
         {links.map((l) => {
           const label = linkLabel(l.url), host = linkHost(l.url);
@@ -53,7 +53,7 @@ export function CardLinks({ cardId, links, adding, setAdding, onChange }: { card
               <span className="lki" aria-hidden="true"><Icon n={linkIcon(l.kind)} size={16} /></span>
               <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" title={l.url}><b>{l.title}</b><span>{label}{label !== host ? ` · ${host}` : ""}</span></a>
               <GhChip s={prs[l.url]} />
-              <button type="button" className="btn ghost icon sm" aria-label="Remove link" onClick={() => void remove(l)}><Icon n="x" size={13} /></button>
+              {!ro && <button type="button" className="btn ghost icon sm" aria-label="Remove link" onClick={() => void remove(l)}><Icon n="x" size={13} /></button>}
             </li>
           );
         })}

@@ -73,7 +73,7 @@ test("design check: shell", async ({ browser }) => {
     // 1.4.0: the workspace menu's count badges (prototype wspop .badge.b)
     { name: "workspace menu", files: { ui: "src/web/ui/shell.tsx", proto: "prototype/screens/shell.js" }, proto: async (p) => { await protoGo(p, "home"); await protoAction(p, "pop", "ws"); await p.locator(".wspop").waitFor(); },
       app: async (p) => { await appGo(p, "/app", ".side .wsbtn"); await p.locator(".side .wsbtn").click(); await p.locator(".wspop .wsbadge").first().waitFor(); }, probes: [
-      { id: "workspace count badge", proto: ".wspop .badge.b", app: ".wspop .wsbadge", props: P("height") },
+      { id: "workspace count badge", proto: ".wspop .badge", app: ".wspop .wsbadge", props: P("height") },
     ] },
     // 1.4.0: Create workspace opens the in-app dialog (prototype settings.js wsModal)
     { name: "create workspace", files: { ui: "src/web/ui/shell.tsx", proto: "prototype/screens/settings.js" }, proto: async (p) => { await protoGo(p, "home"); await protoAction(p, "wsModal"); await p.locator("form[data-f=saveWs]").waitFor(); },
