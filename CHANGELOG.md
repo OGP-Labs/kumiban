@@ -48,7 +48,7 @@ Landing:
 
 Tests and docs:
 - `Code` `test/design-css-parity.test.ts` now also compares colours that `design/shared.css` overrides later for the same selector (and hover states of it in a scope), and side indents for every selector; the four drifts above would have failed it. Baseline: `dwho` and `rpwrap` are styled now, so their entries are gone (`test/design-css.ts`, `test/design-css-baseline.json`).
-- `Code` `test/release-1-20-2.test.ts`: board addresses, the shared menu, Select steps, the landing stand-ins, the plan in `/api/me` with billing on and off, and source checks for the smaller fixes. `e2e/signup.spec.ts` accepts the curly apostrophe.
+- `Code` `test/release-1-20-2.test.ts`: board addresses, the shared menu, Select steps, the landing stand-ins, the plan in `/api/me` with billing on and off, and source checks for the smaller fixes. `e2e/signup.spec.ts` accepts the curly apostrophe; `e2e/board-setup.spec.ts` reads the stage pickers as the custom Select and `e2e/release-1-4-0-board.spec.ts` the new repository sentence.
 - `Docs` `docs/web-structure.md` maps `prototype/components/menus.js` to `ui/components/menus.tsx`; `DECISIONS.md` lines for the judgement calls.
 - `Code` Version 1.20.2 (`package.json`, `package-lock.json`).
 
