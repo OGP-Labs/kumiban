@@ -227,7 +227,7 @@ export function Shell() {
         </main>
       </div>
       <SearchPalette ws={ws} open={palette} onClose={() => setPalette(false)} onPeople={() => setSettings("members")} onSettings={() => setSettings("account")} onKeys={() => setKeys(true)} />
-      {settings && <Settings ws={ws} me={me} tab={settings} billBack={billBack} onBillBack={setBillBack} onTab={setSettings} onClose={() => { setSettings(null); setGhRefused(false); }} onChanged={reload} githubRefused={ghRefused} />}
+      {settings && <Settings ws={ws} me={me} tab={settings} billBack={billBack} onBillBack={setBillBack} onTab={setSettings} onClose={() => { setSettings(null); setGhRefused(false); setBillBack({ checkout: null, anchor: null }); }} onChanged={reload} githubRefused={ghRefused} />}
       {(ob === "2" || ob === "3") && <OnboardingModal ws={ws} step={ob === "2" ? 2 : 3} onStep={(s) => { q.set("onboarding", String(s)); setQ(q, { replace: true }); }} onClose={closeOb} />}
       <ChatPanel ws={ws} />
       {!boardsOff && <SwitchBoard open={switcher} onClose={() => setSwitcher(false)} />}
