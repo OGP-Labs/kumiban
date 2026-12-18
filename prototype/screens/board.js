@@ -297,3 +297,13 @@ const PR_ST={open:'Open',draft:'Draft',merged:'Merged',closed:'Closed'},PR_CK={p
 {const _ch=cardHTML;cardHTML=function(c,...r){let h=_ch(c,...r);const p=prOf(c);if(!p)return h;const ck=p.checks&&PR_CK[p.checks],lbl=`Pull request #${p.n} · ${PR_ST[p.state]}${ck?' · '+ck[1]:''}`;
  const chip=`<span class="cpr pr-${p.state}" title="${esc(lbl)}" aria-label="${esc(lbl)}">${sv(p.state==='merged'?PR_MERGED:PR_IC,12)}<span>#${p.n}</span>${ck?`<span class="cprck ck-${p.checks}" aria-hidden="true">${ck[0]}</span>`:''}</span>`;
  return h.replace('<div class="badges">','<div class="badges">'+chip)}}
+
+/* ---------- design update 2026-12-19 · an archived board opened from a link ---------- */
+// The board opens as it was, read-only: a line under the header says it's archived, with Restore for anyone who can
+// restore from Home › Archived boards (everyone but guests). No new card, no list menus, no dragging; cards still open.
+{const _bv=boardView;boardView=function(){let h=_bv();const b=board(ui.board);if(!b||!b.archived)return h;
+ const bar=`<div class="archbar" role="status">${I.archive||''}<span class="grow"><b>This board is archived.</b> Its cards and decisions are kept as they were. ${isGuest()?'Ask a member to restore it if you need it again.':'Restore it to change anything here.'}</span>${isGuest()?'':`<button class="btn sm" data-a="restoreBoardHere" data-v="${esc(b.id)}">Restore</button>`}</div>`;
+ h=h.replace(/<div class="cols/,bar+'<div class="cols barch');
+ h=h.replace(/(<h1[^>]*>)([\s\S]*?)(<\/h1>)/,'$1$2 <span class="chip c-n" style="vertical-align:3px;margin-left:4px">Archived</span>$3');
+ return h.replace(/<button[^>]*data-a="newCard"[^>]*>[\s\S]*?<\/button>/g,'')}}
+Object.assign(act,{restoreBoardHere(v){const b=board(v);if(!b)return;const s=snap();b.archived=false;commit();toast(`Restored ${b.name}.`,s)}});

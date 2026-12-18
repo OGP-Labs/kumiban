@@ -368,3 +368,8 @@ const P10M={};
    the order is shuffled once per page load so the suggestion doesn't jump while a dialog re-renders. All used: any, at random. */
 const COLOR_ORDER=(()=>{const a=[...COLORS];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
 function freshColor(used=[]){const u=new Set(used.map(x=>String(x||'').toLowerCase()));return COLOR_ORDER.find(c=>!u.has(String(c).toLowerCase()))||COLOR_ORDER[0]}
+
+/* design update 2026-12-19 · the installed app's title bar takes the active theme's top bar colour (--panel), not the vermilion,
+   and follows theme changes; the manifest and the two media-query metas cover the moment before the app has loaded. */
+{const _at=applyTheme;applyTheme=function(...a){const r=_at.apply(this,a);try{const c=getComputedStyle(document.documentElement).getPropertyValue('--panel').trim();const probe=document.createElement('i');probe.style.color=c;document.body&&document.body.appendChild(probe);const v=probe.isConnected?getComputedStyle(probe).color:c;probe.remove();
+ document.querySelectorAll('meta[name="theme-color"]').forEach((m,i)=>{if(i===0){m.setAttribute('content',v);m.removeAttribute('media')}else m.remove()})}catch(e){}return r}}

@@ -18,7 +18,7 @@
 .cedit svg{width:14px;height:14px}
 .card:hover .cedit,.card:focus-within .cedit,.card.sel .cedit{opacity:1}
 @media (hover:none){.cedit{opacity:1}}
-.qescrim{position:fixed;inset:0;background:rgba(10,12,20,.55);z-index:150;animation:fadeIn .14s ease-out}
+.qescrim{position:fixed;inset:0;background:var(--scrim-strong);z-index:150;animation:fadeIn .14s ease-out}
 .qe{position:fixed;z-index:151}
 .qe form{display:flex;flex-direction:column;align-items:flex-start}
 .qeit{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:6px;padding:7px 12px;background:color-mix(in srgb,var(--ink) 82%,transparent);color:var(--bg);font:inherit;font-size:13.5px;cursor:pointer;animation:fadeUp .16s var(--ease) both;transition:transform .12s var(--ease),background-color .12s}
@@ -52,7 +52,7 @@
 @media (max-width:760px){.qehint{display:none}}
 .bname.ro{cursor:default}
 .bren{margin:-4px -7px}
-.bren .in{font:inherit;font-size:18px;font-weight:600;height:32px;padding:0 6px;width:auto;max-width:520px;border-color:var(--acc);box-shadow:var(--ring)}
+.bren .in{font:inherit;font-size:18px;font-weight:600;height:32px;padding:0 6px;width:auto;max-width:520px;border-color:var(--mut);box-shadow:var(--ring-field)}
 .colh .n[data-a=renCol]{cursor:pointer;border-radius:6px;padding:2px 4px;margin:-2px -4px}
 .colh .n[data-a=renCol]:hover{background:var(--hov)}
 @media (max-width:760px){.card .cedit{opacity:1;width:32px;height:32px}}
@@ -122,3 +122,10 @@ div:hover>.hstar,.hstar:focus-visible{opacity:1}
 :root.th-crisp .main.isboard.hasbg .colm:not(.addl){background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 0 0 1px var(--line);border-radius:var(--r-list);padding:var(--s-sm)}
 :root.th-crisp .main.isboard.hasbg .colm:not(.addl) .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)}
 :root.th-crisp .main.isboard.hasbg .colm:not(.addl):has(.cards:empty){min-height:96px}
+
+/* design update 2026-12-19 · archived board from a link */
+.archbar{display:flex;align-items:center;gap:var(--s-sm);margin:0 0 var(--s-md);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub)}
+.archbar b{color:var(--ink);font-weight:600}.archbar svg{flex:none;color:var(--mut)}
+.barch [data-drag]{cursor:pointer}.barch [data-a="pop"][data-v^="col"],.barch [data-a="renCol"]{pointer-events:none}
+.barch .colh [data-a="pop"]{display:none}
+.barch .addl{display:none}

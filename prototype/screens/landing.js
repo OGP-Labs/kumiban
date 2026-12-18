@@ -19,7 +19,7 @@ function landBillingOff(h){if(S.prefs.landBill)return h;
 function landSignup(h){const d=new DOMParser().parseFromString(h,'text/html'),open=!!S.prefs.landOpen;
  d.querySelectorAll(open?'[data-signup-invite]':'[data-signup-open]').forEach(e=>e.remove());
  if(!open)d.querySelectorAll('[data-signup-invite]').forEach(e=>e.removeAttribute('hidden'));
- d.querySelectorAll('a[data-no-contact]').forEach(e=>e.remove());
+ if(!S.prefs.landNoContact||open)d.querySelectorAll('a[data-no-contact]').forEach(e=>e.remove());
  return '<!doctype html>\n'+d.documentElement.outerHTML}
 {const _l=landBillingOff;landBillingOff=function(h){return landSignup(_l(h))}}
 {const _a=act.dev7;act.dev7=function(v){if(v==='landOpen'){S.prefs.landOpen=!S.prefs.landOpen;save();ui.devOpen=false;location.hash='';setTimeout(()=>{location.hash='landing'},30);toast(S.prefs.landOpen?'Landing: sign-up open (Start free)':'Landing: sign-up by invite (Request an invite)');return}return _a(v)}}
@@ -40,3 +40,13 @@ function landInvite(h){const d=new DOMParser().parseFromString(h,'text/html'),se
  return '<!doctype html>\n'+d.documentElement.outerHTML}
 {const _l=landBillingOff;landBillingOff=function(h){return landInvite(_l(h))}}
 {const _s=showLanding;showLanding=function(on){_s(on);if(on&&ui.inviteJump){ui.inviteJump=false;let n=0;const tick=()=>{const f=$('#landHost iframe'),el=f&&f.contentDocument&&f.contentDocument.getElementById('request-invite');if(el&&f.contentDocument.readyState==='complete'){el.scrollIntoView({block:'center'})}else if(n++<40)setTimeout(tick,100)};setTimeout(tick,100)}}}
+
+/* ---------- design update 2026-12-19 · invite-only with no request form and no contact address ---------- */
+// The server removes every mailto and shows the stand-in right after each one, so no button disappears: the header and hero
+// get "Host it yourself", Free gets "Sign in", Pro gets "Sign in to upgrade", the final CTA "See the code on GitHub".
+{const _l=landBillingOff;landBillingOff=function(h){h=_l(h);if(!S.prefs.landNoContact||S.prefs.landOpen)return h;const d=new DOMParser().parseFromString(h,'text/html');
+ d.getElementById('request-invite')?.remove();
+ d.querySelectorAll('a[data-no-contact]').forEach(s=>{const p=s.previousElementSibling;if(p&&p.tagName==='A'&&/^(mailto:|#request-invite)/.test(p.getAttribute('href')||'')){p.remove();s.removeAttribute('hidden')}else s.remove()});
+ d.querySelectorAll('a[href^="mailto:"],a[href="#request-invite"]').forEach(a=>a.remove());
+ return '<!doctype html>\n'+d.documentElement.outerHTML}}
+{const _a=act.dev7;act.dev7=function(v){if(v==='landNoContact'){S.prefs.landOpen=false;S.prefs.landNoContact=true;S.prefs.landBill=false;save();ui.devOpen=false;location.hash='';setTimeout(()=>{location.hash='landing'},30);return}if(v==='landOpen'||v==='landInvite')S.prefs.landNoContact=false;return _a(v)}}

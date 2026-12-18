@@ -290,3 +290,21 @@ listenHint=function(a,s){if(!a||!s||!/claude code/i.test(a.client||'')||sessStat
 /* ---------- Build 11 · chat: unpicked alert in a session chat offers another session of the same agent; "No conversations yet" ---------- */
 {const _u=MSGK.unpicked;MSGK.unpicked=function(m,a){const s=sessChat(a);if(m.done||!s)return _u(m,a);const own=isAdmin()||a.owner===S.me;
  return `<div class="unpk" role="alert"><b class="t2">No session of ${esc(a.name)} has picked this up</b><span class="t2 muted">This session was last seen ${ago(s.lastSeen)}. Your message waits until it checks again${own?', or another open session can take it':''}.</span><div class="row wrap" style="gap:var(--s-xs)">${own?`<button class="btn sm pri" data-a="handOpen" data-v="sess:${a.id}:${s.id}">Hand to another session</button>`:''}<button class="btn sm ghost" data-a="unpkWait" data-v="${a.id}">Keep waiting</button></div></div>`}}
+
+/* ---------- design update 2026-12-19 · chat: the header counts like the Agents page; the To picker tells sessions apart; plugin sessions ---------- */
+// Header: "Main chat · <same words as the agent row> · <busiest session>". To picker: a label that two sessions can't share:
+// when another open session has the same label, the branch is added ("Payments v2 · feat/retries"); the second line is the
+// card or task, then "started 10:24"; a subagent reads "Subagent of <branch>". The To button uses the same label.
+// Not listening, with the Kumiban plugin: a polling loop isn't the fix; restarting the session reconnects the plugin.
+function sessToLabel(a,s){const L=(a.sessions||[]).filter(x=>sessStatus(x)!=='ended'&&x.id!==s.id),base=sessProject(s);
+ if(s.parent){const p=(a.sessions||[]).find(x=>x.id===s.parent);return `Subagent of ${p?(p.branch||sessProject(p)):base}`}
+ return L.some(x=>!x.parent&&sessProject(x)===base)&&s.branch?`${base} · ${s.branch}`:base}
+const hhmm=t=>{const d=new Date(t);return d.toTimeString().slice(0,5)};
+function sessToSub(s){const c=sessCards(s);return [c.length?`On ${c.join(', ')}`:s.task||'',startOf(s)?`started ${Date.now()-startOf(s)<864e5?hhmm(startOf(s)):ago(startOf(s))}`:''].filter(Boolean).join(' · ')}
+toPop=function(a,L,cur){return `<div class="pop topop" role="menu"><div class="dlbl">Send to a session of ${esc(a.name)}</div>${orderSess(L).map(s=>`<button type="button" class="it ${s.id===cur.id?'on':''} ${s.parent?'tosub':''}" role="menuitemradio" aria-checked="${s.id===cur.id}" data-a="chatToPick" data-v="${a.id}:${s.id}"><span class="livedot ${sessLive(s)?'':'off'}"></span><span class="grow" style="min-width:0"><b class="t2 ell" style="display:block">${esc(sessToLabel(a,s))}</b><span class="t1 muted ell" style="display:block">${esc(sessToSub(s))}</span><span class="t1 muted" style="display:block">${sessLive(s)?SST[sessStatus(s)][0]:'Ended · last seen '+ago(s.lastSeen)}</span></span></button>`).join('')}<p class="sample" style="margin:6px 10px 4px">Sessions on boards ${esc(a.name)} can see. A message to a session that has ended goes to the next session on that board.</p></div>`};
+{const _cv=chatView;chatView=function(){let h=_cv();const a=agent(ui.dm);if(!a)return h;
+ h=h.replace(/(Main chat · )\d+ open sessions?( · )/,`$1${sessCountText(a)}$2`);
+ const sid=(ui.dmSess||{})[a.id]||ui.dmSess,s=(a.sessions||[]).find(x=>x.id===sid);if(s)h=h.replace(`<span class="muted">To</span><b class="ell">${esc(sessProject(s))}</b>`,`<span class="muted">To</span><b class="ell">${esc(sessToLabel(a,s))}</b>`);
+ return h}}
+{const _lh=listenHint;listenHint=function(a,s){if(!a||!s||!s.push)return _lh(a,s);if(sessStatus(s)==='listening'||sessStatus(s)==='ended')return'';
+ return `<div class="listenhint" role="note">${stDot('listening')}<span class="grow">Not listening right now. This session uses the Kumiban plugin, which wakes it when you write; if it doesn’t answer, restarting the session in Claude Code reconnects the plugin. Your message waits until then.</span></div>`}}

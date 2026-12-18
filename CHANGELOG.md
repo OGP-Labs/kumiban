@@ -6,6 +6,45 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## Unreleased
+
+### Design update 2026-12-19
+
+The Build 15 gaps, drawn against main at v1.20.2. Full spec: SPEC §11l. Prototype: dev panel → **Design update 2026-12-19**.
+
+- `Design` Installed app: the title bar follows the theme. `prototype/index.html` has two `theme-color` metas (light `#FFFFFF`, dark `#17181B`); `app.js` keeps one and sets it to the active theme's `--panel` on every theme change. `design/brand/site.webmanifest`: `theme_color` `#FFFFFF`, `background_color` `#F7F7F5`. Landing `theme-color` `#F7F7F5` (light only). Was the vermilion accent.
+- `Design` App icons: the mark fills more of the tile (`design/brand/svg/app-icon.svg` scale .76, `app-icon-maskable.svg` .64, `apple-touch-icon.png` .72; the 192/512 PNGs re-rendered). It looked small in the macOS dock.
+- `Prototype` Agents page: open sessions ordered Working, Listening, Idle, oldest start first, a subagent right under its parent ("↳ Subagent of <branch>", indented, dashed rule); one count text everywhere ("1 working · 1 listening · 2 idle · 1 subagent"); the session table is one grid so the status column lines up; board chips in workspace board order; a session without a card shows its task line; tool names `--ink`. `screens/agents.js`, `agents.css`.
+- `Prototype` Plugin connect step: the direct entry is removed once ("Then remove the direct entry, so Kumiban is there once and signs in once:"), the duplicate sentence and command are gone. `screens/agents.js`.
+- `Prototype` Chat: the To picker uses the Agents page order; two open sessions with the same label add their branch; subagents read "Subagent of <branch>"; second line "On PAY-142 · started 10:24". The header's session count uses the same words as the Agents page. A plugin session that isn't listening says a restart reconnects the plugin instead of suggesting `/mcp__kumiban__listen`. `screens/chat.js`, `chat.css`.
+- `Prototype` Billing copy: "People are free on every plan." (Home › Get started, onboarding › Invite your team) → "Agents and guests are never billed."; sign-up "Free for unlimited people and agents." → "Start free with your whole team. Agents and guests are never billed." People are billed on Pro. `screens/home.js`, `auth.js`.
+- `Prototype` Settings › Billing, back from Checkout: paid (spinner, "Payment received. Pro turns on in a few seconds.", then "You’re on Pro"), paid but slow (Reload), cancelled ("Checkout was cancelled. Nothing was charged.", Try again). Replaces the toast. Ids `boards`, `card`, `invoices` on the Billing sections for email links. `screens/settings.js`, `settings.css`.
+- `Prototype` A card on a read-only board: a line under the dialog's edge says why, with Upgrade or Ask to upgrade; every control that changes something is hidden; status, owner, labels and checkboxes show disabled; the title is read-only; empty fields are left out. `screens/card-detail.js`, `card-detail.css`.
+- `Design` Billing emails link to Settings › Billing: `?settings=billing#boards`, `#card`, `#invoices` (was `?settings=workspace#…`) in `design/emails/` pro-started, card-expiring, downgraded-free, pro-canceled, payment-final-notice, switched-yearly, payment-failed, and in the email gallery (`screens/emails.js`). `#data` and `#import` stay on Workspace.
+- `Spec` §6b: a never-billed workspace shows "Pro · Not billed", the same as §11k (said "Pro without a price").
+- `Design` Neutral focus on every text field: `.in`, inputs, textareas (`design/shared.css` base rule, was accent), `.plain` titles, the chat composer `.cbox`, the description editor `.mded`, the board rename field, the workspace short-name field `.slugin`, the search fields. New tokens `--ring-field` and `--ring-bad`.
+- `Design` A focused invalid field keeps its red border: `[aria-invalid=true]` rules come after the neutral focus rule (`design/shared.css`).
+- `Design` Info (i) buttons (`.tipi`) show the 2 px focus outline (had `outline:none`). `screens/decisions.css`.
+- `Prototype` Due soon is neutral on Home rows and card faces (was amber); "Tomorrow ·" joins "Today ·" and "Overdue ·". `components/chips.js`.
+- `Prototype` Workspace switcher: the count of new decisions is the amber decision badge with a label (was the accent). `screens/shell.js`.
+- `Design` New tokens in `design/tokens.css`: shadows (`--shadow-ink`, `--sh-hover`, `--sh-pop`, `--sh-drag`, `--sh-drag-sm`, `--sh-side`, `--sh-drawer`), scrims (`--scrim-ink`, `--scrim`, `--scrim-soft`, `--scrim-strong`), easing (`--ease-spring`, `--ease-bounce`; `--spring` is an alias), file types (`--ft-*`), link kinds (`--lk-*`). The hard-coded values in `design/shared.css`, `board.css`, `shell.css`, `chat.css` use them. `design/shared.css` carries the same block (the prototype loads only shared.css); `--spring` there now comes from it.
+- `Prototype` An archived board opened from a link: "Archived" chip, a line with Restore (not for guests), no Add a card, Add another list or list menus. `screens/board.js`, `board.css`.
+- `Prototype` A decision link that can't be shown: "Decision not available" with Back to decisions, full screen with a back button on phones (the router used to drop you on the list). `components/menus.js`, `screens/decisions.js`, `decisions.css`.
+- `Landing` Invite-only with no request form and no contact: the header, Free and Pro buttons get `data-no-contact` stand-ins ("Host it yourself", "Sign in", "Sign in to upgrade"), so no button disappears. The SIGN-UP comment says so. Prototype: `screens/landing.js` draws the mode.
+- `Landing` Features: the same-size icon grid ("The rest of the work, already connected") is replaced by "See every agent at work": a panel drawn like the Agents page and three lists (For agents, For people, For whoever runs it) covering card progress, message one session, memory agents suggest, pull requests, no terminal, hand-offs, reminders and time zones, notifications and muting, activity history, Trello import, spending limits, install as an app, self-hosting with Docker Compose and billing off. `#built-in` keeps its id.
+- `Landing` Spacing: every section intro 16 px under its heading (was 14/16/18), the FAQ's content 48 px under its heading like the others (was 32). Checked with sign-up open: landing, sign-in and sign-up.
+- `Prototype` `screens/landing-source.js` regenerated from the landing design file.
+- `Prototype` Dev panel › Design update 2026-12-19: one demo per item. `prototype/README.md` lists the additions.
+- `Docs` DECISIONS.md: lines for this update.
+
+**Not done / for code:**
+- Port list (design drift test): `.subtag`, `.ssub`, `.sessbox9` as one grid with subgrid rows, `.tosub`, `.robar`, `.cardro`, `.cobar`, `.archbar`, `.barch`, `.dmiss`, `.lsess`/`.lsrow`/`.lshead`/`.lfeat` (landing), and the changed focus, `.tipi`, scrim, shadow and token rules.
+- `src/web/index.html`: the two `theme-color` metas, and the script that sets one to `--panel` on theme change; the manifest colours come with `design/brand/`.
+- `test/` email snapshots: the billing links now point to `?settings=billing#…` (`each email matches its stored snapshot` fails until the snapshots and `src/server/email/` links follow).
+- The app's Billing page needs the `#boards`, `#card` and `#invoices` anchors and the Checkout return line (`?checkout=success|cancel` → the states above).
+- The landing tests passed with the new stand-ins; `contactLinks` needs no change (each stand-in sits right after its mail link).
+- Test run: 973 tests, 2 failures, both expected (design drift, email snapshots).
+
 ## 1.20.2 — 2026-12-18
 
 Fixes from a file-by-file UI/UX audit of every screen against the prototype and SPEC §10: broken board links, menus without keyboard support, accent where it doesn't belong, missing states and smaller drift.

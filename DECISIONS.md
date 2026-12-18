@@ -693,3 +693,15 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-18 (1.20.2) The free-boards prompt loads the prices when Upgrade is clicked, so it shows the server's prices, not fixed amounts; if billing can't load it says so and stays put.
 - 2026-12-18 (1.20.2) A sign-in request that fails to load for a reason other than "not found" shows the load error with Try again, not "This link has expired".
 - 2026-12-18 (1.20.2) The design drift test compares colours only where design/shared.css overrides itself, and margins only as side indents: the prototype's other margins depend on centred, width-capped containers the app lays out differently, so a blanket margin check would flag layout that is correct.
+- 2026-12-19 (design update) The installed app's title bar uses the theme's top bar colour (`--panel`), not the accent.
+- 2026-12-19 (design update) Open sessions are ordered by status group (Working, Listening, Idle), then start time; subagents sit under their parent; one count text is used on the Agents page, the session box and chat.
+- 2026-12-19 (design update) Sign-up and onboarding say "Agents and guests are never billed." People are billed on Pro.
+- 2026-12-19 (design update) A card on a read-only board hides what changes it and keeps what reads it (files, links, activity, copy); status, owner, labels and checkboxes show disabled as values.
+- 2026-12-19 (design update) Billing emails link to Settings › Billing (`?settings=billing#boards|card|invoices`).
+- 2026-12-19 (design update) Text fields focus neutral everywhere; the accent ring stays on pickers and toggles; invalid fields keep red while focused.
+- 2026-12-19 (design update) Due soon is neutral (amber is for decisions only); the date's words carry it.
+- 2026-12-19 (design update) Shadows and scrims mix from one ink token so dark themes need no second list.
+- 2026-12-19 (design update) An archived board opened from a link is shown read-only with Restore, not hidden.
+- 2026-12-19 (design update) A decision link that can't be shown says so instead of landing silently on the list.
+- 2026-12-19 (design update) With no request form and no contact address, each landing button falls back to a stand-in (Host it yourself, Sign in, Sign in to upgrade).
+- 2026-12-19 (design update) Landing features are three grouped lists and one Agents-page panel instead of a grid of same-size icon tiles.
