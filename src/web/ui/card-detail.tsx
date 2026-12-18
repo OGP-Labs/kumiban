@@ -684,8 +684,11 @@ export function Viewer({ files, at, setAt, link }: { files: ViewFile[]; at: numb
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     setUrl(null);
-    if (a?.previewUrl) { if (a.url) setUrl(a.url); else loadInlineFileUrl<{ url: string }>(a.id).then((r) => setUrl(r.url), () => setUrl(a.previewUrl)); }
-  }, [a]);
+    if (!a?.previewUrl) return;
+    if (a.url) { setUrl(a.url); return; }
+    const pv = a.previewUrl;
+    loadInlineFileUrl<{ url: string }>(a.id).then((r) => setUrl(r.url), () => setUrl(pv));
+  }, [a?.id, a?.previewUrl, a?.url]); // by value: a decision's file list is rebuilt on every render
   if (!a) return null;
   const n = files.length;
   const go = (d: number) => setAt((at + d + n) % n);
