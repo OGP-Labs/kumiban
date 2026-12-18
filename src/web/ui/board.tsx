@@ -906,7 +906,7 @@ function WipInput({ value, onSave }: { value: number | null; onSave: (n: number 
 
 /* ---------- cards ---------- */
 function SortableCard({ card, data, mutate }: { card: Card; data: BoardData; mutate: Mutate }) {
-  const s = useSortable({ id: K(card.id), disabled: card.id.startsWith("tmp-") || !!data.board.readOnly, transition: SLIDE });
+  const s = useSortable({ id: K(card.id), disabled: card.id.startsWith("tmp-") || !!data.board.readOnly || !!data.board.archivedAt, transition: SLIDE });
   const open = useContext(OpenCard);
   const quick = useContext(QuickCtx);
   const fc = useContext(FiltCtx);
@@ -915,7 +915,7 @@ function SortableCard({ card, data, mutate }: { card: Card; data: BoardData; mut
   const setCard = (p: Partial<Card>) => mutate((d) => ({ ...d, cards: d.cards.map((k) => (k.id === card.id ? { ...k, ...p } : k)) }), () => updateCard(card.id, p));
   return (
     <div ref={s.setNodeRef} data-card="" style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition }} className={`${s.isDragging ? "ghosted" : ""}${shown(card, fc) ? "" : " fhide"}`}>
-      <CardFace card={card} data={data} enter={enter} tip={fc.tipCard === card.id} handle={{ ...s.attributes, ...s.listeners }} onOpen={() => open(card)} onEdit={data.board.readOnly ? undefined : (el) => quick(card, el)} onDone={() => void setCard({ done: !card.done })} />
+      <CardFace card={card} data={data} enter={enter} tip={fc.tipCard === card.id} handle={{ ...s.attributes, ...s.listeners }} onOpen={() => open(card)} onEdit={data.board.readOnly || data.board.archivedAt ? undefined : (el) => quick(card, el)} onDone={() => void setCard({ done: !card.done })} />
     </div>
   );
 }
@@ -1072,7 +1072,7 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
       onKeyDown={() => { /* keys go to the board's shortcut handler (SPEC §8); cards move between lists with , and . */ }}>
       {labels.length > 0 && <LabelBars labels={labels} />}
       <div className="ctop">
-        {!data.board.readOnly && <button type="button" className="cdone" aria-pressed={card.done} aria-label={card.done ? "Mark incomplete" : "Mark complete"} title={card.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!card.done) setBump((n) => n + 1); onDone?.(); }} onPointerDown={(e) => e.stopPropagation()}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>}
+        {!data.board.readOnly && !data.board.archivedAt && <button type="button" className="cdone" aria-pressed={card.done} aria-label={card.done ? "Mark incomplete" : "Mark complete"} title={card.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!card.done) setBump((n) => n + 1); onDone?.(); }} onPointerDown={(e) => e.stopPropagation()}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>}
         <span className="ctitle">{card.title}</span>
       </div>
       <div className="badges">

@@ -35,7 +35,7 @@ Design rules:
 - `Code` Tokens: the app's own copies of `--spring`, `--scrim`, `--ft-*` and the link-kind colours are gone; `design/tokens.css` defines them (link kinds now as the prototype draws them, one colour in both themes; `--lk-github` replaces `--lk-github-tint`). The chat's spring and bounce easings, the quick-edit scrim and the phone sidebar scrim use `--ease-spring`, `--ease-bounce`, `--scrim-strong` and `--scrim-soft`.
 
 States:
-- `Code` An archived board opened from a link is read-only until restored: "Archived" chip, the `.archbar` line with Restore (not for guests), no Add a card, Add another list, list menus or dragging (`board.tsx`, `board.css`).
+- `Code` An archived board opened from a link is read-only until restored: "Archived" chip, the `.archbar` line with Restore (not for guests), no Add a card, Add another list, list menus, card dragging, quick edit or complete rings (`board.tsx`, `board.css`).
 - `Code` A decision link that can't be shown: "Decision not available" with Back to decisions, the back button on phones (`decisions.tsx`, `decisions.css .dmiss`).
 
 Tests and drift:
