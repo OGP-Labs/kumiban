@@ -254,10 +254,11 @@ export const GOLDEN: Record<string, Row> = {
   "a person chats to an agent": {
     event: "chat.message",
     people: [],
-    agents: ["chat One agent-wide"],
+    // 1.21.3 (SPEC §6.3a "Which session gets it"): routed to the agent's open session, so only that one is woken
+    agents: ["chat One S1"],
     webhooks: ["chat callback", "message.created workspace"],
     slack: [],
-    live: ["dm One >Ana", "inbox One >none chat agent-wide"],
+    live: ["dm One >Ana", "inbox One >none chat S1"],
   },
   "an agent replies in chat": {
     event: "chat.message",

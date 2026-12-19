@@ -408,7 +408,7 @@ test("instructions say keep listening and acknowledge; a chat message is picked 
   assert.match(init.json.result.instructions, /your recurring check finds it/);
   assert.match(init.json.result.instructions, /Acknowledge each new message at once/);
   await w.m.call("hello", { repo: "acme/pay", board_id: "PAY" });
-  assert.equal((await w.owner.post(`/api/workspaces/${w.ws}/chat/${w.agentId}/messages`, { body: "Status?", board: w.board.id })).status, 201);
+  assert.equal((await w.owner.post(`/api/workspaces/${w.ws}/chat/${w.agentId}/messages`, { body: "Status?", boardId: w.board.id })).status, 201);
   const r1 = await w.m.call("read_messages", {});
   assert.equal(r1.out.direct_messages.length, 1);
   await w.m.call("read_messages", {});
