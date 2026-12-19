@@ -6,6 +6,17 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.2 — 2026-12-19
+
+Copy card opens the copy, and card ids in text link to the card.
+
+- `Code` Card dialog ⋯ › Copy card opens the copy over the board, as the prototype's `dupCard` does, with the "<ref> created" toast; before, the copy was made but the dialog stayed on the original. The board puts the copy right after the original and opens it through `?card=<ref>`, like any card (`ui/card-detail.tsx` `copy`, new `onCopied`; `ui/board.tsx`).
+- `Code` Both copy paths (card dialog and the board card ⋯ menu) add the copy once, right after the original: a live update that brought the copy first is replaced, not added again (`withCopy`, new `ui/lib/card-copy.ts`). The board menu stays on the board with "Card copied" (prototype `qeCopy`).
+- `Code` Toasts show above a modal dialog. The card dialog is a native modal `<dialog>` in the browser's top layer, so the toast stack (z-index 90) sat behind its backdrop and every toast raised from inside a dialog was hidden. The stack is now a manual popover placed in the topmost open modal dialog (so Undo stays clickable) and raised again when a dialog opens or closes (`components/toasts.tsx`, `components/dialogs.tsx` `dialogsChanged`; popover box reset on `.toasts` in `styles/base.css`).
+- `Code` Card ids such as `PAY-142` in descriptions (and the preview), comments, chat, decision text, blocks, option values and discussion, and checklist items link to the card (`cardHref`, `/w/<ws>/card/PAY-142`) when the prefix is a board the viewer sees in the open workspace; other prefixes, lower case, code spans, code blocks, links and web addresses stay as they are. One helper, `splitRefs` (new `ui/lib/card-refs.ts`), feeds a Markdown rule (`ui/lib/markdown.ts`, `renderMarkdown` / `renderInline` take the links) and plain text (`RefText`, `ui/links.tsx`). A card link opens in the app, not a new tab, and looks like any other link. A board's former prefixes aren't on the client, so only current prefixes link (an old id still opens its card when typed into the address).
+- `Code` A checklist item whose text has a card link is a focusable text that edits on click (not on the link) and on Enter or Space, since a link can't sit inside a button; other items are unchanged.
+- `Code` Version 1.21.2.
+
 ## 1.21.1 — 2026-12-19
 
 Subagent sessions are listed under the session that started them (SPEC §6.2 `hello`, §11l).

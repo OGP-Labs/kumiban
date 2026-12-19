@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Toasts and undo (prototype components/toasts.js). User text is always rendered as React text.
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { TOAST_MS, UNDO_MS } from "../lib/undo-copy.ts";
 import type { ReactNode } from "react";
 import { ApiErr } from "../../integration/errors.ts";
@@ -24,14 +25,37 @@ export interface UndoRef { id: string; until: string }
 export function undoToast(toast: (msg: string, action?: ToastAction) => void, msg: string, undo: UndoRef | null | undefined, after: () => unknown, back?: string) {
   toast(msg, undo ? { label: "Undo", run: () => void undoRemoval(undo.id).then(() => { if (back) toast(back); return after(); }, (e: unknown) => toast(e instanceof ApiErr ? e.message : "Couldn't undo.")) } : undefined);
 }
+// A modal <dialog> (the card dialog) sits in the browser's top layer, above any z-index, and makes the rest of the page
+// inert, so a toast under it was hidden behind the backdrop. The toast stack therefore lives inside the topmost open
+// modal dialog (so its Undo stays clickable) and is a manual popover (top layer, placed on the viewport), raised again
+// whenever a dialog opens or closes. Dialog (dialogs.tsx) calls dialogsChanged().
+const hostListeners = new Set<() => void>();
+export function dialogsChanged() { queueMicrotask(() => { for (const f of hostListeners) f(); }); }
+function topDialog(): Element | null {
+  let all: Element[];
+  try { all = [...document.querySelectorAll("dialog:modal")]; } catch { all = [...document.querySelectorAll("dialog[open]")]; }
+  return all.filter((d) => d.isConnected).at(-1) ?? null;
+}
+function raise(el: HTMLElement | null) {
+  if (!el || typeof el.showPopover !== "function" || !el.isConnected) return;
+  if (el.matches(":popover-open")) el.hidePopover();
+  el.showPopover();
+}
+
 // one toast at a time, as the prototype (components/toasts.js): a new toast replaces the current one and starts its own
 // timer, 2.8 s, or 7 s when it offers an action (Undo); Z still undoes the last undoable action after it's replaced
 export function Toasts({ children }: { children: ReactNode }) {
   const [cur, setCur] = useState<{ id: number; msg: string; action?: ToastAction } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [host, setHost] = useState<Element | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const f = () => setHost(topDialog()); hostListeners.add(f); return () => { hostListeners.delete(f); }; }, []);
+  // after every toast and every move to another dialog, the stack goes on top again
+  useLayoutEffect(() => { raise(box.current); }, [cur, host]);
   const drop = useCallback((id: number) => setCur((t) => (t?.id === id ? null : t)), []);
   const toast = useCallback((msg: string, action?: ToastAction) => {
     const id = Date.now() + Math.random();
+    setHost(topDialog());
     setCur({ id, msg, ...(action ? { action } : {}) });
     if (action?.label === "Undo") lastUndo = { at: Date.now(), run: () => { drop(id); action.run(); } };
     clearTimeout(timer.current);
@@ -40,9 +64,10 @@ export function Toasts({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={toast}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">{cur && (
+      {portal(<div ref={box} className="toasts" role="status" aria-live="polite" popover="manual">{cur && (
         <div key={cur.id} className="toast"><span>{cur.msg}</span>{cur.action && <button type="button" className="tact" onClick={() => { drop(cur.id); cur.action?.run(); }}>{cur.action.label}</button>}</div>
-      )}</div>
+      )}</div>, host)}
     </ToastCtx.Provider>
   );
 }
+const portal = (node: ReactNode, host: Element | null) => (host ? createPortal(node, host) : node);

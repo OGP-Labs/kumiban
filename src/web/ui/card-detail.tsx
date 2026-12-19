@@ -34,6 +34,7 @@ import { UpgradeButton } from "./billing.tsx";
 import { FREE_BOARDS } from "../../shared/boards.ts";
 import type { Placed } from "./boards.tsx";
 import { renderMarkdown } from "./lib/markdown.ts";
+import { hasRefs, splitRefs } from "./lib/card-refs.ts";
 import { mdFormat } from "./lib/md-format.ts";
 import type { MdFormat } from "./lib/md-format.ts";
 import { LabelsDialog, MAX_LABEL, findOrCreateLabel } from "./board-labels.tsx";
@@ -49,7 +50,7 @@ import { useLoad } from "../integration/use-load.ts";
 import { loadCardDecisions } from "../integration/decisions.ts";
 import { decisionHref } from "../integration/paths.ts";
 import { Link } from "react-router";
-import { MarkdownText, useLinkChips } from "./links.tsx";
+import { MarkdownText, RefText, useLinkChips, useRefClick, useRefLinks } from "./links.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 import { FtMini, FtTile } from "./components/files.tsx";
 import { can } from "../../shared/access.ts";
@@ -75,7 +76,7 @@ let focusNext: "title" | "due" | "labels" | "owner" | "list" | null = null;
 export const focusOnOpen = (f: typeof focusNext) => { focusNext = f; };
 const FIELD = { title: "textarea.cdt", due: "[data-field=due] input", labels: "[data-field=labels] button.lbladd", owner: "[data-field=owner] button", list: "[data-field=list] button" };
 
-export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRestored, update }: { cardId: string; data: BoardData; onClose: () => void; onCard: (k: Card) => void; onGone: (id: string) => void; onRestored: () => void; update: UpdateBoard }) {
+export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRestored, onCopied, update }: { cardId: string; data: BoardData; onClose: () => void; onCard: (k: Card) => void; onGone: (id: string) => void; onRestored: () => void; onCopied: (copy: Card, fromId: string) => void; update: UpdateBoard }) {
   const [d, setD] = useState<Detail | null>(null);
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -137,7 +138,7 @@ export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRest
       {phase !== "done" ? <Skeleton kind="card" phase={phase} /> : !d ? <LoadError kind="card" onRetry={() => { setFailed(false); void load(); }} /> : (
         <RO.Provider value={ro}><div className="cd" onDragOver={(e) => { if (!ro && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); setDragging(true); } }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }} onDrop={ro ? undefined : onDrop} onPaste={ro ? undefined : onPaste}>
           {ro && <RoBar />}
-          <Header d={d} data={data} setCard={setCard} setD={setD} onClose={onClose} onGone={onGone} onRestored={onRestored} />
+          <Header d={d} data={data} setCard={setCard} setD={setD} onClose={onClose} onGone={onGone} onRestored={onRestored} onCopied={onCopied} />
           <Columns dropping={dragging}
             left={<Main d={d} data={data} ag={ag} setCard={setCard} change={change} reload={load} upload={upload} uploading={uploading} setD={setD} update={update} reloadBoard={onRestored} />}
             right={<Stream d={d} setD={setD} reload={load} picker={ag.d?.picker} />} />
@@ -253,7 +254,7 @@ function MoveBoardPop({ card, side, onClose, onMoved }: { card: Card; side: "lef
   );
 }
 
-function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: Detail; data: BoardData; setCard: SetCard; setD: SetD; onClose: () => void; onGone: (id: string) => void; onRestored: () => void }) {
+function Header({ d, data, setCard, setD, onClose, onGone, onRestored, onCopied }: { d: Detail; data: BoardData; setCard: SetCard; setD: SetD; onClose: () => void; onGone: (id: string) => void; onRestored: () => void; onCopied: (copy: Card, fromId: string) => void }) {
   const toast = useToast();
   const chat = useChat();
   // one popover at a time: Card actions (⋯), Move card (the list button), or Move to another board from either
@@ -282,10 +283,10 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
       toast(msg, { label: "Undo", run: () => void undo().then(onRestored, () => toast("Couldn't undo.")) });
     } catch (e) { toast(errMsg(e, fail)); }
   };
-  // Copy card: "<title> (copy)" right after it; the board shows it at once
+  // Copy card (prototype dupCard): "<title> (copy)" right after it; the dialog opens the copy, "<ref> created"
   const copy = async () => {
     setPop(null);
-    try { const r = await copyCard<{ card: Card }>(k.id); onRestored(); toast(`${r.card.ref} created`); } catch (e) { toast(errMsg(e, "Couldn't copy the card.")); }
+    try { const r = await copyCard<{ card: Card }>(k.id); onCopied(r.card, k.id); toast(`${r.card.ref} created`); } catch (e) { toast(errMsg(e, "Couldn't copy the card.")); }
   };
   // Chat with an agent about this (SPEC §7 Chat): an agent on the card if there is one, with the card attached; with no
   // agent on the board, the prototype's "Connect an agent first"
@@ -568,7 +569,8 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
   const [v, setV] = useState(card.description);
   const [preview, setPreview] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
-  const html = useMemo(() => renderMarkdown(card.description), [card.description]);
+  const refs = useRefLinks(), refClick = useRefClick();
+  const html = useMemo(() => renderMarkdown(card.description, refs), [card.description, refs]);
   const mdRef = useRef<HTMLDivElement>(null);
   useLinkChips(mdRef, edit ? "" : html);
   const ro = useContext(RO);
@@ -612,7 +614,7 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
       <div className="hd"><h3 id="cd-desc" className="grow">Description</h3>{!ro && !edit && card.description && <button type="button" className="btn sm" onClick={open}>Edit</button>}</div>
       {!edit ? (card.description
         // safe: markdown.ts escapes raw HTML, drops images and unsafe links (tested in test/card-detail.test.ts)
-        ? <div ref={mdRef} className="md descv mdx" title={ro ? undefined : "Click to edit"} onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) open(); }} dangerouslySetInnerHTML={{ __html: html }} />
+        ? <div ref={mdRef} className="md descv mdx" title={ro ? undefined : "Click to edit"} onClick={(e) => { refClick(e); if (!(e.target as HTMLElement).closest("a, button")) open(); }} dangerouslySetInnerHTML={{ __html: html }} />
         : ro ? <p className="t2 muted">No description.</p> : <button type="button" className="descempty" onClick={open}>Add a more detailed description…</button>)
         : (<>
           {/* prototype descEditor: one framed editor; the toolbar on top with Write / Preview on its right (disabled in
@@ -627,7 +629,7 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
               </div>
             </div>
             {preview
-              ? (v.trim() ? <div className="md mdprev mdx" dangerouslySetInnerHTML={{ __html: renderMarkdown(v) }} /> : <div className="mdprev mdx"><p className="muted">Nothing to preview.</p></div>)
+              ? (v.trim() ? <div className="md mdprev mdx" onClick={refClick} dangerouslySetInnerHTML={{ __html: renderMarkdown(v, refs) }} /> : <div className="mdprev mdx"><p className="muted">Nothing to preview.</p></div>)
               : <textarea ref={ta} className="mdta" aria-label="Description" autoFocus rows={7} maxLength={20000} value={v} placeholder="Add a more detailed description… Markdown works: **bold**, - lists, [links](https://…)" onChange={(e) => setV(e.target.value)} onKeyDown={keys} />}
           </div>
           <div className="row mdfoot"><button type="button" className="btn pri sm" onClick={save}>Save</button><button type="button" className="btn sm ghost" onClick={() => setEdit(false)}>Cancel</button><span className="grow" /><span className="t1 muted">Markdown supported · ⌘/Ctrl+Enter to save</span></div>
@@ -860,6 +862,7 @@ function Item({ i, change, reload, setD, toast, keyMove }: { i: ChecklistItem; c
   const s = useSortable({ id: I(i.id), disabled: ro });
   const [edit, setEdit] = useState(false);
   const [bump, setBump] = useState(false); // checking it bounces the box (prototype .cbx.bump)
+  const refs = useRefLinks();
   const setItem = (p: Partial<ChecklistItem>) => change((x) => ({ ...x, checklists: x.checklists.map((l) => ({ ...l, items: l.items.map((y) => (y.id === i.id ? { ...y, ...p } : y)) })) }), () => updateChecklistItem(i.id, p));
   const remove = async () => {
     try {
@@ -875,7 +878,11 @@ function Item({ i, change, reload, setD, toast, keyMove }: { i: ChecklistItem; c
       <button type="button" className={`cbx${i.done ? " on" : ""}${bump ? " bump" : ""}`} role="checkbox" aria-checked={i.done} aria-label={i.text} disabled={ro} onPointerDown={(e) => e.stopPropagation()} onAnimationEnd={() => setBump(false)} onClick={() => { if (!i.done) setBump(true); void setItem({ done: !i.done }); }}><Chk w={3.4} /></button>
       {edit
         ? <input className="in grow ciedit" aria-label="Edit item" autoFocus defaultValue={i.text} maxLength={500} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEdit(false); }} onBlur={(e) => { setEdit(false); const v = e.target.value.trim(); if (v && v !== i.text) void setItem({ text: v }); }} />
-        : ro ? <span className="itxt">{i.text}</span> : <button type="button" className="itxt" title="Click to edit, drag to move" onClick={() => setEdit(true)}>{i.text}</button>}
+        : ro ? <span className="itxt"><RefText text={i.text} refs={refs} /></span>
+          // a card id in the text is a link, and a link can't sit inside a button: the text is then a focusable span that
+          // edits on click (not on the link) and on Enter
+          : hasRefs(splitRefs(i.text, refs)) ? <span className="itxt" tabIndex={0} title="Click to edit, drag to move" onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) setEdit(true); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); setEdit(true); } }}><RefText text={i.text} refs={refs} /></span>
+          : <button type="button" className="itxt" title="Click to edit, drag to move" onClick={() => setEdit(true)}>{i.text}</button>}
       {i.blockedByDecisionId && !i.done && <span onPointerDown={(e) => e.stopPropagation()}><IdLink kind="decision" id={i.blockedByDecisionId} className="chip c-dec"><PI n="decision" />Waiting on decision</IdLink></span>}
       {!ro && <button type="button" className="x" aria-label="Delete item" onPointerDown={(e) => e.stopPropagation()} onClick={() => void remove()}><PI n="x" /></button>}
     </li>

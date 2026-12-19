@@ -5,9 +5,9 @@
 // (POST /api/links). One the server says the viewer can't see (or that was deleted) becomes a locked "Private card"
 // chip with no title. A GitHub pull request link becomes the card-link chip "owner/repo #123" with the GitHub icon
 // (SPEC §5.6, 1.3.0; from the URL alone, never fetched). Other links stay links. Descriptions (rendered Markdown) get the same chips via useLinkChips.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { colorCss } from "../../shared/palette.ts";
-import type { RefObject } from "react";
+import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { markMentions, renderMarkdown } from "./lib/markdown.ts";
@@ -16,6 +16,10 @@ import "./links.css";
 import { wsBase } from "../integration/ws-path.ts";
 import { githubPr, urlHost } from "../../shared/card-links.ts";
 import { loadLinkPreviews } from "../integration/links.ts";
+import { cardHref } from "../integration/paths.ts";
+import { useBoards } from "./boards.tsx";
+import { splitRefs } from "./lib/card-refs.ts";
+import type { RefLinks } from "./lib/card-refs.ts";
 
 export interface LinkItem { type: "card" | "decision" | "board"; id: string; label: string; code?: string; color?: string; href?: string }
 type Resolved = LinkItem | "private" | null;
@@ -162,8 +166,33 @@ export function AgentLinks({ links }: { links: { title: string; url: string }[] 
 // Markdown for comments, decision discussion and chat (same safe renderer as card descriptions: raw HTML is text,
 // no images), with Kumiban links turned into chips; mentions (card comments, prototype mdCmt) marks "@Name" as .men
 export function MarkdownText({ text, mentions = false }: { text: string; mentions?: boolean }) {
-  const html = useMemo(() => (mentions ? markMentions(renderMarkdown(text)) : renderMarkdown(text)), [text, mentions]);
+  const refs = useRefLinks();
+  const html = useMemo(() => (mentions ? markMentions(renderMarkdown(text, refs)) : renderMarkdown(text, refs)), [text, mentions, refs]);
   const ref = useRef<HTMLDivElement>(null);
   useLinkChips(ref, html);
-  return <div ref={ref} className="md mdc" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div ref={ref} className="md mdc" onClick={useRefClick()} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/* ---------- card ids in text link to the card (lib/card-refs.ts) ---------- */
+// the open workspace's board prefixes (the boards the viewer sees; a board's former prefixes aren't on the client)
+export function useRefLinks(): RefLinks | null {
+  const boards = (useBoards() as ReturnType<typeof useBoards> | null)?.boards;
+  return useMemo(() => (boards?.length ? { prefixes: new Set(boards.map((b) => b.prefix.toUpperCase())), href: cardHref } : null), [boards]);
+}
+// a card id link in rendered Markdown opens inside the app (a modified click keeps the browser's own behaviour)
+export function useRefClick() {
+  const nav = useNavigate();
+  return useCallback((e: ReactMouseEvent) => {
+    const a = (e.target as Element).closest?.("a[data-ref]");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation(); nav(a.getAttribute("href") ?? "");
+  }, [nav]);
+}
+// plain text (checklist items) with its card ids as links, the same <a> as in Markdown
+export function RefText({ text, refs }: { text: string; refs: RefLinks | null }) {
+  const nav = useNavigate();
+  return <>{splitRefs(text, refs).map((p, i) => (typeof p === "string" ? p : (
+    <a key={i} href={p.href} data-ref={p.ref} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); nav(p.href); }}>{p.ref}</a>
+  )))}</>;
 }
