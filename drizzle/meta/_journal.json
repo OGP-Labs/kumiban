@@ -379,6 +379,13 @@
       "when": 1797700000000,
       "tag": "0053_release_1_21_1_session_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797790000000,
+      "tag": "0054_release_1_21_5_session_board",
+      "breakpoints": true
     }
   ]
 }

@@ -493,7 +493,7 @@ export const agentSessions = pgTable("agent_sessions", {
   task: text("task"),
   cwd: text("cwd"),
   boardId: uuid("board_id").references(() => boards.id, { onDelete: "set null" }),
-  boardFrom: text("board_from").$type<"repo" | "picked" | "inferred">(),
+  boardFrom: text("board_from").$type<"repo" | "picked" | "working">(), // 1.21.5: "working" = set_working; "inferred" (card writes) cleared by 0054
   client: text("client"),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),

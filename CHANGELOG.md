@@ -6,6 +6,18 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.5 — 2026-12-19
+
+A session's board comes only from its repository, `hello` or `set_working` (SPEC "Sessions, repositories and boards", §6.2 `hello` and `set_working`, §6.3a rule 3).
+
+- `Agents/MCP` Root cause: `create_card`, `update_card` (including `move_to_board`), `add_comment` and `copy_card` gave a session with no board the board of the card it wrote to (`sessionBoard(…, "inferred")`, `src/server/agents/core.ts`). A session in an unlinked repository that filed one card on a board then showed under that board on the Agents page and, since 1.21.3, took that board's chat. Card writes no longer give a board.
+- `Agents/MCP` A session's board now comes only from its repository's linked board (`board_from` `repo`), `hello` `board_id` (`picked`), or `set_working` on a card while it has no board (`working`, new; `workingBoard` in `src/server/agents/core.ts`). `set_working` stored `inferred` before, the same value as the card writes; the new value keeps the two apart.
+- `Code` Migration `0054_release_1_21_5_session_board`: clears `board_id` and `board_from` on every session whose `board_from` is `inferred`, ended ones too (since 1.21.4 most ended sessions keep `ended_at` empty, and an ended session's board still shows on the Agents page and carries over on a resume). A session really working on that board gets it back on its next `set_working`. Idempotent; nothing to do on an empty table.
+- `Code` `agent_sessions.board_from` is typed `repo | picked | working` (`src/server/db/schema.ts`).
+- `Spec` "Sessions, repositories and boards": new "A session's board" item (the three ways, what gives none, the deploy cleanup). §6.2 `hello` (a board alone comes from `set_working`), `set_working` (gives a session with no board that card's board), §6.3a rule 3 (a session that only wrote a card on a board is not on it).
+- `Code` Tests: `test/release-1-21-5-session-board.test.ts` (no board from create, edit, comment, copy or move; boards from a linked repository, `hello` `board_id` and `set_working`, which never moves a session off its board; a board's chat waits rather than going to a session that only wrote a card there; the migration). `reconciled-helpers` and `session-copy` wording.
+- `Code` Version 1.21.5.
+
 ## 1.21.4 — 2026-12-19
 
 Plugin sessions say hello again after a reconnect, and a session that hasn't said hello gets no chat (SPEC §6.2 `hello`, §6.3 "The bridge", §6.3a, "Sessions, repositories and boards").
