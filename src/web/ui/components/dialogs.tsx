@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
+import { dialogsChanged } from "./toasts.tsx";
 
 /* ---------- Dialog: native <dialog> (traps focus, Esc closes), focus restored on close ---------- */
 // Esc closes only the top dialog: React passes cancel up its tree, so a dialog opened from another (Edit labels over a
@@ -14,9 +15,10 @@ export function Dialog({ open, onClose, title, children, className = "", label, 
     const d = ref.current;
     if (!d) return;
     // showModal focuses the first control (often Close); a field marked data-autofocus takes the focus instead
-    if (open && !d.open) { prev.current = document.activeElement; d.showModal(); d.querySelector<HTMLElement>("[data-autofocus]")?.focus(); }
-    if (!open && d.open) { d.close(); if (prev.current instanceof HTMLElement) prev.current.focus(); prev.current = null; }
+    if (open && !d.open) { prev.current = document.activeElement; d.showModal(); d.querySelector<HTMLElement>("[data-autofocus]")?.focus(); dialogsChanged(); }
+    if (!open && d.open) { d.close(); if (prev.current instanceof HTMLElement) prev.current.focus(); prev.current = null; dialogsChanged(); }
   }, [open]);
+  useEffect(() => dialogsChanged, []); // unmounted: the toasts leave it (toasts.tsx)
   const titleId = useId();
   return (
     <dialog ref={ref} role={role} className={`dlg ${className}`} aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}

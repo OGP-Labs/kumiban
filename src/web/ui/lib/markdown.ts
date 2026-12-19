@@ -3,6 +3,8 @@
 // are off (no remote loads from user text), unsafe link schemes are dropped by markdown-it's validateLink, links open
 // in a new tab, and "[ ]" / "[x]" at the start of a list item show as check boxes. Shared by the web app and the tests.
 import MarkdownIt from "markdown-it";
+import { splitRefs } from "./card-refs.ts";
+import type { RefLinks } from "./card-refs.ts";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographer: false });
 md.disable("image");
@@ -12,9 +14,39 @@ md.linkify.set({ fuzzyLink: false });
 const base = md.renderer.rules.link_open;
 md.renderer.rules.link_open = (tokens, i, opts, env, self) => {
   const t = tokens[i];
+  if (t && t.meta?.ref) return self.renderToken(tokens, i, opts); // a card id (below) opens in the app
   if (t) { t.attrSet("target", "_blank"); t.attrSet("rel", "noopener noreferrer nofollow"); }
   return base ? base(tokens, i, opts, env, self) : self.renderToken(tokens, i, opts);
 };
+
+// card ids ("PAY-142") on a board in the open workspace link to the card (lib/card-refs.ts): text outside links only;
+// code spans and blocks are their own tokens, so they never match. The links come from env.refs.
+md.core.ruler.after("text_join", "card_refs", (state) => {
+  const links = (state.env as { refs?: RefLinks } | undefined)?.refs;
+  if (!links?.prefixes.size) return false;
+  for (const t of state.tokens) {
+    if (t.type !== "inline" || !t.children) continue;
+    const out: typeof t.children = [];
+    let inLink = 0;
+    for (const c of t.children) {
+      if (c.type === "link_open") inLink++;
+      else if (c.type === "link_close") inLink--;
+      const parts = c.type === "text" && !inLink ? splitRefs(c.content, links) : null;
+      if (!parts || (parts.length === 1 && typeof parts[0] === "string")) { out.push(c); continue; }
+      for (const p of parts) {
+        const txt = new state.Token("text", "", 0);
+        if (typeof p === "string") { txt.content = p; out.push(txt); continue; }
+        const open = new state.Token("link_open", "a", 1);
+        open.attrs = [["href", p.href], ["data-ref", p.ref]];
+        open.meta = { ref: true };
+        txt.content = p.ref;
+        out.push(open, txt, new state.Token("link_close", "a", -1));
+      }
+    }
+    t.children = out;
+  }
+  return false;
+});
 
 // "- [ ] x" / "- [x] x" items (prototype mdFull): the list becomes ul.mdtask, each item gets a .mdck box (✓ when done)
 // and a done item li.on. The box is a fixed static tag; the item text stays escaped text.
@@ -51,8 +83,9 @@ md.renderer.rules.heading_close = (tokens, i, opts, _env, self) => { const t = t
 // a "Recommendation:" block (prototype mdFull) shows as its own box wherever Markdown is shown: descriptions, comments,
 // chat and decision discussion. The box and its star are fixed static tags; the text inside goes through the renderer.
 const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>';
-export function renderMarkdown(src: string): string {
-  return splitRecommendation(src).map((p) => (p.rec ? `<div class="mdrec" role="note"><span class="mdrec-h">${STAR}Recommendation</span><div class="md">${md.render(p.md)}</div></div>` : md.render(p.md))).join("");
+export function renderMarkdown(src: string, refs?: RefLinks | null): string {
+  const r = (s: string) => md.render(s, { refs });
+  return splitRecommendation(src).map((p) => (p.rec ? `<div class="mdrec" role="note"><span class="mdrec-h">${STAR}Recommendation</span><div class="md">${r(p.md)}</div></div>` : r(p.md))).join("");
 }
 
 // @mentions in rendered comment HTML (prototype mdCmt): "@Name" after a space or a tag becomes <span class="men">.
@@ -66,8 +99,8 @@ export function markMentions(html: string): string {
 }
 
 // one line of inline Markdown (bold, code, links), for decision option values
-export function renderInline(src: string): string {
-  return md.renderInline(src);
+export function renderInline(src: string, refs?: RefLinks | null): string {
+  return md.renderInline(src, { refs });
 }
 
 // Decision context (SPEC CD-2): a line starting "Recommendation:" (also **Recommendation:**) becomes its own highlighted block, with the

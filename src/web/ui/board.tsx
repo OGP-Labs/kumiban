@@ -38,6 +38,7 @@ import { LoadError, Skeleton, useDelayedLoading } from "./loading.tsx";
 import { rollbackMsg } from "./lib/rollback-copy.ts";
 import { ArchivedItems, ShareDialog } from "./board-share.tsx";
 import { CardDetailDialog, focusOnOpen } from "./card-detail.tsx";
+import { withCopy } from "./lib/card-copy.ts";
 import { LabelsDialog } from "./board-labels.tsx";
 import { shortcutFor } from "./lib/shortcuts.ts";
 import { TipBubble, useTip } from "./tips.tsx";
@@ -169,6 +170,8 @@ export function BoardScreen({ id }: { id: string }) {
   const onCard = useCallback((k: Card) => setData((d) => d && ({ ...d, cards: d.cards.some((c) => c.id === k.id) ? d.cards.map((c) => (c.id === k.id ? { ...c, ...k } : c)) : d.cards })), []);
   const onGone = useCallback((cid: string) => setData((d) => d && ({ ...d, cards: d.cards.filter((c) => c.id !== cid) })), []);
   const updateBoard = useCallback((fn: (d: BoardData) => BoardData) => setData((d) => d && fn(d)), []);
+  // Copy card from the card dialog: the copy shows right after the original and the dialog opens it (prototype dupCard)
+  const onCopied = useCallback((k: Card, fromId: string) => { setData((d) => d && ({ ...d, cards: withCopy(d.cards, k, fromId) })); openCard(k); }, [openCard]);
   const reloadBoard = useCallback(() => { void load().then(setData, () => toast("Couldn't reload the board.")); }, [load, toast]);
   // realtime: another tab or an agent changed this board (or who can see it)
   useLive((e) => (e.type === "board" || e.type === "access") && (!e.board || e.board === id), () => { void load().then(setData, (e) => { if (e instanceof ApiErr && e.status === 404) setMissing(true); }); });
@@ -324,7 +327,7 @@ export function BoardScreen({ id }: { id: string }) {
           {boards.ws.role !== "guest" && <button type="button" className="btn sm" onClick={() => void saveBoard(data.board.id, { archived: false }).then(() => { void boards.reload(); reloadBoard(); toast(`Restored ${data.board.name}.`); }, (e: unknown) => toast(errMsg(e, "Couldn't restore the board.")))}>Restore</button>}</div>
       )}
       <Lists data={data} setData={setData} mutate={mutate} reload={reloadBoard} />
-      {openId && <CardDetailDialog key={openId} cardId={openId} data={data} onClose={closeCard} onCard={onCard} onGone={onGone} onRestored={reloadBoard} update={updateBoard} />}
+      {openId && <CardDetailDialog key={openId} cardId={openId} data={data} onClose={closeCard} onCard={onCard} onGone={onGone} onRestored={reloadBoard} onCopied={(k, from) => { onCopied(k, from); reloadBoard(); }} update={updateBoard} />}
       {qe && qk && <QuickEdit card={qk} rect={qe.rect} data={data} setData={setData} mutate={mutate} reload={reloadBoard} onOpen={(f) => { setQe(null); if (f) focusOnOpen(f); openCard(qk); }} onClose={() => setQe(null)} />}
     </div>
     </BoardPrs.Provider>
@@ -1108,7 +1111,8 @@ function QuickEdit({ card, rect, data, setData, mutate, reload, onOpen, onClose 
   };
   const copy = async () => {
     onClose();
-    try { const r = await copyCard<{ card: Card }>(card.id); setData((d) => d && { ...d, cards: [...d.cards, { ...r.card, counts: card.counts, agentIds: [] }] }); toast("Card copied"); reload(); }
+    // the board menu stays on the board (prototype qeCopy): the copy shows once, right after the original
+    try { const r = await copyCard<{ card: Card }>(card.id); setData((d) => d && { ...d, cards: withCopy(d.cards, r.card, card.id) }); toast("Card copied"); reload(); }
     catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't copy the card."); }
   };
   const link = async () => {

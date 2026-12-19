@@ -111,6 +111,8 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 .dlgb{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4)}
 
 /* toasts */
+/* the stack is a manual popover (toasts.tsx, above a modal dialog): no browser popover box; placed by the rules after */
+.toasts{inset:auto;width:auto;height:auto;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible}
 .toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 /* prototype .toast: ink pill-ish bar, 40 px, action as a tinted button, springs up (toastIn .3s) */
 .toast .tact{border:0;background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;padding:var(--s-xs) var(--s-lg);border-radius:var(--r-chip)}

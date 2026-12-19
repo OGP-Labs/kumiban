@@ -35,7 +35,7 @@ import type { MentionRow, ViewFile } from "./card-detail.tsx";
 import { mentionSub } from "./lib/card-people.ts";
 import { useDecisionRef } from "../integration/short-routes.tsx";
 import { useChat } from "./chat.tsx";
-import { AgentLinks, MarkdownText } from "./links.tsx";
+import { AgentLinks, MarkdownText, useRefClick, useRefLinks } from "./links.tsx";
 import { HandOffDialog, UnpickedBox, decisionTargets, handDecision, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 import { DecisionPr } from "./components/chips.tsx";
@@ -542,8 +542,9 @@ function Context({ src }: { src: string }) {
 }
 
 function Md({ src, inline }: { src: string; inline?: boolean }) {
-  const html = useMemo(() => (inline ? renderInline(src) : renderMarkdown(src)), [src, inline]);
-  return inline ? <span className="md" dangerouslySetInnerHTML={{ __html: html }} /> : <div className="md" dangerouslySetInnerHTML={{ __html: html }} />;
+  const refs = useRefLinks(), onClick = useRefClick();
+  const html = useMemo(() => (inline ? renderInline(src, refs) : renderMarkdown(src, refs)), [src, inline, refs]);
+  return inline ? <span className="md" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} /> : <div className="md" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /* ---------- agent-defined blocks (SPEC §5.2a): rendered by Kumiban, never agent HTML or SVG ---------- */
