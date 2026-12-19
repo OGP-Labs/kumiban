@@ -78,7 +78,11 @@ dialog.keysdlg{max-height:min(720px,calc(100vh - 48px));overflow-y:auto}
   .main .pop,dialog .pop,.side .pop{position:fixed;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none;min-width:0;max-height:70dvh;overflow-y:auto;z-index:120;border-radius:var(--r-sheet);box-shadow:var(--sh2);animation:pop var(--d-pop) var(--ease)}
   .main .pop .mi,dialog .pop .mi,.side .pop .mi{min-height:44px}
   /* top-bar popovers open full-width under the top bar */
-  .top .pop{position:fixed;left:8px!important;right:8px!important;top:56px!important;width:auto!important;max-height:calc(100dvh - 72px);overflow-y:auto}
+  .top .pop{position:fixed;left:8px!important;right:8px!important;top:56px!important;width:auto!important;max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+  /* 1.21.6: while one is open, a drag on it doesn't pull the page: the top bar stays under the status bar, the menu
+     under the top bar (iOS moved the page and the sticky top bar, not the fixed menu, so the menu cut the bar and the
+     page background showed above it) */
+  html:has(.top .pop){overscroll-behavior:none}
   .top .pop .mi{min-height:44px}
   .btn.icon{min-width:40px;min-height:40px}.btn.sm{min-height:36px}
   .tipbub{max-width:min(260px,calc(100vw - 48px))}

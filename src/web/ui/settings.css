@@ -109,6 +109,10 @@ dialog.dlg.setdlg>.dlgh{flex:none}
   .set{flex-direction:column}
   .set>nav{flex:none;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-right:0;border-bottom:1px solid var(--line);padding:var(--s-sm) var(--s-md)}
   .set>nav .nav{width:auto}
+  /* 1.21.6 prototype shared.css: every nav child keeps its width, so the group labels and groups sit in one scrolling
+     row; before, they shrank and the groups wrapped into a broken grid */
+  .set nav>*{flex:none}
+  .set nav>*{width:auto!important}
   .set>nav .nav.active::before{display:none}
   .set .pane{padding:var(--s-xl) var(--s-xl) var(--s-3xl)}
   .thgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
