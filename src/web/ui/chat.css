@@ -270,5 +270,7 @@ a.kbchip:hover{background:var(--hov)}
 .pushl svg{flex:none}
 .mstat .linkbtn{border:0;background:none;padding:0;color:var(--acc-text);cursor:pointer;font:inherit;text-decoration:underline}
 
-/* 1.21.0 (prototype chat.css): a subagent sits under its session in the To picker (no row carries it until the API reports parent sessions) */
+/* 1.21.0 (prototype chat.css): a subagent sits under its session in the To picker; 1.21.1: the app's picker is the
+   Select menu, so its subagent rows carry .tosub there too */
 .topop .it.tosub{padding-left:28px}
+.tosel .xmenu li.tosub{padding-left:28px}

@@ -711,3 +711,6 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-19 (1.21.0) A paid Checkout return reads billing every 3 s and says "Pro isn't on yet" after a minute, the prototype's wording for "after a minute".
 - 2026-12-19 (1.21.0) On System theme the installed app's title bar also follows the device switching light/dark, so the kept meta never shows the wrong panel colour.
 - 2026-12-19 (1.21.0) An archived board opened from a link is read-only for everyone until restored, the same as Free read-only boards (no board, list or card edits).
+- 2026-12-19 (1.21.1) An invalid `hello` `parent_session` is ignored with `parent_session_note`, not refused, so old clients and stale ids keep working (unlike `resume_session`, which refuses).
+- 2026-12-19 (1.21.1) A subagent whose parent session ended lists and counts as a session of its own (the prototype states no rule; its sample only shows an open parent).
+- 2026-12-19 (1.21.1) `parent_session` may name a session that is itself a subagent (nested rows under it), but not this session or one of its own subagents; a later `hello` without it keeps the stored parent.

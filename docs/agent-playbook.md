@@ -35,7 +35,9 @@ reviews or ships work) belongs in workspace or board Memory, which overrides the
 ## 2. Cards
 
 - **All work goes on a card.** Before you start anything (a feature, a fix, tooling, an investigation), find or create
-  its card, then call `set_working`. When you hand work to a subagent or another session, give it the card id.
+  its card, then call `set_working`. When you hand work to a subagent or another session, give it the card id. Give a
+  subagent your session id (from `hello`) too: it passes it to its own `hello` as `parent_session`, so people see it
+  under your session.
   `read_messages` reminds a session that has made several calls and holds no card.
 - **Look before you create** (`create_card`). Check `list_my_cards`, the board's cards (`list_cards`) and the card ids your user names. A new card for work that
   already has one splits its history.

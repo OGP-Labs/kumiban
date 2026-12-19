@@ -372,6 +372,13 @@
       "when": 1797610000000,
       "tag": "0052_release_1_20_0_board_mutes",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0053_release_1_21_1_session_parent",
+      "breakpoints": true
     }
   ]
 }

@@ -90,7 +90,7 @@ export interface InstructionsInput {
 // (1.5.2): one line, keeping the PR link and "people merge and release"
 export const STEPS_LINE = "Report stages with set_working {card_id, stage}: self_review, then review. Push, then link the PR on every card it covers (update_card links). When a card moves, follow the steps the reply returns (steps.before warnings, steps.after); without steps, go no further than hello's board.after_merge. Move only your cards unless asked; people merge and release.";
 // card discipline: every piece of work has a card, and work handed on carries its id
-export const CARD_LINE = "All work goes on a card: before starting anything, find or create its card, then call set_working. Hand subagents and other sessions the card id.";
+export const CARD_LINE = "All work goes on a card: before starting anything, find or create its card, then call set_working. Hand subagents and other sessions the card id; give a subagent your session id too, which it passes to hello as parent_session.";
 // the core rules, in priority order: who you are, start, cards, decisions, sessions and chat, style, session end
 export function instructionsText(v: InstructionsInput) {
   const may = (Object.keys(PERM_WHAT) as (keyof typeof PERM_WHAT)[]).filter((p) => v.perms[p]).map((p) => PERM_WHAT[p]);

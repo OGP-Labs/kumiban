@@ -12,6 +12,7 @@
 import { sql } from "drizzle-orm";
 import type { Workflow } from "../../shared/workflow.ts";
 import { pgTable, uuid, text, timestamp, integer, bigint, bigserial, boolean, jsonb, pgEnum, primaryKey, uniqueIndex, index, date, check } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { MEMORY_TYPES } from "../../shared/memory.ts";
 import type { MemoryType } from "../../shared/memory.ts";
 
@@ -514,7 +515,10 @@ export const agentSessions = pgTable("agent_sessions", {
   // 1.6.0: the agent's check interval when this session said hello; its Listening status and "checks every N
   // min" use it. Null for sessions from before 1.6.0: they use the agent's current setting.
   listenEvery: integer("listen_every"),
-}, (t) => [uniqueIndex("agent_sessions_mcp_key").on(t.agentId, t.mcpSessionId), index("agent_sessions_ws_idx").on(t.workspaceId, t.lastSeenAt)]);
+  // 1.21.1 (SPEC §6.2 hello parent_session): the open session of the same agent that started this one as a subagent;
+  // the Agents page and the chat's To picker list it under that session
+  parentSessionId: uuid("parent_session_id").references((): AnyPgColumn => agentSessions.id, { onDelete: "set null" }),
+}, (t) => [uniqueIndex("agent_sessions_mcp_key").on(t.agentId, t.mcpSessionId), index("agent_sessions_ws_idx").on(t.workspaceId, t.lastSeenAt), index("agent_sessions_parent_idx").on(t.parentSessionId).where(sql`${t.parentSessionId} is not null`)]);
 
 // v1.3.0: a card belongs to the session that set_working on it. One holder per card (the key), several cards per
 // session. Another live or idle session's set_working is refused; an ended holder's card crosses only through a person

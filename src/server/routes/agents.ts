@@ -155,7 +155,7 @@ export async function agentsOut(c: C, v: Viewer, list: Agent[]) {
       // its owner's "Listen for messages", so "Not listening" can say why (Off, Ask, or not started yet)
       listen: listenOut(a),
       // live/state stay for the 1.2 UI until G2 switches to status (v1.3.0); working = cards (the session's holds)
-      sessions: ss.slice(0, 12).map((s) => { const held = cardsOf(s.id), x = sn.get(s.id)!; return { id: s.id, hello: hasHello(s), working: held.map((h) => ({ cardId: h.cardId, ref: h.ref, title: h.title })), cards: held, repo: s.repo, branch: s.branch, task: s.task, cwd: mgr ? s.cwd : null, boardId: s.boardId, boardFrom: s.boardFrom, client: s.client, startedAt: s.startedAt, lastSeenAt: s.lastSeenAt, endedAt: s.endedAt, closedBy: s.closedBy, live: x.live, state: x.state, status: x.status, hint: x.hint, checks: x.checks, clock: x.clock }; }),
+      sessions: ss.slice(0, 12).map((s) => { const held = cardsOf(s.id), x = sn.get(s.id)!; return { id: s.id, hello: hasHello(s), working: held.map((h) => ({ cardId: h.cardId, ref: h.ref, title: h.title })), cards: held, repo: s.repo, branch: s.branch, task: s.task, cwd: mgr ? s.cwd : null, boardId: s.boardId, boardFrom: s.boardFrom, client: s.client, startedAt: s.startedAt, lastSeenAt: s.lastSeenAt, endedAt: s.endedAt, closedBy: s.closedBy, parentId: s.parentSessionId, live: x.live, state: x.state, status: x.status, hint: x.hint, checks: x.checks, clock: x.clock }; }),
     };
   });
 }
