@@ -112,7 +112,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 :root.th-crisp .isboard.hasbg .colm:not(.addl){background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 0 0 1px var(--line);border-radius:var(--r-list);padding:var(--s-sm)}
 :root.th-crisp .isboard.hasbg .colm:not(.addl) .colh{padding:var(--s-2xs) var(--s-2xs) var(--s-sm)}
 :root.th-crisp .isboard.hasbg .colm:not(.addl):has(.cards:empty){min-height:96px}
-.colh .n{flex:1;min-width:0;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-2xs));padding:var(--s-3xs) var(--s-2xs);border-radius:var(--r-chip);font-family:var(--font-head);font-size:var(--fs-12-5);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;touch-action:none}
+.colh .n{flex:1;min-width:0;margin:calc(-1 * var(--s-3xs)) calc(-1 * var(--s-2xs));padding:var(--s-3xs) var(--s-2xs);border-radius:var(--r-chip);font-family:var(--font-head);font-size:var(--fs-12-5);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .colh .n:hover{background:var(--hov)}.colh .n:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .colh .in{flex:1;min-width:0;height:28px;padding-block:var(--s-2xs);font-weight:600}
 .colh .pop .mi .in{flex:none;height:32px;font-weight:400} /* List actions › WIP limit (prototype colMenu .in.sm, 72px wide) */
@@ -137,7 +137,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 
 /* card face */
 .card{position:relative;background:var(--card);border:0;border-radius:var(--r-card);box-shadow:var(--shc);padding:var(--s-md) var(--s-lg) var(--s-sm);display:flex;flex-direction:column;gap:var(--s-2xs);cursor:pointer;touch-action:manipulation;transition:box-shadow .18s var(--ease),transform .18s var(--ease)}
-.card:hover{box-shadow:var(--shc2);transform:translateY(-1px)}
+@media (hover:hover){.card:hover{box-shadow:var(--shc2);transform:translateY(-1px)}} /* 1.21.7: hover only where a pointer hovers; a touch left it lifted */
 .card:focus-visible,.card.sel{outline:2px solid var(--ink);outline-offset:1px} /* .sel: picked with the arrow keys (prototype ui.kbSel; shared.css .card.sel) */
 .card .ctitle,.card .badges>span{cursor:pointer}
 .lbars{display:flex;flex-wrap:wrap;gap:var(--s-2xs);margin:0 0 var(--s-3xs);border:0;padding:0;background:none;cursor:pointer;align-self:flex-start;max-width:100%;border-radius:3px}
@@ -150,7 +150,8 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .ctitle{min-width:0;font-size:var(--fs-card);line-height:var(--lh-card);font-weight:400;padding:1px 0 3px;overflow-wrap:anywhere}
 .card.done .ctitle{color:var(--mut)}
 .cdone{flex:none;align-self:flex-start;width:0;height:20px;margin:0;opacity:0;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:width var(--med) var(--ease),opacity var(--fast),margin var(--med) var(--ease)}
-.card:hover .cdone,.card.done .cdone,.cdone:focus-visible{width:20px;opacity:1;margin-right:var(--s-xs)}
+.card.done .cdone,.cdone:focus-visible{width:20px;opacity:1;margin-right:var(--s-xs)}
+@media (hover:hover){.card:hover .cdone{width:20px;opacity:1;margin-right:var(--s-xs)}} /* 1.21.7: a touch left the done circle showing */
 .cdone:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-radius:50%}
 .ring{box-sizing:border-box;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mut);display:grid;place-items:center;color:var(--acc-ink);transition:background var(--med),border-color var(--med)}
 .ring svg{opacity:0;transform:scale(.5);transition:opacity var(--fast),transform var(--med) var(--ease)}

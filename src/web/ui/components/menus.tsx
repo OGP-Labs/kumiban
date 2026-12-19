@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Popover menus (SPEC §10 "menus support arrow keys and Esc"; prototype/components/menus.js). One behaviour for every
 // menu: the first item takes focus when it opens (unless an item already has it), ↑/↓ move between enabled items and
-// wrap, Esc closes and puts focus back on the button that opened it, and a click outside closes.
+// wrap, Esc closes and puts focus back on the button that opened it, and a click or touch outside closes (pointerdown:
+// a touch that starts a scroll sends no mousedown, so the menu stayed open over the moving page, 1.21.7).
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { menuStep } from "../lib/menu-keys.ts";
@@ -20,9 +21,9 @@ export function useMenuKeys<E extends HTMLElement = HTMLDivElement>(open: boolea
     const b = box.current, a = document.activeElement;
     // preventScroll: focusing the first item must not scroll the board sideways (1.2.0)
     if (!(a && a !== btn.current && b?.querySelector(".pop")?.contains(a))) b?.querySelector<HTMLElement>(first)?.focus({ preventScroll: true });
-    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) shut.current(); };
-    document.addEventListener("mousedown", down);
-    return () => document.removeEventListener("mousedown", down);
+    const down = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) shut.current(); };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
   }, [open, first]);
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!open) return;

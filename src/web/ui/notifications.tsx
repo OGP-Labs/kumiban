@@ -34,9 +34,9 @@ export function NotificationBell({ ws }: { ws: WorkspaceRef }) {
   useEffect(() => { window.addEventListener("kb-decisions", load); return () => window.removeEventListener("kb-decisions", load); }, [load]);
   useEffect(() => {
     if (!open) return;
-    const d = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", d);
-    return () => document.removeEventListener("mousedown", d);
+    const d = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", d);
+    return () => document.removeEventListener("pointerdown", d);
   }, [open]);
   const readAll = async () => { await markNotificationsRead(ws.id, {}); load(); };
   const goId = useGoById();

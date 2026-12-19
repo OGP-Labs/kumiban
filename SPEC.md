@@ -594,6 +594,7 @@ Every feature works on a phone browser. Tested at 360 × 740 and 390 × 844: no 
 - **Quick edit**: the card is pinned under the top bar and the actions show as a full-width list below it.
 - **Card title** is a wrapping textarea (auto-height; Enter saves, never a newline). It's 20 px on phones and 24 px on desktop.
 - **Agents table** becomes stacked rows (name, owner, boards, then full-width Message / Manage buttons). Settings tabs scroll sideways.
+- **Touch** (1.21.7): a swipe scrolls, even when it starts on a card, list name, sidebar board or checklist item; a finger drags only after a long press (about 220 ms without moving). A mouse or pen drags after a few px. A touch outside a menu closes it, and the page doesn't scroll under an open top-bar menu. Hover-only looks (a card lifting and showing its done circle, highlighted menu and nav rows) apply only on devices that hover.
 - **Inputs** are 16 px on phones so iOS never zooms on focus. **Touch targets** are at least 40 × 40 for icon buttons, 36 px for small buttons and 44 px for menu rows. Inline text links are exempt.
 - `viewport-fit=cover`, and toasts and sheets respect `env(safe-area-inset-bottom)`. The chat composer stays at the bottom of the screen (`100dvh` layout).
 - Landing page: under 760 px the section links hide and the header keeps the logo, the GitHub icon, Sign in and Start free on one row.
