@@ -10,10 +10,11 @@ import { uploadLimitMb } from "./billing.ts";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { ChatRef } from "./db/schema.ts";
-import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, lists, users, workspaceMembers } from "./db/schema.ts";
+import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, lists, sessionCards, users, workspaceMembers } from "./db/schema.ts";
 import type { Ag, Session } from "./agents/core.ts";
 import { STREAM_GONE_MS } from "./sessions.ts";
 import { holdsTo } from "../shared/session-status.ts";
+import { routeSession } from "../shared/chat-route.ts";
 import { AgentError, ENDED_MS, boardsFor, sessionState, notPaused, perm } from "./agents/core.ts";
 import { boardAccess, chatTakeoverLine, wake } from "./decisions.ts";
 import { canSee } from "./access.ts";
@@ -25,6 +26,7 @@ import { publish } from "./events.ts";
 import { UUID_RE as UUID } from "../shared/ids.ts";
 
 type Board = typeof boards.$inferSelect;
+type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 export type Dm = typeof dmMessages.$inferSelect;
 const need: (ok: unknown, status: AgentError["status"], msg: string) => asserts ok = (ok, status, msg) => { if (!ok) throw new AgentError(status, msg); };
 
@@ -57,6 +59,24 @@ export async function resolveRef(db: DB, ws: string, r: ChatRef, cache = new Map
 // the board a message is about: picked, else what the person was viewing, else the first reference
 export function messageBoard(picked: string | null | undefined, rs: (Resolved | null)[]) {
   return picked ?? rs.find((x) => x)?.board.id ?? null;
+}
+
+// 1.21.3 (SPEC §6.3a "Which session gets it"): the session a main-chat message goes to when the person didn't pick one
+// (src/shared/chat-route.ts): an open session on the message's board (the one working on its card first), else null
+// (it waits for the next session there); with no board, the session this person last chatted with, then the newest
+export async function lastChatted(db: DB | Tx, ws: string, agentId: string, userId: string) {
+  const [r] = await db.select({ sid: sql<string | null>`coalesce(${dmMessages.fromSessionId}, ${dmMessages.claimedSessionId})` }).from(dmMessages)
+    .where(and(eq(dmMessages.workspaceId, ws), eq(dmMessages.agentId, agentId), eq(dmMessages.userId, userId), isNull(dmMessages.threadSessionId), sql`coalesce(${dmMessages.fromSessionId}, ${dmMessages.claimedSessionId}) is not null`))
+    .orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(1);
+  return r?.sid ?? null;
+}
+export async function routeChat(db: DB | Tx, o: { ws: string; agentId: string; userId: string; boardId: string | null; cardId: string | null; now: Date }) {
+  const ss = await db.select().from(agentSessions).where(and(eq(agentSessions.agentId, o.agentId), eq(agentSessions.workspaceId, o.ws), isNull(agentSessions.endedAt), gt(agentSessions.lastSeenAt, new Date(o.now.getTime() - ENDED_MS))));
+  const open = ss.filter((s) => isOpen(s, o.now));
+  if (!open.length) return null;
+  const held = await db.select({ cardId: sessionCards.cardId, sessionId: sessionCards.sessionId }).from(sessionCards).where(and(eq(sessionCards.workspaceId, o.ws), inArray(sessionCards.sessionId, open.map((s) => s.id))));
+  return routeSession(open.map((s) => ({ id: s.id, boardId: s.boardId, cardIds: held.filter((h) => h.sessionId === s.id).map((h) => h.cardId), lastSeenAt: s.lastSeenAt.getTime(), open: true })),
+    { boardId: o.boardId, cardId: o.cardId, lastChatted: o.boardId ? null : await lastChatted(db, o.ws, o.agentId, o.userId) });
 }
 
 /* ---------- the agent's side: read_messages and send_message ---------- */
@@ -163,8 +183,9 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
     if (m.threadSessionId) return !!sess && m.threadSessionId === sess.id && (m.createdAt.getTime() > since || !m.fetchedAt);
     // sent "To" an open session: only that one reads it (1.19.1: a push session only while its stream is open)
     if (m.targetSessionId && holds(m.targetSessionId) && sess?.id !== m.targetSessionId) return false;
-    if (sess?.boardId && m.boardId && m.boardId !== sess.boardId && !(m.targetSessionId && m.targetSessionId === sess.id)) return false;
-    if (sess?.repo && !sess.boardId && m.boardId && m.targetSessionId !== sess.id) return false;
+    // 1.21.3: a message with a board goes only to a session on that board (or the one it was sent "To"); never to a
+    // session with no board or on another board. Without a session (a custom agent) it is read as before
+    if (sess && m.boardId && m.boardId !== sess.boardId && m.targetSessionId !== sess.id) return false;
     if (m.claimedSessionId && !mine(m) && live(m.claimedSessionId)) return false;
     // new: never read by any session; `since` only repeats what this caller itself took (a session its own claims,
     // a client without sessions what it fetched), never a message another session read or answered
