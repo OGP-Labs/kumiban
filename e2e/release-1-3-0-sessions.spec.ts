@@ -17,7 +17,7 @@ test("session chat: opened from Message, no To row, read-only once the session e
 
   const page = await owner.page();
   await page.goto("/app/agents");
-  await page.locator(".agsn", { hasText: /1 session/ }).click();
+  await page.locator(".agsn", { hasText: /1 working/ }).click(); // 1.21.0: the one count text
   const row = page.locator(".agss li").first();
   await expect(row.getByText("Working", { exact: true })).toBeVisible();
   // the second line says how it hears people; it hasn't started its check

@@ -6,13 +6,14 @@
 export const NY_CAP = 5;
 export const RECENT_MAX = 4;
 
-// the prototype's dueChip: Overdue in --bad, Today, amber within 2 days, else neutral. Cards here are never done.
-export function dueChip(due: string, now = new Date()): { text: string; cls: "c-bad" | "c-w" | "c-n" } {
+// the prototype's dueChip: Overdue in --bad, else neutral (1.21.0: due soon is no longer amber; the words say it, "Today ·",
+// "Tomorrow ·"). Cards here are never done.
+export function dueChip(due: string, now = new Date()): { text: string; cls: "c-bad" | "c-n" } {
   const today = new Date(now); today.setHours(0, 0, 0, 0);
   const d = new Date(`${due}T00:00:00`);
   const diff = Math.round((d.getTime() - today.getTime()) / 86400e3);
   const txt = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return { text: `${diff < 0 ? "Overdue · " : diff === 0 ? "Today · " : ""}${txt}`, cls: diff < 0 ? "c-bad" : diff <= 2 ? "c-w" : "c-n" };
+  return { text: `${diff < 0 ? "Overdue · " : diff === 0 ? "Today · " : diff === 1 ? "Tomorrow · " : ""}${txt}`, cls: diff < 0 ? "c-bad" : "c-n" };
 }
 
 // Recently opened: up to 4 boards you opened last, only when the workspace has more than 4 boards and you opened 2 or more

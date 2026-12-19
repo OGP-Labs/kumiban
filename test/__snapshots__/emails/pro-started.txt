@@ -9,7 +9,7 @@ Card: Visa ending 4242
 Next payment: Dec 10, 2026
 Total: $30.00
 
-View receipt: https://kb.example.test/app?settings=workspace#invoices
+View receipt: https://kb.example.test/app?settings=billing#invoices
 Open Acme Product: https://kb.example.test/app
 
 Guests and agents are free. People you add later are charged for the days left in the period, on the next invoice.

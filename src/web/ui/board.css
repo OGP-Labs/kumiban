@@ -28,7 +28,7 @@
 button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .bname.ro{cursor:default}
 .bren{display:inline-flex;margin:calc(-1 * var(--s-2xs)) calc(-1 * var(--s-xs))}
-.bren .in{font:inherit;font-size:var(--fs-xl);font-weight:600;height:32px;padding:0 var(--s-xs);width:auto;max-width:520px;border-color:var(--acc);box-shadow:var(--ring)}
+.bren .in{font:inherit;font-size:var(--fs-xl);font-weight:600;height:32px;padding:0 var(--s-xs);width:auto;max-width:520px;border-color:var(--mut);box-shadow:var(--ring-field)}
 .bchip{display:inline-flex;margin-left:var(--s-xs);color:var(--mut)}
 .bhead .btn.sm.icon{width:30px}
 .hstar.on{color:var(--warn-dot)}
@@ -201,7 +201,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .landing .card.overlay,.landing .colm.lghost{rotate:0deg;scale:1;transition:rotate .18s var(--ease),scale .18s var(--ease)}.colm.lghost .clist{overflow:hidden}
 
 /* quick edit (SPEC §7 Quick edit; prototype quickEdit) */
-.qescrim{position:fixed;inset:0;z-index:150;background:color-mix(in srgb,light-dark(var(--ink),var(--bg)) 55%,transparent);animation:qefade .14s ease-out}
+.qescrim{position:fixed;inset:0;z-index:150;background:var(--scrim-strong);animation:qefade .14s ease-out}
 @keyframes qefade{from{opacity:0}to{opacity:1}}
 .qe{position:fixed;z-index:151}
 .qecard{box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:var(--s-xs);background:var(--card);border-radius:var(--r-card);padding:var(--s-md) var(--s-lg) var(--s-sm);box-shadow:0 0 0 2px var(--ink),var(--sh2)}
@@ -341,3 +341,8 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .cprck.ck-passing{color:var(--ok-ink)}
 .cprck.ck-failing{color:var(--bad-ink)}
 .cprck.ck-pending{color:var(--mut)}
+
+/* 1.21.0 an archived board opened from a link (prototype board.css .archbar, .barch) */
+.archbar{display:flex;align-items:center;gap:var(--s-sm);margin:0 0 var(--s-md);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub)}
+.archbar b{color:var(--ink);font-weight:600}.archbar svg{flex:none;color:var(--mut)}
+.barch .addl{display:none}

@@ -693,3 +693,21 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-18 (1.20.2) The free-boards prompt loads the prices when Upgrade is clicked, so it shows the server's prices, not fixed amounts; if billing can't load it says so and stays put.
 - 2026-12-18 (1.20.2) A sign-in request that fails to load for a reason other than "not found" shows the load error with Try again, not "This link has expired".
 - 2026-12-18 (1.20.2) The design drift test compares colours only where design/shared.css overrides itself, and margins only as side indents: the prototype's other margins depend on centred, width-capped containers the app lays out differently, so a blanket margin check would flag layout that is correct.
+- 2026-12-19 (design update) The installed app's title bar uses the theme's top bar colour (`--panel`), not the accent.
+- 2026-12-19 (design update) Open sessions are ordered by status group (Working, Listening, Idle), then start time; subagents sit under their parent; one count text is used on the Agents page, the session box and chat.
+- 2026-12-19 (design update) Sign-up and onboarding say "Agents and guests are never billed." People are billed on Pro.
+- 2026-12-19 (design update) A card on a read-only board hides what changes it and keeps what reads it (files, links, activity, copy); status, owner, labels and checkboxes show disabled as values.
+- 2026-12-19 (design update) Billing emails link to Settings › Billing (`?settings=billing#boards|card|invoices`).
+- 2026-12-19 (design update) Text fields focus neutral everywhere; the accent ring stays on pickers and toggles; invalid fields keep red while focused.
+- 2026-12-19 (design update) Due soon is neutral (amber is for decisions only); the date's words carry it.
+- 2026-12-19 (design update) Shadows and scrims mix from one ink token so dark themes need no second list.
+- 2026-12-19 (design update) An archived board opened from a link is shown read-only with Restore, not hidden.
+- 2026-12-19 (design update) A decision link that can't be shown says so instead of landing silently on the list.
+- 2026-12-19 (design update) With no request form and no contact address, each landing button falls back to a stand-in (Host it yourself, Sign in, Sign in to upgrade).
+- 2026-12-19 (design update) Landing features are three grouped lists and one Agents-page panel instead of a grid of same-size icon tiles.
+- 2026-12-19 (1.21.0) Link-kind colours come from design/tokens.css, one colour in both themes as the prototype draws them; the app's dark-mode variants are dropped.
+- 2026-12-19 (1.21.0) The board card face keeps its amber due-soon badge: the prototype's card face (board.js) still draws it; only Home's due chip turned neutral.
+- 2026-12-19 (1.21.0) Subagent rows are not built: the server has no parent session and adding one is an agent API change (SPEC §6).
+- 2026-12-19 (1.21.0) A paid Checkout return reads billing every 3 s and says "Pro isn't on yet" after a minute, the prototype's wording for "after a minute".
+- 2026-12-19 (1.21.0) On System theme the installed app's title bar also follows the device switching light/dark, so the kept meta never shows the wrong panel colour.
+- 2026-12-19 (1.21.0) An archived board opened from a link is read-only for everyone until restored, the same as Free read-only boards (no board, list or card edits).

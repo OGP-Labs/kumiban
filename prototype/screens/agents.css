@@ -153,3 +153,12 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
 .signhow summary{cursor:pointer;color:var(--ink);font-weight:500;width:max-content}
 .signhow p{margin:var(--s-2xs) 0 0;line-height:1.5;max-width:52ch}
 .signhow code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em;background:var(--sunk);padding:1px 4px;border-radius:4px}
+
+/* design update 2026-12-19 · sessions: the status column fits its longest status (one grid for all rows), subagents indented */
+.sessbox9{display:grid;grid-template-columns:max-content minmax(120px,1fr) minmax(140px,1.2fr) auto;column-gap:var(--s-md)}
+.sessbox9>.srow{grid-column:1/-1;display:grid;grid-template-columns:subgrid}
+.sessbox9>.srow.sended{display:flex}
+.srow .stline{white-space:nowrap}
+.srow.ssub{padding-left:78px;border-top-style:dashed}
+.srow.ssub .subtag{display:block;font-size:var(--fs-xs,11px);color:var(--mut);white-space:nowrap;margin-bottom:2px}
+@media (max-width:720px){.sessbox9{grid-template-columns:max-content 1fr auto}}

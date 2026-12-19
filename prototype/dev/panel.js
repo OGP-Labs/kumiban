@@ -422,8 +422,8 @@ act.dev1215=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;
  case'slackRem':go('slack');sk('Decision reminder');break;
  case'slackCh':W.slackWs={connected:true,team:curWs().name,by:S.me,at:Date.now()-864e5,maps:[]};save();go('home');sett('slack');later(()=>act.slAdd(),400);break;
  case'agentQ':go('home');sett('notify');break;
- case'landInvite':S.prefs.landOpen=false;S.prefs.landBill=false;save();go('');later(()=>go('landing'),30);break;
- case'landOpen':S.prefs.landOpen=true;S.prefs.landBill=false;save();go('');later(()=>go('landing'),30);break;
+ case'landInvite':S.prefs.landOpen=false;S.prefs.landNoContact=false;S.prefs.landBill=false;save();go('');later(()=>go('landing'),30);break;
+ case'landOpen':S.prefs.landOpen=true;S.prefs.landNoContact=false;S.prefs.landBill=false;save();go('');later(()=>go('landing'),30);break;
  }};
 /* design update 2026-12-15 · Trello API key demos */
 {const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="devTk" data-v="${v}">${I.list} ${l}</button>`;
@@ -466,4 +466,30 @@ act.dev1217=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;
  case'signAgain':{const a=agent('cc');a.signinEnded=Date.now()-2*3600e3;ui.asAgentOwner=true;save();go('agents');break}
  case'legal':S.auth=false;go('privacy');break;
  case'colour':go('home');later(()=>act.boardModal());break;
+ }};
+
+/* ---------- design update 2026-12-19 demos ---------- */
+{const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev1219" data-v="${v}">${I.list} ${l}</button>`;
+ return h.replace('<div class="dlbl">Design update 2026-12-17</div>',`<div class="dlbl">Design update 2026-12-19</div>${[
+  ['agents','Agents · sessions in order, subagent under its session'],['chatTo','Chat · To picker, two sessions on one board'],['plugin','Chat · plugin session not listening'],
+  ['coPaid','Billing · back from Checkout, paid'],['coCancel','Billing · back from Checkout, cancelled'],['coSlow','Billing · paid, Pro not on yet'],['roCard','Card · on a read-only board'],
+  ['arch','Board · archived, opened from a link'],['decMiss','Decision · not available (phone width too)'],
+  ['landNC','Landing · invite-only, no form, no contact'],['landOpen','Landing · sign-up open'],['signupOpen','Sign up · open'],['signinOpen','Sign in · open']].map(([v,l])=>it(v,l)).join('')}<div class="dlbl">Design update 2026-12-17</div>`)}}
+act.dev1219=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui.confirm=null;
+ const go=h=>{location.hash=h},later=(f,ms=220)=>setTimeout(f,ms);
+ const free=()=>{S.prefs.selfHost=false;curWs().plan='free';save()};
+ const sess=()=>{const a=agent('cc');return a&&(a.sessions||[]).filter(s=>s.st!=='ended')};
+ switch(v){
+ case'agents':go('agents');break;
+ case'chatTo':{const a=agent('cc'),s1=(a.sessions||[]).find(s=>s.id==='s1');if(s1&&!a.sessions.some(s=>s.id==='s1b'))a.sessions.push({...s1,id:'s1b',branch:'mn/dead-letter-page',task:'PAY-142 · dead-letter page',st:'listening',cards:['PAY-142'],startedAt:Date.now()-40*60e3,lastSeen:Date.now()-60e3,note:''});save();go('chat');later(()=>{act.dm('cc');later(()=>{ui.pop='chatTo';render()})});break}
+ case'plugin':{const L=sess()||[];if(L[0]){L[0].push=true;L[0].st='idle'}save();go('chat');later(()=>act.dm('cc'));break}
+ case'coPaid':free();go('home');later(()=>{ui.checkoutBack='paid';ui.modal='settings';ui.set='billing';render();act.coLand()});break;
+ case'coCancel':free();go('home');later(()=>{ui.checkoutBack='cancel';ui.modal='settings';ui.set='billing';render()});break;
+ case'coSlow':free();go('home');later(()=>{ui.checkoutBack='slow';ui.modal='settings';ui.set='billing';render()});break;
+ case'roCard':free();go('home');later(()=>{const b=W.boards.find(b=>isRO(b));const c=b&&W.cards.find(c=>c.board===b.id);if(c)act.openCard(c.id)});break;
+ case'arch':{const b=W.boards.find(b=>!b.archived&&b.id!=='pay')||W.boards.at(-1);b.archived=true;save();go('board-'+b.id);break}
+ case'decMiss':go('dec-deleted-example');break;
+ case'landNC':S.prefs.landOpen=false;S.prefs.landNoContact=true;S.prefs.landBill=false;save();go('');later(()=>go('landing'),40);break;
+ case'landOpen':S.prefs.landOpen=true;S.prefs.landNoContact=false;save();go('');later(()=>go('landing'),40);break;
+ case'signupOpen':case'signinOpen':S.prefs.signupMode='open';save();S.auth=false;{const r=v==='signupOpen'?'signup':'signin';ui.auth=r;go(r)}break;
  }};

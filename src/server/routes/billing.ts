@@ -95,7 +95,7 @@ export const billingRoutes = new Hono<AppEnv>()
       subscription_data: { metadata: { workspace_id: w.id } },
       automatic_tax: { enabled: tax }, billing_address_collection: "required", tax_id_collection: { enabled: true },
       customer_update: { address: "auto", name: "auto" },
-      success_url: settingsUrl(d, w.slug, "&checkout=done"), cancel_url: settingsUrl(d, w.slug),
+      success_url: settingsUrl(d, w.slug, "&checkout=success"), cancel_url: settingsUrl(d, w.slug, "&checkout=cancel"), // 1.21.0: the Billing page says which
     });
     await audit(c, "billing_checkout_started", { workspaceId: w.id, target: v.interval });
     return c.json({ url });

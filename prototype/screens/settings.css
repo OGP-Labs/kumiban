@@ -41,7 +41,7 @@
 .dptbl th{font-size:var(--fs-xs);color:var(--mut);font-weight:600;border-top:0}
 .dprow{display:flex;gap:var(--s-md);align-items:flex-start}
 .slugin{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:var(--r-ctl,8px);background:var(--panel);overflow:hidden}
-.slugin:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.slugin:focus-within{border-color:var(--mut);box-shadow:var(--ring-field)}
 .slugin.bad{border-color:var(--bad)}
 .slugin .pre{display:flex;align-items:center;padding:0 var(--s-2xs) 0 var(--s-md);color:var(--mut);background:var(--sunk);font-family:var(--mono,ui-monospace,monospace);font-size:var(--fs-sm);white-space:nowrap;border-right:1px solid var(--line)}
 .slugin .in{border:0!important;box-shadow:none!important;border-radius:0;flex:1;min-width:0;padding-left:var(--s-sm)}
@@ -74,3 +74,7 @@
 /* design update 2026-12-17 · Notifications › Muted boards */
 .mutelist{list-style:none;margin:var(--s-2xs) 0 0;padding:0;display:grid;gap:var(--s-2xs)}
 .mutelist li{display:flex;align-items:center;gap:var(--s-sm);min-height:32px}
+
+/* design update 2026-12-19 · back from Checkout */
+.cobar{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub)}
+.cobar b{color:var(--ink);font-weight:600}

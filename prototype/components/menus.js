@@ -16,7 +16,7 @@ function route(){ui.routed=1;let h=location.hash.slice(1);if(h.startsWith('card-
  ui.auth=null;
  {const ws=curWs();if(ws){ui.started=ui.started||{};if((h===''||h==='home')&&!ui.started[S.cur]&&ws.start==='decisions'){ui.started[S.cur]=1;location.replace('#decisions');return}ui.started[S.cur]=1;if(ws.boardsOff&&(h===''||h==='home'||h.startsWith('board-')||h.startsWith('card-'))){location.replace('#decisions');return}}}
  if(h!==ui.lastHash){ui.lastHash=h;if(innerWidth<=760&&ui.chatOpen&&h!=='chat'&&h!=='messages')ui.chatOpen=false;if(typeof cmdk!=='undefined'&&cmdk.open)closeCmdk(false);if(ui.q){ui.q='';if(ui.pop==='search')ui.pop=null}if(ui.modal&&ui.modal!=='card'&&ui.modal!=='onboard'){ui.modal=null}ui.confirm=null}
- if(h.startsWith('decision-')||h.startsWith('dec-')){const d=dec(h.slice(h.indexOf('-')+1));if(d&&decVis(d)){if(ui.modal==='card'){ui.modal=null;ui.card=null}ui.pop=null;act.openDec(d.id);return}location.replace('#decisions');return}
+ if(h.startsWith('decision-')||h.startsWith('dec-')){const d=dec(h.slice(h.indexOf('-')+1));if(d&&decVis(d)){if(ui.modal==='card'){ui.modal=null;ui.card=null}ui.pop=null;act.openDec(d.id);return}/* design update 2026-12-19: say it can't be shown instead of silently landing on the list */ui.decMiss=h.slice(h.indexOf('-')+1);ui.dec=null;ui.view='decisions';ui.lastRouted='decisions';location.replace('#decisions');return}
  if(h==='decisions'&&(ui.lastRouted||'').startsWith('dec-'))ui.dec=null;ui.lastRouted=h;
  if(h==='import'||h.startsWith('import?')){ui.view='import';ui.modal=isAdmin()?'import':null;if(isAdmin()&&!ui.imp)ui.imp={step:'source'};render();return}
  if(!h.startsWith('card-')&&ui.modal==='card'){ui.modal=null;ui.card=null}

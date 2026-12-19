@@ -505,3 +505,34 @@ function signAgainHow(a){const k=a.client==='Claude Code'&&usesPlugin(a)?'Claude
 // the plugin's code block gains the line that removes the direct entry, wherever the plugin step shows
 {const _ps=pushStep;pushStep=function(){return _ps().split('/plugin install kumiban@kumiban').join('/plugin install kumiban@kumiban\nclaude mcp remove --scope user kumiban').replace('It’s one more install step.','It’s one more install step. The last line removes the direct entry, so Kumiban is there once and signs in once.')}}
 {const _av=agentsView;agentsView=function(){return _av().replace('install the Kumiban plugin for Claude Code:','install the Kumiban plugin for Claude Code, then remove the direct entry so it signs in once (<code>claude mcp remove --scope user kumiban</code>):')}}
+
+/* ---------- design update 2026-12-19 · Agents page and chat: rules for sessions ---------- */
+// Order: open sessions keep their place. Working and Listening are one "live" group (a session flips between them on every
+// call), then Idle; inside each group by start time, oldest first. Ended sessions stay folded at the end.
+// Counts: the agent row and the chat header say the same thing, from the same sessions: open sessions by status
+// ("1 working · 1 listening · 2 idle"), subagents counted apart ("· 1 subagent"); ended sessions only in the fold.
+// Subagents: a session with a parent sits right under it, indented, marked "Subagent", and isn't counted as a session.
+// Card column: the card(s) it holds; else its current task; else "No card". Board chips: the workspace's board order.
+const ST_GROUP=s=>['working','listening'].includes(sessStatus(s))?0:sessStatus(s)==='idle'?1:2;
+const startOf=s=>s.startedAt||s.lastSeen||0;
+const topSess=L=>L.filter(s=>!s.parent);
+function orderSess(L){const top=topSess(L).sort((x,y)=>ST_GROUP(x)-ST_GROUP(y)||startOf(x)-startOf(y));const out=[];top.forEach(s=>{out.push(s);L.filter(c=>c.parent===s.id).sort((x,y)=>startOf(x)-startOf(y)).forEach(c=>out.push(c))});L.filter(c=>c.parent&&!top.some(t=>t.id===c.parent)).forEach(c=>out.push(c));return out}
+function sessCountText(a){const L=countedSess(a).filter(s=>sessStatus(s)!=='ended'),top=topSess(L),sub=L.length-top.length;if(!top.length)return'No open sessions';
+ const by=k=>top.filter(s=>sessStatus(s)===k).length,parts=[['working','working'],['listening','listening'],['idle','idle']].map(([k,l])=>by(k)?`${by(k)} ${l}`:'').filter(Boolean);return parts.join(' · ')+(sub?` · ${pl(sub,'subagent')}`:'')}
+sessList=function(a){const L=listedSess(a),open=orderSess(L.filter(s=>sessStatus(s)!=='ended')),ended=L.filter(s=>sessStatus(s)==='ended'),k=a.id,show=(ui.endOpen||{})[k];
+ return open.map(s=>sessRow(a,s)).join('')+(ended.length?`<button type="button" class="srow sended" data-a="endT" data-v="${k}" aria-expanded="${!!show}"><span class="stline">${stDot('ended')}<b style="font-weight:600">${ended.length} ended</b></span><span class="t1 mut grow">${show?'Hide':'Show'} sessions that closed</span><span class="chev" aria-hidden="true">${I.chev}</span></button>${show?ended.map(s=>sessRow(a,s)).join(''):''}`:'')};
+{const _sr=sessRow;sessRow=function(a,s){let h=_sr(a,s);
+ if(!sessCards(s).length&&s.task)h=h.replace('<span class="mut">No card</span>',`<span class="t2 ell" title="${esc(s.task)}">${esc(s.task)}</span>`);
+ if(s.parent){const p=(a.sessions||[]).find(x=>x.id===s.parent);h=h.replace('<div class="srow"><span>',`<div class="srow ssub"><span><span class="subtag" title="Started by ${esc(p?sessSub(p)||sessProject(p):'another session')}">↳ Subagent of ${esc(p?(p.branch||sessProject(p)):'a session')}</span>`)}
+ return h}}
+// the agent row's count and the Manage box use the same words as the chat header
+{const _av=agentsView;agentsView=function(){vagents().forEach(a=>{if(Array.isArray(a.boards))a.boards.sort((x,y)=>W.boards.findIndex(b=>b.id===x)-W.boards.findIndex(b=>b.id===y))});let h=_av();
+ vagents().forEach(a=>{h=h.replace(new RegExp(`(<button type="button" class="sesscount" data-a="sessT" data-v="${a.id}" aria-expanded="(true|false)">)[^<]*`),`$1${sessCountText(a)} `)});return h}}
+{const _sb=sessBox;sessBox=function(a){return _sb(a).replace(/(<b class="t2 grow">Sessions<\/b><span class="t1 muted">)[^<]*/,`$1${sessCountText(a)}`)}}
+// tool names are names, not actions: neutral mono
+{const _tb=toolsBox;toolsBox=function(){return _tb().split('style="width:150px;flex:none;color:var(--acc)"').join('style="width:150px;flex:none;color:var(--ink)"')}}
+// the plugin step names the direct entry once
+{const _ps=pushStep;pushStep=function(){return _ps().replace(' The last line removes the direct entry, so Kumiban is there once and signs in once.','').split('/plugin install kumiban@kumiban\nclaude mcp remove --scope user kumiban').join('/plugin install kumiban@kumiban').replace('Then remove the remote entry so Kumiban is there once:','Then remove the direct entry, so Kumiban is there once and signs in once:')}}
+{const _av=agentsView;agentsView=function(){return _av().replace(', then remove the direct entry so it signs in once (<code>claude mcp remove --scope user kumiban</code>):',', then remove the direct entry so Kumiban is there once and signs in once (<code>claude mcp remove --scope user kumiban</code>):')}}
+// demo: a subagent under Marek's first session, a second session on the same board (the To picker tells them apart)
+{const a=W.agents&&W.agents.find(x=>x.id==='cc');if(a&&a.sessions&&!a.sessions.some(s=>s.id==='s1sub')){const p=a.sessions.find(s=>s.id==='s1');if(p){a.sessions.push({id:'s1sub',parent:'s1',repo:p.repo,branch:p.branch,task:'Running the retry tests',startedAt:Date.now()-25*60e3,lastSeen:Date.now()-60e3,st:'working',cards:[],board:p.board})}}}

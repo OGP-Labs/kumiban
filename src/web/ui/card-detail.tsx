@@ -8,7 +8,7 @@ import { useSearchParams } from "react-router";
 import { IdLink } from "./components/id-link.tsx";
 import { LoadError, Pending, Skeleton, useDelayedLoading } from "./loading.tsx";
 import { rollbackMsg } from "./lib/rollback-copy.ts";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { rememberOpen } from "../integration/recent.ts";
 import { undoCopy } from "./lib/undo-copy.ts";
 import { colorCss } from "../../shared/palette.ts";
@@ -30,6 +30,8 @@ import { Chk, PI, colorVar } from "./components/icons.tsx";
 import type { PName } from "./components/icons.tsx";
 import type { CSSProperties } from "react";
 import { byPos, placeAt, provisionalKey, useBoards, withKeys } from "./boards.tsx";
+import { UpgradeButton } from "./billing.tsx";
+import { FREE_BOARDS } from "../../shared/boards.ts";
 import type { Placed } from "./boards.tsx";
 import { renderMarkdown } from "./lib/markdown.ts";
 import { mdFormat } from "./lib/md-format.ts";
@@ -128,16 +130,18 @@ export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRest
   const onDrop = (e: ReactDragEvent) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDragging(false); void upload([...e.dataTransfer.files]); };
   const onPaste = (e: ReactClipboardEvent) => { if (e.clipboardData.files.length) { e.preventDefault(); void upload([...e.clipboardData.files]); } };
 
+  const ro = !!data.board.readOnly; // 1.21.0: a card on a read-only board (Free, over the board limit): readable, nothing to edit
   if (missing) return <Dialog open onClose={onClose} title="Card not found" className="sheet"><div className="dlgb"><p style={{ margin: 0 }}>This card was deleted, moved to a board you can't see, or never existed.</p></div></Dialog>;
   return (
-    <Dialog open onClose={onClose} label={d ? `${d.card.ref} ${d.card.title}` : "Card"} className="lg carddlg">
+    <Dialog open onClose={onClose} label={d ? `${d.card.ref} ${d.card.title}` : "Card"} className={`lg carddlg${ro ? " cardro" : ""}`}>
       {phase !== "done" ? <Skeleton kind="card" phase={phase} /> : !d ? <LoadError kind="card" onRetry={() => { setFailed(false); void load(); }} /> : (
-        <div className="cd" onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); setDragging(true); } }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }} onDrop={onDrop} onPaste={onPaste}>
+        <RO.Provider value={ro}><div className="cd" onDragOver={(e) => { if (!ro && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); setDragging(true); } }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }} onDrop={ro ? undefined : onDrop} onPaste={ro ? undefined : onPaste}>
+          {ro && <RoBar />}
           <Header d={d} data={data} setCard={setCard} setD={setD} onClose={onClose} onGone={onGone} onRestored={onRestored} />
           <Columns dropping={dragging}
             left={<Main d={d} data={data} ag={ag} setCard={setCard} change={change} reload={load} upload={upload} uploading={uploading} setD={setD} update={update} reloadBoard={onRestored} />}
             right={<Stream d={d} setD={setD} reload={load} picker={ag.d?.picker} />} />
-        </div>
+        </div></RO.Provider>
       )}
     </Dialog>
   );
@@ -204,6 +208,14 @@ function UpChip({ x, ups }: { x: Up; ups: Uploads }) {
   );
 }
 
+// 1.21.0 (SPEC §11l, prototype card-detail.js): a card on a read-only board. Everything stays readable, copyable and
+// downloadable; what changes something is not drawn, and status, owner, labels and checkboxes show disabled.
+const RO = createContext(false);
+function RoBar() {
+  const ws = (useBoards() as ReturnType<typeof useBoards> | undefined)?.ws;
+  return <div className="robar" role="note"><Icon n="lock" size={16} /><span className="grow">Read-only on the Free plan: {ws?.name ?? "this workspace"} has more than {FREE_BOARDS} boards. You can read, copy and download; changes come back on Pro or with {FREE_BOARDS} boards or fewer.</span>{ws && <UpgradeButton ws={ws} pri />}</div>;
+}
+
 type SetCard = (p: Partial<Card>, body?: Record<string, unknown>) => Promise<void>;
 type Change = (next: (x: Detail) => Detail, call: () => Promise<unknown>, what?: string) => Promise<void>;
 type SetD = React.Dispatch<React.SetStateAction<Detail | null>>;
@@ -247,6 +259,7 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
   // one popover at a time: Card actions (⋯), Move card (the list button), or Move to another board from either
   const [pop, setPop] = useState<"more" | "status" | "moveb-l" | "moveb-r" | null>(null);
   const [delAsk, setDelAsk] = useState(false);
+  const ro = useContext(RO);
   const k = d.card;
   const lists = [...data.lists].sort(byPos);
   const guest = d.me.role === "guest";
@@ -300,7 +313,7 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
     <div className="mh">
       {/* prototype cm-status: the list name as a bold button that opens "Move card" */}
       <div ref={mStatus.box} className="rel" data-field="list" onKeyDown={(e) => { mStatus.onKeyDown(e); escPop(e); }}>
-        <button ref={mStatus.btn} type="button" className="btn sm mhlistbtn" aria-haspopup="menu" aria-expanded={pop === "status"} onClick={() => setPop(pop === "status" ? null : "status")}>{listName} <PI n="chev" /></button>
+        <button ref={mStatus.btn} type="button" className="btn sm mhlistbtn" disabled={ro} aria-haspopup="menu" aria-expanded={pop === "status"} onClick={() => setPop(pop === "status" ? null : "status")}>{listName} <PI n="chev" /></button>
         {pop === "status" && (
           <div className="pop" role="menu" aria-label="Move card" style={{ left: 0, top: "calc(100% + 6px)", width: 260 }}>
             <div className="ttl">Move card<button type="button" className="cl" aria-label="Close" onClick={() => setPop(null)}><PI n="x" /></button></div>
@@ -313,7 +326,6 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
       </div>
       {(d.formerly?.length ?? 0) > 0 && <span className="formerly" title={`Links to ${d.formerly!.at(-1)} still open this card`}><span className="mono">{k.ref}</span> · formerly <span className="mono">{d.formerly!.at(-1)}</span></span>}
       {k.archivedAt && <span className="chip c-n">Archived</span>}
-      {data.board.readOnly && <span className="t2 muted row" style={{ gap: 6 }}><Icon n="lock" size={14} /> Read-only on the Free plan</span>}
       <span className="sr">{k.ref}</span>
       <span className="end" />
       <div ref={mMore.box} className="rel" onKeyDown={(e) => { mMore.onKeyDown(e); escPop(e); }}>
@@ -322,12 +334,12 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored }: { d: De
           <div className="pop" role="menu" aria-label="Card actions" style={{ right: 0, top: "calc(100% + 6px)", width: 230 }}>
             <div className="ttl">Card actions<button type="button" className="cl" aria-label="Close" onClick={() => setPop(null)}><PI n="x" /></button></div>
             {it("chat", "Chat with an agent about this", chatAbout)}
-            {it("copy", "Copy card", () => void copy())}
+            {!ro && it("copy", "Copy card", () => void copy())}
             {it("link", "Copy link", () => void copyLink())}
-            {!guest && it("arrow", "Move to another board…", () => setPop("moveb-r"))}
+            {!ro && <>{!guest && it("arrow", "Move to another board…", () => setPop("moveb-r"))}
             {k.archivedAt ? it("archive", "Restore", () => void restore(), "", "C") : it("archive", "Archive", () => void archive(), "", "C")}
             <div className="sep" />
-            {it("trash", "Delete", () => { setPop(null); setDelAsk(true); }, " danger")}
+            {it("trash", "Delete", () => { setPop(null); setDelAsk(true); }, " danger")}</>}
           </div>
         )}
         {pop === "moveb-r" && <MoveBoardPop card={k} side="right" onClose={() => setPop(null)} onMoved={moved} />}
@@ -368,6 +380,7 @@ function Columns({ left, right, dropping }: { left: ReactNode; right: ReactNode;
 function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, update, reloadBoard }: { d: Detail; data: BoardData; ag: ReturnType<typeof useCardAgents>; setCard: SetCard; change: Change; reload: () => Promise<void>; upload: (f: File[]) => Promise<void>; uploading: Uploads; setD: SetD; update: UpdateBoard; reloadBoard: () => void }) {
   const k = d.card;
   const toast = useToast();
+  const ro = useContext(RO);
   const [title, setTitle] = useState(k.title);
   useEffect(() => setTitle(k.title), [k.title]);
   const pick = useRef<HTMLInputElement>(null);
@@ -413,13 +426,13 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
   const setDue = (days: number) => { const t = new Date(); t.setDate(t.getDate() + days); const v = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; void setCard({ dueDate: v }); };
   return (<>
     <div className={`ttlrow${k.done ? " done" : ""}`}>
-      <button type="button" className="cdone" role="checkbox" aria-checked={k.done} aria-label={k.done ? "Mark incomplete" : "Mark complete"} title={k.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!k.done) setBump((n) => n + 1); void setCard({ done: !k.done }); }}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>
-      <textarea className="in plain cdt" aria-label="Title" rows={1} maxLength={500} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle}
+      {!ro && <button type="button" className="cdone" role="checkbox" aria-checked={k.done} aria-label={k.done ? "Mark incomplete" : "Mark complete"} title={k.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!k.done) setBump((n) => n + 1); void setCard({ done: !k.done }); }}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>}
+      <textarea className="in plain cdt" aria-label="Title" readOnly={ro} rows={1} maxLength={500} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } if (e.key === "Escape") { e.stopPropagation(); setTitle(k.title); } }} />
     </div>
     <CardWorking cardId={k.id} cardRef={k.ref} d={ag.d} reload={ag.load} />
     {/* SPEC §7 Card detail: Add ▸ (Labels, Dates, Checklist, Members, Priority, Attachment, Link §5.6), Dates, Checklist, Members, Attachment */}
-    <div className="acts" onKeyDown={escPop}>
+    {!ro && <div className="acts" onKeyDown={escPop}>
       <span ref={mAdd.box} className="rel" onKeyDown={mAdd.onKeyDown}>
         <button ref={mAdd.btn} type="button" className="btn sm" aria-haspopup="menu" aria-expanded={openPop === "add"} onClick={() => pop(openPop === "add" ? null : "add")}><PI n="plus" />Add</button>
         {openPop === "add" && (
@@ -453,18 +466,18 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
       <button type="button" className="btn sm" onClick={members}><PI n="users" />Owner</button>
       <button type="button" className="btn sm" onClick={() => pick.current?.click()}><PI n="clip" />Attachment</button>
       <input ref={pick} type="file" multiple hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; void upload(f); }} />
-    </div>
+    </div>}
     <div className="fields">
-      <OwnerPill people={d.people} ownerId={k.ownerId ?? null} onPick={(v) => void setCard({ ownerId: v })} />
-      <PeopleField people={d.people} ids={k.peopleIds ?? []} ownerId={k.ownerId ?? null} board={d.board.name} cardRef={k.ref} canEdit={d.me.role !== "guest" && data.can.edit}
+      <OwnerPill people={d.people} ownerId={k.ownerId ?? null} ro={ro} onPick={(v) => void setCard({ ownerId: v })} />
+      <PeopleField people={d.people} ids={k.peopleIds ?? []} ownerId={k.ownerId ?? null} board={d.board.name} cardRef={k.ref} canEdit={!ro && d.me.role !== "guest" && data.can.edit}
         onAdd={(id) => void change((x) => ({ ...x, card: { ...x.card, peopleIds: [...(x.card.peopleIds ?? []), id] } }), () => addCardPerson(k.id, id))}
         onRemove={(id) => void change((x) => ({ ...x, card: { ...x.card, peopleIds: (x.card.peopleIds ?? []).filter((u) => u !== id) } }), () => removeCardPerson(k.id, id))} />
-      <CardAgentsField cardId={k.id} cardRef={k.ref} d={ag.d} reload={ag.load} canEdit />
+      <CardAgentsField cardId={k.id} cardRef={k.ref} d={ag.d} reload={ag.load} canEdit={!ro} />
       {/* prototype: one wrapping row: Owner, People, Agents, then Labels, Due date and Priority (each when set) */}
       {(hasLabels || shown.has("labels")) && <CardLabels card={k} data={data} setCard={setCard} update={update} reloadBoard={reloadBoard} />}
       {(k.dueDate || openPop === "due") && <div className="field" data-field="due" onKeyDown={escPop}><span>Due date</span><div className="rel row duerow">
-        {k.dueDate && <button type="button" className={`cbx${k.done ? " on" : ""}`} role="checkbox" aria-checked={k.done} aria-label="Complete" onClick={() => void setCard({ done: !k.done })}><Chk w={3.4} /></button>}
-        <button type="button" className="chipbtn" aria-haspopup="dialog" aria-expanded={openPop === "due"} onClick={() => pop(openPop === "due" ? null : "due")}>
+        {k.dueDate && <button type="button" className={`cbx${k.done ? " on" : ""}`} role="checkbox" aria-checked={k.done} aria-label="Complete" disabled={ro} onClick={() => void setCard({ done: !k.done })}><Chk w={3.4} /></button>}
+        <button type="button" className="chipbtn" disabled={ro} aria-haspopup="dialog" aria-expanded={openPop === "due"} onClick={() => pop(openPop === "due" ? null : "due")}>
           {k.dueDate ? fmtDue(k.dueDate) : "Set a date"}{due === "late" && <span className="badge2 pill b-bad">Overdue</span>}{due === "ok" && <span className="badge2 pill b-ok">Complete</span>}<PI n="chev" /></button>
         {openPop === "due" && (
           <div className="pop" role="dialog" aria-label="Due date" style={{ left: 0, top: "calc(100% + 6px)", width: 260 }}>
@@ -479,7 +492,7 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
       </div></div>}
       {(k.priority !== "none" || shown.has("priority")) && <div className="field" data-field="priority" onKeyDown={escPop}><span>Priority</span><div ref={mPri.box} className="rel" onKeyDown={mPri.onKeyDown}>
         {/* prototype cm-pri: a chip button with the level's chip; the pop lists each level as its chip, ✓ on the current one */}
-        <button ref={mPri.btn} type="button" className="chipbtn prib" aria-haspopup="menu" aria-expanded={openPop === "pri"} aria-label={`Priority: ${PRIORITY[k.priority]}`} onClick={() => pop(openPop === "pri" ? null : "pri")}>{k.priority !== "none" && <PriChip p={k.priority} />}<PI n="chev" /></button>
+        <button ref={mPri.btn} type="button" className="chipbtn prib" disabled={ro} aria-haspopup="menu" aria-expanded={openPop === "pri"} aria-label={`Priority: ${PRIORITY[k.priority]}`} onClick={() => pop(openPop === "pri" ? null : "pri")}>{k.priority !== "none" && <PriChip p={k.priority} />}<PI n="chev" /></button>
         {openPop === "pri" && (
           <div className="pop" role="menu" aria-label="Priority" style={{ left: 0, top: "calc(100% + 6px)", width: 220 }}>
             <Ttl t="Priority" />
@@ -491,7 +504,7 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
     <CardDecisions cardId={k.id} me={d.me.id} />
     <Description card={k} onSave={(v) => setCard({ description: v })} />
     <Attachments d={d} setD={setD} reload={reload} uploading={uploading} onAdd={() => pick.current?.click()} />
-    <CardLinks cardId={k.id} links={d.links ?? []} adding={linking} setAdding={setLinking} onChange={(f) => setD((x) => x && { ...x, links: f(x.links ?? []) })} />
+    <CardLinks cardId={k.id} ro={ro} links={d.links ?? []} adding={linking} setAdding={setLinking} onChange={(f) => setD((x) => x && { ...x, links: f(x.links ?? []) })} />
     <Checklists d={d} change={change} reload={reload} setD={setD} addFor={addItemFor} />
   </>);
 }
@@ -516,13 +529,15 @@ function CardLabels({ card: k, data, setCard, update, reloadBoard }: { card: Car
     try { const l = await findOrCreateLabel(data, update, n); setName(""); if (!lab.includes(l.id)) await setCard({ labelIds: [...lab, l.id] }); }
     catch (e) { toast(errMsg(e, "Couldn't create the label.")); } finally { setBusy(false); }
   };
+  const ro = useContext(RO);
   if (!ls.length && !data.can.edit) return null;
+  if (ro && !lab.length) return null; // read-only: an empty field is left out
   const tc = (c: string) => ({ "--tc": colorVar(c) }) as CSSProperties;
   return (
     <div className="field" data-field="labels" onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); e.preventDefault(); setOpen(false); } }}><span id={`cl-${k.id}`}>Labels</span>
       <div className="row wrap lblfield" role="group" aria-labelledby={`cl-${k.id}`}>
-        {ls.filter((l) => lab.includes(l.id)).map((l) => <button key={l.id} type="button" className="lbar lbig" style={tc(l.color)} aria-haspopup="dialog" onClick={() => setOpen(true)}>{l.name || "Unnamed"}</button>)}
-        <span className="rel">
+        {ls.filter((l) => lab.includes(l.id)).map((l) => <button key={l.id} type="button" className="lbar lbig" style={tc(l.color)} disabled={ro} aria-haspopup="dialog" onClick={() => setOpen(true)}>{l.name || "Unnamed"}</button>)}
+        {!ro && <span className="rel">
           <button type="button" className="chipbtn lbladd" aria-label="Edit labels" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>+</button>
           {open && (
             <div className="pop lblpop" role="dialog" aria-label="Labels" style={{ left: 0, top: "calc(100% + 6px)", width: 270 }}>
@@ -540,7 +555,7 @@ function CardLabels({ card: k, data, setCard, update, reloadBoard }: { card: Car
               </>)}
             </div>
           )}
-        </span>
+        </span>}
       </div>
       {editing && <LabelsDialog data={data} update={update} reload={reloadBoard} onClose={() => setEditing(false)} />}
     </div>
@@ -556,7 +571,8 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
   const html = useMemo(() => renderMarkdown(card.description), [card.description]);
   const mdRef = useRef<HTMLDivElement>(null);
   useLinkChips(mdRef, edit ? "" : html);
-  const open = () => { setV(card.description); setPreview(false); setEdit(true); };
+  const ro = useContext(RO);
+  const open = () => { if (ro) return; setV(card.description); setPreview(false); setEdit(true); };
   const save = () => { setEdit(false); if (v !== card.description) void onSave(v); };
   // toolbar buttons and shortcuts (prototype mdApply, md-format.ts): the selection stays where the prototype puts it
   const fmt = (k: MdFormat) => {
@@ -593,11 +609,11 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
   ];
   return (
     <section className="sec2" aria-labelledby="cd-desc"><span className="ico"><PI n="lines" /></span><div className="bd">
-      <div className="hd"><h3 id="cd-desc" className="grow">Description</h3>{!edit && card.description && <button type="button" className="btn sm" onClick={open}>Edit</button>}</div>
+      <div className="hd"><h3 id="cd-desc" className="grow">Description</h3>{!ro && !edit && card.description && <button type="button" className="btn sm" onClick={open}>Edit</button>}</div>
       {!edit ? (card.description
         // safe: markdown.ts escapes raw HTML, drops images and unsafe links (tested in test/card-detail.test.ts)
-        ? <div ref={mdRef} className="md descv mdx" title="Click to edit" onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) open(); }} dangerouslySetInnerHTML={{ __html: html }} />
-        : <button type="button" className="descempty" onClick={open}>Add a more detailed description…</button>)
+        ? <div ref={mdRef} className="md descv mdx" title={ro ? undefined : "Click to edit"} onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) open(); }} dangerouslySetInnerHTML={{ __html: html }} />
+        : ro ? <p className="t2 muted">No description.</p> : <button type="button" className="descempty" onClick={open}>Add a more detailed description…</button>)
         : (<>
           {/* prototype descEditor: one framed editor; the toolbar on top with Write / Preview on its right (disabled in
               Preview); a borderless textarea */}
@@ -642,6 +658,7 @@ async function download(a: Pick<Attachment, "id">, toast: (m: string) => void) {
 }
 
 function Attachments({ d, setD, reload, uploading, onAdd }: { d: Detail; setD: SetD; reload: () => Promise<void>; uploading: Uploads; onAdd: () => void }) {
+  const ro = useContext(RO);
   const toast = useToast();
   const [view, setView] = useState<number | null>(null);
   const closeFile = useFileParam(d.attachments, setView);
@@ -655,7 +672,7 @@ function Attachments({ d, setD, reload, uploading, onAdd }: { d: Detail; setD: S
   if (!d.attachments.length && !uploading.list.length) return null;
   return (
     <section className="sec2" aria-labelledby="cd-att"><span className="ico"><PI n="clip" /></span><div className="bd">
-      <div className="hd"><h3 id="cd-att" className="grow">Attachments</h3><button type="button" className="btn sm" onClick={onAdd}>Add</button></div>
+      <div className="hd"><h3 id="cd-att" className="grow">Attachments</h3>{!ro && <button type="button" className="btn sm" onClick={onAdd}>Add</button>}</div>
       {uploading.list.length > 0 && <ul className="staged" aria-label="Uploads">{uploading.list.map((u) => <UpChip key={u.id} x={u} ups={uploading} />)}</ul>}
       <ul className="arows">
         {d.attachments.map((a, i) => (
@@ -663,7 +680,7 @@ function Attachments({ d, setD, reload, uploading, onAdd }: { d: Detail; setD: S
             <button type="button" className="th" onClick={() => setView(i)} aria-label={`Open ${a.fileName}`}><FileTile a={a} /></button>
             <div className="grow">
               <button type="button" className="addc aname" onClick={() => setView(i)}>{a.fileName}</button>
-              <div className="ameta">{a.size ? `${fmtSize(a.size)} · ` : ""}<button type="button" className="lnk" aria-label={`Remove ${a.fileName}`} onClick={() => void remove(a)}>Remove</button></div>
+              <div className="ameta">{a.size ? `${fmtSize(a.size)} · ` : ""}{!ro && <button type="button" className="lnk" aria-label={`Remove ${a.fileName}`} onClick={() => void remove(a)}>Remove</button>}</div>
             </div>
           </li>
         ))}
@@ -788,6 +805,7 @@ function Checklists({ d, change, reload, setD, addFor }: { d: Detail; change: Ch
 }
 
 function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove }: { l: Checklist; items: ChecklistItem[]; adding0: boolean; change: Change; reload: () => Promise<void>; setD: SetD; toast: ReturnType<typeof useToast>; keyMove: (i: ChecklistItem, dir: -1 | 1) => void }) {
+  const ro = useContext(RO);
   const drop = useDroppable({ id: CL(l.id) });
   const [adding, setAdding] = useState(adding0);
   const [draft, setDraft] = useState("");
@@ -814,10 +832,10 @@ function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove 
   return (
     <section className="sec2 ckl" aria-label={`Checklist ${l.title}`}><span className="ico"><PI n="list" /></span><div className="bd">
       <div className="hd">
-        <input className="in plain grow cktitle" aria-label="Checklist title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle}
+        <input className="in plain grow cktitle" aria-label="Checklist title" readOnly={ro} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle}
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { e.stopPropagation(); setTitle(l.title); } }} />
         {done > 0 && <button type="button" className="btn sm" aria-pressed={l.hideChecked} onClick={() => void setList({ hideChecked: !l.hideChecked })}>{l.hideChecked ? `Show checked items (${done})` : "Hide checked items"}</button>}
-        <button type="button" className="btn sm" onClick={() => void remove()}>Delete</button>
+        {!ro && <button type="button" className="btn sm" onClick={() => void remove()}>Delete</button>}
       </div>
       <div className="prog" role="progressbar" aria-label={`${l.title} progress`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span className="n">{pct}%</span><span className={`bar${items.length && done === items.length ? " full" : ""}`}><i style={{ width: `${pct}%` }} /></span></div>
       <ul ref={drop.setNodeRef} className="items">
@@ -826,7 +844,7 @@ function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove 
         </SortableContext>
       </ul>
       {l.hideChecked && items.length > 0 && done === items.length && <div className="ckall">Everything in this checklist is complete!</div>}
-      {adding
+      {ro ? null : adding
         ? <form className="additem" onSubmit={(e) => { e.preventDefault(); void add(); }}>
             <textarea className="in" aria-label="New checklist item" placeholder="Add an item" autoFocus rows={2} maxLength={500} value={draft} onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void add(); } if (e.key === "Escape") { e.stopPropagation(); setAdding(false); } }} />
@@ -838,7 +856,8 @@ function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove 
 }
 
 function Item({ i, change, reload, setD, toast, keyMove }: { i: ChecklistItem; change: Change; reload: () => Promise<void>; setD: SetD; toast: ReturnType<typeof useToast>; keyMove: (i: ChecklistItem, dir: -1 | 1) => void }) {
-  const s = useSortable({ id: I(i.id) });
+  const ro = useContext(RO);
+  const s = useSortable({ id: I(i.id), disabled: ro });
   const [edit, setEdit] = useState(false);
   const [bump, setBump] = useState(false); // checking it bounces the box (prototype .cbx.bump)
   const setItem = (p: Partial<ChecklistItem>) => change((x) => ({ ...x, checklists: x.checklists.map((l) => ({ ...l, items: l.items.map((y) => (y.id === i.id ? { ...y, ...p } : y)) })) }), () => updateChecklistItem(i.id, p));
@@ -853,12 +872,12 @@ function Item({ i, change, reload, setD, toast, keyMove }: { i: ChecklistItem; c
     <li ref={s.setNodeRef} className={`ci${i.done ? " done" : ""}${s.isDragging ? " ph" : ""}`} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition }}
       {...s.attributes} {...s.listeners} aria-roledescription="draggable checklist item" aria-label={i.text}
       onKeyDown={(e) => { if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); keyMove(i, e.key === "ArrowUp" ? -1 : 1); return; } if (e.target === e.currentTarget) s.listeners?.onKeyDown?.(e); }}>
-      <button type="button" className={`cbx${i.done ? " on" : ""}${bump ? " bump" : ""}`} role="checkbox" aria-checked={i.done} aria-label={i.text} onPointerDown={(e) => e.stopPropagation()} onAnimationEnd={() => setBump(false)} onClick={() => { if (!i.done) setBump(true); void setItem({ done: !i.done }); }}><Chk w={3.4} /></button>
+      <button type="button" className={`cbx${i.done ? " on" : ""}${bump ? " bump" : ""}`} role="checkbox" aria-checked={i.done} aria-label={i.text} disabled={ro} onPointerDown={(e) => e.stopPropagation()} onAnimationEnd={() => setBump(false)} onClick={() => { if (!i.done) setBump(true); void setItem({ done: !i.done }); }}><Chk w={3.4} /></button>
       {edit
         ? <input className="in grow ciedit" aria-label="Edit item" autoFocus defaultValue={i.text} maxLength={500} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEdit(false); }} onBlur={(e) => { setEdit(false); const v = e.target.value.trim(); if (v && v !== i.text) void setItem({ text: v }); }} />
-        : <button type="button" className="itxt" title="Click to edit, drag to move" onClick={() => setEdit(true)}>{i.text}</button>}
+        : ro ? <span className="itxt">{i.text}</span> : <button type="button" className="itxt" title="Click to edit, drag to move" onClick={() => setEdit(true)}>{i.text}</button>}
       {i.blockedByDecisionId && !i.done && <span onPointerDown={(e) => e.stopPropagation()}><IdLink kind="decision" id={i.blockedByDecisionId} className="chip c-dec"><PI n="decision" />Waiting on decision</IdLink></span>}
-      <button type="button" className="x" aria-label="Delete item" onPointerDown={(e) => e.stopPropagation()} onClick={() => void remove()}><PI n="x" /></button>
+      {!ro && <button type="button" className="x" aria-label="Delete item" onPointerDown={(e) => e.stopPropagation()} onClick={() => void remove()}><PI n="x" /></button>}
     </li>
   );
 }
@@ -913,6 +932,7 @@ function DecisionRowEv({ x, people }: { x: DecisionDetail; people: Person[] }) {
   );
 }
 function Stream({ d, setD, reload, picker }: { d: Detail; setD: SetD; reload: () => Promise<void>; picker: PickRows }) {
+  const ro = useContext(RO);
   const toast = useToast();
   const [details, setDetails] = useState(true);
   // resolved decisions on the card (their own rows, kept with the Decisions section as the SPEC draws it)
@@ -944,7 +964,7 @@ function Stream({ d, setD, reload, picker }: { d: Detail; setD: SetD; reload: ()
   return (
     <section aria-labelledby="cd-com" className="rcol">
       <div className="row rhead"><h3 id="cd-com" className="row grow"><PI n="chat" size={16} />Comments and activity</h3><button type="button" className="btn sm" aria-pressed={!details} onClick={() => setDetails(!details)}>{details ? "Hide details" : "Show details"}</button></div>
-      <Composer people={mentionable(d, picker)} onSend={send} cardId={d.card.id} insert={reply} />
+      {!ro && <Composer people={mentionable(d, picker)} onSend={send} cardId={d.card.id} insert={reply} />}
       <ul className="stream">
         {rows.map((r) => r.x ? <DecisionRowEv key={r.x.id} x={r.x} people={d.people} /> : r.c
           ? <CommentRow key={r.c.id} c={r.c} d={d} picker={picker} setD={setD} onDelete={() => void remove(r.c as Comment)} onReply={() => replyTo(r.c as Comment)} />
@@ -974,6 +994,7 @@ function CommentFiles({ files, cardRef, cardFiles }: { files: Attachment[]; card
 }
 
 function CommentRow({ c, d, picker, setD, onDelete, onReply }: { c: Comment; d: Detail; picker: PickRows; setD: SetD; onDelete: () => void; onReply: () => void }) {
+  const ro = useContext(RO);
   const toast = useToast();
   const [edit, setEdit] = useState(false);
   const mine = c.authorType === "user" && c.authorId === d.me.id;
@@ -991,7 +1012,7 @@ function CommentRow({ c, d, picker, setD, onDelete, onReply }: { c: Comment; d: 
         {edit ? <Composer people={mentionable(d, picker)} initial={c.body} onSend={save} onCancel={() => setEdit(false)} /> : c.body && <div className="bubble"><MarkdownText text={c.body} mentions /></div>}
         {!edit && !!c.files?.length && <CommentFiles files={c.files} cardRef={d.card.ref} cardFiles={d.attachments} />}
         {/* prototype: Reply on every comment */}
-        {!edit && <div className="meta2 row cacts"><button type="button" className="lnk" onClick={onReply}>Reply</button>{mine && <button type="button" className="lnk" onClick={() => setEdit(true)}>Edit</button>}{c.editedAt && <span className="meta2" title="Edited">(edited)</span>}{canDelete && <button type="button" className="lnk" onClick={onDelete}>Delete</button>}</div>}
+        {!edit && !ro && <div className="meta2 row cacts"><button type="button" className="lnk" onClick={onReply}>Reply</button>{mine && <button type="button" className="lnk" onClick={() => setEdit(true)}>Edit</button>}{c.editedAt && <span className="meta2" title="Edited">(edited)</span>}{canDelete && <button type="button" className="lnk" onClick={onDelete}>Delete</button>}</div>}
       </div>
     </li>
   );
@@ -1111,7 +1132,7 @@ function PeopleField({ people, ids, ownerId, board, cardRef, canEdit, onAdd, onR
 }
 
 // SPEC "Card › Owner": one pill (avatar + name) that opens the list of people
-function OwnerPill({ people, ownerId, onPick }: { people: Person[]; ownerId: string | null; onPick: (id: string) => void }) {
+function OwnerPill({ people, ownerId, ro, onPick }: { people: Person[]; ownerId: string | null; ro?: boolean; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const o = people.find((p) => p.id === ownerId) ?? null;
   const m = useMenuKeys<HTMLSpanElement>(open, () => setOpen(false), ".pop .mi");
@@ -1119,7 +1140,7 @@ function OwnerPill({ people, ownerId, onPick }: { people: Person[]; ownerId: str
   return (
     <div className="field" data-field="owner"><span>Owner</span>
       <span ref={m.box} style={{ position: "relative" }} onKeyDown={m.onKeyDown}>
-        <button ref={m.btn} type="button" className="chipbtn ownbtn" aria-haspopup="listbox" aria-expanded={open} aria-label="Change owner" onClick={() => setOpen(!open)}>
+        <button ref={m.btn} type="button" className="chipbtn ownbtn" disabled={ro} aria-haspopup="listbox" aria-expanded={open} aria-label="Change owner" onClick={() => setOpen(!open)}>
           {o ? <Avatar u={o} size={22} /> : <span className="ownnone" aria-hidden="true"><Icon n="user" size={12} /></span>}<span className="ell">{o?.name ?? "No owner"}</span>
         </button>
         {open && <div className="pop" role="listbox" aria-label="Owner" style={{ left: 0, top: "calc(100% + 6px)", width: 300 }}>

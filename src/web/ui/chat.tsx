@@ -29,10 +29,11 @@ import { chatTarget } from "./lib/chat-to.ts";
 import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
-import { LISTEN_BANNER, STATUS_HINT, STATUS_WORD, endedLine, isActive, listenBanner, mainChatLine, restatus, saidHello, sessProject, sortByStatus, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
+import { LISTEN_BANNER, STATUS_HINT, STATUS_WORD, endedLine, isActive, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
 import type { ListenMode, SessionClock, SessionStatus, StatusIn } from "../../shared/session-status.ts";
 import type { MemoryProposalView, ProposalView } from "./proposal.tsx";
 import { ago } from "./lib/activity-text.ts";
+import { splitSessions, toLabel, toSub } from "./lib/session-rows.ts";
 import { wsBase } from "../integration/ws-path.ts";
 import { FtMini, FtTile } from "./components/files.tsx";
 import { handOffChat, loadChats, loadConversation, loadOlderMessages, loadSessionConversation, markChatRead, sendChatMessage, sendSessionMessage, uploadChatFile } from "../integration/chat.ts";
@@ -51,7 +52,7 @@ interface Thread { sessionId: string; boardId: string | null; repo: string | nul
 interface AgentRow { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; working: Working | null; typing?: boolean; last: { body: string; sender: string; at: string; shared?: string | null } | null; unread: number; threads?: Thread[] }
 type Ref = { type: "card" | "board" | "decision"; id: string; label: string; code: string; boardId: string } | { type: string; hidden: true };
 interface Msg { id: string; sender: "user" | "agent" | "system"; body: string; at: string; fetched: boolean; pickedUp?: string | null; pickedWhere?: string | null; handed?: boolean; board: { id: string; name: string } | null; context: Ref | null; refs: Ref[]; attachments: Attachment[]; links?: { title: string; url: string }[]; pending?: boolean; proposal?: ProposalView | MemoryProposalView }
-interface Target { clock?: SessionClock | null; sessionId: string; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; checks?: boolean; lastSeenAt?: string; label: string; cards?: { cardId: string; ref: string; title: string }[] }
+interface Target { clock?: SessionClock | null; sessionId: string; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; checks?: boolean; lastSeenAt?: string; startedAt?: string; label: string; cards?: { cardId: string; ref: string; title: string }[] }
 // a session chat's session (GET …/chat/:agentId/sessions/:sid)
 interface SessView { clock?: SessionClock | null; id: string; status: SessionStatus; hint: string; checks?: boolean; woken?: boolean; board: { id: string; name: string; prefix: string } | null; repo: string | null; branch: string | null; task: string | null; lastSeenAt: string; endedAt: string | null; cards: { cardId: string; ref: string; title: string }[] }
 interface Conv { agent: { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; sessions?: (StatusIn & { clock?: SessionClock | null })[]; working: Working | null; lastSeenAt?: string | null; capped?: Capped | null; listen?: { mode: ListenMode; everyMinutes: number } | null; mine?: boolean; slug?: string | null }; messages: Msg[]; more: boolean; boards: { id: string; name: string; prefix: string }[]; targets: Target[]; busy?: { since: string; note: string | null } | null; serverNow?: string; session?: SessView; readOnly?: boolean; canManage?: boolean }
@@ -567,7 +568,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
         : <div className="ctxauto off"><Icon n="eye" size={13} /><span className="ell">Not sharing what you're viewing</span><button type="button" className="ctxlink" onClick={() => setNoShare(null)}>Share</button></div>)}
       {!sess && target && <ToPicker a={a} targets={conv.targets} cur={target} now={conv.serverNow} onPick={(id) => { setTo(id); ta.current?.focus(); }} />}
       {sess && <div className={`ansline${isActive(sess) ? " live" : ""}`}><StDot st={sess.status} /><span className="ell">{sess.woken && sess.status === "listening" ? <>{statusText(sess.status, { hint: false })} · <span className="pushl"><PushIcon />Woken when something arrives</span></> : statusText(sess.status, { lastSeenAt: sess.lastSeenAt, now: conv.serverNow })}</span></div>}
-      {listenWhy && <ListenHint why={listenWhy} manage={listenWhy === "off" && a.mine ? agentHref({ slug: a.slug ?? null }) : null} />}
+      {listenWhy && <ListenHint why={listenWhy} plugin={!!(sess ?? target)?.clock?.push} manage={listenWhy === "off" && a.mine ? agentHref({ slug: a.slug ?? null }) : null} />}
       {needBoard && <div className="filenote" role="note"><Icon n="clip" size={15} /><span className="grow">Files in chat are kept on a board, so people on it can open them. Which board is this about?</span>
         <Select small label="Board for these files" value="" onChange={pickFileBoard} options={[{ value: "", label: "Pick a board" }, ...conv.boards.map((b) => ({ value: b.id, label: b.name }))]} /></div>}
       <div className="rel cwrap">
@@ -591,9 +592,12 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
 // left-aligned block between full-width rules
 export const sysLong = (body: string) => body.length > 60;
 const LISTEN_CMD = "/mcp__kumiban__listen";
-function ListenHint({ why, manage }: { why: ListenMode; manage: string | null }) {
+export const PLUGIN_HINT = "Not listening right now. This session uses the Kumiban plugin, which wakes it when you write; if it doesn’t answer, restarting the session in Claude Code reconnects the plugin. Your message waits until then.";
+function ListenHint({ why, plugin, manage }: { why: ListenMode; plugin: boolean; manage: string | null }) {
   const toast = useToast();
   const t = LISTEN_BANNER[why];
+  // 1.21.0: a session the Kumiban plugin wakes isn't fixed by the listen loop; a restart reconnects the plugin
+  if (plugin) return <div className="listenhint" role="note"><StDot st="listening" /><span className="grow">{PLUGIN_HINT}</span></div>;
   return (
     <div className="listenhint" role="note"><StDot st="listening" />
       <span className="grow">{t.lead} {t.how} <code>{LISTEN_CMD}</code>{t.tail}{manage && <> <Link className="lnk" to={manage}>Change in Manage agent</Link></>}</span>
@@ -612,15 +616,16 @@ function ToPicker({ a, targets, cur, now, onPick }: { a: Conv["agent"]; targets:
   const note = st !== "ended" ? statusText(st, { lastSeenAt: cur.lastSeenAt, now })
     : next ? `Ended · goes to ${next.branch ?? next.repo ?? "an open session"}, ${STATUS_WORD[statusOf(next)].toLowerCase()} on ${cur.boardName}` : `Ended · goes to the next session on ${cur.boardName}`;
   const dot = next ? statusOf(next) : st;
+  const ordered = splitSessions(targets);
   return (
     <div className={`ansline${isActive(cur) || next ? " live" : ""}`}>
       <Select label="Which session gets this message" value={cur.sessionId} onChange={onPick} className="tosel" title={`${a.name} · ${cur.boardName}${cur.branch ? ` · ${cur.branch}` : ""}`}
         heading={`Send to a session of ${a.name}`} footer="Ended sessions don’t read new messages. Pick a live one, or write in the main chat."
-        trigger={<><span className="muted">To</span><b className="ell">{cur.boardName}</b></>}
-        options={sortByStatus(targets).map((t) => ({
-          value: t.sessionId, label: `${a.name} · ${t.boardName}`, lead: <StDot st={statusOf(t)} />,
-          // prototype toPop: its cards (else the repository), then "Status · last seen … · hint"
-          sub: <><span>{t.cards?.length ? t.cards.map((k) => k.ref).join(" · ") : t.repo ?? ""}</span><span>{statusText(statusOf(t), { lastSeenAt: t.lastSeenAt, now })}</span></>,
+        trigger={<><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
+        options={[...ordered.open, ...ordered.ended].map((t) => ({
+          value: t.sessionId, label: toLabel(t, targets), lead: <StDot st={statusOf(t)} />,
+          // 1.21.0 prototype toPop: the Agents page order; "On PAY-142 · started 10:24", then "Status · last seen … · hint"
+          sub: <><span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span>{statusText(statusOf(t), { lastSeenAt: t.lastSeenAt, now })}</span></>,
         }))} />
       <StDot st={dot} /><span className="ell">{note}</span>
     </div>

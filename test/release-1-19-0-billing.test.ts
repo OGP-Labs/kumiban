@@ -163,6 +163,8 @@ test("upgrade: owner and admins only; Checkout gets the price by lookup key, bil
   assert.equal(p.billing_address_collection, "required");
   assert.deepEqual(p.customer_update, { address: "auto", name: "auto" });
   assert.equal(p.customer, "cus_1");
+  assert.match(String(p.success_url), /\?settings=billing&checkout=success$/, "1.21.0: Billing says the payment is in");
+  assert.match(String(p.cancel_url), /\?settings=billing&checkout=cancel$/, "1.21.0: Billing says nothing was charged");
   assert.equal(p.client_reference_id, w.ws);
   assert.equal((await ws(w)).plan, "free"); // nothing changes until Stripe says so
   // the client can't set the plan

@@ -92,7 +92,7 @@
 .pinx:hover{background:none}
 .pinhd:hover{background:var(--hov)}
 .mded{border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden;transition:border-color .15s,box-shadow .15s}
-.mded:focus-within{border-color:var(--acc);box-shadow:var(--ring)}
+.mded:focus-within{border-color:var(--mut);box-shadow:var(--ring-field)}
 .mdbar{display:flex;align-items:center;gap:2px;padding:5px 6px;border-bottom:1px solid var(--line);background:var(--soft);flex-wrap:wrap}
 .mdb{width:30px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--sub);cursor:pointer;padding:0}
 .mdb svg{width:16px;height:16px}
@@ -160,3 +160,10 @@
 .evdecm{gap:6px;margin-top:4px;flex-wrap:wrap}
 .evdecm .meta2{white-space:nowrap}
 .evdecm .chip{white-space:normal;text-align:left}
+
+/* design update 2026-12-19 · read-only card: one line says why; controls that change things are not drawn */
+.robar{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-xl);background:var(--sunk);border-bottom:1px solid var(--line);font-size:var(--fs-sm);color:var(--sub)}
+.robar svg{flex:none;color:var(--mut)}
+.cardro [data-a="pop"][data-v^="cm-"]:not([data-v="cm-more"]){pointer-events:none}
+.cardro .field:not(:has(.ownbtn,.lbar,.av,.agchip,.pchip,img)){display:none}
+.cardro .robar .btn{flex:none}

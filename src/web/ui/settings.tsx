@@ -23,6 +23,7 @@ import type { UndoRef } from "./components/toasts.tsx";
 import { ThemeMini, setCurrentWs } from "./shell.tsx";
 import { NotificationSettings } from "./notify-settings.tsx";
 import { BillingTab, planName, useSeatNote } from "./billing.tsx";
+import type { BillingBack } from "./billing.tsx";
 import { DataPrivacy } from "./data-privacy.tsx";
 import { ImportBox, RecentImports, TrelloKeyBox } from "./import.tsx";
 import { ago } from "./activity.tsx";
@@ -62,7 +63,7 @@ interface Confirm { title: string; body: string; action: string; run: () => Prom
 // the title is "Settings"; the nav has two labelled groups: "Your account" (Account,
 // Notifications), the same in every workspace, then the workspace (colour square and name) with what it sets
 const MINE: Tab[] = ["account", "notifications"];
-export function Settings({ ws, me, tab, onTab, onClose, onChanged, githubRefused }: { ws: WorkspaceRef; me: Me; tab: Tab; onTab: (t: Tab) => void; onClose: () => void; onChanged: () => Promise<unknown>; githubRefused?: boolean }) {
+export function Settings({ ws, me, tab, billBack, onBillBack, onTab, onClose, onChanged, githubRefused }: { ws: WorkspaceRef; me: Me; tab: Tab; billBack?: BillingBack; onBillBack?: (b: BillingBack) => void; onTab: (t: Tab) => void; onClose: () => void; onChanged: () => Promise<unknown>; githubRefused?: boolean }) {
   const guest = ws.role === "guest", staff = isStaff(ws.role);
   const tabs: [Tab, string][] = [["account", "Account"], ["notifications", "Notifications"], ...(guest ? [] : [["workspace", "Workspace"], ...(staff && me.config.billing ? [["billing", "Billing"]] : []), ["members", "Members and roles"], ...(staff ? [["webhooks", "Webhooks"], ["github", "GitHub"], ["slack", "Slack"], ["audit", "Audit log"]] : [])] as [Tab, string][])];
   const cur = tabs.some((t) => t[0] === tab) ? tab : "account";
@@ -85,7 +86,7 @@ export function Settings({ ws, me, tab, onTab, onClose, onChanged, githubRefused
           {cur === "notifications" && <><h2>Notifications</h2><p className="t2 muted" style={{ margin: 0 }}>Yours, in every workspace you’re in. Everything shows in the bell; pick what also comes by email and Slack.</p>
             <NotificationSettings admin={me.workspaces.some((w) => isStaff(w.role))} ws={ws} me={me.user.id} zone={me.user.timeZone ?? browserZone() ?? "UTC"} onChanged={onChanged} onZone={toZone} onSlackTab={staff ? () => onTab("slack") : undefined} /></>}
           {cur === "workspace" && <WorkspaceTab ws={ws} me={me} onChanged={onChanged} ask={setConfirm} onClose={onClose} onBilling={() => onTab("billing")} />}
-          {cur === "billing" && <BillingTab ws={ws} />}
+          {cur === "billing" && <BillingTab ws={ws} back={billBack} onBack={onBillBack} />}
           {cur === "members" && <Members ws={ws} me={me} ask={setConfirm} />}
           {cur === "webhooks" && <WebhooksSection ws={ws} />}
           {cur === "github" && <GitHubSection ws={ws} refused={!!githubRefused} ask={setConfirm} onClose={onClose} />}

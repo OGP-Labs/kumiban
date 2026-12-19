@@ -30,7 +30,7 @@ import { agentHref } from "../integration/paths.ts";
 import { useAgentRef } from "../integration/short-routes.tsx";
 import { ago as agoAt } from "./lib/activity-text.ts";
 import { agentBoards, splitSessions } from "./lib/session-rows.ts";
-import { CONNECTED_HINT, CONNECTED_WORD, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, listenCount, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
+import { CONNECTED_HINT, CONNECTED_WORD, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, sessCountText, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
 import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { PushIcon, StDot, StLine } from "./chat.tsx";
@@ -59,7 +59,7 @@ export interface AgentRow {
 // agents that use MCP listen; Custom (REST API) agents don't
 export const usesListen = (a: Pick<AgentRow, "client">) => a.client !== "rest";
 // "3 sessions · 1 live · 1 listening" (MCP agents), else the 1.3.0 count
-const countOf = (a: AgentRow) => (usesListen(a) ? listenCount(a.sessions) : sessCount(a.sessions));
+const countOf = (a: AgentRow) => sessCountText(a.sessions); // 1.21.0: the same words as the chat header
 // the spending limit its owner set where it runs stopped it; until is when it expects to carry on
 export interface Capped { until: string | null; note: string | null }
 // "18:08": the local time of resets_at
@@ -191,7 +191,7 @@ function SessionRow({ a, s, staff, onChanged }: { a: AgentRow; s: Session; staff
     <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="chip c-n">{b.name}</IdLink> : <span className="t1 muted">No board</span>}
       {/* the repository from hello, branch on hover; "No repository" only while it hasn't said hello */}
       {s.repo ? <span className="code ell" title={s.branch ? `Branch ${s.branch}` : undefined}>{s.repo}</span> : <span className="t1 muted">No repository</span>}</span>
-    <span className="agssc">{cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t1 muted ell">{s.task}</span> : null}</span>
+    <span className="agssc">{cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t2 ell" title={s.task}>{s.task}</span> : null}</span>
     {/* opens this session's own chat (read-only history once it has ended); Release before it (prototype releaseSess) */}
     <span className="row srowacts">
       {staff && cards.length > 0 && isOpen(s) && <button type="button" className="btn sm ghost" disabled={busy} title={`Free ${cards.length > 1 ? "these cards" : "this card"} so another session or agent can work on ${cards.length > 1 ? "them" : "it"}`} onClick={() => void release()}>Release</button>}
@@ -324,7 +324,7 @@ function AddressBox({ ws, onConnect }: { ws: WorkspaceRef; onConnect: () => void
       <b className="t1">Claude Code</b>
       <ol><li>Run this once, in any folder. It works in every project: <code className="mono">{cc.url!.code(address)}</code></li>
         <li>In Claude Code, type <code>/mcp</code>, pick <b>kumiban</b> and choose <b>Authenticate</b>. If you’re in more than one workspace, the sign-in page asks which one.</li>
-        <li><b>Optional · Real-time updates (plugin).</b> To be woken the moment something arrives instead of at its next check, install the Kumiban plugin for Claude Code, then remove the direct entry so it signs in once (<code>claude mcp remove --scope user kumiban</code>): <code>/plugin marketplace add {repo}</code> then <code>/plugin install kumiban@kumiban</code>.</li></ol>
+        <li><b>Optional · Real-time updates (plugin).</b> To be woken the moment something arrives instead of at its next check, install the Kumiban plugin for Claude Code, then remove the direct entry so Kumiban is there once and signs in once (<code>claude mcp remove --scope user kumiban</code>): <code>/plugin marketplace add {repo}</code> then <code>/plugin install kumiban@kumiban</code>.</li></ol>
       <span className="t1 muted">Other agents (Cursor, Codex, ChatGPT…): <button type="button" className="lnk2" onClick={onConnect}>Connect an agent</button></span>
     </section>
   );
@@ -391,9 +391,9 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
   );
   // (prototype pushStep): the last step of the Claude Code steps, sign-in and token alike
   const pushStep = c.k === "claude_code" && (
-    <li className="gpush"><span className="gn" aria-hidden="true"><PushIcon /></span><div className="grow stack wzstep"><span className="t2"><b>Optional · Real-time updates (plugin).</b> Without it, Claude Code checks for messages every few minutes. Install the Kumiban plugin and Kumiban wakes it the moment something arrives. It’s one more install step. The last line removes the direct entry, so Kumiban is there once and signs in once.</span>
+    <li className="gpush"><span className="gn" aria-hidden="true"><PushIcon /></span><div className="grow stack wzstep"><span className="t2"><b>Optional · Real-time updates (plugin).</b> Without it, Claude Code checks for messages every few minutes. Install the Kumiban plugin and Kumiban wakes it the moment something arrives. It’s one more install step.</span>
       {codeBox("Claude Code", pluginCode(me?.config.sourceUrl ?? ""), "Kumiban plugin setup")}
-      <span className="t1 muted">Then remove the remote entry so Kumiban is there once: <code className="mono">claude mcp remove --scope user kumiban</code>. The first start opens Kumiban’s Allow page.</span></div></li>);
+      <span className="t1 muted">Then remove the direct entry, so Kumiban is there once and signs in once: <code className="mono">claude mcp remove --scope user kumiban</code>. The first start opens Kumiban’s Allow page.</span></div></li>);
   const tile = (x: Client, on: boolean, onClick: () => void, tag?: boolean) => <button key={x.k} type="button" role="radio" aria-checked={on} className={`gtile${on ? " on" : ""}`} onClick={onClick}><span className="gico" aria-hidden="true">{x.ini}</span><span className="grow"><b>{x.label}</b><span>{x.desc}</span></span>{tag && <span className="gtag">Sign in</span>}</button>;
   const agentName = made?.agent.name ?? c.label;
   return (

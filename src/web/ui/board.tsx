@@ -22,7 +22,7 @@ import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core"
 import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { BoardAgent, BoardData, BoardRef, Card, Label, List, Person, Priority } from "../integration/types.ts";
-import { ApiErr } from "../integration/errors.ts";
+import { ApiErr, errMsg } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
 import { Avatar } from "./components/avatars.tsx";
 import { useToast } from "./components/toasts.tsx";
@@ -138,7 +138,8 @@ export function BoardScreen({ id }: { id: string }) {
   const load = useCallback(async () => {
     const [b, ds] = await Promise.all([loadBoard<BoardData>(id), loadBoardDecisions<{ decisions: BoardData["decisions"] }>(id)]);
     // 1.19.0: read-only on the Free plan: no list, label or board edits, no adding or dragging cards (the server refuses them too)
-    return { ...b, can: b.board.readOnly ? { ...b.can, edit: false } : b.can, decisions: ds.decisions };
+    // 1.21.0: an archived board opened from a link opens as it was, read-only, until it is restored
+    return { ...b, can: b.board.readOnly || b.board.archivedAt ? { ...b.can, edit: false } : b.can, decisions: ds.decisions };
   }, [id]);
   useEffect(() => {
     let live = true;
@@ -317,8 +318,10 @@ export function BoardScreen({ id }: { id: string }) {
     <BoardPrs.Provider value={prs}>
     <div className={`isboard${bg ? (bg.dark ? " bgdark" : " bglight") : photo ? " bgdark" : ""}${bg || photo ? " hasbg" : ""}${lblOpen ? " lbl-open" : ""}`} style={style}>
       <BoardHeader data={data} filt={filt} setFilt={setFilt} setBoard={setBoard} mutate={mutate} setData={setData} reload={reloadBoard} openCardId={(cid) => setSp((p) => { const n = new URLSearchParams(p); n.set("card", data.cards.find((c) => c.id === cid)?.ref ?? cid); return n; })} />
+      {/* 1.21.0 (prototype board.js .archbar): Restore for anyone but guests, as Home › Archived boards */}
       {data.board.archivedAt && (
-        <div className="note row" role="status"><Icon n="archive" size={16} /><span className="grow">This board is archived.</span>{data.can.edit && <button type="button" className="btn sm" onClick={() => void mutate((d) => ({ ...d, board: { ...d.board, archivedAt: null } }), () => saveBoard(data.board.id, { archived: false }).then(() => boards.reload()))}>Restore</button>}</div>
+        <div className="archbar" role="status"><Icon n="archive" size={16} /><span className="grow"><b>This board is archived.</b> Its cards and decisions are kept as they were. {boards.ws.role === "guest" ? "Ask a member to restore it if you need it again." : "Restore it to change anything here."}</span>
+          {boards.ws.role !== "guest" && <button type="button" className="btn sm" onClick={() => void saveBoard(data.board.id, { archived: false }).then(() => { void boards.reload(); reloadBoard(); toast(`Restored ${data.board.name}.`); }, (e: unknown) => toast(errMsg(e, "Couldn't restore the board.")))}>Restore</button>}</div>
       )}
       <Lists data={data} setData={setData} mutate={mutate} reload={reloadBoard} />
       {openId && <CardDetailDialog key={openId} cardId={openId} data={data} onClose={closeCard} onCard={onCard} onGone={onGone} onRestored={reloadBoard} update={updateBoard} />}
@@ -457,6 +460,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
             : data.can.edit ? <button type="button" className="bname" onClick={() => setEditing(true)} title="Rename board" aria-label={`Rename board ${b.name}`}>{b.name}</button> : <span className="bname ro">{b.name}</span>}
           {b.visibility === "private" && <span className="bchip" title="Private board"><PI n="lock" /><span className="sr">Private board</span></span>}
           {b.readOnly && <span className="chip c-n" style={{ marginLeft: 8 }}>Read-only</span>}
+          {b.archivedAt && <span className="chip c-n" style={{ verticalAlign: 3, marginLeft: 4 }}>Archived</span>}
           {b.muted && <button type="button" className="bmute" title="Notifications muted for you. Click to unmute." aria-label="Notifications muted for you. Unmute" onClick={mute}><BellOff /></button>}
         </h1>
         <button type="button" className={`btn ghost icon sm hstar${b.starred ? " on" : ""}`} aria-pressed={b.starred} aria-label={b.starred ? "Unstar board" : "Star board"} onClick={star}>{b.starred ? <StarFilled /> : <PI n="star" />}</button>
@@ -639,7 +643,7 @@ function Lists({ data, setData, mutate, reload }: { data: BoardData; setData: Se
     <DndContext sensors={sensors} collisionDetection={boardCollision} autoScroll={EDGE_SCROLL()} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => { setActive(null); endListDrag(); if (start.current) setData(start.current); start.current = null; }}
       accessibility={{ screenReaderInstructions: { draggable: "To pick up a list, press Space or Enter on its name. Use the arrow keys to move it, Space or Enter to drop it, Escape to cancel. On a card, Enter opens it and the comma and period keys move it to the previous or next list." } }}>
       <FreshCtx.Provider value={fresh}>
-      <div className="cols" ref={colsRef} role="list" aria-label="Lists">
+      <div className={`cols${data.board.archivedAt ? " barch" : ""}`} ref={colsRef} role="list" aria-label="Lists">
         <SortableContext items={lists.map((l) => L(l.id))} strategy={horizontalListSortingStrategy} disabled={!data.can.edit}>
           {lists.map((l, i) => <ListColumn key={l.id} list={l} cards={cardsIn(data, l.id)} data={data} setData={setData} mutate={mutate} reload={reload} index={i} count={lists.length} onMove={(to) => moveListTo(l.id, to, data, true)} />)}
         </SortableContext>
@@ -783,7 +787,7 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
             <span className={`c${over ? " x" : ""}`} title={list.wipLimit != null ? `WIP limit ${list.wipLimit}` : undefined}>{cards.length}{list.wipLimit != null ? `/${list.wipLimit}` : ""}</span>
           </>)}
         {/* a read-only board (Free plan over its limit) has no list menu: every item there writes (prototype .main.ro) */}
-        {!data.board.readOnly && <div ref={m.box} style={{ position: "relative" }} onKeyDown={m.onKeyDown}>
+        {!data.board.readOnly && !data.board.archivedAt && <div ref={m.box} style={{ position: "relative" }} onKeyDown={m.onKeyDown}>
           <button ref={m.btn} type="button" className="addc colmenu" onPointerDown={(e) => e.stopPropagation()} aria-label={`List actions for ${list.name}`} aria-haspopup="menu" aria-expanded={m.open} onClick={() => m.setOpen(!m.open)}><PI n="dots" /></button>
           {m.open && sub === "moveall" && (
             <div className="pop" role="menu" aria-label="Move all cards to" style={{ right: -6, top: "calc(100% + 6px)", width: 250 }}>
@@ -826,7 +830,7 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
           {cards.map((k) => <SortableCard key={k.id} card={k} data={data} mutate={mutate} />)}
         </SortableContext>
       </div>
-      {data.board.readOnly ? null : adding
+      {data.board.readOnly || data.board.archivedAt ? null : adding
         ? <Composer draft={draft} setDraft={setDraft} onAdd={(t) => { void addCard(t); }} onClose={() => setAdding(false)} />
         : <div className="colfoot"><button type="button" className="addc addcard" onClick={() => setAdding(true)}>+ Add a card</button></div>}
       {deleting && <DeleteListDialog list={list} cards={data.cards.filter((k) => k.listId === list.id && !k.archivedAt)} decisions={data.decisions ?? []} others={data.lists.filter((l) => l.id !== list.id).sort(byPos)} onClose={() => setDeleting(false)} onDelete={(to) => void remove(to)} />}
@@ -902,7 +906,7 @@ function WipInput({ value, onSave }: { value: number | null; onSave: (n: number 
 
 /* ---------- cards ---------- */
 function SortableCard({ card, data, mutate }: { card: Card; data: BoardData; mutate: Mutate }) {
-  const s = useSortable({ id: K(card.id), disabled: card.id.startsWith("tmp-") || !!data.board.readOnly, transition: SLIDE });
+  const s = useSortable({ id: K(card.id), disabled: card.id.startsWith("tmp-") || !!data.board.readOnly || !!data.board.archivedAt, transition: SLIDE });
   const open = useContext(OpenCard);
   const quick = useContext(QuickCtx);
   const fc = useContext(FiltCtx);
@@ -911,7 +915,7 @@ function SortableCard({ card, data, mutate }: { card: Card; data: BoardData; mut
   const setCard = (p: Partial<Card>) => mutate((d) => ({ ...d, cards: d.cards.map((k) => (k.id === card.id ? { ...k, ...p } : k)) }), () => updateCard(card.id, p));
   return (
     <div ref={s.setNodeRef} data-card="" style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition }} className={`${s.isDragging ? "ghosted" : ""}${shown(card, fc) ? "" : " fhide"}`}>
-      <CardFace card={card} data={data} enter={enter} tip={fc.tipCard === card.id} handle={{ ...s.attributes, ...s.listeners }} onOpen={() => open(card)} onEdit={data.board.readOnly ? undefined : (el) => quick(card, el)} onDone={() => void setCard({ done: !card.done })} />
+      <CardFace card={card} data={data} enter={enter} tip={fc.tipCard === card.id} handle={{ ...s.attributes, ...s.listeners }} onOpen={() => open(card)} onEdit={data.board.readOnly || data.board.archivedAt ? undefined : (el) => quick(card, el)} onDone={() => void setCard({ done: !card.done })} />
     </div>
   );
 }
@@ -1068,7 +1072,7 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
       onKeyDown={() => { /* keys go to the board's shortcut handler (SPEC §8); cards move between lists with , and . */ }}>
       {labels.length > 0 && <LabelBars labels={labels} />}
       <div className="ctop">
-        {!data.board.readOnly && <button type="button" className="cdone" aria-pressed={card.done} aria-label={card.done ? "Mark incomplete" : "Mark complete"} title={card.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!card.done) setBump((n) => n + 1); onDone?.(); }} onPointerDown={(e) => e.stopPropagation()}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>}
+        {!data.board.readOnly && !data.board.archivedAt && <button type="button" className="cdone" aria-pressed={card.done} aria-label={card.done ? "Mark incomplete" : "Mark complete"} title={card.done ? "Mark incomplete" : "Mark complete"} onClick={() => { if (!card.done) setBump((n) => n + 1); onDone?.(); }} onPointerDown={(e) => e.stopPropagation()}><span key={bump} className={`ring${bump ? " bump" : ""}`}><Chk /></span></button>}
         <span className="ctitle">{card.title}</span>
       </div>
       <div className="badges">

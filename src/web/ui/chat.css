@@ -154,7 +154,7 @@ a.mref:hover{border-color:var(--line-strong)}
 .livedot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok-dot);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-dot) 20%,transparent)}
 .livedot.off{background:var(--line2);box-shadow:none}
 .cbox{display:flex;align-items:flex-end;gap:0;border:1px solid var(--line2);border-radius:22px;padding:var(--s-2xs);background:var(--panel);transition:border-color .15s,box-shadow .15s}
-.cbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.cbox:focus-within{border-color:var(--mut);box-shadow:var(--ring-field)}
 .cbox textarea{flex:1;min-width:0;border:0;outline:none;resize:none;background:transparent;font:inherit;font-size:var(--fs-md);line-height:20px;padding:7px 0 7px var(--s-xs);max-height:140px;color:var(--ink);field-sizing:content}
 .cbox textarea:focus,.cbox textarea:focus-visible{box-shadow:none;outline:none}
 .cbox textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -162,7 +162,7 @@ a.mref:hover{border-color:var(--line-strong)}
 .cbox .attach+.attach{margin-left:-2px}
 .cbox .attach:hover,.cbox .attach[aria-expanded=true]{background:var(--sunk);color:var(--ink)}
 .cbox .attach:focus-visible,.send:focus-visible{outline:none;box-shadow:var(--ring)}
-.send{width:34px;height:34px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.3),background-color .16s}
+.send{width:34px;height:34px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:opacity .16s,transform .2s var(--ease-bounce),background-color .16s}
 .send:not([data-empty]):hover{filter:brightness(1.08)}
 .send:active{transform:scale(.9)}
 .send[data-empty]{opacity:.35;transform:scale(.88);pointer-events:none}
@@ -180,12 +180,12 @@ a.mref:hover{border-color:var(--line-strong)}
 @keyframes bubIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes typIn{from{opacity:0;transform:translateY(6px) scale(.85)}to{opacity:1;transform:none}}
 @keyframes swapIn{from{opacity:0}to{opacity:1}}
-.mrow.enter-r .mcol>*{animation:bubIn .26s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:bottom right}
-.mrow.enter-l .mcol>*{animation:bubIn .28s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:bottom left}
+.mrow.enter-r .mcol>*{animation:bubIn .26s var(--ease-spring) both;transform-origin:bottom right}
+.mrow.enter-l .mcol>*{animation:bubIn .28s var(--ease-spring) both;transform-origin:bottom left}
 .mrow.enter-l .avslot,.typingrow.tnew .avslot{animation:swapIn .2s ease-out both}
 .mrow.enter-r .mcol>*:nth-child(2),.mrow.enter-l .mcol>*:nth-child(2){animation-delay:.04s}
 .mrow.enter-r .mcol>*:nth-child(3),.mrow.enter-l .mcol>*:nth-child(3){animation-delay:.08s}
-.typingrow.tnew .bb.typing{animation:typIn .22s cubic-bezier(.2,.9,.3,1.2) both;transform-origin:bottom left}
+.typingrow.tnew .bb.typing{animation:typIn .22s var(--ease-spring) both;transform-origin:bottom left}
 @media (prefers-reduced-motion:reduce){.chatp,.mrow .mcol>*,.mrow .avslot,.typingrow .bb,.bb.typing i,.newbelow,.chead .wdot{animation:none!important}.cbox textarea,.send{transition:none}}
 /* phones: over everything, and the page behind it holds still (shared.css .chatpanel z 70, html.cp-open) */
 @media (max-width:760px){.chatp{z-index:70}html.cp-open{overflow:hidden}}
@@ -269,3 +269,6 @@ a.kbchip:hover{background:var(--hov)}
 .pushl{display:inline-flex;align-items:center;gap:3px;color:var(--ok-ink)}
 .pushl svg{flex:none}
 .mstat .linkbtn{border:0;background:none;padding:0;color:var(--acc-text);cursor:pointer;font:inherit;text-decoration:underline}
+
+/* 1.21.0 (prototype chat.css): a subagent sits under its session in the To picker (no row carries it until the API reports parent sessions) */
+.topop .it.tosub{padding-left:28px}

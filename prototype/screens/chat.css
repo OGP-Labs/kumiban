@@ -36,12 +36,12 @@
 @media (max-width:760px){.top.ms .search kbd{display:none}}
 @media (max-width:760px){.top.ms .mscancel{display:inline-flex}}
 .ag .pres{z-index:1}
-.mrow.enter-r .mcol>*{animation:bubIn .26s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:bottom right}
-.mrow.enter-l .mcol>*{animation:bubIn .28s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:bottom left}
+.mrow.enter-r .mcol>*{animation:bubIn .26s var(--ease-spring) both;transform-origin:bottom right}
+.mrow.enter-l .mcol>*{animation:bubIn .28s var(--ease-spring) both;transform-origin:bottom left}
 .mrow.enter-l .avslot{animation:swapIn .2s ease-out both}
 .mrow.enter-r .mcol>*:nth-child(2),.mrow.enter-l .mcol>*:nth-child(2){animation-delay:.04s}
 .mrow.enter-r .mcol>*:nth-child(3),.mrow.enter-l .mcol>*:nth-child(3){animation-delay:.08s}
-.typingrow .bb.typing{animation:typIn .22s cubic-bezier(.2,.9,.3,1.2) both;transform-origin:bottom left}
+.typingrow .bb.typing{animation:typIn .22s var(--ease-spring) both;transform-origin:bottom left}
 .typingrow .avslot{animation:swapIn .2s ease-out both}
 .detail.chat.swap .msgs2,.detail.chat.swap .chead{animation:swapIn .16s ease-out both}
 .mtime{transition:opacity .2s}
@@ -170,3 +170,6 @@
 .chatsys.long{display:block;text-align:left;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:var(--s-xs) 0;margin:var(--s-md) 0 var(--s-sm);line-height:1.5}
 .chatsys.long::before,.chatsys.long::after{display:none}
 .chatsys.long span{max-width:none;display:block}
+
+/* design update 2026-12-19 · To picker: a subagent sits under its session */
+.topop .it.tosub{padding-left:28px}

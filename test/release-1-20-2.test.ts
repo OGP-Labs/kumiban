@@ -95,8 +95,8 @@ test("small fixes stay fixed (source checks)", () => {
   assert.doesNotMatch(ui("board.css"), /\.addl \.in:focus\{border-color:var\(--acc\)/);
   assert.doesNotMatch(ui("auth.css") + ui("settings.css"), /var\(--t2\)/, "--t2 is not an app token");
   const board = ui("board.tsx");
-  assert.match(board, /\{!data\.board\.readOnly && <div ref=\{m\.box\}/, "no list menu on a read-only board");
-  assert.match(board, /\{!data\.board\.readOnly && <button type="button" className="cdone"/, "no complete ring on a read-only board");
+  assert.match(board, /\{!data\.board\.readOnly && !data\.board\.archivedAt && <div ref=\{m\.box\}/, "no list menu on a read-only board");
+  assert.match(board, /\{!data\.board\.readOnly && !data\.board\.archivedAt && <button type="button" className="cdone"/, "no complete ring on a read-only board");
   assert.match(ui("board-share.tsx"), /failed \? <LoadError kind="rows"/, "a failed archive load is an error, not an empty list");
   assert.match(ui("search.tsx"), /\{failed && <LoadError kind="rows"/);
   assert.match(ui("memory-form.tsx"), /<span className="ferr" id="memTitleErr" role="alert">Give it a title\.<\/span>/);

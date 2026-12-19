@@ -228,3 +228,22 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('f
 function agLogSplit(l){const a=agent(l.by.id),n=a?a.name:'';if(!l.t.startsWith(n))return [n,l.t];const rest=l.t.slice(n.length);
  const m=rest.match(/^((?: · [^·]*?)?) ((?:moved|asked|picked|resumed|set|added|removed|created|closed|answered|ticked|commented|linked|released|started|finished|completed|reopened|archived|restored|copied|renamed|changed|attached|deleted|updated|opened|proposed|wrote|marked)\b.*)$/);
  return m?[n+m[1],m[2]]:[n,rest.replace(/^\s+/,'')]}
+
+/* ---------- design update 2026-12-19 · a card on a read-only board (Free, beyond 3 boards): readable, nothing to edit ---------- */
+// Everything stays readable and copyable (text, files open and download, links, activity). What changes something is gone:
+// no editors, add buttons, delete or remove buttons, no status or field menus, no comment box; checkboxes show but are
+// disabled. A line under the header says why, with Upgrade (owner and admins) or Ask to upgrade (everyone else).
+const RO_ACTS=['editDesc','addItem','togLabel','togAgent','tick','setPri','setOwner','setDue','releaseOne','pinX','pinAll','pick','mdFmt','labelsModal','editItem','dupCard','doneCard','descSave','delList','delLink','delItem','delFile','delComment','delCard','clearDue','cardCol','cardAgentRm','archiveCard','editCmt','replyTo','pplTog'];
+{const _cm=cardModal;cardModal=function(c){let h=_cm(c);const b=c&&board(c.board);if(!b||!isRO(b))return h;
+ h=h.replace('class="modal cardm"','class="modal cardm cardro"');
+ for(const a of RO_ACTS)h=h.replace(new RegExp(`<button([^>]*)data-a="${a}"[^>]*>[\\s\\S]*?<\\/button>`,'g'),'');
+ h=h.replace(/<button class="btn sm" style="font-weight:600" data-a="pop" data-v="cm-status"([^>]*)>/,'<button class="btn sm" style="font-weight:600" disabled$1>');
+ h=h.replace(/<button[^>]*data-a="pop" data-v="cm-(add|dates|check|agents)"[^>]*>[\s\S]*?<\/button>/g,'').replace(/<button (type="button" )?class="(btn sm|chipbtn)"[^>]*data-a="pop" data-v="cm-(members|labels)"[^>]*>[\s\S]*?<\/button>/g,'').replace(/<label class="btn sm" style="position:relative">[\s\S]*?<\/label>/g,'');
+ h=h.replace(/<button class="(chipbtn ownbtn|lbar)"([^>]*)data-a="pop" data-v="cm-[a-z]+"/g,'<button class="$1" disabled$2');
+ h=h.replace(/<input type="checkbox"/g,'<input type="checkbox" disabled').replace(/contenteditable="true"/g,'contenteditable="false"');
+ h=h.replace(/<form data-f="comment"[\s\S]*?<\/form>/,'').replace(/<textarea([^>]*)data-c="cf"/g,'<textarea readonly$1data-c="cf"').replace(/<input([^>]*)data-c="cf"/g,'<input readonly$1data-c="cf"');
+ const why=`<div class="robar" role="note">${I.lock}<span class="grow">Read-only on the Free plan: ${esc(curWs().name)} has more than ${FREE_BOARDS} boards. You can read, copy and download; changes come back on Pro or with ${FREE_BOARDS} boards or fewer.</span>${canBill()?'<button class="btn sm pri" data-a="upgrade">Upgrade</button>':'<button class="btn sm" data-a="askUpgrade">Ask to upgrade</button>'}</div>`;
+ h=h.replace(`<span class="t2 muted row" style="gap:6px">${I.lock} Read-only on the Free plan</span>`,'');
+ h=h.replace(/(<div class="hd"><h3 class="grow">Description<\/h3><\/div>)\s*<\/div>/,'$1<p class="t2 muted">No description.</p></div>');
+ return h.replace('<div class="mh">',why+'<div class="mh">')}}
+if(!act.askUpgrade)act.askUpgrade=function(){const n=W.users.filter(u=>u.role==='Owner'||u.role==='Admin').length;toast(`Asked ${n===1?'the owner':'the owner and admins'} to upgrade`)};

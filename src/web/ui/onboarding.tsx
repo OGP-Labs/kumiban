@@ -114,7 +114,7 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
       <div className="dlgb obbody">
         {step === 2 ? (<>
           <h1>Invite your team</h1>
-          <p className="asub">{dev ? "Add the PMs and designers who'll answer your agents' questions." : "Add your developers. They connect their own agents, like Claude Code, after they join."} People are free on every plan.</p>
+          <p className="asub">{dev ? "Add the PMs and designers who'll answer your agents' questions." : "Add your developers. They connect their own agents, like Claude Code, after they join."} Agents and guests are never billed.</p>
           <Form form={f} onSubmit={sendInvites} prefix="ob" className="stack obform">
             {[0, 1, 2].map((i) => (
               <div key={i} className="obrow">

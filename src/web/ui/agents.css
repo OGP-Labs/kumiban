@@ -206,7 +206,7 @@ code.addr{display:block;padding:var(--s-sm) var(--s-md);background:var(--sunk);b
 /* 1.19.1: prototype .srow's four columns (status · board and repository · card · actions) on the list itself, every row a
    subgrid of it, so the columns line up row to row whatever each row holds (Release or not, a long status). The status
    column is as wide as its longest line, so "Connected · not checking messages" and "now · woken by push" don't wrap. */
-.agss{list-style:none;margin:0 0 0 42px;padding:0;display:grid;grid-template-columns:minmax(max-content,1.2fr) minmax(120px,1fr) minmax(140px,1.2fr) auto;column-gap:var(--s-md);border-left:1px solid var(--line);padding-left:var(--s-md)}
+.agss{list-style:none;margin:0 0 0 42px;padding:0;display:grid;grid-template-columns:max-content minmax(120px,1fr) minmax(140px,1.2fr) auto;column-gap:var(--s-md);border-left:1px solid var(--line);padding-left:var(--s-md)}
 /* every row, the first included, has the same rule and gap above it */
 .agss>li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:var(--s-xs) 0;border-top:1px solid var(--line);min-width:0}
 .agss>li.agssend{display:flex;align-items:center;gap:var(--s-md)}
@@ -300,7 +300,7 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 /* the grouped tool list (prototype toolsBox: groups 16 px apart, 6 px inside; code 150 px) */
 .wztools>.toolgs{gap:var(--s-md)}
 .wztools .toolg{gap:6px}
-.wztools .toolgs code{width:150px}
+.wztools .toolgs code{width:150px;flex:none;color:var(--ink)} /* 1.21.0: tool names are names, --ink */
 /* "Boards it can see" checklist (prototype agents.css .scopebs) */
 .scopebs{border:1px solid var(--line);border-radius:var(--r-ctl);padding:6px 10px;margin:6px 0 0;max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:2px}
 .scopebs .scb{gap:8px;padding:4px 0;font-size:13.5px;cursor:pointer}
@@ -312,3 +312,9 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 .signhow summary{cursor:pointer;color:var(--ink);font-weight:500;width:max-content}
 .signhow p{margin:var(--s-2xs) 0 0;line-height:1.5;max-width:52ch}
 .signhow code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em;background:var(--sunk);padding:1px 4px;border-radius:4px}
+
+/* 1.21.0 (prototype .sessbox9): the status column is as wide as its longest status; a subagent row sits under its
+   session, indented, with a dashed rule (the API reports no parent session yet, so no row carries .ssub) */
+.agss .stline{white-space:nowrap}
+.agss>li.ssub{padding-left:78px;border-top-style:dashed}
+.agss>li.ssub .subtag{display:block;font-size:var(--fs-xs,11px);color:var(--mut);white-space:nowrap;margin-bottom:2px}

@@ -9,7 +9,7 @@ We couldn’t take the payment for Pro by Dec 10, 2026, so Acme Product moved to
 - Cards and agents stay unlimited; files up to 10 MB each.
 
 Upgrade to Pro: https://kb.example.test/app?settings=workspace
-Change editable boards: https://kb.example.test/app?settings=workspace#boards
+Change editable boards: https://kb.example.test/app?settings=billing#boards
 
 You get this because you’re an owner or admin of Acme Product. Billing emails can’t be turned off; they go to owners, admins and the billing email.
 Kumiban · https://kb.example.test

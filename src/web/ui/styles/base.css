@@ -3,9 +3,10 @@
 
 /* Prototype values that design/tokens.css has no token for yet (shadow under buttons, dialog shadow, spring easing,
    dialog scrim, the decision icon amber). Defined once here so components still use var(--*); move to tokens.css. */
-:root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh3:0 20px 60px rgba(10,12,20,.35);--spring:cubic-bezier(.2,.9,.3,1.2);--scrim:rgba(15,17,24,.5);--dec-ic:light-dark(#D97706,#F0B44C);--dec-bg:color-mix(in srgb,var(--warn-dot) 9%,var(--card));--dec-line:color-mix(in srgb,var(--warn-dot) 24%,var(--card))}
-/* card link kinds (SPEC §5.6, prototype .lk-*): the services' own colours for the icon tile; GitHub and Notion stay ink */
-:root{--gh-merged:#8250DF;--gh-merged-ink:light-dark(#6E40C9,#C9A8FF);--lk-trello:light-dark(#0C66E4,#579DFF);--lk-figma:light-dark(#A259FF,#C08BFF);--lk-linear:light-dark(#D93A3F,#FF6369);--lk-gdocs:light-dark(#1A73E8,#8AB4F8);--lk-slack:light-dark(#4A154B,#E8B4E9);--lk-github-tint:light-dark(#24292F,#F0F6FC)}
+:root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh3:0 20px 60px rgba(10,12,20,.35);--dec-ic:light-dark(#D97706,#F0B44C);--dec-bg:color-mix(in srgb,var(--warn-dot) 9%,var(--card));--dec-line:color-mix(in srgb,var(--warn-dot) 24%,var(--card))}
+/* card link kinds (SPEC §5.6, prototype .lk-*): GitHub, Trello, Figma, Linear and Google Docs come from design/tokens.css
+   (1.21.0); the PR merged colour and Slack, which tokens.css has no token for, stay here */
+:root{--gh-merged:#8250DF;--gh-merged-ink:light-dark(#6E40C9,#C9A8FF);--lk-slack:light-dark(#4A154B,#E8B4E9)}
 /* Dark: one 60 px blur at low alpha over the dark scrim shows as visible rings (8-bit banding). Dark dialogs get a
    hairline edge plus two short, denser layers instead, which read as one smooth shadow. */
 @media (prefers-color-scheme:dark){:root:not(.t-light){--sh1:0 1px 2px rgba(0,0,0,.3);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}}
@@ -42,13 +43,17 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
 
 /* inputs */
 .in{width:100%;height:36px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);padding:var(--s-7) var(--s-md);font-size:var(--fs-md);outline:none;transition:border-color var(--fast),box-shadow .18s var(--ease),background-color var(--fast)}
-.in:hover:not(:focus){border-color:var(--line-strong)}.in:focus{border-color:var(--acc);box-shadow:var(--ring)}
+.in:hover:not(:focus){border-color:var(--line-strong)}
+/* 1.21.0 (SPEC §11l): focus on a text field is neutral, --mut border and --ring-field; the accent ring stays on pickers */
+.in:focus,input:not([type=checkbox]):not([type=radio]):focus-visible,textarea:focus-visible{border-color:var(--mut);box-shadow:var(--ring-field);outline:none}
 .in[readonly]{background:var(--sunk);color:var(--sub)}
-.in[aria-invalid=true]{border-color:var(--bad-ink)}
+/* an invalid field keeps its red border while focused (after the neutral focus rule) */
+.in[aria-invalid=true],.in[aria-invalid=true]:focus,input[aria-invalid=true]:focus-visible,textarea[aria-invalid=true]:focus-visible{border-color:var(--bad-ink);box-shadow:var(--ring-bad)}
+.in[aria-invalid=true]:not(:focus){box-shadow:none}
 /* workspace short name: /w/ before the input */
 /* the host and /w/ as a fixed prefix inside the field */
 .slugin{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden}
-.slugin:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.slugin:focus-within{border-color:var(--mut);box-shadow:var(--ring-field)}
 .slugin:has(.in[aria-invalid="true"]){border-color:var(--bad)}
 .slugpre{display:flex;align-items:center;padding:0 var(--s-3xs) 0 var(--s-md);color:var(--mut);background:var(--sunk);font-size:var(--fs-sm);white-space:nowrap;border-right:1px solid var(--line)}
 .slugin .in,.slugin .in:focus,.slugin .in:focus-visible{flex:1;min-width:0;border:0;border-radius:0;box-shadow:none;outline:none}
@@ -152,7 +157,8 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 .pscroll::-webkit-scrollbar-thumb{background:var(--sb-thumb);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 .pscroll::-webkit-scrollbar-thumb:hover{background-color:var(--sb-thumb-hover)}
 .tipi{position:relative;border:0;background:none;color:var(--mut);cursor:help;padding:var(--s-3xs);border-radius:50%;display:inline-grid;place-items:center;margin-left:var(--s-xs)}
-.tipi:hover,.tipi:focus-visible{color:var(--ink);outline:none}
+.tipi:hover,.tipi:focus-visible{color:var(--ink)}
+.tipi:focus-visible{outline:2px solid var(--acc);outline-offset:1px} /* 1.21.0: the 2 px focus outline (prototype decisions.css) */
 @media (max-width:760px){.tipi{padding:var(--s-md);margin:calc(-1 * var(--s-md))}}
 
 /* Motion and layout as the prototype. The prototype's own durations
@@ -194,7 +200,8 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 .stline b{font-weight:600}
 .sthint{color:var(--mut)}
 /* File type tiles (design/shared.css .ftile, .ft-*, .ftmini): the type icon and extension, tinted by type */
-:root{--ft-image:#0E9F6E;--ft-video:#7C3AED;--ft-audio:#DB2777;--ft-pdf:#DC2626;--ft-archive:#B45309;--ft-doc:#2563EB;--ft-sheet:#15803D;--ft-slides:#EA580C;--ft-design:#9333EA;--ft-code:#0F766E;--ft-text:#475569;--ft-other:#64748B}
+/* the --ft-* colours come from design/tokens.css (1.21.0); "other" has no token there */
+:root{--ft-other:#64748B}
 .ftile{--fc:var(--mut);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:40px;height:44px;border-radius:8px;background:color-mix(in srgb,var(--fc) 12%,var(--card));color:var(--fc);flex:none}
 .ftile b{font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.04em}
 .ftile.big{width:84px;height:96px;border-radius:14px;gap:6px}

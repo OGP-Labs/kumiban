@@ -14,3 +14,14 @@ export const splitSessions = <T extends Started>(ss: T[]) => {
 };
 // 1.19.1: the boards an agent works on, as chips in the workspace's board order (not the order its sessions were seen)
 export const agentBoards = <B extends { id: string }>(ids: (string | null | undefined)[], boards: B[]) => { const set = new Set(ids); return boards.filter((b) => set.has(b.id)); };
+
+// 1.21.0 (SPEC §11l) the chat's To picker. Label: the session's board, plus its branch when another open session has the
+// same board ("Payments v2 · feat/retries"). Second line: its cards, else its task, then when it started ("On PAY-142 ·
+// started 10:24"; a day or more ago reads as an age).
+type ToRow = Started & { sessionId: string; boardName: string; branch: string | null; task: string | null; cards?: { ref: string }[] };
+export const toLabel = (t: ToRow, all: ToRow[]) => (t.branch && all.some((x) => x.sessionId !== t.sessionId && isOpen(x) && x.boardName === t.boardName) ? `${t.boardName} · ${t.branch}` : t.boardName);
+export function toSub(t: ToRow, now: number, age: (iso: string) => string) {
+  const on = t.cards?.length ? `On ${t.cards.map((k) => k.ref).join(", ")}` : t.task ?? "", at = t.startedAt ? Date.parse(t.startedAt) : NaN;
+  const started = Number.isNaN(at) ? "" : `started ${now - at < 864e5 ? new Date(at).toTimeString().slice(0, 5) : age(t.startedAt!)}`;
+  return [on, started].filter(Boolean).join(" · ");
+}

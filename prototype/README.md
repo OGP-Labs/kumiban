@@ -80,6 +80,18 @@ Real data never waits in the prototype, so the dev panel (wrench) shows each sta
 | Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
 | Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
 
+## Additions for the 2026-12-19 design update
+
+Dev panel → **Design update 2026-12-19**: Agents page order and subagents, the chat To picker with two sessions on one board, a plugin session not listening, Billing back from Checkout (paid, slow, cancelled), a card on a read-only board, an archived board from a link, a decision that can't be shown (try it at phone width), the landing page invite-only with no form and no contact, and sign-up open (landing, sign up, sign in).
+- `app.js`: theme-color follows `--panel`.
+- `screens/agents.js`/`.css`: `orderSess`, `sessCountText`, subagent rows (`.ssub`, `.subtag`), one-grid table.
+- `screens/chat.js`/`.css`: `sessToLabel`, `sessToSub`, `toPop` order (`.tosub`), plugin `listenHint`.
+- `screens/settings.js`/`.css`: Checkout return line (`ui.checkoutBack`, `.cobar`), section ids.
+- `screens/card-detail.js`/`.css`: read-only card (`.cardro`, `.robar`).
+- `screens/board.js`/`.css`: archived board (`.archbar`, `.barch`).
+- `screens/decisions.js`/`.css`, `components/menus.js`: decision not available (`ui.decMiss`, `.dmiss`).
+- `screens/landing.js`: `S.prefs.landNoContact`.
+
 ## Additions for the 2026-12-17 design update
 
 Dev panel → **Design update 2026-12-17**: billing for a never-billed workspace and with tax; the landing page's Request an invite form in each state; sign-in and sign-up on invite-only servers (`signupMode` in `screens/auth.js`); a muted board (`isMuted`, `muteBoard` in `screens/board.js`) and Settings › Notifications › Muted boards; pull request chips on card faces (`PR_DEMO`, `prOf`); Crisp on board backgrounds; How to sign in again (`signAgainHow` in `screens/agents.js`); the final legal text (`LEGAL_FINAL` in `screens/legal.js`); `freshColor` in `app.js`.

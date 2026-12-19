@@ -471,3 +471,18 @@ const taxLbl=()=>{const t=billTax();return t?`${t.name} ${t.rate}%`:'Tax'};
 {const _np=notifyPane;notifyPane=function(np){const h=_np(np),ids=Object.keys(S.prefs.muted||{}).filter(id=>board(id)&&canSee(board(id),S.me));
  const list=ids.length?`<ul class="mutelist">${ids.map(id=>{const b=board(id);return `<li><span class="bsq" style="background:${esc(b.color)}"></span><span class="grow t2 ell">${esc(b.name)}</span><button class="btn sm" data-a="muteBoard" data-v="${id}">Unmute</button></li>`}).join('')}</ul>`:'<span class="t1 muted">None. To mute one, open the board’s menu › Mute notifications.</span>';
  return h+`<div class="box stack" style="gap:var(--s-xs)"><b class="t2">Muted boards</b><span class="t2 muted">Nothing from these boards comes to your bell, email or Slack, except decisions waiting on you, @mentions, replies to you and agents answering you in chat. Only you are affected.</span>${list}</div>`}}
+
+/* ---------- design update 2026-12-19 · billing lives in Settings › Billing; coming back from Checkout ---------- */
+// Billing emails link to ?settings=billing#boards (Editable boards), #card (Payment and invoices) and #invoices (the invoice
+// table). Coming back from Stripe Checkout: paid → a status line "Payment received. Pro turns on in a few seconds." with a
+// spinner until the subscription arrives (then the plan box shows Pro and the toast "You’re on Pro"); cancelled at Checkout
+// → "Checkout was cancelled. Nothing was charged." with Try again. A paid return that hasn't landed after a minute says so.
+{const _bp=billingPane;billingPane=function(){let h=_bp();
+ h=h.replace(/<div class="box stack"([^>]*)>(\s*<b class="t2">Editable boards)/,'<div class="box stack" id="boards"$1>$2').replace(/<div class="box stack"([^>]*)>(\s*<b class="t2">Payment and invoices)/,'<div class="box stack" id="card"$1>$2').replace('<table','<table id="invoices"');
+ const back=ui.checkoutBack;if(!back)return h;
+ const line=back==='paid'?`<div class="cobar" role="status"><span class="spin" aria-hidden="true"></span><span class="grow"><b>Payment received.</b> Pro turns on in a few seconds.</span></div>`
+  :back==='slow'?`<div class="cobar" role="status">${I.warn}<span class="grow"><b>Payment received, Pro isn’t on yet.</b> It can take a minute. Nothing more to pay; reload this page shortly, or check the receipt Stripe emailed you.</span><button class="btn sm" data-a="coReload">Reload</button></div>`
+  :`<div class="cobar" role="status"><span class="grow"><b>Checkout was cancelled.</b> Nothing was charged.</span><button class="btn sm" data-a="upgrade">Try again</button><button class="btn ib ghost sm" data-a="coDismiss" aria-label="Dismiss">${I.x}</button></div>`;
+ return h.replace('<h2>Billing</h2>','<h2>Billing</h2>'+line)}}
+Object.assign(act,{coDismiss(){ui.checkoutBack=null;render()},coReload(){ui.checkoutBack='paid';render();act.coLand()},
+ coLand(){setTimeout(()=>{if(ui.checkoutBack!=='paid')return;ui.checkoutBack=null;const ws=curWs();ws.plan='pro';const b=bill();b.status='active';b.interval=b.interval||'month';save();render();toast('You’re on Pro')},2500)}});

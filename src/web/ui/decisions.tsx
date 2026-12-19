@@ -411,7 +411,10 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
     marked.current = true;
     if (d.unread) void markDecisionRead(id, { read: true }).then(() => { onRow({ ...d, unread: false }); changed(); }, () => {});
   }, [d, id, onRow]);
-  if (missing) return <div className="destate"><p className="muted">This decision was deleted or isn't visible to you.</p></div>;
+  // 1.21.0 (prototype decisions.js .dmiss): a link to a decision that can't be shown; full screen with Back on phones
+  if (missing) return <div className="dmiss"><div className="dhd-top"><button type="button" className="dback" aria-label="Back to decisions" onClick={onBack}><Icon n="back" size={15} /></button></div>
+    <div className="estate"><span className="eico"><Icon n="decision" /></span><b>Decision not available</b><p>This decision was deleted or isn’t visible to you. If someone shared the link, ask them to check who can see its board.</p></div>
+    <div className="row" style={{ justifyContent: "center" }}><button type="button" className="btn sm" onClick={onBack}>Back to decisions</button></div></div>;
   if (phase !== "done") return <Skeleton kind="decision" phase={phase} />;
   if (!d) return <LoadError kind="decision" onRetry={retry} />;
   const act = async (action: string, b: unknown, ok?: string) => {
