@@ -117,6 +117,8 @@ test("MCP: initialize, tools/list, hello, create_card, update_card, comments, se
   assert.deepEqual(det.sessions[0].working.map((k: { ref: string }) => k.ref), [made.out.id]);
   const acts = (await w.owner.get(`/api/cards/${made.out.uuid}`)).json.activity;
   assert.ok(acts.some((e: { actorType: string; type: string }) => e.actorType === "agent" && e.type === "card_moved"));
+  // 1.21.9: an agent's tick writes the event a person's does, so the activity reads completed “Backoff”
+  assert.ok(acts.some((e: { actorType: string; type: string; payload: { text?: string } }) => e.actorType === "agent" && e.type === "checklist_item_done" && e.payload.text === "Backoff"));
   // done clears "Working on"
   await m.call("update_card", { card_id: made.out.id, done: true });
   assert.equal((await w.owner.get(`/api/agents/${w.agentId}`)).json.agent.working, null);

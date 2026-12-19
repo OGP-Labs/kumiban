@@ -23,6 +23,7 @@ import { isStaff } from "../../shared/access.ts";
 import { loadMembers } from "../integration/members.ts";
 import { loadImport, loadImports, loadTrelloBoards, removeTrelloKey, retryImport, runImport, saveTrelloKey, startJsonImport, startTrelloImport } from "../integration/imports.ts";
 import { useToast } from "./components/toasts.tsx";
+import { dateTime } from "../../shared/dates.ts";
 
 interface BoardRow { trelloId: string; name: string; color: string; status: "waiting" | "working" | "done" | "failed"; boardId: string | null; counts: Record<string, number> | null }
 export interface ImportRow { id: string; source: "json" | "trello"; status: "draft" | "queued" | "running" | "done" | "failed"; boards: BoardRow[]; counts: Record<string, number>; skipped: string[]; error: string | null; note?: string | null; invited: string[]; by: string | null; createdAt: string; finishedAt: string | null }
@@ -270,7 +271,7 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
         <Fragment key={b.id}>
           <label className="imrow"><input type="checkbox" checked={sel.includes(b.id)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, b.id] : s.filter((x) => x !== b.id)))} />
             <i className="imsw" style={{ background: colorCss(boardKey(b.color)) }} aria-hidden="true" /><span className="grow"><b>{b.name}</b><span className="t1 muted">{b.line}</span></span>
-            {b.already && <span className="chip imdone" title={`Imported ${new Date(b.already.at).toLocaleString()}${b.already.by ? ` by ${b.already.by}` : ""}`}>Already imported</span>}</label>
+            {b.already && <span className="chip imdone" title={`Imported ${dateTime(b.already.at)}${b.already.by ? ` by ${b.already.by}` : ""}`}>Already imported</span>}</label>
           {b.already && sel.includes(b.id) && (
             <div className="note imwarn soft" role="note"><b>{b.name} was imported {ago(b.already.at)} as “{b.already.name}”.</b> Importing it again makes a second copy; the first one isn’t changed.
               <div className="row" style={{ marginTop: 8 }}><IdLink kind="board" id={b.already.boardId} className="btn sm" onClick={onClose}>Open the first import</IdLink>

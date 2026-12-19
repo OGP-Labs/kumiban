@@ -58,8 +58,9 @@ export function describe(e: ActivityEvent, people: Person[] = []): string {
     case "checklist_deleted": return `deleted the checklist “${s(p.title)}”`;
     case "checklist_restored": return `restored the checklist “${s(p.title)}”`;
     case "checklist_item_added": return `added “${s(p.text)}”`;
-    case "checklist_item_done": return `completed “${s(p.text)}”`;
-    case "checklist_item_reopened": return `reopened “${s(p.text)}”`;
+    // an agent's tick was stored as checklist_item_checked/unchecked before 1.21.9: those rows read the same
+    case "checklist_item_done": case "checklist_item_checked": return `completed “${s(p.text)}”`;
+    case "checklist_item_reopened": case "checklist_item_unchecked": return `reopened “${s(p.text)}”`;
     case "checklist_item_edited": return `changed an item to “${s(p.to)}”`;
     case "checklist_item_moved": return "moved a checklist item";
     case "checklist_item_deleted": return `deleted checklist item “${s(p.text)}”`;

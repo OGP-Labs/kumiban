@@ -56,6 +56,7 @@ import { wsBase } from "../integration/ws-path.ts";
 import { FtMini, FtTile } from "./components/files.tsx";
 import { can } from "../../shared/access.ts";
 import { addCardPerson, copyCard, createChecklist, createChecklistItem, createComment, deleteAttachment, destroyCard, deleteChecklist, deleteChecklistItem, deleteComment, loadCard, loadFileUrl, loadInlineFileUrl, loadMoveTargets, removeCardPerson, restoreAttachment, restoreDeletedCard, restoreChecklist, restoreChecklistItem, restoreComment, updateCard, updateChecklist, updateChecklistItem, updateComment, uploadCardFile } from "../integration/cards.ts";
+import { calendarDate, dateTime } from "../../shared/dates.ts";
 
 const PRIORITY: Record<Priority, string> = { none: "None", low: "Low", high: "High", urgent: "Urgent" };
 // prototype priChip: Urgent red, High and Low neutral
@@ -66,9 +67,9 @@ function dueState(due: string, done: boolean) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return new Date(`${due}T00:00:00`).getTime() < today.getTime() ? "late" : "";
 }
-const fmtDue = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const fmtDue = calendarDate;
 // comment and activity times (prototype fullDate): "Dec 9, 2026, 3:04 PM"
-const fullDate = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const fullDate = dateTime; // src/shared/dates.ts, the one format
 const MAX_FILES = 10; // per drop or pick (SPEC §6c)
 export const fmtSize = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 

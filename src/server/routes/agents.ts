@@ -220,7 +220,8 @@ async function newOwner(c: C, v: Viewer, userId: string) {
 export const agentRoutes = new Hono<AppEnv>()
   .get("/workspaces/:id/agents", async (c) => {
     const m = await membership(c, c.req.param("id"));
-    return c.json({ agents: await agentsOut(c, m, await listFor(c, m)), canConnect: can(m.role, "connectAgents"), now: c.get("deps").now() });
+    // 1.21.9: Kumiban's address comes with the list, so the address box paints with the table instead of pushing it down
+    return c.json({ agents: await agentsOut(c, m, await listFor(c, m)), canConnect: can(m.role, "connectAgents"), address: `${c.get("deps").env.appUrl}/mcp`, now: c.get("deps").now() });
   })
   // the MCP address for the Copy box, with each of the person's workspaces' own address
   .get("/workspaces/:id/mcp-address", async (c) => {

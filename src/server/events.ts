@@ -252,7 +252,8 @@ const ROUTES: { [T in EventType]: (db: DB | Tx, e: Ev<T>) => Promise<Delivery[]>
     const k = await cardOf(db, e.ws, e.cardId), b = await boardOf(db, e.ws, k.boardId), name = await nameOf(db, e.ws, e.actor), actor = who(e.actor);
     const [m] = await db.select({ body: comments.body }).from(comments).where(and(eq(comments.id, e.commentId), eq(comments.workspaceId, e.ws)));
     if (!m || !actor) return [];
-    const where = `${b.prefix}-${k.number}`, out: Delivery[] = [];
+    // 1.21.9: the card's title, as a decision comment names the decision (the row's meta line already shows the card id)
+    const where = `“${k.title}”`, out: Delivery[] = [];
     const hit = mentionedPeople(m.body, await peopleWhoSee(db, b));
     out.push(person({ workspaceId: e.ws, userIds: hit.map((p) => p.id), type: "mention", actor, text: `${name} mentioned you on ${where}`, excerpt: m.body, commentId: e.commentId, cardId: k.id, agentId: agentOf(e.actor), now: e.now }));
     out.push(...toAgents(await mentionEventsTo(db, { ws: e.ws, agentIds: await taggedAgents(db, b, m.body), cardId: k.id, commentId: e.commentId, actor: e.actor, now: e.now })));

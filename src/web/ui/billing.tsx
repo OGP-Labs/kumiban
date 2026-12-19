@@ -12,9 +12,10 @@ import { Icon, colorVar } from "./components/icons.tsx";
 import { useToast } from "./components/toasts.tsx";
 import { isStaff } from "../../shared/access.ts";
 import "./proposal.css"; // the period toggle (.seg)
+import { longDate } from "../../shared/dates.ts";
 
 const money = (n: number) => "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0 });
-const fdate = (t: string | number | Date) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const fdate = longDate; // src/shared/dates.ts
 const pl = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const errText = (e: unknown, fallback: string) => (e instanceof ApiErr ? e.message : fallback);
 // after a change Stripe tells the server by webhook within seconds: read again a little later

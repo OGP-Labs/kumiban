@@ -298,6 +298,17 @@ dialog.dlg.carddlg:focus{outline:none}
   .cm>.r{border-left:0;border-top:1px solid var(--line)}
   .cmsplit{display:none}
 }
+/* a card dialog narrower than the prototype's two columns get (868 px: the dialog at a 900 px window), as when the chat
+   panel takes the right of the window: one column, as the prototype lays the card out below 900 px. Before, the
+   comments column kept its 380 px and the card's own column was squeezed to about 320 px. */
+dialog.dlg.carddlg{container-type:inline-size}
+@container (max-width:867px){
+  .cd{overflow:auto;display:block}
+  .cm{display:block}
+  .cm>.l,.cm>.r{overflow:visible}
+  .cm>.r{border-left:0;border-top:1px solid var(--line)}
+  .cmsplit{display:none}
+}
 @media (max-width:760px){
   .cd .mh,.cm>.l{padding-left:var(--s-xl);padding-right:var(--s-xl)}
   .ttlrow .cdone{min-width:32px;min-height:32px}

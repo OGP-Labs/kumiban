@@ -66,6 +66,7 @@ import { archiveListCards, loadArchivedItems, copyBoard, copyList, createCard, c
 import { copyCard, updateCard } from "../integration/cards.ts";
 import { loadBoardMemory } from "../integration/memory.ts";
 import { EditBoardDialog, WorkflowDialog, RepoDialog } from "./board-settings.tsx";
+import { calendarDate } from "../../shared/dates.ts";
 
 // who is working here (board header pill) and on which cards ("Working" badges), from /workspaces/:id/presence
 interface Pres { now?: string; sessions: { clock?: SessionClock | null; id: string; agentId: string; agent: string; repo: string | null; branch: string | null; task: string | null; boardId: string | null; startedAt: string; lastSeenAt?: string; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string }[]; working: { agentId: string; name: string; initials: string; cardId: string; boardId: string; note: string | null; status?: SessionStatus; clock?: SessionClock | null }[] }
@@ -121,7 +122,7 @@ function dueState(due: string, done: boolean) {
   const days = (d.getTime() - today.getTime()) / 86400e3;
   return days < 0 ? "late" : days <= 1 ? "soon" : "";
 }
-const fmtDue = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const fmtDue = calendarDate; // src/shared/dates.ts
 
 export function BoardScreen({ id }: { id: string }) {
   const [data, setData] = useState<BoardData | null>(null);

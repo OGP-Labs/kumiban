@@ -282,10 +282,10 @@ test("bell: comments on a card you own are one row per card, marking it read mar
   assert.equal(cs.length, 2, "one row per card");
   assert.equal(cs[0].cardId, k2.id);
   assert.equal(cs[0].count, 1);
-  assert.match(cs[0].text, /commented on PAY-2$/);
+  assert.match(cs[0].text, /commented on “Payouts”$/);
   assert.equal(cs[1].cardId, k1.id);
   assert.equal(cs[1].count, 3);
-  assert.equal(cs[1].text, "3 new comments on PAY-1");
+  assert.equal(cs[1].text, "3 new comments on “Refund flow”");
   assert.equal(cs[1].ids.length, 3);
   assert.equal((await owner.post(`/api/workspaces/${ws}/notifications/read`, { ids: cs[1].ids })).status, 200);
   const after = (await owner.get(`/api/workspaces/${ws}/notifications?unread=1`)).json.notifications.filter((n: { type: string }) => n.type === "comment");

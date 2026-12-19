@@ -52,6 +52,7 @@ import { loadInlineFileUrl } from "../integration/cards.ts";
 import { decisionImageUrl } from "../integration/urls.ts";
 import { decisionAction } from "../integration/decisions.ts";
 import { usePrStatus } from "../integration/pr-status.ts";
+import { dateTime } from "../../shared/dates.ts";
 
 export const av = (p: { initials: string; avatarColor: string | null; name?: string; picture?: string | null }) => ({ initials: p.initials, avatarColor: p.avatarColor ?? "var(--agent-bg)", ...(p.name ? { name: p.name } : {}), picture: p.picture ?? null });
 const sess = (s: SessionRef | null) => (s?.repo ? [s.repo, s.branch].filter(Boolean).join(" · ") : "");
@@ -61,7 +62,7 @@ const answeredToast = (d: Pick<DecisionRow, "from">) => (d.from.type === "agent"
 // prototype who().full: an agent's name with its owner's ("Claude Code (Ana's)")
 const fullName = (m: { name: string; owner?: string | null; authorType: string }) => (m.authorType === "agent" && m.owner ? `${m.name} (${first(m.owner)}’s)` : m.name);
 // comment times (prototype fullDate): "Dec 9, 2026, 3:04 PM"
-const fullDate = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const fullDate = dateTime; // src/shared/dates.ts, the one format
 // prototype fsize()
 const fsize = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1).replace(/\.0$/, "")} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 
@@ -143,7 +144,7 @@ export function HomeDecisions({ ws, me }: { ws: WorkspaceRef; me: string }) {
             {r.unread ? <span className="udot" aria-label="New" /> : <span className="udot off" aria-hidden="true" />}
             <Avatar u={av(r.from)} size={26} agent={r.from.type === "agent"} />
             <span className="grow dtx"><span className="dtl">{r.title}</span><span className="dmeta"><span className="ell">{r.from.name} · <span className="mono">{r.card?.ref ?? r.board.prefix}</span> · {r.board.name}</span></span></span>
-            <span className="small muted wage" title={`Waiting since ${new Date(waitedFrom(r)).toLocaleString()}`}>{ago(waitedFrom(r))}</span>
+            <span className="small muted wage" title={`Waiting since ${dateTime(waitedFrom(r))}`}>{ago(waitedFrom(r))}</span>
           </Link></li>
         ))}</ul>}
         {mine.length > 0 && <div className="wfoot">
@@ -781,7 +782,7 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
     <section className="dsec box ddisc" aria-labelledby={`disc-${d.id}`}>
       <h3 id={`disc-${d.id}`}>Discussion</h3>
       <ul className="dthread">{d.messages.map((m) => m.kind === "system"
-        ? <li key={m.id} className="dsys"><Icon n={/^Picked up by /.test(m.body) ? "check" : "arrow"} size={14} /><span>{m.body}</span><span className="muted small">· {ago(m.createdAt)}</span></li>
+        ? <li key={m.id} className="dsys"><Icon n={/^Picked up by /.test(m.body) ? "check" : "arrow"} size={14} /><span>{m.body}</span><span className="muted small dsyst">· {ago(m.createdAt)}</span></li>
         : <li key={m.id} className="dmsg"><Avatar u={av(m)} size={30} agent={m.authorType === "agent"} /><div className="grow">
             <div><b>{fullName(m)}</b> <span className="meta2">{fullDate(m.createdAt)}</span></div>
             {m.body && <div className="dbody"><MarkdownText text={m.body} /></div>}
@@ -796,7 +797,7 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
         onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.stopPropagation(); } }}
         onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); stage([...e.dataTransfer.files]); }}>
         <div className="rel">
-          <textarea ref={ta} className="in" aria-label="Comment on this decision" placeholder={d.from.type === "agent" ? `Write a comment… ${d.from.name} will reply` : "Write a comment…"} value={v} maxLength={10000}
+          <textarea ref={ta} className="in" aria-label="Comment on this decision" placeholder="Write a comment…" value={v} maxLength={10000}
             role="combobox" aria-expanded={!!q && matches.length > 0} aria-controls={`dmen-${d.id}`} aria-autocomplete="list" aria-activedescendant={q && matches[actIdx] ? `dmen-${d.id}-${matches[actIdx]?.id}` : undefined}
             onChange={(e) => { setV(e.target.value); track(e.target.value, e.target.selectionStart); }} onKeyDown={keys} onBlur={() => setTimeout(() => setQ(null), 150)}
             onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); stage([...e.clipboardData.files]); } }} />

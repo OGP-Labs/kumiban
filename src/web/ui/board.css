@@ -179,13 +179,11 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 @keyframes bwpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--work) 45%,transparent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--work) 0%,transparent)}}
 .badges .avstack{display:flex;margin-left:auto;padding-bottom:var(--s-3xs)}
 .badges .avstack>*{margin-left:calc(-1 * var(--s-2xs));box-shadow:0 0 0 2px var(--card)}.badges .avstack>:first-child{margin-left:0}
-/* overlapping avatars (card face, board header, Home tiles): the first sits on top and each later one tucks under
-   the one before, so the owner's initials are never covered; the ring is the surface colour */
+/* overlapping avatars (card face, board header, Home tiles): as design/shared.css .avstack draws them, each later one
+   sits on the one before (no z-index), so an agent's two initials after the person are never covered; the ring is
+   the surface colour */
 .avstack,.bstack,.tavs{isolation:isolate}
 :is(.avstack,.bstack,.tavs)>:not(.sr){position:relative}
-:is(.avstack,.bstack,.tavs)>:nth-child(1){z-index:6}:is(.avstack,.bstack,.tavs)>:nth-child(2){z-index:5}
-:is(.avstack,.bstack,.tavs)>:nth-child(3){z-index:4}:is(.avstack,.bstack,.tavs)>:nth-child(4){z-index:3}
-:is(.avstack,.bstack,.tavs)>:nth-child(5){z-index:2}:is(.avstack,.bstack,.tavs)>:nth-child(6){z-index:1}
 .badges .av{width:24px;height:24px;font-size:9.5px}
 .isboard .av.agent,.qewrap .av.agent{border-radius:var(--r-ctl);background:var(--agent-bg);color:var(--agent-ink)}
 .badges .av.agent.wk{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--work)}
