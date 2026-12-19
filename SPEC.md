@@ -694,7 +694,7 @@ How to read it:
 | a person puts agent 2 on the card | `activity` | – | `card.changed agent session`<br>`card.changed agent 2 agent-wide` | – | – | `board`<br>`inbox agent >none card.changed session`<br>`inbox agent 2 >none card.changed agent-wide` |
 | a person takes the agent off the card | `card.agent_removed` | – | – | – | – | `agents agent`<br>`board` |
 | a person releases the card's hold | `card.released` | – | `card.changed agent session` | – | – | `agents agent`<br>`board`<br>`board`<br>`inbox agent >none card.changed session` |
-| a person chats to an agent | `chat.message` | – | `chat agent agent-wide` | `chat callback`<br>`message.created workspace` | – | `dm agent >owner`<br>`inbox agent >none chat agent-wide` |
+| a person chats to an agent | `chat.message` | – | `chat agent session` | `chat callback`<br>`message.created workspace` | – | `dm agent >owner`<br>`inbox agent >none chat session` |
 | an agent replies in chat | `chat.message` | owner: reply “{agent} replied to you: {message}” | – | `message.created workspace` | – | `agents agent`<br>`dm agent >owner`<br>`notify >owner` |
 | an agent proposes a board | `proposal.created` | owner: ask “{agent} proposes a new board: {board}” | – | – | – | `agents agent`<br>`dm agent >owner`<br>`notify >owner` |
 | an agent proposes a memory entry | `proposal.created` | owner: ask “{agent} proposes a memory entry: {entry}” | – | – | – | `agents agent`<br>`agents agent`<br>`dm agent >owner`<br>`notify >owner` |
