@@ -6,6 +6,18 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.8 — 2026-12-20
+
+No font flash on the landing page and in the app, and the Terms say sign-up on kumiban.com is open.
+
+- `Code` Root cause of the flash: the landing linked the fonts stylesheet with no font preload, so the Inter files waited on HTML, then the stylesheet, then the files (about 2.6 s on a slow 4G cold load); text painted first in `system-ui`, whose metrics differ from Inter's, and the hero headline re-wrapped from 2 to 3 lines when Inter arrived, moving everything below it (CLS 0.07). The app's page had the same chain.
+- `Code` Landing and app page: the server puts a `<link rel="preload" as="font" crossorigin>` for each latin Inter woff2 the first screen uses (landing 400/500/600/800; app 400/500/600) and the latin Inter `@font-face` rules inline in the `<head>`, taken from the built fonts stylesheet at startup, so the fonts load while the HTML parses. The landing still links the full stylesheet after them (other subsets, JetBrains Mono). New `src/server/fonts.ts` (`fontHead`); `landingHtml` and the app page in `src/server/web.ts`. A build whose fonts stylesheet lacks one of those faces fails at startup, like a missing manifest.
+- `Code` Metric-matched fallback: two `"Inter Fallback"` faces in `src/web/ui/styles/fonts.css` (local Arial, Helvetica or Liberation Sans, regular for weights 100–500 and bold for 600–900) with `size-adjust: 107.12%`, `ascent-override: 90.44%`, `descent-override: 22.52%`, `line-gap-override: 0%` (Inter's hhea ascent 1984, descent 494, line gap 0 of 2048 units, divided by the size-adjust), second in every Inter stack: the landing's root style (rewritten at serve time; the design file is unchanged), `body`, `.ftile b` and `--font-head` (both themes' heading stacks) in `ui/styles/base.css`, `dialog.cfdlg` in `ui/shell.css`, and the offline page (`src/server/offline.ts`). `font-display: swap` stays; the matched fallback is what stops the jump.
+- `Code` Terms §1 (`src/web/ui/lib/legal.ts`, `design/legal/terms.md`): "Accounts on kumiban.com are by invitation for now. When you accept an invitation and use Kumiban," is now "Anyone can create an account on kumiban.com, or join a workspace by invitation. When you create an account or accept an invitation and use Kumiban,". The Terms' "Last updated" is December 20, 2026 (`TERMS_UPDATED`, new); the Privacy policy keeps December 17 (`LAST_UPDATED`), as its text didn't change. No other terms changed.
+- `Spec` "Design update (2026-12-17)" intro: "kumiban.com opens sign-up when billing goes live" is replaced by "the invite-only screens are for servers with sign-up off (kumiban.com's sign-up is open)".
+- `Code` Tests: `test/release-1-21-8.test.ts` (the landing's preloads, inline latin faces and fallback stack; the app's preloads; a build missing a face or the fallback fails; the fallback faces in fonts.css and every Inter stack; the Terms sentence and date in both sources), `test/web.test.ts` (the served landing and app page carry the preloads; the fake build has a fonts stylesheet), `test/release-1-17-4-legal.test.ts` and `test/release-1-19-1-legal.test.ts` (sign-up open, the new date). `e2e/fidelity-pages.spec.ts` passes the built stylesheet's text to `landingHtml`.
+- `Code` Version 1.21.8.
+
 ## 1.21.6 — 2026-12-20
 
 Phone fixes for the chat, the account menu and Settings, and a subagent's hello no longer relabels its parent session (SPEC §6.2 `hello` `parent_session`, §11l).

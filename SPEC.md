@@ -1308,7 +1308,7 @@ The gaps collected since the 2026-12-14 update, drawn against main at v1.16.0. P
 
 ## 11k. Design update (2026-12-17)
 
-The gaps collected since the 2026-12-15 update, drawn against main at v1.18.0. Billing and open sign-up matter most (kumiban.com opens sign-up when billing goes live); the invite-only screens are for the short time before. Prototype: dev panel → **Design update 2026-12-17**.
+The gaps collected since the 2026-12-15 update, drawn against main at v1.18.0. Billing and open sign-up matter most; the invite-only screens are for servers with sign-up off (kumiban.com's sign-up is open). Prototype: dev panel → **Design update 2026-12-17**.
 
 1. **Billing.**
    - **A workspace that is never billed** (its owner has a verified email at a domain on the server's list): plan **Not billed** (the workspace switcher reads "Admin · Not billed"), chip "No charge", "Unlimited boards, cards, people and agents · files up to 250 MB each", then "<workspace> is never billed: its owner, <name>, has a verified email at <b>domain</b>, a domain this Kumiban doesn’t charge. Nothing to upgrade, no payment method, no invoices." and "This lasts while the owner’s verified email is at <domain>. If ownership moves to someone outside it, <workspace> goes to Free and its owner can upgrade from here." No upgrade, seats, payment, invoices or cancel boxes; no Free limits anywhere.

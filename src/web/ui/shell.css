@@ -232,7 +232,7 @@ aside.chatp{z-index:56;border-left:1px solid var(--line);background:var(--panel)
 .nwname{gap:var(--s-2xs)}.slugline{font-size:var(--fs-11-5)}
 /* the alert confirm (prototype confirmModal: .modal.tiny, 22 px padding, --t4 bold title, .sub text) */
 /* the confirm sits at the root in the prototype, so it takes the page type even when opened inside a card */
-dialog.cfdlg{font:var(--fs-md)/1.45 Inter,system-ui,sans-serif}
+dialog.cfdlg{font:var(--fs-md)/1.45 Inter,"Inter Fallback",system-ui,sans-serif}
 .cfbox{padding:var(--s-22)}.cft{font-size:var(--fs-lg);font-weight:700}.cfacts{justify-content:flex-end;margin-top:var(--s-xs)}
 .cfacts .btn.danger.solid{font-weight:600;color:var(--on-fill)}
 

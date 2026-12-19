@@ -34,5 +34,5 @@ test("legal 1.19.1: design/legal/terms.md carries the same §6, paragraph for pa
   assert.match(md, /## 6\. Plans and billing\n/);
   for (const b of plans!.body) assert.ok(b.k === "p" && md.includes(b.t), b.k === "p" ? b.t : b.k);
   assert.ok(!md.includes("Free service and future plans"));
-  assert.ok(md.includes("Last updated December 17, 2026"));
+  assert.ok(md.includes("Last updated December 20, 2026")); // 1.21.8: sign-up open (§1)
 });

@@ -95,3 +95,12 @@ export async function setUp(h: H, o: { name?: string; email?: string; password?:
   if (r.status !== 201) throw new Error(`setup failed: ${JSON.stringify(r.json)}`);
   return { b, workspaceId: r.json.workspaceId as string, user: r.json.user };
 }
+
+// a built fonts stylesheet as Vite writes it (assets/fonts-*.css): every Inter weight's latin face, one other subset and
+// the "Inter Fallback" faces (src/server/fonts.ts)
+export const FONTS_CSS = [400, 500, 600, 700, 800].map((w) =>
+  `@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:${w};src:url(/assets/inter-cyrillic-${w}-normal-c${w}.woff2) format("woff2");unicode-range:U+0301,U+0400-045F}` +
+  `@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:${w};src:url(/assets/inter-latin-${w}-normal-h${w}.woff2) format("woff2"),url(/assets/inter-latin-${w}-normal-h${w}.woff) format("woff");unicode-range:U+0000-00FF}`).join("") +
+  `@font-face{font-family:JetBrains Mono;font-weight:500;src:url(/assets/jetbrains-mono-latin-500-normal-j.woff2) format("woff2")}` +
+  `@font-face{font-family:"Inter Fallback";font-style:normal;font-weight:100 500;src:local("Arial");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}` +
+  `@font-face{font-family:"Inter Fallback";font-style:normal;font-weight:600 900;src:local("Arial Bold");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}`;

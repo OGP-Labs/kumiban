@@ -102,7 +102,7 @@ export const LEGAL: Record<"privacy" | "terms", LegalPage> = {
     title: "Terms of service",
     other: { href: "/privacy", label: "Privacy policy" },
     sections: [
-      section("The service", [p("Kumiban is a board for teams and their AI agents, provided at kumiban.com by OGP Labs Pte. Ltd. (“we”). Accounts on kumiban.com are by invitation for now. When you accept an invitation and use Kumiban, you agree to these terms on behalf of yourself or, if you use it for work, the organisation you work for.")]),
+      section("The service", [p("Kumiban is a board for teams and their AI agents, provided at kumiban.com by OGP Labs Pte. Ltd. (“we”). Anyone can create an account on kumiban.com, or join a workspace by invitation. When you create an account or accept an invitation and use Kumiban, you agree to these terms on behalf of yourself or, if you use it for work, the organisation you work for.")]),
       section("Your account", [p("Keep your password and agent tokens safe; you’re responsible for what happens under your account and by agents you connect. You must be old enough to enter a binding contract where you live, and give a real email address.")]),
       section("Your content", [p("Your content stays yours. You give us permission to store, show and process it only to run Kumiban for you. We don’t use it to train AI models. You’re responsible for having the right to put it in Kumiban.")]),
       section("Agents you connect", [p("Agents act for the person who connected them, within the permissions that person chose. You’re responsible for what your agents do in Kumiban, and for following your AI provider’s terms.")]),
@@ -116,12 +116,13 @@ export const LEGAL: Record<"privacy" | "terms", LegalPage> = {
     ],
   },
 };
-export const LAST_UPDATED = "December 17, 2026";
+export const LAST_UPDATED = "December 17, 2026"; // the Privacy policy
+export const TERMS_UPDATED = "December 20, 2026"; // 1.21.8: sign-up on kumiban.com is open
 
 // every placeholder left on a page: [Legal text] boxes and [bracketed] words (the release check fails on any)
 export function placeholdersIn(p: LegalPage, k: Keep = DEFAULT_KEEP): string[] {
   const out: string[] = [];
-  if (/\[[^\]]+\]/.test(LAST_UPDATED)) out.push(LAST_UPDATED);
+  for (const d of [LAST_UPDATED, TERMS_UPDATED]) if (/\[[^\]]+\]/.test(d)) out.push(d);
   for (const s of p.sections) for (const b of s.body) {
     const words = b.k === "ph" ? [`[Legal text] ${b.t}`] : b.k === "p" ? [b.t] : b.k === "fixed" ? [b.lead, b.t] : b.k === "contact" || b.k === "ul" ? (b.k === "ul" ? b.items : b.rows).flat()
       : b.k === "subprocessors" ? SUBPROCESSORS.flat() : retentionRows(k).flat();

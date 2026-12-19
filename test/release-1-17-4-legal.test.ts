@@ -38,8 +38,8 @@ test("legal 1.17.4: no liability cap, governing law, courts or address; company 
   assert.ok(all.includes("OGP Labs Pte. Ltd."));
 });
 
-test("legal 1.17.4: invite-only, contract age, cookies, encrypted secrets, 30 days", () => {
-  assert.ok(all.includes("by invitation for now") && !all.includes("By creating an account"));
+test("legal 1.17.4: sign-up open (1.21.8), contract age, cookies, encrypted secrets, 30 days", () => {
+  assert.ok(all.includes("Anyone can create an account on kumiban.com, or join a workspace by invitation. When you create an account or accept an invitation and use Kumiban,") && !all.includes("by invitation for now") && !all.includes("By creating an account"));
   assert.ok(all.includes("old enough to enter a binding contract where you live") && !all.includes("at least 16"));
   assert.ok(!all.includes("The only cookie") && all.includes("cookie that keeps you signed in") && all.includes("while you connect a service") && all.includes("Cloudflare, which sits in front of the site, may set its own cookies"));
   assert.ok(all.includes("All of these are stored encrypted.") && all.includes("our database host encrypts data at rest") && all.includes("(AES-256-GCM)"));
