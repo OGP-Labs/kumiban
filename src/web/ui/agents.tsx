@@ -29,8 +29,8 @@ import { useLive } from "../integration/live.ts";
 import { agentHref } from "../integration/paths.ts";
 import { useAgentRef } from "../integration/short-routes.tsx";
 import { ago as agoAt } from "./lib/activity-text.ts";
-import { agentBoards, splitSessions } from "./lib/session-rows.ts";
-import { CONNECTED_HINT, CONNECTED_WORD, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, sessCountText, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
+import { agentBoards, splitSessions, subagentOf } from "./lib/session-rows.ts";
+import { CONNECTED_HINT, CONNECTED_WORD, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, sessCountText, sessProject, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
 import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { PushIcon, StDot, StLine } from "./chat.tsx";
@@ -45,7 +45,7 @@ import { putAgentPicture } from "../integration/agents.ts";
 export { sessCount };
 
 export interface Perms { create: boolean; move: boolean; edit: boolean; post: boolean; archive: boolean; lists?: boolean }
-interface Session { id: string; hello?: boolean; checks?: boolean; woken?: boolean; clock?: SessionClock | null; repo: string | null; branch: string | null; task: string | null; cwd: string | null; boardId: string | null; startedAt: string; lastSeenAt: string; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; cards?: { cardId: string; ref: string; title: string }[]; working?: { cardId: string; ref: string; title: string }[] }
+interface Session { id: string; parentId?: string | null; hello?: boolean; checks?: boolean; woken?: boolean; clock?: SessionClock | null; repo: string | null; branch: string | null; task: string | null; cwd: string | null; boardId: string | null; startedAt: string; lastSeenAt: string; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; cards?: { cardId: string; ref: string; title: string }[]; working?: { cardId: string; ref: string; title: string }[] }
 export interface AgentRow {
   id: string; name: string; initials: string; picture: string | null; client: string; clientLabel: string; slug?: string; auth: "token" | "oauth"; status: "pending" | "connected"; paused: boolean; online: boolean; presence?: "live" | "idle" | "offline"; top?: SessionStatus | null;
   owner: { id: string; name: string; initials: string; avatarColor: string } | null; mine: boolean; canManage: boolean; perms: Perms; boardScope: string[]; boardScopeAll: boolean; instructions: string | null; tokenLast4: string | null;
@@ -165,7 +165,9 @@ export function Status({ a }: { a: Pick<AgentRow, "paused" | "status" | "session
 // a session that hasn't said hello shows as Starting, "No repository yet · Shows once it says
 // hello", isn't counted, and drops off after about an hour (the server's shownSession).
 // staff: workspace owners and admins, who get Release on an open session that holds cards
-function SessionRow({ a, s, staff, onChanged }: { a: AgentRow; s: Session; staff?: boolean; onChanged?: () => void }) {
+// 1.21.1 (prototype sessRow, SPEC §11l): a subagent row (`parent` is its open parent session) is indented under it with a
+// dashed rule and "↳ Subagent of <branch>"; the tooltip names the parent's branch and task
+function SessionRow({ a, s, parent, staff, onChanged }: { a: AgentRow; s: Session; parent?: Session; staff?: boolean; onChanged?: () => void }) {
   const { boards } = useBoards();
   const chat = useChat(), toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -185,8 +187,9 @@ function SessionRow({ a, s, staff, onChanged }: { a: AgentRow; s: Session; staff
     setBusy(false);
   };
   const sub = usesListen(a) ? listenSub(s, a.listen) : { text: st === "idle" || st === "ended" ? `last seen ${ago(s.lastSeenAt)}` : "now", not: null };
-  return (<li>
-    <span className="agsst">{conn ? <span className="stline"><StDot st="idle" /><b>{CONNECTED_WORD}</b><span className="sthint">· {CONNECTED_HINT}</span></span> : <StLine st={st} />}<span className="t1 muted">{sub.text}{"push" in sub && sub.push && <PushMark />}{sub.not && <span className="nolisten" title={sub.not.tip}>{sub.not.word}</span>}</span></span>
+  const pb = parent ? (boards ?? []).find((x) => x.id === parent.boardId)?.name : null;
+  return (<li className={parent ? "ssub" : undefined}>
+    <span className="agsst">{parent && <span className="subtag" title={`Started by ${[parent.branch, parent.task].filter(Boolean).join(" · ") || sessProject(pb, parent.repo)}`}>↳ Subagent of {subagentOf(parent, pb)}</span>}{conn ? <span className="stline"><StDot st="idle" /><b>{CONNECTED_WORD}</b><span className="sthint">· {CONNECTED_HINT}</span></span> : <StLine st={st} />}<span className="t1 muted">{sub.text}{"push" in sub && sub.push && <PushMark />}{sub.not && <span className="nolisten" title={sub.not.tip}>{sub.not.word}</span>}</span></span>
     {/* 1.19.1: the prototype's .srow cells (status · board and repository · card · actions), one grid for every row */}
     <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="chip c-n">{b.name}</IdLink> : <span className="t1 muted">No board</span>}
       {/* the repository from hello, branch on hover; "No repository" only while it hasn't said hello */}
@@ -207,11 +210,11 @@ function SessionList({ a, flat, staff, onChanged }: { a: AgentRow; flat?: boolea
   const [showEnded, setShowEnded] = useState(false);
   const [showStart, setShowStart] = useState(false);
   // sessions that haven't said hello fold into "N starting", above "N ended"
-  const { open, ended } = splitSessions(a.sessions.filter(saidHello));
+  const { open, ended, parent } = splitSessions(a.sessions.filter(saidHello));
   const starting = a.sessions.filter((s) => !saidHello(s) && isOpen(s));
   return (<>{!flat && <p className="agshelp t1 muted">A session is one running copy of {a.name}: a window, a restart or a subagent. It has no permissions of its own; the agent’s apply.</p>}
   <ul className={`agss${flat ? " flat" : ""}`} aria-label={`Sessions of ${a.name}`}>
-    {open.map((s) => <SessionRow key={s.id} a={a} s={s} staff={staff} onChanged={onChanged} />)}
+    {open.map((s) => <SessionRow key={s.id} a={a} s={s} parent={parent.get(s)} staff={staff} onChanged={onChanged} />)}
     {starting.length > 0 && <li className="agssend"><button type="button" className="agsn" aria-expanded={showStart} onClick={() => setShowStart((v) => !v)}><StDot st="idle" />{starting.length} starting<Icon n="chev" size={13} /></button><span className="t1 muted">{showStart ? "Hide" : "Show"} sessions that haven’t said hello yet</span></li>}
     {showStart && starting.map((s) => <StartingRow key={s.id} s={s} />)}
     {ended.length > 0 && <li className="agssend"><button type="button" className="agsn" aria-expanded={showEnded} onClick={() => setShowEnded((v) => !v)}><StDot st="ended" />{ended.length} ended<Icon n="chev" size={13} /></button><span className="t1 muted">{showEnded ? "Hide" : "Show"} sessions that closed</span></li>}

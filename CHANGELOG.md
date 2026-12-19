@@ -6,6 +6,19 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.1 — 2026-12-19
+
+Subagent sessions are listed under the session that started them (SPEC §6.2 `hello`, §11l).
+
+- `Agents/MCP` `hello` (MCP and `POST /v1/hello`) takes an optional `parent_session`: the session id a parent session hands its subagent. It is stored only when that session exists, belongs to the same agent in the same workspace, is still open, isn't this session and isn't a subagent of this one; otherwise `hello` still succeeds and the reply has `parent_session_note` saying why it was ignored. An accepted one is echoed as `parent_session`; a later `hello` without it keeps it (`src/server/agents/core.ts`, SPEC §6.2).
+- `Code` Migration `drizzle/0053_release_1_21_1_session_parent.sql`: nullable `agent_sessions.parent_session_id`, foreign key to `agent_sessions.id` `ON DELETE SET NULL`, partial index where it is set (`src/server/db/schema.ts`).
+- `Code` The Agents page and chat session rows carry `parentId` (`routes/agents.ts`, `routes/chat.ts`, both already scoped to the workspace).
+- `Code` Agents page and Manage › Sessions: a subagent sits right under its open parent, indented with the dashed rule and "↳ Subagent of <branch>" (tooltip "Started by <branch · task>"); subagents of one parent by start time (`splitSessions`, `ui/lib/session-rows.ts`; `agents.tsx`). The count adds "· N subagent(s)" (`sessCountText`). A subagent whose parent ended lists and counts as a session of its own.
+- `Code` Chat To picker: a subagent reads "Subagent of <branch>" and is indented (`.tosub`, new `SelectOption.className` in `components/inputs.tsx`; `.tosel .xmenu li.tosub` in `chat.css`); subagents don't make another session add its branch.
+- `Agents/MCP` Instructions (`CARD_LINE`) and `docs/agent-playbook.md` §2: give a subagent your session id too, which it passes to `hello` as `parent_session`. `docs/connect-your-agent.md` says the same.
+- `Docs` The Kumiban bridge can't pass the parent itself: a subagent in the same client shares its parent's connection and MCP carries no subagent identity, so the instruction covers it.
+- `Code` Version 1.21.1.
+
 ## 1.21.0 — 2026-12-19
 
 The design update below, built into the app (SPEC §11l).

@@ -89,7 +89,8 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // `bare` makes the button read as part of a sentence, `heading` and `footer` frame the menu. The button keeps
 // aria-haspopup="listbox"; ↑/↓ move, Enter/Space pick, Esc closes, a typed letter jumps.
 // group: a heading shown above the first option of each run with that group (like an <optgroup>); disabled: shown, not pickable (1.4.0)
-export interface SelectOption<T extends string> { value: T; label: string; sub?: ReactNode; lead?: ReactNode; group?: string; disabled?: boolean }
+// className: extra classes on the option row (1.21.1: the To picker's subagent rows, .tosub)
+export interface SelectOption<T extends string> { value: T; label: string; sub?: ReactNode; lead?: ReactNode; group?: string; disabled?: boolean; className?: string }
 export function Select<T extends string>({ value, options, onChange, label, disabled, small, bare, trigger, heading, footer, className = "", title, invalid, describedBy }: {
   value: T; options: SelectOption<T>[]; onChange: (v: T) => void; label: string; disabled?: boolean; small?: boolean; bare?: boolean
   trigger?: ReactNode; heading?: string; footer?: ReactNode; className?: string; title?: string; invalid?: boolean; describedBy?: string
@@ -136,7 +137,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
           <ul ref={menu} role="listbox" id={id} aria-label={heading ?? label}>
             {options.map((o, i) => (<Fragment key={o.value}>
               {o.group && o.group !== options[i - 1]?.group && <li role="presentation" className="xgrp">{o.group}</li>}
-              <li id={`${id}-${i}`} data-i={i} role="option" aria-selected={o.value === value} aria-disabled={o.disabled || undefined} className={`${i === act ? "act" : ""}${o.disabled ? " off" : ""}`} onMouseEnter={() => setAct(i)} onMouseDown={(e) => { e.preventDefault(); pick(i); }}>
+              <li id={`${id}-${i}`} data-i={i} role="option" aria-selected={o.value === value} aria-disabled={o.disabled || undefined} className={`${i === act ? "act" : ""}${o.disabled ? " off" : ""}${o.className ? ` ${o.className}` : ""}`} onMouseEnter={() => setAct(i)} onMouseDown={(e) => { e.preventDefault(); pick(i); }}>
                 {o.lead}{o.sub ? <span className="xtx"><b>{o.label}</b>{o.sub}</span> : o.label}{o.value === value && <span className="end"><Icon n="check" size={14} /></span>}
               </li>
             </Fragment>))}

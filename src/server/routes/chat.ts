@@ -74,14 +74,14 @@ async function targetsFor(c: C, a: Agent, shared: { id: string; name: string }[]
   const d = c.get("deps"), now = d.now();
   const rows = await d.db.select().from(agentSessions).where(and(eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId), gt(agentSessions.lastSeenAt, new Date(now.getTime() - 24 * 3600e3)))).orderBy(desc(agentSessions.lastSeenAt)).limit(50);
   const sorted = rows.sort((x, y) => Number(isLive(y, now)) - Number(isLive(x, now)) || Number(isOpen(y, now)) - Number(isOpen(x, now)) || y.lastSeenAt.getTime() - x.lastSeenAt.getTime());
-  const out: { sessionId: string; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; live: boolean; state: "live" | "idle" | "ended"; status: SessionStatus; hint: string; checks: boolean; lastSeenAt: string; startedAt: string; label: string; clock: SessionClock }[] = [];
+  const out: { sessionId: string; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; parentId: string | null; live: boolean; state: "live" | "idle" | "ended"; status: SessionStatus; hint: string; checks: boolean; lastSeenAt: string; startedAt: string; label: string; clock: SessionClock }[] = [];
   for (const s of sorted) {
     const b = s.boardId ? shared.find((x) => x.id === s.boardId) : undefined;
     if (!b) continue;
     const live = isLive(s, now), open = isOpen(s, now);
     if (!open && out.some((o) => o.boardId === b.id)) continue;
     const x = sessionNow(s, now, a.listenEvery);
-    out.push({ sessionId: s.id, boardId: b.id, boardName: b.name, repo: s.repo, branch: s.branch, task: s.task, live, state: live ? "live" : open ? "idle" : "ended", status: x.status, hint: x.hint, checks: x.checks, clock: x.clock, lastSeenAt: s.lastSeenAt.toISOString(), startedAt: s.startedAt.toISOString(), label: [b.name, s.branch, s.task].filter(Boolean).join(" · ") });
+    out.push({ sessionId: s.id, boardId: b.id, boardName: b.name, repo: s.repo, branch: s.branch, task: s.task, parentId: s.parentSessionId, live, state: live ? "live" : open ? "idle" : "ended", status: x.status, hint: x.hint, checks: x.checks, clock: x.clock, lastSeenAt: s.lastSeenAt.toISOString(), startedAt: s.startedAt.toISOString(), label: [b.name, s.branch, s.task].filter(Boolean).join(" · ") });
   }
   return out;
 }

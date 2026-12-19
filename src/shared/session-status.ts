@@ -145,15 +145,27 @@ export function notListening(all: StatusIn[], mode: ListenMode | null | undefine
 }
 
 // the main chat header: "Main chat · 2 open sessions" (the dot and word of the busiest follow); null with none open
-export function mainChatLine(ss: StatusIn[]) {
+export function mainChatLine(ss: (StatusIn & KinIn)[]) {
   return ss.some(isOpen) ? `Main chat · ${sessCountText(ss)}` : null;
 }
+// 1.21.1 (SPEC §6.2 hello parent_session, §11l): a subagent is a session whose parent session is in the same list
+// (Agents page rows carry `id`, To picker rows `sessionId`). The caller passes the open sessions, so a subagent whose
+// parent ended reads as a session of its own. Returns child → parent; a loop (two sessions naming each other) keeps
+// one of them on top.
+export interface KinIn { id?: string; sessionId?: string; parentId?: string | null }
+export function parentsOf<T extends KinIn>(ss: T[]): Map<T, T> {
+  const by = new Map(ss.map((s) => [s.id ?? s.sessionId, s] as const)), out = new Map<T, T>();
+  for (const s of ss) { const p = s.parentId ? by.get(s.parentId) : undefined; if (p && p !== s) out.set(s, p); }
+  for (const s of ss) { const seen = new Set<T>([s]); let p = out.get(s); while (p && !seen.has(p)) { seen.add(p); p = out.get(p); } if (p) out.delete(s); }
+  return out;
+}
 // 1.21.0 (SPEC §11l): one count for the Agents page, the session box and the chat header: open sessions that said hello,
-// by status, only the parts that aren't zero ("1 working · 1 listening · 2 idle"); "No open sessions"
-export function sessCountText(all: StatusIn[]) {
-  const ss = all.filter((s) => saidHello(s) && isOpen(s));
+// by status, only the parts that aren't zero ("1 working · 1 listening · 2 idle"); "No open sessions".
+// 1.21.1: subagents are counted apart, at the end ("· 1 subagent")
+export function sessCountText(all: (StatusIn & KinIn)[]) {
+  const open = all.filter((s) => saidHello(s) && isOpen(s)), sub = parentsOf(open), ss = open.filter((s) => !sub.has(s));
   const parts = (["working", "listening", "idle"] as const).map((k) => [k, ss.filter((s) => statusOf(s) === k).length] as const).filter(([, n]) => n > 0);
-  return parts.length ? parts.map(([k, n]) => `${n} ${k}`).join(" · ") : "No open sessions";
+  return parts.length ? parts.map(([k, n]) => `${n} ${k}`).join(" · ") + (sub.size ? ` · ${sub.size} subagent${sub.size === 1 ? "" : "s"}` : "") : "No open sessions";
 }
 
 // the board's session pill: "Lena's agent is working here" for one, "2 agent sessions here" for more, and the counts

@@ -314,7 +314,7 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 .signhow code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em;background:var(--sunk);padding:1px 4px;border-radius:4px}
 
 /* 1.21.0 (prototype .sessbox9): the status column is as wide as its longest status; a subagent row sits under its
-   session, indented, with a dashed rule (the API reports no parent session yet, so no row carries .ssub) */
+   session, indented, with a dashed rule (1.21.1: rows whose parent session is open carry .ssub) */
 .agss .stline{white-space:nowrap}
 .agss>li.ssub{padding-left:78px;border-top-style:dashed}
 .agss>li.ssub .subtag{display:block;font-size:var(--fs-xs,11px);color:var(--mut);white-space:nowrap;margin-bottom:2px}
