@@ -9,6 +9,7 @@ import { harness, setUp } from "./helpers.ts";
 import type { H } from "./helpers.ts";
 import { agentSessions } from "../src/server/db/schema.ts";
 import { PUSH_LINE, chatStatus, restatus } from "../src/shared/session-status.ts";
+import type { SessionClock, SessionStatus } from "../src/shared/session-status.ts";
 
 type Out = { error: string | null; out: any };
 function mcp(h: { app: H["app"] }, token: string) {
@@ -86,12 +87,13 @@ test("hello without parent_session, with an unknown parent, and a restart's hell
 
 test("chat status: a Listening session the plugin wakes reads the push line; others the status text", () => {
   const now = Date.parse("2026-12-19T12:00:00Z"), iso = (ms: number) => new Date(now - ms).toISOString();
-  const pushed = restatus({ clock: { lastSeenAt: iso(10e3), push: "channel", streamSeenAt: iso(5e3), streamedAt: iso(600e3), listenedAt: iso(3600e3) } }, now);
+  type Row = { clock: SessionClock; status?: SessionStatus; woken?: boolean };
+  const pushed = restatus<Row>({ clock: { lastSeenAt: iso(10e3), push: "channel", streamSeenAt: iso(5e3), streamedAt: iso(600e3), listenedAt: iso(3600e3) } }, now);
   assert.equal(pushed.woken, true);
   assert.deepEqual(chatStatus(pushed, now), { text: "Listening", push: true });
   assert.equal(PUSH_LINE, "Woken when something arrives");
   // its stream closed: no longer woken, so no push line
-  const gone = restatus({ clock: { lastSeenAt: iso(10e3), push: "channel", streamSeenAt: iso(200e3), streamedAt: iso(600e3), listenedAt: iso(30e3) } }, now);
+  const gone = restatus<Row>({ clock: { lastSeenAt: iso(10e3), push: "channel", streamSeenAt: iso(200e3), streamedAt: iso(600e3), listenedAt: iso(30e3) } }, now);
   assert.equal(gone.woken, false);
   assert.deepEqual(chatStatus(gone, now), { text: "Listening · Replies at its next check", push: false });
   // a session that checks by polling, and an idle one
