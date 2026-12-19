@@ -6,6 +6,19 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.3 — 2026-12-19
+
+Chat messages go to the session on their board, and only that session is woken (SPEC §6.3a "Which session gets it", §6.3 "Real-time delivery", §11b To picker).
+
+- `Spec` §6.3a: new "Which session gets it" rule for a main-chat message not sent "To" an open session. A message from a board or card goes to an open session on that board (the one working on that card first, else the most recently active); with none open it waits for the next session that starts there, like a decision whose session ended. A message with no board goes to the session the person last chatted with, if still open, else the most recently active open session. A message with a board never goes to a session with no board or on another board. A session picked in To still wins, and the To picker preselects by the same rule. §6.3 `chat` event and "MCP push", and the To picker default (§11b), say the same.
+- `Code` Sending routes the message when it is sent: `routeSession` (new `src/shared/chat-route.ts`, pure) picks the session, `routeChat` reads the open sessions, the cards they hold and the session this person last chatted with (`lastChatted`: the latest main-chat message's replying or taking session) (`src/server/chat.ts`); `POST …/chat/:agentId/messages` stores it as the message's target, so only that session reads it while it is open, and it falls back to its board as before when that session ends (`routes/chat.ts`).
+- `Code` `read_messages` never gives a message with a board to a session with no board or on another board, unless it was sent "To" that session. Before, a session with no repository and no board (for example one that never said hello) could take a message sent from any board (`chatInbox`, `src/server/chat.ts`).
+- `Code` The conversation response carries `lastSessionId`; the To picker preselects with the same rule (the card in view first), shows a viewed board's ended session ("goes to the next session on it") or no To row when that board has no session, and never a session on another board. An open preselected session (Idle included) is sent as the message's session, so what To shows is where it goes (`ui/lib/chat-to.ts`, `ui/chat.tsx`).
+- `Agents/MCP` Wakes: for a chat message, an answer, a comment or a mention, a session's MCP stream is woken only when that session's inbox really has something, and the wake's `kinds` say what it has. Before, a message for one session woke every session of the agent ("1 new in Kumiban: a chat message" with an empty `read_messages`), and a wake could say "an answer to your question" with nothing new. A message waiting for a session on its board wakes no one; a stream that opens with something waiting is woken once, named by what it is (`CHECKED_KINDS`, `inboxKinds` in `agents/push.ts`; `agents/mcp.ts`).
+- `Code` Tests: `test/release-1-21-3-routing.test.ts` (the rule, the To preselection, wake kinds, statuses and end to end delivery and wakes). `release-1-19-1-push-handover`, `release-1-3-0-realtime`, `release-1-2-0`, `integrations` and the notification table follow the new rule (SPEC's generated notification table: a person's chat message now targets a session): the next session reads a waiting board message once it has said hello on that board, and a main-chat message is routed to a session.
+- `Code` Chat To picker: each session row's status dot sits on its title line, as the prototype's `toPop` draws it (`.topop .it` top-aligned, `.topop .livedot` 6px down). Before, the rule targeted `.livedot`, which the app's rows don't use (their dot is `.stdot`), so the dot sat in the middle of the two- or three-line row (`ui/chat.css`).
+- `Code` Version 1.21.3.
+
 ## 1.21.2 — 2026-12-19
 
 Copy card opens the copy, and card ids in text link to the card.

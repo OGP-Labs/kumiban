@@ -13,7 +13,7 @@ const isActive = (x: T) => x.active;
 test("chat To 1.19.1: the default is held across reloads that reorder the sessions", () => {
   const known = new Map<string, T>();
   let held: ToHeld = null;
-  const pick = (targets: T[], to: string | null, viewed: string | null) => { const r = chatTarget({ targets, known, to, viewedBoardId: viewed, held, isActive }); held = r.held; return r.target?.sessionId ?? null; };
+  const pick = (targets: T[], to: string | null, viewed: string | null) => { const r = chatTarget({ targets, known, to, viewedBoardId: viewed, held, isOpen: isActive }); held = r.held; return r.target?.sessionId ?? null; };
   assert.equal(pick([t("kb", "B1"), t("bc", "B2"), t("ps", "B3")], null, null), "kb", "the prototype's default: the first");
   assert.equal(pick([t("bc", "B2"), t("kb", "B1"), t("ps", "B3")], null, null), "kb", "a reload that puts another session first changes nothing");
   assert.equal(pick([t("ps", "B3"), t("bc", "B2")], null, null), "kb", "nor does the session dropping out of the list");
@@ -24,7 +24,7 @@ test("chat To 1.19.1: the default is held across reloads that reorder the sessio
 test("chat To 1.19.1: a picked session stays picked, even once it leaves the list", () => {
   const known = new Map<string, T>();
   let held: ToHeld = null;
-  const pick = (targets: T[], to: string | null, viewed: string | null) => { const r = chatTarget({ targets, known, to, viewedBoardId: viewed, held, isActive }); held = r.held; return r.target?.sessionId ?? null; };
+  const pick = (targets: T[], to: string | null, viewed: string | null) => { const r = chatTarget({ targets, known, to, viewedBoardId: viewed, held, isOpen: isActive }); held = r.held; return r.target?.sessionId ?? null; };
   assert.equal(pick([t("bc", "B2"), t("kb2", "B1", false), t("kb", "B1")], "kb2", "B2"), "kb2");
   assert.equal(pick([t("ps", "B3"), t("bc", "B2"), t("kb", "B1")], "kb2", "B2"), "kb2", "gone from the list: still the one picked (shown as ended)");
   assert.equal(pick([], null, null), null, "nothing to send to");

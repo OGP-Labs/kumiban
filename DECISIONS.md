@@ -714,3 +714,5 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-19 (1.21.1) An invalid `hello` `parent_session` is ignored with `parent_session_note`, not refused, so old clients and stale ids keep working (unlike `resume_session`, which refuses).
 - 2026-12-19 (1.21.1) A subagent whose parent session ended lists and counts as a session of its own (the prototype states no rule; its sample only shows an open parent).
 - 2026-12-19 (1.21.1) `parent_session` may name a session that is itself a subagent (nested rows under it), but not this session or one of its own subagents; a later `hello` without it keeps the stored parent.
+- 2026-12-19 (1.21.3) Several open sessions on a message's board and none working on its card: the most recently active one gets it (the rule names no tie-break); the session last chatted with counts only for a message with no board.
+- 2026-12-19 (1.21.3) Viewing a board with no session at all, the main chat shows no To row and the message waits for that board; the prototype draws no "waits" state, and falling back to another board's session would send it there.

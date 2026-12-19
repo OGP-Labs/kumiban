@@ -137,7 +137,7 @@ test("chat in the main chat and in a session's chat reaches the agent, for the r
   assert.ok(main.status < 300, JSON.stringify(main.json));
   const ev = await events(w, "chat");
   assert.equal(ev.length, 1);
-  assert.equal(ev[0]!.sessionId, null, "main chat: any session");
+  assert.equal(ev[0]!.sessionId, s.id, "main chat, no board: routed to the newest open session (1.21.3)");
   assert.ok(ev[0]!.messageId);
   const toS = await w.owner.post(`/api/workspaces/${w.ws}/chat/${w.agentId}/messages`, { body: "This one is for you", sessionId: s.id });
   assert.ok(toS.status < 300, JSON.stringify(toS.json));

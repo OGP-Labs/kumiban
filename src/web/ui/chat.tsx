@@ -29,7 +29,7 @@ import { chatTarget } from "./lib/chat-to.ts";
 import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
-import { LISTEN_BANNER, STATUS_HINT, STATUS_WORD, endedLine, isActive, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
+import { LISTEN_BANNER, STATUS_HINT, STATUS_WORD, endedLine, isActive, isOpen, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
 import type { ListenMode, SessionClock, SessionStatus, StatusIn } from "../../shared/session-status.ts";
 import type { MemoryProposalView, ProposalView } from "./proposal.tsx";
 import { ago } from "./lib/activity-text.ts";
@@ -55,7 +55,7 @@ interface Msg { id: string; sender: "user" | "agent" | "system"; body: string; a
 interface Target { clock?: SessionClock | null; sessionId: string; parentId?: string | null; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; checks?: boolean; lastSeenAt?: string; startedAt?: string; label: string; cards?: { cardId: string; ref: string; title: string }[] }
 // a session chat's session (GET …/chat/:agentId/sessions/:sid)
 interface SessView { clock?: SessionClock | null; id: string; status: SessionStatus; hint: string; checks?: boolean; woken?: boolean; board: { id: string; name: string; prefix: string } | null; repo: string | null; branch: string | null; task: string | null; lastSeenAt: string; endedAt: string | null; cards: { cardId: string; ref: string; title: string }[] }
-interface Conv { agent: { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; sessions?: (StatusIn & { clock?: SessionClock | null })[]; working: Working | null; lastSeenAt?: string | null; capped?: Capped | null; listen?: { mode: ListenMode; everyMinutes: number } | null; mine?: boolean; slug?: string | null }; messages: Msg[]; more: boolean; boards: { id: string; name: string; prefix: string }[]; targets: Target[]; busy?: { since: string; note: string | null } | null; serverNow?: string; session?: SessView; readOnly?: boolean; canManage?: boolean }
+interface Conv { agent: { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; sessions?: (StatusIn & { clock?: SessionClock | null })[]; working: Working | null; lastSeenAt?: string | null; capped?: Capped | null; listen?: { mode: ListenMode; everyMinutes: number } | null; mine?: boolean; slug?: string | null }; messages: Msg[]; more: boolean; boards: { id: string; name: string; prefix: string }[]; targets: Target[]; lastSessionId?: string | null; busy?: { since: string; note: string | null } | null; serverNow?: string; session?: SessView; readOnly?: boolean; canManage?: boolean }
 interface SessResp { agent: Omit<Conv["agent"], "state" | "working"> & { canManage: boolean }; session: SessView; readOnly: boolean; messages: Msg[]; more: boolean; serverNow: string; boards?: Conv["boards"] }
 // a session chat in the Conversation's shape: no To row (no targets), the shared boards for context and files
 const sessConv = (r: SessResp): Conv => ({ agent: { ...r.agent, state: r.session.status === "ended" ? "offline" : r.session.checks ? "online" : "connected", working: null, lastSeenAt: r.session.lastSeenAt }, messages: r.messages, more: r.more, boards: r.boards ?? (r.session.board ? [r.session.board] : []), targets: [], serverNow: r.serverNow, session: r.session, readOnly: r.readOnly, canManage: r.agent.canManage });
@@ -383,9 +383,10 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const ctx: Viewing | null = viewing && noShare !== `${viewing.type}:${viewing.id}` ? viewing : null;
   const ctxSeen = !!ctx && conv.boards.some((b) => b.id === ctx.boardId);
   const ctxBoard = ctx && ctxSeen ? conv.boards.find((b) => b.id === ctx.boardId) ?? null : null;
-  // prototype chatTo: the session picked, else one on the board you're viewing (live first), else the first; held
-  // until the person picks another or views another board (1.19.1)
-  const toPick = chatTarget({ targets: conv.targets, known: toKnown.current, to, viewedBoardId: ctxBoard?.id ?? null, held: toHeld.current, isActive });
+  // prototype chatTo: the session picked, else the routing rule's (1.21.3, SPEC §6.3a): an open session on the board
+  // you're viewing (that card's first), else the one you last chatted with, else the newest; held until the person
+  // picks another or views another board or card (1.19.1)
+  const toPick = chatTarget({ targets: conv.targets, known: toKnown.current, to, viewedBoardId: ctxBoard?.id ?? null, viewedCardId: ctxBoard && ctx?.type === "card" ? ctx.id : null, lastSessionId: conv.lastSessionId ?? null, held: toHeld.current, isOpen });
   toHeld.current = toPick.held;
   const target = toPick.target && restatus(toPick.target, now);
   const refBoard = refs.find((r) => r.type === "board")?.id ?? null;
@@ -414,7 +415,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
     try {
       const msg = { body, refs: refs.map((r) => ({ type: r.type, id: r.id })), attachmentIds: files.flatMap((f) => (f.att ? [f.att.id] : [])), context: ctx && ctxSeen ? { type: ctx.type, id: ctx.id } : null };
       // a session chat sends to that session only (409 once it has ended); the main chat to the session picked in To
-      await (sessionId ? sendSessionMessage(ws.id, agentId, sessionId, msg) : sendChatMessage(ws.id, agentId, { ...msg, boardId, ...(target && (isActive(target) || target.sessionId === to) ? { sessionId: target.sessionId } : {}) }));
+      await (sessionId ? sendSessionMessage(ws.id, agentId, sessionId, msg) : sendChatMessage(ws.id, agentId, { ...msg, boardId, ...(target && (isOpen(target) || target.sessionId === to) ? { sessionId: target.sessionId } : {}) }));
       await load();
     } catch (e) {
       setConv((c) => c && { ...c, messages: c.messages.filter((m) => m.id !== tmp.id) });

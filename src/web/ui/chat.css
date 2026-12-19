@@ -203,7 +203,9 @@ a.mref:hover{border-color:var(--line-strong)}
 .xsel.tosel>button.in .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xsel.tosel>button.in svg{flex:none;width:12px;height:12px;color:var(--mut)}
 .tosel .xmenu{top:auto;bottom:calc(100% + 6px)}
-.tosel .xmenu li .livedot{margin-top:6px}
+/* prototype .topop .it{align-items:flex-start} and .topop .livedot{margin-top:6px}: the status dot sits on the row's title line (the app's dot is .stdot) */
+.tosel .xmenu li{align-items:flex-start}
+.tosel .xmenu li .stdot{margin-top:6px}
 /* board header pill and the Working badge on cards */
 .bpill{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .bpill i,.wbadge i{width:7px;height:7px;border-radius:50%;background:var(--work);display:inline-block}

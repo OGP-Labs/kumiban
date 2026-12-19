@@ -21,6 +21,15 @@ export function wakeOf(evs: WakeEvent[]): Wake {
   return { event: "wake", seq: seqs.length ? Math.max(...seqs) : null, count: evs.length, kinds, ...(decisions.length ? { decision_ids: decisions } : {}), ...(cards.length ? { card_ids: cards } : {}), hint };
 }
 
+// 1.21.3 (SPEC §6.3 "Real-time delivery"): the kinds a session's inbox (sessionInbox) can show. A stream of a session
+// is woken for one of these only when that session's inbox really has something, and the wake names what it has, so
+// a chat message taken by (or waiting for) another session wakes nothing here and "an answer to your question" means
+// one is waiting. Other kinds (memory, hand-overs, card changes) wake as before.
+export const CHECKED_KINDS = new Set(["chat", "decision.answered", "decision.commented", "mention"]);
+export function inboxKinds(r: { messages: unknown[]; answered: unknown[]; mentions: unknown[]; comments: unknown[] }): string[] {
+  return [r.messages.length ? "chat" : "", r.answered.length ? "decision.answered" : "", r.comments.length ? "decision.commented" : "", r.mentions.length ? "mention" : ""].filter(Boolean);
+}
+
 export interface CoalescerOpts {
   send: (w: Wake) => void;
   now: () => number;

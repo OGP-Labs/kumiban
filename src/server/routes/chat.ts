@@ -18,7 +18,7 @@ import { boardAccess } from "../decisions.ts";
 import { boardsFor } from "../agents/core.ts";
 import type { Agent } from "../agents/core.ts";
 import type { Resolved } from "../chat.ts";
-import { agentKeys, beforeMessage, busyFor, isLive, isOpen, messageBoard, resolveRef, wakeAgent } from "../chat.ts";
+import { agentKeys, beforeMessage, busyFor, isLive, isOpen, lastChatted, messageBoard, resolveRef, routeChat, wakeAgent } from "../chat.ts";
 import { sessionNow } from "../sessions.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import type { Session } from "../agents/core.ts";
@@ -151,6 +151,12 @@ async function sendChat(c: C, m: Viewer, a: Agent, v: Omit<z.infer<typeof msgIn>
     boardId ??= s.boardId;
   }
   boardId = messageBoard(boardId, [context ? cache.get(`${context.type}:${context.id}`) ?? null : null, ...refs]);
+  // 1.21.3 (SPEC §6.3a "Which session gets it"): not sent "To" an open session, it goes to one by the routing rule
+  // (an open session on its board, that card's first; none: it waits for the next one there)
+  if (!thread && !sessionId) {
+    const cardId = context?.type === "card" ? context.id : refs.find((r) => r.card && r.board.id === boardId)?.card?.id ?? null;
+    sessionId = await routeChat(db, { ws: a.workspaceId, agentId: a.id, userId: m.user.id, boardId, cardId, now });
+  }
   const files = v.attachmentIds.length ? await db.select().from(attachments).where(and(inArray(attachments.id, v.attachmentIds), eq(attachments.workspaceId, m.workspaceId), eq(attachments.purpose, "chat"), eq(attachments.uploaderType, "user"), eq(attachments.uploaderId, m.user.id), isNull(attachments.dmMessageId), eq(attachments.status, "ready"))) : [];
   if (files.length !== v.attachmentIds.length) fail(400, "invalid", "A file isn't uploaded yet. Wait for it, then send.", "attachmentIds");
   const msg = await db.transaction(async (tx) => {
@@ -230,6 +236,8 @@ export const chatRoutes = new Hono<AppEnv>()
     const rows = await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.userId, m.user.id), isNull(dmMessages.threadSessionId), cursor ? beforeMessage(m.workspaceId, cursor) : undefined)).orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(100);
     const [info] = await agentsOut(c, m, [a]);
     const shared = await sharedBoards(c, m, a);
+    const targets = (await targetsFor(c, a, shared)).map((t) => ({ ...t, cards: info?.sessions.find((x) => x.id === t.sessionId)?.cards ?? [] }));
+    const last = await lastChatted(db, m.workspaceId, a.id, m.user.id);
     return c.json({
       agent: { id: a.id, name: a.name, initials: a.initials, picture: pictureUrl(a), clientLabel: info?.clientLabel ?? a.client, owner: info?.owner?.name ?? null, ownerId: a.ownerId, lastSeenAt: a.lastSeenAt, state: agentState({ status: a.status, paused: a.paused, online: !!info?.online, presence: info?.presence, capped: info?.capped }, !!info?.checks), listen: info?.listen ?? null, mine: info?.mine ?? false, slug: info?.slug ?? null, working: info?.working ?? null, capped: info?.capped ?? null, sessions: info?.sessions ?? [] },
       messages: await messagesFor(c, m, rows.reverse()), more: rows.length === 100,
@@ -238,7 +246,9 @@ export const chatRoutes = new Hono<AppEnv>()
       serverNow: c.get("deps").now().toISOString(),
       boards: shared.map((b) => ({ id: b.id, name: b.name, prefix: b.prefix })),
       // 1.4.0: each target carries the cards its session holds (the To menu's second line, prototype toPop)
-      targets: (await targetsFor(c, a, shared)).map((t) => ({ ...t, cards: info?.sessions.find((x) => x.id === t.sessionId)?.cards ?? [] })),
+      targets,
+      // 1.21.3: the session this person last chatted with (one of the targets), for the To picker's routing rule
+      lastSessionId: targets.some((t) => t.sessionId === last) ? last : null,
     });
   })
 

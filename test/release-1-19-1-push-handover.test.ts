@@ -54,10 +54,12 @@ async function world() {
   const streamGone = () => h.db.update(agentSessions).set({ streamSeenAt: null }).where(and(eq(agentSessions.id, id), eq(agentSessions.agentId, agentId)));
   return { h, token, id, send, streamGone };
 }
-const fresh = async (h: H, token: string) => { const m = mcp(h, token); await m.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test" } }); return m; };
+// the restarted process: a new session on the same board (1.21.3: a board message never goes to a session with no board,
+// so it reads the message once it has said hello there)
+const fresh = async (h: H, token: string) => { const m = mcp(h, token); await m.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test" } }); const hi = await m.call("hello", { repo: "northwind/payments", branch: "restart", board_id: "PAY", push: "channel" }); assert.equal(hi.error, null); return Object.assign(m, { hello: hi.out as { inbox?: { direct_messages?: { text: string }[] } } }); };
 const texts = (r: { out: { direct_messages: { text: string }[] } }) => r.out.direct_messages.map((x) => x.text);
 
-test("push 1.19.1: To a push session: held while its stream is open; once it closed, a new session (no hello yet) reads it", async () => {
+test("push 1.19.1: To a push session: held while its stream is open; once it closed, the next session on its board reads it", async () => {
   const w = await world();
   assert.equal((await w.send("Look at the screenshot")).status, 201);
   const next = await fresh(w.h, w.token);
@@ -74,11 +76,20 @@ test("push 1.19.1: a stream that opens with a message already waiting is woken a
   const idle = await fresh(w.h, w.token);
   await idle.call("list_my_cards");
   assert.doesNotMatch(await readUntil(await stream(w.h, w.token, idle.sid), /notifications\/message/, 600), /notifications\/message/, "nothing waiting, no wake");
+  // a stream whose session is on the board, opened with a message waiting for that board: woken at once, for a chat
+  // message (1.21.3: the wake names what waits)
+  const watcher = mcp(w.h, w.token);
+  await watcher.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test" } });
+  await watcher.call("list_my_cards");
+  const sid = watcher.sid;
+  await w.h.db.update(agentSessions).set({ boardId: (await w.h.db.select({ b: agentSessions.boardId }).from(agentSessions).where(eq(agentSessions.id, w.id)))[0]!.b }).where(eq(agentSessions.mcpSessionId, sid));
   assert.equal((await w.send("Look at the screenshot")).status, 201);
-  const next = await fresh(w.h, w.token);
-  const got = await readUntil(await stream(w.h, w.token, next.sid), /notifications\/message/, 3000);
+  const got = await readUntil(await stream(w.h, w.token, sid), /notifications\/message/, 3000);
   assert.match(got, /notifications\/resources\/updated/);
-  assert.match(got, /notifications\/message/);
-  assert.deepEqual(texts(await next.call("read_messages")), ["Look at the screenshot"]);
+  assert.match(got, /"kinds":\["chat"\]/);
+  // a session that starts on the board later gets it in its hello reply (1.21.3: never a session with no board)
+  await w.h.db.update(agentSessions).set({ endedAt: w.h.clock.now() }).where(eq(agentSessions.mcpSessionId, sid));
+  const next = await fresh(w.h, w.token);
+  assert.deepEqual((next.hello.inbox?.direct_messages ?? []).map((x) => x.text), ["Look at the screenshot"]);
   await w.h.close();
 });
