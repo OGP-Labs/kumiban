@@ -32,7 +32,7 @@ test("a session that never said hello is shown for about an hour after it was la
   assert.ok(shownSession(s({ quiet: 10 * MIN }), at));
   assert.ok(!shownSession(s({ quiet: NO_HELLO_MS + MIN }), at));
   assert.ok(shownSession(s({ repo: "northwind/api", quiet: 5 * HOUR }), at), "said hello: stays (ended ones fold)");
-  assert.ok(shownSession(s({ boardId: "b1", quiet: 5 * HOUR }), at));
+  assert.ok(!shownSession(s({ boardId: "b1", quiet: 5 * HOUR }), at), "1.21.4: an inferred board alone is not hello");
 });
 
 test("without Mcp-Session-Id, hello takes over the session that hasn't said hello, and repo-less calls join the latest", () => {

@@ -4,10 +4,12 @@
 //   node kumiban.ts            the stdio MCP server (the plugin's MCP server entry)
 //   node kumiban.ts watch      prints one line per wake for this Claude Code process (the plugin's monitor)
 //   node kumiban.ts logout     signs this machine out of KUMIBAN_URL
+//   node kumiban.ts session-start   the plugin's SessionStart hook: notes which conversation this Claude Code process is in
 // KUMIBAN_URL (default https://kumiban.com) picks the Kumiban; KUMIBAN_PUSH=channel|monitor overrides how wakes are
 // delivered; KUMIBAN_CONFIG_DIR moves ~/.config/kumiban. See README.md.
 import readline from "node:readline";
 import { Auth, CredentialStore, configDir, listenLoopback, normBase, openBrowser, pidAlive } from "./lib/auth.ts";
+import { HelloStore, processStart, readConversation, writeConversation } from "./lib/conversation.ts";
 import { Broadcaster, claudePid, ps, pushMode, watch } from "./lib/handoff.ts";
 import { Proxy } from "./lib/proxy.ts";
 import { Remote, type Json } from "./lib/remote.ts";
@@ -46,7 +48,8 @@ async function serve() {
     if (mode === "channel") send({ jsonrpc: "2.0", method: "notifications/claude/channel", params: { content: wakeText(w), meta: wakeMeta(w) } });
     else broadcaster?.send(wakeText(w));
   });
-  const proxy = new Proxy({ remote, mode, send, onWake: (w) => wakes.add(w), log, sleep });
+  const started = processStart(owner);
+  const proxy = new Proxy({ remote, mode, send, onWake: (w) => wakes.add(w), log, sleep, conversation: () => readConversation(dir, owner, started), hellos: new HelloStore(dir, b) });
 
   let ending = false;
   const end = async () => {
@@ -74,13 +77,23 @@ async function main() {
   const cmd = process.argv[2] ?? "serve";
   if (cmd === "serve") return serve();
   if (cmd === "watch") return watch({ configDir: dir, ppid: process.ppid, out: (line) => process.stdout.write(line + "\n") });
+  // prints nothing: a SessionStart hook's output would become part of the conversation
+  if (cmd === "session-start") {
+    let input = "";
+    for await (const chunk of process.stdin) input += String(chunk);
+    try {
+      const id = (JSON.parse(input) as { session_id?: unknown }).session_id;
+      if (typeof id === "string") writeConversation(dir, claudePid(process.ppid), id, pidAlive);
+    } catch { /* never fail a session start */ }
+    return;
+  }
   if (cmd === "logout") {
     const b = base();
     const had = await auth(b).signOut();
     log(had ? `Signed out of ${b} on this machine.` : `Not signed in to ${b} on this machine.`);
     return;
   }
-  log("Usage: kumiban.ts [serve | watch | logout]");
+  log("Usage: kumiban.ts [serve | watch | logout | session-start]");
   process.exit(2);
 }
 

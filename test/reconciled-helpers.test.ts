@@ -11,7 +11,7 @@ import { WS_SLUG_CHARS, WS_SLUG_SHORT, wsSlugProblem } from "../src/shared/ws-sl
 test("item 8: a session without hello shows as Starting and isn't counted", () => {
   assert.equal(hasHello({ repo: null, boardId: null }), false);
   assert.equal(hasHello({ repo: "acme/api", boardId: null }), true);
-  assert.equal(hasHello({ repo: null, boardId: "b1" }), true);
+  assert.equal(hasHello({ repo: null, boardId: "b1" }), false, "1.21.4: a board inferred by set_working is not hello");
   assert.equal(saidHello({ status: "idle", hello: false }), false);
   assert.equal(saidHello({ status: "idle" }), true, "older payloads without the flag count as said");
   assert.equal(sessCount([{ status: "working" }, { status: "idle", hello: false }, { status: "listening", hello: false }]), "1 session · 1 live");

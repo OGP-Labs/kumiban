@@ -12,7 +12,7 @@ import type { DB } from "./db/index.ts";
 import type { ChatRef } from "./db/schema.ts";
 import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, lists, sessionCards, users, workspaceMembers } from "./db/schema.ts";
 import type { Ag, Session } from "./agents/core.ts";
-import { STREAM_GONE_MS } from "./sessions.ts";
+import { STREAM_GONE_MS, hasHello } from "./sessions.ts";
 import { holdsTo } from "../shared/session-status.ts";
 import { routeSession } from "../shared/chat-route.ts";
 import { AgentError, ENDED_MS, boardsFor, sessionState, notPaused, perm } from "./agents/core.ts";
@@ -72,7 +72,8 @@ export async function lastChatted(db: DB | Tx, ws: string, agentId: string, user
 }
 export async function routeChat(db: DB | Tx, o: { ws: string; agentId: string; userId: string; boardId: string | null; cardId: string | null; now: Date }) {
   const ss = await db.select().from(agentSessions).where(and(eq(agentSessions.agentId, o.agentId), eq(agentSessions.workspaceId, o.ws), isNull(agentSessions.endedAt), gt(agentSessions.lastSeenAt, new Date(o.now.getTime() - ENDED_MS))));
-  const open = ss.filter((s) => isOpen(s, o.now));
+  // 1.21.4: never a session that hasn't said hello
+  const open = ss.filter((s) => isOpen(s, o.now) && hasHello(s));
   if (!open.length) return null;
   const held = await db.select({ cardId: sessionCards.cardId, sessionId: sessionCards.sessionId }).from(sessionCards).where(and(eq(sessionCards.workspaceId, o.ws), inArray(sessionCards.sessionId, open.map((s) => s.id))));
   return routeSession(open.map((s) => ({ id: s.id, boardId: s.boardId, cardIds: held.filter((h) => h.sessionId === s.id).map((h) => h.cardId), lastSeenAt: s.lastSeenAt.getTime(), open: true })),
@@ -183,6 +184,8 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
     if (m.threadSessionId) return !!sess && m.threadSessionId === sess.id && (m.createdAt.getTime() > since || !m.fetchedAt);
     // sent "To" an open session: only that one reads it (1.19.1: a push session only while its stream is open)
     if (m.targetSessionId && holds(m.targetSessionId) && sess?.id !== m.targetSessionId) return false;
+    // 1.21.4: a session that hasn't said hello takes no main-chat message (its tool results say to call hello first)
+    if (sess && !hasHello(sess) && !mine(m)) return false;
     // 1.21.3: a message with a board goes only to a session on that board (or the one it was sent "To"); never to a
     // session with no board or on another board. Without a session (a custom agent) it is read as before
     if (sess && m.boardId && m.boardId !== sess.boardId && m.targetSessionId !== sess.id) return false;

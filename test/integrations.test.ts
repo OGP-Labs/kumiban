@@ -220,6 +220,8 @@ test("kumiban://inbox: listed, readable, subscribable, and its stream says when 
   const rpc = mcp(w.h, w.token);
   const init = await rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test" } });
   assert.deepEqual(init.result.capabilities.resources, { subscribe: true, listChanged: false });
+  // 1.21.4: only a session that said hello takes chat messages
+  assert.equal((await rpc("tools/call", { name: "hello", arguments: { repo: "acme/inbox" } })).result.isError, undefined);
   // this client sends no Mcp-Session-Id, so initialize's session and the calls after it are two rows; the later calls'
   // row is the most recently active, which a message with no board is routed to (1.21.3)
   w.h.clock.advance(1000);

@@ -56,6 +56,10 @@ async function liveTarget(db: DB | Tx, e: AgentEventIn) {
 export const endedSessionSql = (now: Date) => sql`exists (select 1 from ${agentSessions} s where s.id = ${agentEvents.sessionId} and (s.ended_at is not null
   or s.last_seen_at <= (case when s.streamed_at is not null then ${new Date(now.getTime() - STREAM_GONE_MS).toISOString()}::timestamptz else ${new Date(now.getTime() - ENDED_MS).toISOString()}::timestamptz end)))`;
 
+// 1.21.4: in SQL, an agent_sessions row is still open by sessionState's quiet rule (ended_at is checked separately):
+// a session that went quiet ended then, though nothing stored it
+const openSql = (now: Date) => sql`${agentSessions.lastSeenAt} > (case when ${agentSessions.streamedAt} is not null then ${new Date(now.getTime() - STREAM_GONE_MS).toISOString()}::timestamptz else ${new Date(now.getTime() - ENDED_MS).toISOString()}::timestamptz end)`;
+
 /* ---------- the callback URL's window (1.5.0, SPEC §6.3 Callback URL) ---------- */
 export const CALLBACK_WINDOW_MS = 30e3;
 export const CALLBACK_PER_HOUR = 60;
@@ -145,7 +149,7 @@ export async function mentionEventsTo(db: DB | Tx, o: { ws: string; agentIds: st
 // the agent re-reads memory with list_memories.
 export async function memoryUpdatedTo(db: DB | Tx, o: { ws: string; memoryId: string; scopes: (string | null)[]; actor: Actor; now: Date }): Promise<AgentEventIn[]> {
   const open = await db.selectDistinct({ a: agentSessions.agentId, s: agentSessions.id, b: agentSessions.boardId }).from(agentSessions).innerJoin(agents, eq(agents.id, agentSessions.agentId))
-    .where(and(eq(agentSessions.workspaceId, o.ws), isNull(agentSessions.endedAt), isNull(agents.removedAt), ...(o.scopes.includes(null) ? [] : [isNotNull(agentSessions.boardId)])));
+    .where(and(eq(agentSessions.workspaceId, o.ws), isNull(agentSessions.endedAt), openSql(o.now), isNull(agents.removedAt), ...(o.scopes.includes(null) ? [] : [isNotNull(agentSessions.boardId)])));
   const boards = new Set(o.scopes.filter((x): x is string => !!x));
   const whole = o.scopes.includes(null) ? new Set(open.map((x) => x.a)) : new Set<string>();
   const out: AgentEventIn[] = [];

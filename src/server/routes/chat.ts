@@ -19,7 +19,7 @@ import { boardsFor } from "../agents/core.ts";
 import type { Agent } from "../agents/core.ts";
 import type { Resolved } from "../chat.ts";
 import { agentKeys, beforeMessage, busyFor, isLive, isOpen, lastChatted, messageBoard, resolveRef, routeChat, wakeAgent } from "../chat.ts";
-import { sessionNow } from "../sessions.ts";
+import { hasHello, sessionNow } from "../sessions.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import type { Session } from "../agents/core.ts";
 import { readNotesFor, sendWake } from "../decisions.ts";
@@ -77,7 +77,8 @@ async function targetsFor(c: C, a: Agent, shared: { id: string; name: string }[]
   const out: { sessionId: string; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; parentId: string | null; live: boolean; state: "live" | "idle" | "ended"; status: SessionStatus; hint: string; checks: boolean; lastSeenAt: string; startedAt: string; label: string; clock: SessionClock }[] = [];
   for (const s of sorted) {
     const b = s.boardId ? shared.find((x) => x.id === s.boardId) : undefined;
-    if (!b) continue;
+    // 1.21.4: a session that hasn't said hello can't take a message, so it isn't offered
+    if (!b || !hasHello(s)) continue;
     const live = isLive(s, now), open = isOpen(s, now);
     if (!open && out.some((o) => o.boardId === b.id)) continue;
     const x = sessionNow(s, now, a.listenEvery);
