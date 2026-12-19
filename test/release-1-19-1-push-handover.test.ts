@@ -82,7 +82,8 @@ test("push 1.19.1: a stream that opens with a message already waiting is woken a
   await watcher.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test" } });
   await watcher.call("list_my_cards");
   const sid = watcher.sid;
-  await w.h.db.update(agentSessions).set({ boardId: (await w.h.db.select({ b: agentSessions.boardId }).from(agentSessions).where(eq(agentSessions.id, w.id)))[0]!.b }).where(eq(agentSessions.mcpSessionId, sid));
+  // 1.21.4: and it has said hello (a repository), or it takes no chat message
+  await w.h.db.update(agentSessions).set({ repo: "acme/watch", boardId: (await w.h.db.select({ b: agentSessions.boardId }).from(agentSessions).where(eq(agentSessions.id, w.id)))[0]!.b }).where(eq(agentSessions.mcpSessionId, sid));
   assert.equal((await w.send("Look at the screenshot")).status, 201);
   const got = await readUntil(await stream(w.h, w.token, sid), /notifications\/message/, 3000);
   assert.match(got, /notifications\/resources\/updated/);

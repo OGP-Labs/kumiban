@@ -16,7 +16,7 @@ Plugin sessions say hello again after a reconnect, and a session that hasn't sai
 - `Code` Sessions that went quiet: their end is worked out from `last_seen_at` and never stored, so the two "not ended" rows were already Ended everywhere except memory events, which still went to every agent with a row whose `ended_at` was empty. `memoryUpdatedTo` now applies the same rule (`src/server/agent-inbox.ts`).
 - `Spec` §6.2 `hello` (what counts as hello, `hello_first`), §6.3 "The bridge" (the bridge's hello again), §6.3a rule 3 (never a session without hello), "Sessions, repositories and boards" (the lazy end applies to every query).
 - `Docs` `bridge/README.md`: the hook, the two new files, and the Claude Code facts they rely on.
-- `Code` Tests: `test/release-1-21-4-rehello.test.ts` (the bridge's hello again after a restart, two conversations in one folder, a conversation known later, a refused resume, the hook's file; the server's note, chat and To for a session without hello, memory events for a quiet session). `reconciled-helpers` and `session-copy` follow the new hello rule.
+- `Code` Tests: `test/release-1-21-4-rehello.test.ts` (the bridge's hello again after a restart, two conversations in one folder, a conversation known later, a refused resume, the hook's file; the server's note, chat and To for a session without hello, memory events for a quiet session). `reconciled-helpers`, `session-copy`, `integrations` (the inbox resource test says hello first) and `release-1-19-1-push-handover` (the woken session has said hello) follow the new hello rule.
 - `Code` Version 1.21.4.
 
 ## 1.21.3 — 2026-12-19
