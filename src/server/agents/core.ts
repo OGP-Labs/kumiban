@@ -332,12 +332,13 @@ async function resumable(ag: Ag, raw: unknown): Promise<Session | null> {
 // 1.21.1 (SPEC §6.2 hello parent_session): a subagent names the session that started it. Only an open session of
 // this agent in this workspace counts; anything else is ignored with a note, never a failed hello, so old clients and
 // stale ids keep working.
-async function parentOf(ag: Ag, raw: unknown): Promise<{ id: string } | { note: string } | null> {
+// 1.21.6: `self` when it names this session: a subagent that shares its parent's connection (hello then keeps the session)
+async function parentOf(ag: Ag, raw: unknown): Promise<{ id: string } | { note: string; self?: true } | null> {
   const r = s(raw, 100).toLowerCase();
   if (!r) return null;
   const ignored = (why: string) => ({ note: `parent_session ignored: ${why}` });
   if (!UUID_RE.test(r)) return ignored("not a session id.");
-  if (r === ag.session!.id) return ignored("it is this session (a subagent that shares its parent's connection is part of that session).");
+  if (r === ag.session!.id) return { ...ignored("it is this session (a subagent that shares its parent's connection is part of that session)."), self: true };
   const [p] = await ag.d.db.select().from(agentSessions).where(and(eq(agentSessions.id, r), eq(agentSessions.workspaceId, ag.agent.workspaceId), eq(agentSessions.agentId, ag.agent.id)));
   if (!p) return ignored("not a session of this agent.");
   if (sessionState(p, ag.d.now()) === "ended") return ignored("that session has ended.");
@@ -352,31 +353,38 @@ export const pushDocsUrl = (sourceUrl: string) => `${sourceUrl.replace(/\/+$/, "
 export const pushHint = (sourceUrl: string) => `For real-time updates instead of the recurring check, install the Kumiban plugin for Claude Code (one more install step): ${pushDocsUrl(sourceUrl)}`;
 const CLAUDE_CODE_RE = /claude[\s_-]?code/i;
 export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?: unknown; task?: unknown; board_id?: unknown; resume_session?: unknown; parent_session?: unknown; push?: "channel" | "monitor" }) {
-  const repo = normRepo(x.repo);
-  need(repo, 400, "repo is required: your git remote (git remote get-url origin) or owner/name.");
+  const asked = normRepo(x.repo);
+  need(asked, 400, "repo is required: your git remote (git remote get-url origin) or owner/name.");
   need(ag.session, 400, "This call has no session.");
   const db = ag.d.db, a = ag.agent, sess = ag.session;
-  const old = await resumable(ag, x.resume_session);
   const parent = await parentOf(ag, x.parent_session);
-  const [linked] = await db.select().from(boards).where(and(eq(boards.workspaceId, a.workspaceId), eq(boards.repo, repo), isNull(boards.deletedAt)));
+  // 1.21.6 (SPEC §6.2 hello parent_session): a subagent sharing its parent's connection says hello on the parent's own
+  // session, often from its worktree; that hello changes nothing, so the session keeps its repository, branch and board
+  const keep = !!parent && "self" in parent && hasHello(sess);
+  const repo = keep ? sess.repo! : asked;
+  const old = keep ? null : await resumable(ag, x.resume_session);
   const visible = await boardsFor(ag);
-  let b: Board | null = linked ? visible.find((v) => v.id === linked.id) ?? null : null;
+  const [linked] = keep ? [] : await db.select().from(boards).where(and(eq(boards.workspaceId, a.workspaceId), eq(boards.repo, repo), isNull(boards.deletedAt)));
+  let b: Board | null = keep ? visible.find((v) => v.id === sess.boardId) ?? null : linked ? visible.find((v) => v.id === linked.id) ?? null : null;
   let from: Session["boardFrom"] = b ? "repo" : null, note = "";
   if (linked && !b) note = `${repo} is linked to a board this agent can't see. Ask your owner to give it access.`;
-  if (x.board_id && !linked) { b = await boardRef(ag, x.board_id); from = "picked"; }
+  if (keep) { /* nothing below changes the session */ }
+  else if (x.board_id && !linked) { b = await boardRef(ag, x.board_id); from = "picked"; }
   else if (x.board_id && b) need(String(x.board_id).toLowerCase() === b.prefix.toLowerCase() || String(x.board_id).toLowerCase() === b.id, 400, `${repo} is linked to ${b.name}. A person can change that in its board settings.`);
   // push: this hello's, else the resumed session's, else what this session said before
-  const firstHello = !hasHello(sess), push = x.push ?? old?.push ?? sess.push ?? null;
-  const set = { repo, branch: s(x.branch, 120) || null, task: s(x.task, 200) || null, cwd: s(x.cwd, 300) || null, boardId: b?.id ?? null, boardFrom: from, endedAt: null, push, listenEvery: ag.agent.listenEvery ?? null, ...(parent && "id" in parent ? { parentSessionId: parent.id } : {}) };
-  await db.update(agentSessions).set(set).where(and(eq(agentSessions.id, sess.id), eq(agentSessions.workspaceId, a.workspaceId)));
-  Object.assign(sess, set);
+  const firstHello = !hasHello(sess), push = keep ? sess.push ?? null : x.push ?? old?.push ?? sess.push ?? null;
+  if (!keep) {
+    const set = { repo, branch: s(x.branch, 120) || null, task: s(x.task, 200) || null, cwd: s(x.cwd, 300) || null, boardId: b?.id ?? null, boardFrom: from, endedAt: null, push, listenEvery: ag.agent.listenEvery ?? null, ...(parent && "id" in parent ? { parentSessionId: parent.id } : {}) };
+    await db.update(agentSessions).set(set).where(and(eq(agentSessions.id, sess.id), eq(agentSessions.workspaceId, a.workspaceId)));
+    Object.assign(sess, set);
+  }
   // the restarted conversation takes its old session's cards, decisions and session chat; the old one ends
   const moved = old ? await resumeSession(db, { agent: a, from: old, to: sess, now: ag.d.now() }) : null;
   await emit(db, { type: "agents", ws: a.workspaceId, agent: a.id });
   // v1.3.0: server time (UTC) and the owner's zone, so the agent writes times for people in theirs
   const [ownerTz] = await db.select({ tz: users.timeZone }).from(users).where(eq(users.id, a.ownerId));
   const out: Record<string, unknown> = { session: sess.id, repo, board: b ? { id: b.prefix, name: b.name } : null, now: ag.d.now().toISOString(), owner_time_zone: ownerTz?.tz ?? null };
-  if (parent) Object.assign(out, "id" in parent ? { parent_session: parent.id } : { parent_session_note: parent.note });
+  if (parent) Object.assign(out, "id" in parent ? { parent_session: parent.id } : { parent_session_note: keep ? `${parent.note} This session keeps its repository, branch and board.` : parent.note });
   if (old && moved) {
     const ks = moved.cards.length ? await db.select({ n: cards.number, p: boards.prefix }).from(cards).innerJoin(boards, eq(boards.id, cards.boardId)).where(and(inArray(cards.id, moved.cards), eq(cards.workspaceId, a.workspaceId))) : [];
     out.resumed = { from_session: old.id, cards: ks.map((k) => `${k.p}-${k.n}`), decisions: moved.decisions, session_messages: moved.messages, note: "Your earlier session ended; its cards, decisions and session chat are this session's now." };

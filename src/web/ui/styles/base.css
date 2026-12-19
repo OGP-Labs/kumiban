@@ -104,6 +104,7 @@ label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-
 /* dialogs */
 /* prototype .scrim + .modal: dark scrim fading in (.18s), the dialog springs up (modalIn .26s) */
 dialog.dlg{border:0;padding:0;border-radius:var(--r-dlg);background:var(--panel);color:var(--ink);box-shadow:var(--sh3);width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);animation:modalIn .26s var(--spring)}
+dialog.dlg:focus,dialog.dlg:focus-visible{outline:none} /* 1.21.6: the dialog takes the focus on open instead of its Close (dialogs.tsx) */
 dialog.dlg::backdrop{background:var(--scrim);animation:fadeIn .18s ease-out}
 dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 48px))}
 .dlgh{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-14) var(--s-22);border-bottom:1px solid var(--line);font-size:var(--fs-12-5);color:var(--mut);flex-wrap:wrap}

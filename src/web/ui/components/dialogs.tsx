@@ -5,6 +5,10 @@ import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
 import { dialogsChanged } from "./toasts.tsx";
 
+const firstFocus = (d: HTMLDialogElement) => {
+  const af = d.querySelector<HTMLElement>("[data-autofocus]"), on = document.activeElement;
+  if (af) af.focus(); else if (on instanceof HTMLElement && on.closest(".dlgh")) d.focus();
+};
 /* ---------- Dialog: native <dialog> (traps focus, Esc closes), focus restored on close ---------- */
 // Esc closes only the top dialog: React passes cancel up its tree, so a dialog opened from another (Edit labels over a
 // card) must not close its parent too
@@ -14,14 +18,16 @@ export function Dialog({ open, onClose, title, children, className = "", label, 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    // showModal focuses the first control (often Close); a field marked data-autofocus takes the focus instead
-    if (open && !d.open) { prev.current = document.activeElement; d.showModal(); d.querySelector<HTMLElement>("[data-autofocus]")?.focus(); dialogsChanged(); }
+    // showModal focuses the first control (often Close); a field marked data-autofocus takes the focus instead.
+    // 1.21.6: when that is the title bar's Close, the dialog itself takes it (Safari ringed Close on every open); Tab
+    // still reaches Close first
+    if (open && !d.open) { prev.current = document.activeElement; d.showModal(); firstFocus(d); dialogsChanged(); }
     if (!open && d.open) { d.close(); if (prev.current instanceof HTMLElement) prev.current.focus(); prev.current = null; dialogsChanged(); }
   }, [open]);
   useEffect(() => dialogsChanged, []); // unmounted: the toasts leave it (toasts.tsx)
   const titleId = useId();
   return (
-    <dialog ref={ref} role={role} className={`dlg ${className}`} aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}
+    <dialog ref={ref} role={role} tabIndex={-1} className={`dlg ${className}`} aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}>
       {open && (<>
         {title && <div className="dlgh"><h2 id={titleId}>{title}</h2><button type="button" className="btn ghost icon end" aria-label="Close" onClick={onClose}><Icon n="x" /></button></div>}

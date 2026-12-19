@@ -6,6 +6,20 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.6 — 2026-12-20
+
+Phone fixes for the chat, the account menu and Settings, and a subagent's hello no longer relabels its parent session (SPEC §6.2 `hello` `parent_session`, §11l).
+
+- `Agents/MCP` Root cause: a subagent that runs in its parent's Claude Code process shares the parent's MCP connection, so its `hello` lands on the parent's own Kumiban session. `parent_session` naming this session was ignored with a note, but the hello still wrote the subagent's `repo`, `branch`, `cwd` and `task` (often its worktree branch) over the parent's, and the chat then said "Now replying from <repo> · <worktree branch>". Such a hello now changes nothing once the session has said hello: the session keeps its repository, branch, cwd, task, board and `push`, the reply describes it as it is, and `parent_session_note` says it kept them (`parentOf`, `hello` in `src/server/agents/core.ts`). A hello without `parent_session`, a session's first hello, and a restart's hello (a new session, with or without `resume_session`) are unchanged.
+- `Spec` §6.2 `hello` `parent_session`: the 1.21.6 sentence above.
+- `Code` Chat To row: a session the Kumiban plugin wakes read "Listening · Replies at its next check" while the Agents page showed the same session as "woken by push". The To row, its options and a session chat's status line now share one helper, `chatStatus` (new, `src/shared/session-status.ts`, with `PUSH_LINE`), on the same recomputed status (`restatus`, `woken`) the Agents page row uses: "Listening · Woken when something arrives" with the bolt (`ChatStatus`, `ui/chat.tsx`). `Spec` §11l "Sessions the Kumiban plugin wakes" names the To row.
+- `Code` Chat messages: "Picked up by …" shows under each of your messages a session picked up, as the prototype's `chatView` draws it; before, only under the last one. The status line ("Sent", "Read", …) stays under the last message only (`ui/chat.tsx`).
+- `Code` Account menu (and the other top-bar menus) on a phone: dragging on the open menu pulled the whole page down (iOS rubber band), which moved the sticky top bar under the fixed menu and showed the page background above the bar, and the pressed row looked selected. While a top-bar menu is open the page no longer overscrolls, and the menu contains its own scrolling (`overscroll-behavior`, `ui/styles/polish.css`).
+- `Code` Settings on a phone: the section nav's group labels and groups shrank and wrapped into a broken two-column grid with items clipped at the right edge. Every nav child now keeps its width (`flex:none`, `width:auto`), so labels and sections sit in one scrolling row, as `design/shared.css` draws it (`ui/settings.css`).
+- `Code` Dialogs with a title bar: the dialog itself takes the focus when it opens instead of its Close button, which Safari drew with the focus ring on every open; Tab still reaches Close first, and a `data-autofocus` control still takes the focus (`components/dialogs.tsx`, `dialog.dlg:focus` in `ui/styles/base.css`).
+- `Code` Tests: `test/release-1-21-6-phone.test.ts` (a subagent's hello on its parent's session from a worktree and from another repository keeps the session; a plain hello, an unknown parent and a restart's hello still set it; `chatStatus` for a woken, a closed-stream, a polling and an idle session). `release-1-8-0` reads the push words from `session-status.ts`.
+- `Code` Version 1.21.6.
+
 ## 1.21.5 — 2026-12-19
 
 A session's board comes only from its repository, `hello` or `set_working` (SPEC "Sessions, repositories and boards", §6.2 `hello` and `set_working`, §6.3a rule 3).

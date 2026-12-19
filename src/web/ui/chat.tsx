@@ -29,7 +29,7 @@ import { chatTarget } from "./lib/chat-to.ts";
 import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
-import { LISTEN_BANNER, STATUS_HINT, STATUS_WORD, endedLine, isActive, isOpen, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
+import { LISTEN_BANNER, PUSH_LINE, STATUS_HINT, STATUS_WORD, chatStatus, endedLine, isActive, isOpen, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
 import type { ListenMode, SessionClock, SessionStatus, StatusIn } from "../../shared/session-status.ts";
 import type { MemoryProposalView, ProposalView } from "./proposal.tsx";
 import { ago } from "./lib/activity-text.ts";
@@ -534,9 +534,10 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
               {m.attachments.length > 0 && <div className="mfiles">{m.attachments.map((f) => <MsgFile key={f.id} f={f} />)}</div>}
               {(m.links?.length ?? 0) > 0 && <AgentLinks links={m.links ?? []} />}
               <div className="mmeta"><time dateTime={m.at} title={new Date(m.at).toLocaleString()}>{time(m.at)}</time>{m.body && <button type="button" className="mcopy" title="Copy" aria-label="Copy message" onClick={() => { void navigator.clipboard?.writeText(m.body).then(() => toast("Copied"), () => {}); }}><Icon n="copy" size={13} /></button>}</div>
-              {m === lastMine && (m.pickedUp && !m.pending
-                ? <div className="mtime mstat pickst" aria-live="polite" title={m.pickedWhere ?? undefined}><Icon n="check" size={12} /><span className="ell">{m.pickedUp}</span></div>
-                : <div className={`mtime mstat${m.pending ? " sending" : ""}`} aria-live="polite">{status(m)}</div>)}
+              {/* 1.21.6 prototype chatView: "Picked up by …" under each of your messages a session picked up; the status only under the last */}
+              {me && m.pickedUp && !m.pending
+                ? <div className="mtime mstat pickst" aria-live={m === lastMine ? "polite" : undefined} title={m.pickedWhere ?? undefined}><Icon n="check" size={12} /><span className="ell">{m.pickedUp}</span></div>
+                : m === lastMine && <div className={`mtime mstat${m.pending ? " sending" : ""}`} aria-live="polite">{status(m)}</div>}
             </div>
           </div>
           {m === lastMine && !m.fetched && !m.handed && !m.pending && Date.now() - Date.parse(m.at) >= 15 * 60e3 && (waited
@@ -567,8 +568,8 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
         ? <div className="ctxauto" title={`${a.name} gets a link to what you're viewing with your message, so it knows what you mean`}><Icon n="eye" size={13} /><span className="ell">{a.name} sees <b>{ctxName}</b></span><button type="button" className="ctxx" aria-label="Don't share what you're viewing" onClick={() => setNoShare(`${ctx.type}:${ctx.id}`)}><Icon n="x" size={12} /></button></div>
         : <div className="ctxauto off" title={`${a.name} has no access to this board, so it isn't shared`}><Icon n="eye" size={13} /><span className="ell">{a.name} can't see {ctxName}</span></div>)
         : <div className="ctxauto off"><Icon n="eye" size={13} /><span className="ell">Not sharing what you're viewing</span><button type="button" className="ctxlink" onClick={() => setNoShare(null)}>Share</button></div>)}
-      {!sess && target && <ToPicker a={a} targets={conv.targets} cur={target} now={conv.serverNow} onPick={(id) => { setTo(id); ta.current?.focus(); }} />}
-      {sess && <div className={`ansline${isActive(sess) ? " live" : ""}`}><StDot st={sess.status} /><span className="ell">{sess.woken && sess.status === "listening" ? <>{statusText(sess.status, { hint: false })} · <span className="pushl"><PushIcon />Woken when something arrives</span></> : statusText(sess.status, { lastSeenAt: sess.lastSeenAt, now: conv.serverNow })}</span></div>}
+      {!sess && target && <ToPicker a={a} targets={conv.targets.map((t) => restatus(t, now))} cur={target} now={conv.serverNow} onPick={(id) => { setTo(id); ta.current?.focus(); }} />}
+      {sess && <div className={`ansline${isActive(sess) ? " live" : ""}`}><StDot st={sess.status} /><span className="ell"><ChatStatus s={sess} now={conv.serverNow} /></span></div>}
       {listenWhy && <ListenHint why={listenWhy} plugin={!!(sess ?? target)?.clock?.push} manage={listenWhy === "off" && a.mine ? agentHref({ slug: a.slug ?? null }) : null} />}
       {needBoard && <div className="filenote" role="note"><Icon n="clip" size={15} /><span className="grow">Files in chat are kept on a board, so people on it can open them. Which board is this about?</span>
         <Select small label="Board for these files" value="" onChange={pickFileBoard} options={[{ value: "", label: "Pick a board" }, ...conv.boards.map((b) => ({ value: b.id, label: b.name }))]} /></div>}
@@ -614,7 +615,8 @@ function ListenHint({ why, plugin, manage }: { why: ListenMode; plugin: boolean;
 function ToPicker({ a, targets, cur, now, onPick }: { a: Conv["agent"]; targets: Target[]; cur: Target; now?: string; onPick: (id: string) => void }) {
   const st = statusOf(cur);
   const next = st !== "ended" ? null : targets.find((t) => isActive(t) && t.boardId === cur.boardId && t.sessionId !== cur.sessionId) ?? null;
-  const note = st !== "ended" ? statusText(st, { lastSeenAt: cur.lastSeenAt, now })
+  // 1.21.6: the session chat's line, so a session the plugin wakes reads as it does on the Agents page
+  const note = st !== "ended" ? <ChatStatus s={cur} now={now} />
     : next ? `Ended · goes to ${next.branch ?? next.repo ?? "an open session"}, ${STATUS_WORD[statusOf(next)].toLowerCase()} on ${cur.boardName}` : `Ended · goes to the next session on ${cur.boardName}`;
   const dot = next ? statusOf(next) : st;
   const ordered = splitSessions(targets);
@@ -626,11 +628,18 @@ function ToPicker({ a, targets, cur, now, onPick }: { a: Conv["agent"]; targets:
         options={[...ordered.open, ...ordered.ended].map((t) => ({
           value: t.sessionId, label: toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,
           // 1.21.0 prototype toPop: the Agents page order; "On PAY-142 · started 10:24", then "Status · last seen … · hint"
-          sub: <><span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span>{statusText(statusOf(t), { lastSeenAt: t.lastSeenAt, now })}</span></>,
+          sub: <><span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span><ChatStatus s={t} now={now} /></span></>,
         }))} />
       <StDot st={dot} /><span className="ell">{note}</span>
     </div>
   );
+}
+
+// one session's status in the chat (shared chatStatus): "Listening · ⚡ Woken when something arrives" for a session the
+// Kumiban plugin wakes, else "Idle · last seen 3 h ago · It reads this when it next checks"
+function ChatStatus({ s, now }: { s: Parameters<typeof chatStatus>[0]; now?: string }) {
+  const c = chatStatus(s, now);
+  return c.push ? <>{c.text} · <span className="pushl"><PushIcon />{PUSH_LINE}</span></> : <>{c.text}</>;
 }
 
 // prototype .mimg (an image, 280 wide) or .mfile (type tile, name, size); the tile is the card's (file-tile.tsx)

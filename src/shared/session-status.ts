@@ -118,6 +118,15 @@ export function statusText(st: SessionStatus, o: { lastSeenAt?: string | null; n
   return `${STATUS_WORD[st]}${seen}${o.hint === false ? "" : ` · ${statusHint(st, o.every)}`}`;
 }
 
+// 1.21.6 (SPEC §11l "Sessions the Kumiban plugin wakes"): a chat's line for one session, the same for the To row and a
+// session chat. A Listening session the plugin wakes (`woken`, the Agents page's "woken by push") reads
+// "Listening · Woken when something arrives" (`push`: the web adds the bolt and PUSH_LINE); others statusText.
+export const PUSH_LINE = "Woken when something arrives";
+export function chatStatus(s: StatusIn & { woken?: boolean; lastSeenAt?: string | null }, now?: number | string): { text: string; push: boolean } {
+  const st = statusOf(s);
+  return s.woken && st === "listening" ? { text: statusText(st, { hint: false }), push: true } : { text: statusText(st, { lastSeenAt: s.lastSeenAt, now }), push: false };
+}
+
 // a session that hasn't said hello shows as Starting and isn't counted
 export const saidHello = (s: StatusIn) => s.hello !== false;
 export const STARTING_LINE = "No repository yet · Shows once it says hello";
