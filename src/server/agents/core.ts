@@ -145,11 +145,14 @@ export async function endSession(d: Deps, a: Agent, key: string) {
   await d.db.update(agentSessions).set({ endedAt: d.now(), closedBy: "client" }).where(and(eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId), eq(agentSessions.mcpSessionId, key)));
   await emit(d.db, { type: "agents", ws: a.workspaceId, agent: a.id });
 }
-async function sessionBoard(ag: Ag, b: Board, from: "picked" | "inferred") {
+// 1.21.5 (SPEC §6 "Sessions, repositories and boards"): a session's board comes only from its repository's linked board,
+// hello board_id, or set_working on a card (this, and only while it has none). Creating, editing, commenting on or
+// copying a card gives no board.
+async function workingBoard(ag: Ag, b: Board) {
   const s = ag.session;
-  if (!s || (s.boardId && from === "inferred")) return;
-  await ag.d.db.update(agentSessions).set({ boardId: b.id, boardFrom: from }).where(and(eq(agentSessions.id, s.id), eq(agentSessions.workspaceId, s.workspaceId)));
-  s.boardId = b.id; s.boardFrom = from;
+  if (!s || s.boardId) return;
+  await ag.d.db.update(agentSessions).set({ boardId: b.id, boardFrom: "working" }).where(and(eq(agentSessions.id, s.id), eq(agentSessions.workspaceId, s.workspaceId)));
+  s.boardId = b.id; s.boardFrom = "working";
 }
 
 /* ---------- what the agent can see ---------- */
@@ -671,7 +674,6 @@ export async function createCard(ag: Ag, x: { board_id?: unknown; list_id?: unkn
     }
     return k;
   });
-  await sessionBoard(ag, b, "inferred");
   // v1.3.0: a pull request link counts as the review stage, here and on every other card it went on
   const wf = prAdded ? await followStage(ag, b, k, "review") : null;
   const others = also.size ? await linkAlso(ag, also) : [];
@@ -824,7 +826,6 @@ export async function updateCard(ag: Ag, x: { card_id?: unknown; move_to_list?: 
     if (added.length) await publish(tx, { type: "card.people_added", ws, actor: { type: "agent", id: a.id }, cardId: k.id, payload: { userIds: added, ref: `${tb.prefix}-${num}` }, now });
   });
   const [k2] = await db.select().from(cards).where(and(eq(cards.id, k.id), eq(cards.workspaceId, ws)));
-  await sessionBoard(ag, eb, "inferred");
   // a pull request link newly in the description means "ready for review" (agent workflow, 1.2.0); so does a pull
   // request link newly added with links (1.3.0: any new one, not only the first; the move is right-only anyway)
   const prNew = x.move_to_list === undefined && !toBoard && ((x.description !== undefined && PR_LINK.test(k2!.description) && !PR_LINK.test(k.description)) || prAdded);
@@ -849,7 +850,6 @@ export async function addComment(ag: Ag, x: { card_id?: unknown; body?: unknown 
     await publish(tx, { type: "comment.created", ws: k.workspaceId, actor: { type: "agent", id: ag.agent.id }, cardId: k.id, commentId: m!.id, now });
     return m!;
   });
-  await sessionBoard(ag, b, "inferred");
   // a GitHub pull request link means "ready for review" (agent workflow, 1.2.0)
   const wf = PR_LINK.test(text) && !k.archivedAt ? await followStage(ag, b, k, "review") : null;
   return { id: m.id, card_id: ref(b, k), body: m.body, at: m.createdAt.toISOString(), ...(wf ? { workflow: wf } : {}), ...(wf?.moved ? await stepsOut(ag, b, k) : {}) };
@@ -885,7 +885,6 @@ export async function copyCard(ag: Ag, x: { card_id?: unknown; board_id?: unknow
     await tx.insert(cardAgents).values({ cardId: m.card.id, agentId: a.id, workspaceId: ws, createdAt: now });
     return m.card;
   });
-  await sessionBoard(ag, tb, "inferred");
   return { ...(await cardFull(ag, made, tb)), copied_from: ref(b0, k0) };
 }
 
@@ -978,7 +977,7 @@ export async function setWorking(ag: Ag, x: { card_id?: unknown; note?: unknown;
   const stage: AgentStage = x.stage === "self_review" || x.stage === "review" ? x.stage : "working";
   const resumed = await holdCard(ag, b, k, note);
   await working(ag, k, note);
-  await sessionBoard(ag, b, "inferred");
+  await workingBoard(ag, b);
   const wf = await followStage(ag, b, k, stage);
   const holding = await heldBy(ag);
   return { ok: true, working: { card_id: ref(b, k), note }, stage, workflow: wf, ...(wf.moved ? await stepsOut(ag, b, k) : {}), ...(holding.length > 1 ? { holding } : {}), ...(resumed ? { resumed } : {}),
