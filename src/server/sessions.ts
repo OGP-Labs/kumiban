@@ -30,11 +30,14 @@ export function stampsOf(calls: { method?: string; name?: string }[]) {
   return { listened: tools.some((c) => c.name === "read_messages"), worked: tools.some((c) => c.name !== "read_messages"), calls: tools.length };
 }
 
-// a session that never called hello (no repository, no board) drops off the Agents page, Manage and their
-// "N sessions · M live" count once it was last seen about an hour ago. Filtered on the server (routes/agents.ts).
+// a session that never called hello drops off the Agents page, Manage and their "N sessions · M live" count once it was
+// last seen about an hour ago. Filtered on the server (routes/agents.ts).
+// 1.21.4: hello is the only call that sets the repository (it requires one), so a session said hello exactly when it
+// has one. A board alone isn't hello: set_working or a card call infers one on a session that never said hello.
+// Such a session gets no main-chat messages and isn't offered in the chat's To picker.
 export const NO_HELLO_MS = 3600e3;
-export const hasHello = (s: { repo: string | null; boardId: string | null }) => !!s.repo || !!s.boardId;
-export const shownSession = (s: { repo: string | null; boardId: string | null; lastSeenAt: Date }, now: Date) =>
+export const hasHello = (s: { repo: string | null; boardId?: string | null }) => !!s.repo;
+export const shownSession = (s: { repo: string | null; lastSeenAt: Date }, now: Date) =>
   hasHello(s) || now.getTime() - s.lastSeenAt.getTime() < NO_HELLO_MS;
 
 // which session row a call from a client that sends no Mcp-Session-Id joins. Before, read_messages and

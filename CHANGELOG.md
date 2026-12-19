@@ -6,6 +6,19 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.4 — 2026-12-19
+
+Plugin sessions say hello again after a reconnect, and a session that hasn't said hello gets no chat (SPEC §6.2 `hello`, §6.3 "The bridge", §6.3a, "Sessions, repositories and boards").
+
+- `Agents/MCP` Root cause: each start of the plugin's MCP server (Claude Code restarting it from `/mcp`, a resumed conversation in a new Claude Code process) opens a new Kumiban MCP session, and the conversation, which said `hello` earlier, doesn't say it again. The new session then worked with no repository and no `push`: a busy plugin session showed Idle with the listen hint, and before 1.21.3 such sessions took board chat messages. The server itself never replaces a session (an unknown `Mcp-Session-Id` reopens its row), so a deploy wasn't a cause.
+- `Agents/MCP` Bridge (plugin 1.6.0): on a new Kumiban session the bridge says the conversation's last hello again before anything else goes to it (`repo`, `branch`, `cwd`, `task`, `board_id`, `push`, and `resume_session` = the previous session, or a plain hello when that is refused), and Claude Code never sees that call (`bridge/lib/proxy.ts`). The plugin's new SessionStart hook (`kumiban.ts session-start`, in `plugin.json`) writes the conversation id to `~/.config/kumiban/run/<Claude Code pid>.conversation`, trusted only when newer than that process; each conversation's last hello is kept in `~/.config/kumiban/hellos/` (hashed name, `0600`, 30 days) (new `bridge/lib/conversation.ts`). A subagent's hello (`parent_session`) isn't kept. Without a known conversation the bridge says nothing, so two conversations in one folder never resume each other's session.
+- `Agents/MCP` Server: hello is a repository (only `hello` sets one); a board inferred by `set_working` no longer counts (`hasHello`, `src/server/sessions.ts`). A session that hasn't said hello takes no main-chat message (`chatInbox`), isn't picked by the routing rule (`routeChat`, `src/server/chat.ts`) and isn't offered in the To picker (`targetsFor`, `routes/chat.ts`); on the Agents page it shows as Starting. Every tool result of such a session, `read_messages` included, carries `hello_first` asking it to call hello (`HELLO_FIRST`, `agents/mcp.ts`).
+- `Code` Sessions that went quiet: their end is worked out from `last_seen_at` and never stored, so the two "not ended" rows were already Ended everywhere except memory events, which still went to every agent with a row whose `ended_at` was empty. `memoryUpdatedTo` now applies the same rule (`src/server/agent-inbox.ts`).
+- `Spec` §6.2 `hello` (what counts as hello, `hello_first`), §6.3 "The bridge" (the bridge's hello again), §6.3a rule 3 (never a session without hello), "Sessions, repositories and boards" (the lazy end applies to every query).
+- `Docs` `bridge/README.md`: the hook, the two new files, and the Claude Code facts they rely on.
+- `Code` Tests: `test/release-1-21-4-rehello.test.ts` (the bridge's hello again after a restart, two conversations in one folder, a conversation known later, a refused resume, the hook's file; the server's note, chat and To for a session without hello, memory events for a quiet session). `reconciled-helpers` and `session-copy` follow the new hello rule.
+- `Code` Version 1.21.4.
+
 ## 1.21.3 — 2026-12-19
 
 Chat messages go to the session on their board, and only that session is woken (SPEC §6.3a "Which session gets it", §6.3 "Real-time delivery", §11b To picker).

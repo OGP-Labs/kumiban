@@ -242,7 +242,7 @@ test("push mode comes from the Claude Code command line, KUMIBAN_PUSH overrides 
   assert.equal(pushMode({ KUMIBAN_PUSH: "monitor" }, "claude --channels plugin:kumiban@kumiban"), "monitor");
 });
 
-const table: Record<number, { ppid: string; args: string }> = { 500: { ppid: "400", args: "/bin/zsh -c node kumiban.ts watch" }, 400: { ppid: "300", args: "claude --channels plugin:kumiban@kumiban" }, 300: { ppid: "1", args: "-zsh" } };
+const table: Record<number, { ppid: string; args: string; lstart?: string }> = { 500: { ppid: "400", args: "/bin/zsh -c node kumiban.ts watch" }, 400: { ppid: "300", args: "claude --channels plugin:kumiban@kumiban" }, 300: { ppid: "1", args: "-zsh" } };
 const look: Ps = (pid, f) => table[pid]?.[f] ?? null;
 
 test("the proxy keys its socket by the Claude Code process, the watcher finds it among its ancestors", () => {

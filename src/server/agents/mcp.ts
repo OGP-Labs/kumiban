@@ -13,7 +13,7 @@ import { and, asc, count, desc, eq, gt, isNull, like, sql } from "drizzle-orm";
 import { agentEvents, agentSessions, dmMessages } from "../db/schema.ts";
 import type { LiveEvent } from "../live.ts";
 import { lastSeq, streamHears } from "../agent-mentions.ts";
-import { ENDED_MS, sessionlessKey, stampsOf } from "../sessions.ts";
+import { ENDED_MS, hasHello, sessionlessKey, stampsOf } from "../sessions.ts";
 import { CHECKED_KINDS, WakeCoalescer, inboxKinds, pushStats } from "./push.ts";
 import type { Wake } from "./push.ts";
 import { streamSSE } from "hono/streaming";
@@ -31,10 +31,14 @@ import { endedSessionSql } from "../agent-inbox.ts";
 // 1.3.3 (SPEC §6.2 "Every tool result"): a session's tool results (not read_messages, which is the inbox itself)
 // carry `inbox` when something new waits for it. 1.5.0: `listen_required` is no longer sent (no session is told to
 // start a recurring check). Plain objects only; a failure here never fails the tool.
+// 1.21.4: a session that hasn't said hello (a reconnect the client didn't follow with hello) is told so on every
+// tool result, since it gets no chat messages until it does
+export const HELLO_FIRST = "This session hasn't called hello, so it gets no chat messages. Call hello first; if this conversation called it before, pass that session id as resume_session.";
 async function withInbox(ag: Ag, tool: string, out: unknown) {
-  if (tool === "read_messages" || !ag.session || !out || typeof out !== "object" || Array.isArray(out)) return out;
+  if (!ag.session || !out || typeof out !== "object" || Array.isArray(out)) return out;
   const extra: Record<string, unknown> = {};
-  try {
+  if (tool !== "hello" && tool !== "start_session" && !hasHello(ag.session)) extra.hello_first = HELLO_FIRST;
+  if (tool !== "read_messages") try {
     const inbox = await toolInbox(ag);
     if (inbox) extra.inbox = inbox;
   } catch (e) { ag.d.reporter?.report(e, { where: "mcp.inbox", tool }); }

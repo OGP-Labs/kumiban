@@ -7,7 +7,8 @@ The plugin runs a small local program, the bridge (`kumiban.ts`). Claude Code st
 - forwards Kumiban's tools, resources, prompts and instructions unchanged from `<Kumiban address>/mcp`;
 - signs in for you in the browser the first time (once per machine, however many sessions are open), and keeps the sign-in fresh;
 - keeps Kumiban's event stream open and turns each wake into one short line, such as "2 new in Kumiban: an answer to your question, a chat message. Call read_messages." The line is built from counts, kinds and ids only, never from what anyone wrote, and comes at most once every 30 seconds;
-- tells Kumiban the session can be woken (`hello` gets `push`), so the session doesn't need a recurring check.
+- tells Kumiban the session can be woken (`hello` gets `push`), so the session doesn't need a recurring check;
+- when Claude Code restarts it, or you resume a conversation, says the conversation's `hello` again on the new Kumiban session (with `resume_session`, so its cards and decisions follow), since Claude won't.
 
 It needs **Node.js 24 or later** on your `PATH` as `node`. It has no npm packages and no build step.
 
@@ -61,6 +62,9 @@ Then restart Claude Code. Your server must be reachable from your machine and al
 - `~/.config/kumiban/run/signin-<hash>.lock`: while one Claude Code session signs in in the browser for an address, other sessions on the machine wait for it instead of opening their own tab. It is removed when the sign-in ends; a lock left by a process that is gone, or older than 10 minutes, is taken over.
 - `~/.config/kumiban/run/<pid>.sock` (folder `0700`, socket `0600`): while Claude Code runs without channels, the socket the bridge hands wakes to the monitor over. It is removed when the session ends.
 
+- `~/.config/kumiban/run/<pid>.conversation` (file `0600`): written by the plugin's SessionStart hook, the id of the conversation that Claude Code process is in, so the bridge knows a restart from a new conversation. Removed once that process is gone.
+- `~/.config/kumiban/hellos/<hash>.json` (file `0600`): per conversation and Kumiban address, the last `hello` (repository, branch, folder, task, board) and the session it opened, so a new session can say it again. Kept 30 days.
+
 Nothing else is written. The bridge sends no telemetry.
 
 ## Sign out
@@ -73,6 +77,7 @@ Nothing else is written. The bridge sends no telemetry.
 - `kumiban.ts` (no argument): the stdio MCP server. Messages from Claude Code go to Kumiban over Streamable HTTP with the `Mcp-Session-Id` Kumiban issued; replies come back unchanged. `initialize` adds the `claude/channel` capability; `hello` gets `push: "channel"` or `"monitor"`. If you haven't signed in within 20 seconds of start, the bridge answers `initialize` itself and tells Claude Code the tool list changed once you have.
 - The event stream (`GET /mcp`) stays open; on a drop it reconnects after 1, 2, 4 … up to 60 seconds and sends `Last-Event-ID`, so Kumiban replays what was missed.
 - `kumiban.ts watch`: the monitor. It walks up its parent processes to the Claude Code process, connects to that process's socket and prints each line it receives.
+- `kumiban.ts session-start`: the plugin's SessionStart hook. It notes the conversation id it gets on stdin and prints nothing. When the bridge's Kumiban session is new and this conversation said `hello` before, the bridge says it again before anything else goes to it; without a known conversation it says nothing, and Kumiban's `hello_first` note asks Claude to.
 - `kumiban.ts logout`: signs this machine out of `KUMIBAN_URL` (default https://kumiban.com).
 
 ## Facts this relies on
@@ -87,5 +92,9 @@ Every Claude Code behaviour the bridge depends on, with where it is documented:
 - A monitor's command runs in a shell in the session's working directory for the whole session; what it prints reaches Claude as notifications; it doesn't start with `-p`; monitor commands get no `${user_config.*}` and no plugin variables in their environment, so the monitor finds the bridge by process ancestry rather than configuration. https://code.claude.com/docs/en/plugins/components.md#monitors
 - A marketplace is `.claude-plugin/marketplace.json` with `name`, `owner` and `plugins` (each `name` and `source`, a relative path from the marketplace root); users run `/plugin marketplace add <owner>/<repo>` and install `<plugin>@<marketplace>`. https://code.claude.com/docs/en/plugin-marketplaces.md
 - Plugin MCP servers register as `plugin:<plugin>:<server>` and their tools as `mcp__plugin_<plugin>_<server>__<tool>`. https://code.claude.com/docs/en/plugins/components.md#mcp-servers
+
+- A plugin's `hooks` field in `plugin.json` takes an inline hooks object (the event map itself); a SessionStart command hook gets JSON on stdin with `session_id` and `source` (`startup`, `resume`, `clear`, `compact`, `fork`); plain-text stdout of a SessionStart hook becomes context, so the hook prints nothing; shell-form hooks run through `sh -c` as a child of Claude Code. https://code.claude.com/docs/en/plugins-reference.md and https://code.claude.com/docs/en/hooks.md
+- `--resume` and `--continue` keep the conversation's session id; `--fork-session` makes a new one. https://code.claude.com/docs/en/cli-reference.md
+- An MCP server isn't told the conversation id (only `CLAUDE_PROJECT_DIR` is set for it); a stdio server that exits is restarted from `/mcp` (Reconnect), or on the next tool call with `-p`. https://code.claude.com/docs/en/mcp.md and https://code.claude.com/docs/en/env-vars.md
 
 Where the documentation is silent: an MCP server isn't told whether Claude Code registered it as a channel, so the bridge reads the Claude Code command line (overridable with `KUMIBAN_PUSH`).

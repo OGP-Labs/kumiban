@@ -15,7 +15,7 @@ export const runDir = (configDir: string) => path.join(configDir, "run");
 export const socketPath = (configDir: string, pid: number) => path.join(runDir(configDir), `${pid}.sock`);
 
 // ps works on macOS and Linux; on anything else the lookups return null and the bridge falls back gracefully
-export type Ps = (pid: number, field: "ppid" | "args") => string | null;
+export type Ps = (pid: number, field: "ppid" | "args" | "lstart") => string | null;
 export const ps: Ps = (pid, field) => {
   try { return execFileSync("ps", ["-ww", "-o", `${field}=`, "-p", String(pid)], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).trim() || null; }
   catch { return null; }
