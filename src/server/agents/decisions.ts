@@ -417,6 +417,7 @@ export async function toolInbox(ag: Ag) {
   return { ...(direct_messages.length ? { direct_messages } : {}), ...(decs.length ? { decisions: decs } : {}), ...(mentions.length ? { mentions } : {}), ...(decision_comments.length ? { decision_comments } : {}), hint: INBOX_HINT };
 }
 
+const NEWS_WINDOW_MS = 3 * 86_400_000;
 export async function readMessages(ag: Ag, x: Record<string, unknown>) {
   const a = ag.agent, db = ag.d.db;
   const sinceRaw = x.since;
@@ -456,10 +457,13 @@ export async function readMessages(ag: Ag, x: Record<string, unknown>) {
     const comments = msgs.filter((m) => m.authorType === "user" && m.createdAt.getTime() > since).map((m) => ({ decision_id: m.decisionId, from: nm.get(`user:${m.authorId}`)?.name ?? "Someone", time_zone: nm.get(`user:${m.authorId}`)?.timeZone ?? null, text: m.body, at: m.createdAt.toISOString() }));
     const taken = await chatInbox(ag, since, { take: true });
     await pickUpChat(who(ag), taken);
-    const proposals = await proposalNews(ag, since);
+    // 1.22.2: with no since (a session's first read), proposal outcomes and decision updates from the last 3 days
+    // only, not the agent's whole history; chat, comments and needs_agent still come in full
+    const newsSince = since || now - NEWS_WINDOW_MS;
+    const proposals = await proposalNews(ag, newsSince);
     // only boards the agent sees now (agentSees): being on a card's agent list doesn't outlive losing the board
     const all = await boardsFor(ag), seen = new Set(all.map((x) => x.id));
-    const news = await inboxNews(ag, since, vis, all);
+    const news = await inboxNews(ag, newsSince, vis, all);
     const waiting = () => decs.filter((d) => d.status === "open" && lastEventBy(d, msgs.filter((m) => m.decisionId === d.id)).by !== "user").map((d) => ({ decision_id: d.id, question: d.title, since: (d.reopenedAt ?? d.createdAt).toISOString() }));
     const fresh = taken.length > 0 || comments.length > 0 || proposals.length > 0 || news.mentions.length > 0 || news.reopened.length > 0 || news.memory.length > 0 || news.updates.length > 0 || needs.length > 0;
     const away = await handedAway(db, a, ag.d.now());

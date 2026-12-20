@@ -183,7 +183,16 @@ export function mcpRoutes(d: Deps) {
             // 1.10.1: also events aimed at this agent's sessions that have ended since, as read_messages reads them
             const missed = await d.db.select({ seq: agentEvents.seq, type: agentEvents.type, sessionId: agentEvents.sessionId, decisionId: agentEvents.decisionId, cardId: agentEvents.cardId, ended: sql<boolean>`${endedSessionSql(d.now())}` })
               .from(agentEvents).where(and(eq(agentEvents.agentId, a.id), eq(agentEvents.workspaceId, a.workspaceId), gt(agentEvents.seq, after))).orderBy(asc(agentEvents.seq)).limit(100);
-            for (const r of missed) if (r.ended || streamHears(r.sessionId, streamSession)) push({ seq: r.seq, event: r.type, decision: r.decisionId, card: r.cardId });
+            // 1.22.2: like live events (1.21.3), the kinds a session's inbox decides (chat, answers, comments, mentions)
+            // wake it only when its own inbox has them now. Before, an event aimed at an ended session woke every
+            // reconnecting stream of the agent, a session on another board or one that never said hello included.
+            let checkedSeq: number | null = null;
+            for (const r of missed) {
+              if (!(r.ended || streamHears(r.sessionId, streamSession))) continue;
+              if (streamSession && CHECKED_KINDS.has(r.type)) { checkedSeq = Math.max(checkedSeq ?? 0, r.seq); continue; }
+              push({ seq: r.seq, event: r.type, decision: r.decisionId, card: r.cardId });
+            }
+            if (checkedSeq !== null) (await checked()).forEach((k, i) => (i ? wake.add({ seq: null, event: k }) : push({ seq: checkedSeq!, event: k })));
             wake.flushNow();
           } else if (await wakeWaiting()) woke = true;
           // 1.10.2: the wait between pings ends when the client closes the stream, so a closed stream stops at once and
