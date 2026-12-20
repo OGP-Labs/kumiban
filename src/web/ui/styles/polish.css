@@ -82,7 +82,9 @@ dialog.keysdlg{max-height:min(720px,calc(100vh - 48px));overflow-y:auto}
   /* 1.21.6: while one is open, a drag on it doesn't pull the page: the top bar stays under the status bar, the menu
      under the top bar (iOS moved the page and the sticky top bar, not the fixed menu, so the menu cut the bar and the
      page background showed above it) */
-  html:has(.top .pop){overscroll-behavior:none}
+  html:has(.top .pop){overscroll-behavior:none;overflow:hidden}
+  /* 1.21.7: and the page doesn't scroll under it: overscroll-behavior only holds a menu that scrolls itself, so a swipe on
+     a short menu scrolled the page behind it; a touch outside closes it (menus.tsx) */
   .top .pop .mi{min-height:44px}
   .btn.icon{min-width:40px;min-height:40px}.btn.sm{min-height:36px}
   .tipbub{max-width:min(260px,calc(100vw - 48px))}

@@ -30,7 +30,7 @@
 .cpload{padding:var(--s-lg) var(--s-xl);margin:0}
 .chatp .cpnone{padding:28px var(--s-xl)}
 .crow{display:flex;gap:var(--s-md);align-items:center;margin:1px var(--s-sm);width:calc(100% - 16px);padding:var(--s-md);border:0;border-radius:var(--r-card);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit;transition:background-color .15s}
-.crow:hover{background:var(--hov)}
+@media (hover:hover){.crow:hover{background:var(--hov)}}
 .crowt{display:flex;flex-direction:column;gap:var(--s-3xs);min-width:0}
 .crowl{justify-content:space-between;min-width:0}
 .crowl b{font-size:var(--fs-md)}

@@ -6,6 +6,18 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.7 — 2026-12-20
+
+Touch fixes from a phone recording: scrolling a list never picks up a card, menus close on a touch outside and hold the page still, and hover looks no longer stick after a tap (SPEC §7.1 Mobile "Touch").
+
+- `Code` Root cause: the board registered dnd-kit's `PointerSensor` (start after 6 px) next to `TouchSensor` (start after a 200 ms press). Phones send pointer events for a finger too, so a vertical swipe that began on a card started the pointer drag after 6 px, before the long press, and moved the card instead of scrolling the list. The sidebar boards had the same pair (5 px, 250 ms), and checklist items had only the pointer sensor. One helper now builds the sensors for all three, `useDragSensors` (new, `ui/lib/drag-sensors.ts`): `MousePenSensor`, a `PointerSensor` whose activator ignores `pointerType: "touch"`, drags a mouse or pen after the same few px; a finger drags only through `TouchSensor` after a 220 ms hold within 6 px (`TOUCH_HOLD`), and a move beyond that is a scroll that cancels the drag; the keyboard sensor is unchanged (`ui/board.tsx`, `ui/boards.tsx`, `ui/card-detail.tsx`, which gains the long press). List names and sidebar board rows had `touch-action:none`, so a swipe on them couldn't scroll; they now use `manipulation`, as cards and checklist items already did (`ui/board.css` `.colh .n`, `ui/shell.css` `.sboard`).
+- `Code` Account menu (and the other top-bar menus) on a phone: a swipe scrolled the page behind the open menu. Menus closed on `mousedown`, which a touch that starts a scroll never sends, and 1.21.6's `overscroll-behavior` only holds a menu that scrolls itself. Menus, the notifications panel, the sidebar board menu and the select menu now close on `pointerdown` outside, so a touch outside closes them as a click does (`components/menus.tsx`, `notifications.tsx`, `boards.tsx`, `components/inputs.tsx`), and the page doesn't scroll while a top-bar menu is open on a phone (`html:has(.top .pop)` `overflow:hidden`, `ui/styles/polish.css`).
+- `Code` Hover on touch: a tap left the hover look on (iOS keeps `:hover` on the last element touched): the card stayed lifted with its done circle showing, and a tapped menu row ("Source code") stayed highlighted. The card lift and done circle, menu rows, sidebar nav rows, Home board tiles and chat rows now take their hover look only inside `@media (hover:hover)`; desktop is unchanged. Links in those rows still drop the underline on hover everywhere (`ui/board.css`, `ui/styles/base.css`, `ui/shell.css`, `ui/chat.css`).
+- `Spec` §7.1 Mobile: a **Touch** line with the rules above.
+- `Code` Checked against the prototype, no change: the phone drawer already has the prototype's scrim (`--scrim-soft`, `.mscrim`), and the prototype draws no loading state for opening a chat and no selection rule for chat lines; those are recorded as design gaps.
+- `Code` Tests: `test/release-1-21-7-touch.test.ts` (the pointer sensor refuses a touch pointer and accepts mouse and pen, still refusing a second button and a non-primary pointer; the long-press values; the three drag areas use the shared sensors; cards, list names, sidebar boards and checklist items keep `touch-action:manipulation`; menus close on `pointerdown` and the page is held under a top-bar menu; the hover looks sit in `@media (hover:hover)`).
+- `Code` Version 1.21.7.
+
 ## 1.21.6 — 2026-12-20
 
 Phone fixes for the chat, the account menu and Settings, and a subagent's hello no longer relabels its parent session (SPEC §6.2 `hello` `parent_session`, §11l).
