@@ -25,7 +25,8 @@ test("chat To 1.19.1: a picked session stays picked, even once it leaves the lis
   const known = new Map<string, T>();
   let held: ToHeld = null;
   const pick = (targets: T[], to: string | null, viewed: string | null) => { const r = chatTarget({ targets, known, to, viewedBoardId: viewed, held, isOpen: isActive }); held = r.held; return r.target?.sessionId ?? null; };
-  assert.equal(pick([t("bc", "B2"), t("kb2", "B1", false), t("kb", "B1")], "kb2", "B2"), "kb2");
-  assert.equal(pick([t("ps", "B3"), t("bc", "B2"), t("kb", "B1")], "kb2", "B2"), "kb2", "gone from the list: still the one picked (shown as ended)");
+  // 1.21.11: with nothing shared (a pick on another board than the one shared is dropped: release-1-21-11 test)
+  assert.equal(pick([t("bc", "B2"), t("kb2", "B1", false), t("kb", "B1")], "kb2", null), "kb2");
+  assert.equal(pick([t("ps", "B3"), t("bc", "B2"), t("kb", "B1")], "kb2", null), "kb2", "gone from the list: still the one picked (shown as ended)");
   assert.equal(pick([], null, null), null, "nothing to send to");
 });

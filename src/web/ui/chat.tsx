@@ -25,7 +25,7 @@ import { AgentLinks, MarkdownText } from "./links.tsx";
 import { useSession } from "../integration/session.ts";
 import { chatGoneLine } from "./lib/legal.ts";
 import { MemoryProposalCard, ProposalCard } from "./proposal.tsx";
-import { chatTarget } from "./lib/chat-to.ts";
+import { chatTarget, pickable } from "./lib/chat-to.ts";
 import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
@@ -396,9 +396,11 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const ctxBoard = ctx && ctxSeen ? conv.boards.find((b) => b.id === ctx.boardId) ?? null : null;
   // prototype chatTo: the session picked, else the routing rule's (1.21.3, SPEC §6.3a): an open session on the board
   // you're viewing (that card's first), else the one you last chatted with, else the newest; held until the person
-  // picks another or views another board or card (1.19.1)
+  // picks another or views another board or card (1.19.1). 1.21.11: while sharing, To offers only that board's sessions
   const toPick = chatTarget({ targets: conv.targets, known: toKnown.current, to, viewedBoardId: ctxBoard?.id ?? null, viewedCardId: ctxBoard && ctx?.type === "card" ? ctx.id : null, lastSessionId: conv.lastSessionId ?? null, held: toHeld.current, isOpen });
   toHeld.current = toPick.held;
+  // 1.21.11: a pick on another board than the one shared is dropped, not kept for later (lib/chat-to.ts)
+  if (to !== null && toPick.to === null) setTo(null);
   const target = toPick.target && restatus(toPick.target, now);
   const refBoard = refs.find((r) => r.type === "board")?.id ?? null;
   // the message goes to the board of the session in the To row (prototype chatBoardId), else the one in view
@@ -579,7 +581,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
         ? <div className="ctxauto" title={`${a.name} gets a link to what you're viewing with your message, so it knows what you mean`}><Icon n="eye" size={13} /><span className="ell">{a.name} sees <b>{ctxName}</b></span><button type="button" className="ctxx" aria-label="Don't share what you're viewing" onClick={() => setNoShare(`${ctx.type}:${ctx.id}`)}><Icon n="x" size={12} /></button></div>
         : <div className="ctxauto off" title={`${a.name} has no access to this board, so it isn't shared`}><Icon n="eye" size={13} /><span className="ell">{a.name} can't see {ctxName}</span></div>)
         : <div className="ctxauto off"><Icon n="eye" size={13} /><span className="ell">Not sharing what you're viewing</span><button type="button" className="ctxlink" onClick={() => setNoShare(null)}>Share</button></div>)}
-      {!sess && target && <ToPicker a={a} targets={conv.targets.map((t) => restatus(t, now))} cur={target} now={conv.serverNow} onPick={(id) => { setTo(id); ta.current?.focus(); }} />}
+      {!sess && target && <ToPicker a={a} targets={conv.targets.map((t) => restatus(t, now))} cur={target} now={conv.serverNow} sharedBoardId={ctxBoard?.id ?? null} onPick={(id) => { setTo(id); ta.current?.focus(); }} />}
       {sess && <div className={`ansline${isActive(sess) ? " live" : ""}`}><StDot st={sess.status} /><span className="ell"><ChatStatus s={sess} now={conv.serverNow} /></span></div>}
       {listenWhy && <ListenHint why={listenWhy} plugin={!!(sess ?? target)?.clock?.push} manage={listenWhy === "off" && a.mine ? agentHref({ slug: a.slug ?? null }) : null} />}
       {needBoard && <div className="filenote" role="note"><Icon n="clip" size={15} /><span className="grow">Files in chat are kept on a board, so people on it can open them. Which board is this about?</span>
@@ -623,7 +625,7 @@ function ListenHint({ why, plugin, manage }: { why: ListenMode; plugin: boolean;
 // ones first, as "<agent> · <project>" with branch and task, and "Live now" / "Ended · last seen 2h". The line beside it
 // says where the message goes. Project = the board linked to the session's repository.
 // v1.3.0: the four statuses and their hints, busiest first.
-function ToPicker({ a, targets, cur, now, onPick }: { a: Conv["agent"]; targets: Target[]; cur: Target; now?: string; onPick: (id: string) => void }) {
+function ToPicker({ a, targets, cur, now, sharedBoardId, onPick }: { a: Conv["agent"]; targets: Target[]; cur: Target; now?: string; sharedBoardId: string | null; onPick: (id: string) => void }) {
   const st = statusOf(cur);
   const next = st !== "ended" ? null : targets.find((t) => isActive(t) && t.boardId === cur.boardId && t.sessionId !== cur.sessionId) ?? null;
   // 1.21.6: the session chat's line, so a session the plugin wakes reads as it does on the Agents page
@@ -638,6 +640,8 @@ function ToPicker({ a, targets, cur, now, onPick }: { a: Conv["agent"]; targets:
         trigger={<><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
         options={[...ordered.open, ...ordered.ended].map((t) => ({
           value: t.sessionId, label: toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,
+          // 1.21.11: while sharing, sessions on other boards are listed but can't be picked (prototype .it[disabled])
+          disabled: !pickable(t, sharedBoardId),
           // 1.21.0 prototype toPop: the Agents page order; "On PAY-142 · started 10:24", then "Status · last seen … · hint"
           sub: <><span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span><ChatStatus s={t} now={now} /></span></>,
         }))} />

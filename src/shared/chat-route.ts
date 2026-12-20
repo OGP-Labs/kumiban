@@ -22,3 +22,8 @@ export function routeSession(all: readonly RouteSession[], m: RouteMessage): str
   const last = m.lastChatted ? open.find((s) => s.id === m.lastChatted) : undefined;
   return (last ?? newest(open))?.id ?? null;
 }
+
+// 1.21.11 (SPEC §6.3a): while the person shares what they're viewing (a board, or a card or decision on one), a message
+// can go "To" only a session on that board; sharing off (no shared board), to any session. The web's To picker
+// disables the rest, and the server refuses a send that breaks it.
+export const toSessionAllowed = (sessionBoardId: string | null, sharedBoardId: string | null) => !sharedBoardId || sessionBoardId === sharedBoardId;
