@@ -84,6 +84,7 @@ Nothing else is written. The bridge sends no telemetry.
 - `kumiban.ts watch`: the monitor. It walks up its parent processes to the Claude Code process, connects to that process's socket and prints each line it receives.
 - `kumiban.ts session-start`: the plugin's SessionStart hook. It notes the conversation id it gets on stdin and prints nothing. When the bridge's Kumiban session is new and this conversation said `hello` before, the bridge says it again before anything else goes to it; without a known conversation it says nothing, and Kumiban's `hello_first` note asks Claude to.
 - `kumiban.ts prompt-check`: the plugin's UserPromptSubmit hook. Prints nothing, unless the bridge left a push-check note for this Claude Code process; then it prints it once as `{"systemMessage": …}`, which Claude Code shows to you and not to Claude.
+- `kumiban.ts inbox --brief`: one line of what is new for an agent's session, for other agents' hooks (Codex, Cursor, Gemini CLI). It reads `GET /api/v1/inbox?peek=1` with `KUMIBAN_TOKEN` (or `~/.config/kumiban/token`, 0600), takes nothing, and prints nothing when nothing is new. Configs: [Hooks for Codex, Cursor and Gemini CLI](../docs/connect-your-agent.md#hooks-for-codex-cursor-and-gemini-cli).
 - `kumiban.ts logout`: signs this machine out of `KUMIBAN_URL` (default https://kumiban.com).
 
 ## Facts this relies on

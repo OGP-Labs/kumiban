@@ -8,8 +8,8 @@ import { uploadLimitMb } from "../billing.ts";
 import { publish } from "../events.ts";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { DB } from "../db/index.ts";
-import type { Ag } from "./core.ts";
-import { AgentError, boardRef, boardsFor, cardRef, notPaused, perm } from "./core.ts";
+import type { Ag, Session } from "./core.ts";
+import { AgentError, boardRef, boardsFor, cardRef, normRepo, notPaused, perm } from "./core.ts";
 import type { Decision } from "../decisions.ts";
 import { decisionCode, nextDecisionNumber, lastEventBy, logDecision, optionLabel, peopleLine, peopleWhoSee, findPerson, names, readDecisionNotifications, unblockItems, sleepUntilWoken, threadOf, decisionKeys, sendWake, wakeDecision } from "../decisions.ts";
 import { checkImageAttachments, cleanImageItem } from "../decision-images.ts";
@@ -19,7 +19,7 @@ import type { AgentEventType, DecisionOption, SessionRef } from "../db/schema.ts
 import { decisionLink } from "../addresses.ts";
 import { wsSlugOf } from "../ws-slugs.ts";
 import { agentFiles, agentLinks, storeFiles } from "./files.ts";
-import { chatForAgent, chatHistory, chatInbox, chatSend } from "../chat.ts";
+import { chatForAgent, chatHistory, chatInbox, chatSend, isOpen } from "../chat.ts";
 import { proposalFor, proposalNews, proposalWait } from "../proposals.ts";
 import { adoptEndedOwn, cardEvents, handedAway, ownedBy, pickUpChat, pickUpDecisions, where } from "../pickup.ts";
 import { boardWorkflow } from "../workflow.ts";
@@ -418,6 +418,37 @@ export async function toolInbox(ag: Ag) {
 }
 
 const NEWS_WINDOW_MS = 3 * 86_400_000;
+// 1.22.5 (SPEC §6.3 "Peek"): what is new, read without taking anything, for a hook or script that runs beside the
+// agent (`kumiban inbox --brief`). The same subset a tool result's `inbox` carries (sessionInbox), with take: false: no
+// chat is claimed or marked read, no decision is picked up, no handled_by and no receipt. With `repo`, it reads as the
+// agent's newest open session that said hello for that repository, so the session's board and session rules apply;
+// without one (or no such session), as a client without sessions, like the REST read_messages. Names, ids and times
+// only: never message text.
+export async function peekInbox(ag: Ag, x: { repo?: string | null }) {
+  const a = ag.agent, db = ag.d.db, now = ag.d.now();
+  if (a.paused) return { count: 0, session: null, paused: true, direct_messages: [], decisions: [], mentions: [], decision_comments: [] };
+  const repo = normRepo(x.repo);
+  let session: Session | null = null;
+  if (repo) {
+    const rows = await db.select().from(agentSessions).where(and(eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId), eq(agentSessions.repo, repo), isNull(agentSessions.endedAt)))
+      .orderBy(desc(agentSessions.lastSeenAt)).limit(10);
+    session = rows.find((r) => isOpen(r, now)) ?? null;
+  }
+  const at: Ag = { ...ag, session };
+  const { messages, answered, mentions, comments } = await sessionInbox(at, { take: false });
+  const ids = [...new Set([...messages.map((m) => m.userId), ...comments.map((m) => m.authorId).filter((v): v is string => !!v)])];
+  const people = ids.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids)) : [];
+  const who = (id: string | null) => people.find((p) => p.id === id)?.name ?? "Someone";
+  const out = {
+    direct_messages: messages.map((m) => ({ id: m.id, from: who(m.userId), at: m.createdAt.toISOString(), ...(m.threadSessionId ? { thread: "session" as const } : {}) })),
+    decisions: answered.map((d) => ({ decision_id: d.id, ref: d.number ? `D-${d.number}` : null, status: d.status })),
+    mentions: mentions.map((m) => ({ event_id: m.event_id, ...("decision_id" in m ? { decision_id: m.decision_id } : {}), ...("card_id" in m ? { card_id: m.card_id } : {}), board: m.board, from: m.from, at: m.at })),
+    decision_comments: comments.map((m) => ({ decision_id: m.decisionId, from: who(m.authorId), at: m.at.toISOString() })),
+  };
+  const count = out.direct_messages.length + out.decisions.length + out.mentions.length + out.decision_comments.length;
+  return { count, session: session?.id ?? null, ...out };
+}
+
 export async function readMessages(ag: Ag, x: Record<string, unknown>) {
   const a = ag.agent, db = ag.d.db;
   const sinceRaw = x.since;

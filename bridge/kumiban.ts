@@ -6,12 +6,16 @@
 //   node kumiban.ts logout     signs this machine out of KUMIBAN_URL
 //   node kumiban.ts session-start   the plugin's SessionStart hook: notes which conversation this Claude Code process is in
 //   node kumiban.ts prompt-check    the plugin's UserPromptSubmit hook: shows the user, once, that wakes aren't arriving
+//   node kumiban.ts inbox --brief [--as <shape>] [--repo <owner/name>]   one line of what's new (KUMIBAN_TOKEN), for
+//                                   other agents' hooks; prints nothing when nothing is new
 // KUMIBAN_URL (default https://kumiban.com) picks the Kumiban; KUMIBAN_PUSH=channel|monitor overrides how wakes are
 // delivered; KUMIBAN_CONFIG_DIR moves ~/.config/kumiban. See README.md.
+import path from "node:path";
 import readline from "node:readline";
 import { Auth, CredentialStore, configDir, listenLoopback, normBase, openBrowser, pidAlive } from "./lib/auth.ts";
 import { HelloStore, processStart, readConversation, writeConversation } from "./lib/conversation.ts";
 import { DeliveryCheck, STUCK_TEXT, removeNote, takeNote, writeNote } from "./lib/delivery.ts";
+import { InboxError, SHAPES, briefLine, gitRemote, peek, shaped, stopAgain, tokenFile, type Shape } from "./lib/inbox.ts";
 import { Broadcaster, claudePid, printMode, ps, pushMode, watch } from "./lib/handoff.ts";
 import { Proxy } from "./lib/proxy.ts";
 import { Remote, type Json } from "./lib/remote.ts";
@@ -83,6 +87,28 @@ async function serve() {
   process.on("SIGINT", () => void end());
 }
 
+// 1.22.5: other agents' hooks (lib/inbox.ts); exit 0 and no output when nothing is new, 1 with a line on stderr on error
+async function inbox(argv: string[]) {
+  const opt = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] ?? null : null; };
+  const shape = (opt("--as") ?? "text") as Shape;
+  if (!SHAPES.includes(shape)) { log(`Kumiban: --as is one of ${SHAPES.join(", ")}`); process.exit(2); }
+  const token = env.KUMIBAN_TOKEN || tokenFile(dir);
+  if (!token) { log(`Kumiban: set KUMIBAN_TOKEN, or save the agent's token in ${path.join(dir, "token")} (connect the agent with a token: Use a token instead).`); process.exit(1); }
+  if (shape === "codex-stop" || shape === "cursor-stop") {
+    let input = "";
+    if (!process.stdin.isTTY) for await (const chunk of process.stdin) input += String(chunk);
+    if (stopAgain(input)) return;
+  }
+  try {
+    const p = await peek({ base: base(), token, repo: opt("--repo") ?? gitRemote(process.cwd()), fetch: (i, init) => fetch(i, init) });
+    const out = shaped(briefLine(p), shape);
+    if (out) process.stdout.write(out + "\n");
+  } catch (e) {
+    log(e instanceof InboxError ? e.message : `Kumiban: can't be reached (${e instanceof Error ? e.message : "error"}).`);
+    process.exit(1);
+  }
+}
+
 async function main() {
   const cmd = process.argv[2] ?? "serve";
   if (cmd === "serve") return serve();
@@ -102,13 +128,14 @@ async function main() {
     try { const out = takeNote(dir, claudePid(process.ppid)); if (out) process.stdout.write(out + "\n"); } catch { /* never fail a prompt */ }
     return;
   }
+  if (cmd === "inbox") return inbox(process.argv.slice(3));
   if (cmd === "logout") {
     const b = base();
     const had = await auth(b).signOut();
     log(had ? `Signed out of ${b} on this machine.` : `Not signed in to ${b} on this machine.`);
     return;
   }
-  log("Usage: kumiban.ts [serve | watch | logout | session-start | prompt-check]");
+  log("Usage: kumiban.ts [serve | watch | logout | session-start | prompt-check | inbox --brief [--as <shape>] [--repo <owner/name>]]");
   process.exit(2);
 }
 
