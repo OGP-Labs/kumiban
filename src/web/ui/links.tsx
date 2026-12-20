@@ -165,9 +165,11 @@ export function AgentLinks({ links }: { links: { title: string; url: string }[] 
 
 // Markdown for comments, decision discussion and chat (same safe renderer as card descriptions: raw HTML is text,
 // no images), with Kumiban links turned into chips; mentions (card comments, prototype mdCmt) marks "@Name" as .men
-export function MarkdownText({ text, mentions = false }: { text: string; mentions?: boolean }) {
+export function MarkdownText({ text, mentions = false, names }: { text: string; mentions?: boolean; names?: string[] }) {
   const refs = useRefLinks();
-  const html = useMemo(() => (mentions ? markMentions(renderMarkdown(text, refs)) : renderMarkdown(text, refs)), [text, mentions, refs]);
+  const key = names?.join("\n") ?? "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `names`
+  const html = useMemo(() => (mentions ? markMentions(renderMarkdown(text, refs), names) : renderMarkdown(text, refs)), [text, mentions, refs, key]);
   const ref = useRef<HTMLDivElement>(null);
   useLinkChips(ref, html);
   return <div ref={ref} className="md mdc" onClick={useRefClick()} dangerouslySetInnerHTML={{ __html: html }} />;

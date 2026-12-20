@@ -358,7 +358,7 @@ async function inboxNews(ag: Ag, since: number, vis: { id: string; prefix: strin
     }
     const text = (r.decisionId ? dm : cm).find((x) => x.id === r.commentId)?.body;
     if (text === undefined) continue; // the comment was deleted
-    mentions.push({ event_id: r.id, ...(dec ? { decision_id: dec.id } : {}), ...(cardRef ? { card_id: cardRef } : {}), board: any.get(board) ?? null, from: by, time_zone: nm.get(`${r.actorType}:${r.actorId}`)?.timeZone ?? null, text, at, hint: dec ? "reply on the decision with send_message {decision_id} if it's yours, else read it with get_decision" : "reply with add_comment on the card" });
+    mentions.push({ event_id: r.id, ...(dec ? { decision_id: dec.id } : {}), ...(cardRef ? { card_id: cardRef } : {}), board: any.get(board) ?? null, from: by, time_zone: nm.get(`${r.actorType}:${r.actorId}`)?.timeZone ?? null, text, at, hint: dec ? "reply on the decision with send_message {decision_id} if it's yours, else read it with get_decision" : r.actorType === "user" ? `reply with add_comment on the card, starting with @${by} so they're notified` : "reply with add_comment on the card" });
   }
   return { mentions, reopened, memory, updates };
 }

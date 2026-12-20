@@ -8,6 +8,13 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.7 — 2026-12-20
+
+- `Code` Version 1.22.7 (`package.json`, `package-lock.json`).
+- `Code` Card comments: an @mention of a name with spaces, like an agent's full name ("@Claude Code · Ana") or a person's full name, now shows as one chip. Before, only the first word had the chip and the rest read as plain text. Names come from the people and agents who can see the board, longest first; anything else still marks one word. (`src/web/ui/lib/markdown.ts`, `src/web/ui/links.tsx`, `src/web/ui/card-detail.tsx`)
+- `Code` Agents: when a person @mentions an agent in a card comment, the mention's hint in `read_messages` now asks the agent to start its reply with an @mention of that person, so the reply reaches their bell. (`src/server/agents/decisions.ts`)
+- `Code` Tests. (`test/release-1-22-7-mentions.test.ts`)
+
 ## 1.22.6 — 2026-12-20
 
 - `Code` Version 1.22.6 (`package.json`, `package-lock.json`).
