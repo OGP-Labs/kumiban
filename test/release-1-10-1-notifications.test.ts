@@ -151,19 +151,20 @@ test("MCP stream: a Last-Event-ID replay includes events aimed at the agent's se
   await w.h.close();
 });
 
-test("MCP stream (1.22.2): a replayed event of an ended session doesn't wake a session that never said hello", async () => {
+test("MCP stream (1.22.2): a replayed chat message of an ended session doesn't wake a session that never said hello", async () => {
   const w = await world();
   const s1 = await session(w.h, w.robo.token);
-  await ok(s1.call("set_working", { card_id: w.card.ref }));
   const bare = mcp(w.h, w.robo.token);
   await bare.rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "test" } });
   w.h.clock.advance(1000);
-  assert.equal((await w.lena.post(`/api/cards/${w.card.id}/comments`, { body: "@Robo · Lena look" })).status, 201);
-  const [ev] = await w.h.db.select().from(agentEvents).where(and(eq(agentEvents.agentId, w.robo.id), eq(agentEvents.type, "mention")));
+  const sent = await w.lena.post(`/api/workspaces/${w.ws}/chat/${w.robo.id}/messages`, { body: "for the payments session", sessionId: s1.id, boardId: w.boardId });
+  assert.equal(sent.status, 201, JSON.stringify(sent.json));
+  const [ev] = await w.h.db.select().from(agentEvents).where(and(eq(agentEvents.agentId, w.robo.id), eq(agentEvents.type, "chat")));
+  assert.equal(ev?.sessionId, s1.id);
   await w.h.db.update(agentSessions).set({ endedAt: w.h.clock.now() }).where(eq(agentSessions.id, s1.id));
-  const mention = /"kinds":\[[^\]]*"mention"/;
-  // before 1.22.2 every reconnecting stream got it; a session with nothing in its own inbox now stays quiet
-  assert.doesNotMatch(await readUntil(await stream(w.h.app, w.robo.token, bare.sid, String(ev!.seq - 1)), mention, 1500), mention);
+  const chat = /"kinds":\[[^\]]*"chat"/;
+  // before 1.22.2 every reconnecting stream of the agent got it; one with nothing in its own inbox now stays quiet
+  assert.doesNotMatch(await readUntil(await stream(w.h.app, w.robo.token, bare.sid, String(ev!.seq - 1)), chat, 1500), chat);
   await w.h.close();
 });
 
