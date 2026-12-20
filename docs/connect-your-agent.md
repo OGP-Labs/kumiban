@@ -163,6 +163,8 @@ Claude Code can be **woken** when something arrives for the agent (an answer, a 
 4. Start Claude Code. The first time, the browser opens Kumiban's **Allow** page; no token to copy.
 5. To be woken by a **channel** (straight into the session), start it with `claude --dangerously-load-development-channels plugin:kumiban@kumiban` while channels are a research preview. Without that flag the plugin's **monitor** delivers the wake as a line in the session instead.
 
+The monitor needs **Claude Code 2.1.129 or later** (plugin monitors came in 2.1.105 and are read from `experimental.monitors` from 2.1.129, per the Claude Code changelog). If wakes go unanswered (two in a row with no tool call within 5 minutes each), Claude Code shows once, above your next prompt: "Kumiban: push isn't reaching this session …". Update Claude Code and restart it; an older or not-yet-restarted Claude Code can run the Kumiban watcher as a background shell, where its lines go to a log and never wake the session.
+
 Each wake is one line, at most every 30 seconds, built from counts and kinds only ("2 new in Kumiban: an answer to your question, a chat message. Call read_messages."); the agent then calls `read_messages`. Self-hosted: see [Your own Kumiban server](#your-own-kumiban-server). What is stored where, signing out and how it works: [`bridge/README.md`](../bridge/README.md).
 
 ### Signed out?

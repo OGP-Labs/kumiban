@@ -735,3 +735,5 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-20 (1.22.0 card features) The preview's "Archived" line names whoever wrote the card's latest card_archived activity; older rows without one show only the date.
 - 2026-12-20 (1.22.0 card features) Card previews are cached in the tab for a minute; a link's dashed/muted state can lag a change by that long.
 - 2026-12-20 (1.22.0 card features) A uuid or malformed /card/ address stays "Page not found"; only a well-formed id that doesn't resolve opens Card not found.
+- 2026-12-20 (1.22.5) No Claude Code mod is needed while the plugin's monitor wakes sessions; a mod would duplicate it.
+- 2026-12-20 (1.22.5) The bridge counts a wake as not delivered when Claude makes no tool call within 5 minutes of it, and tells the user after 2 in a row, once per bridge. Claude Code tells a monitor nothing that marks it as a monitor rather than a background shell, so the bridge uses the one thing it sees: tool calls. A session held at a permission prompt for that long can trip it; the message names the cause rather than asserting it.

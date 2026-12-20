@@ -26,6 +26,8 @@ export interface ProxyDeps {
   mode: PushMode;
   send(msg: Json): void; // to Claude Code (stdout)
   onWake(w: Wake): void;
+  // 1.22.5: Claude called a tool (delivery.ts: a woken session answers its wake with one)
+  onToolCall?(): void;
   log(line: string): void;
   sleep(ms: number): Promise<void>;
   initWaitMs?: number;
@@ -188,6 +190,7 @@ export class Proxy {
       if (this.remoteUp) this.d.remote.post({ jsonrpc: "2.0", method }).catch(() => {}); // else connect() sends it
       return;
     }
+    if (method === "tools/call") this.d.onToolCall?.();
     try {
       await this.connect();
       if (this.answeredLocally) this.announce();

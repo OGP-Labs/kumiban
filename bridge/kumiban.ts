@@ -5,12 +5,14 @@
 //   node kumiban.ts watch      prints one line per wake for this Claude Code process (the plugin's monitor)
 //   node kumiban.ts logout     signs this machine out of KUMIBAN_URL
 //   node kumiban.ts session-start   the plugin's SessionStart hook: notes which conversation this Claude Code process is in
+//   node kumiban.ts prompt-check    the plugin's UserPromptSubmit hook: shows the user, once, that wakes aren't arriving
 // KUMIBAN_URL (default https://kumiban.com) picks the Kumiban; KUMIBAN_PUSH=channel|monitor overrides how wakes are
 // delivered; KUMIBAN_CONFIG_DIR moves ~/.config/kumiban. See README.md.
 import readline from "node:readline";
 import { Auth, CredentialStore, configDir, listenLoopback, normBase, openBrowser, pidAlive } from "./lib/auth.ts";
 import { HelloStore, processStart, readConversation, writeConversation } from "./lib/conversation.ts";
-import { Broadcaster, claudePid, ps, pushMode, watch } from "./lib/handoff.ts";
+import { DeliveryCheck, STUCK_TEXT, removeNote, takeNote, writeNote } from "./lib/delivery.ts";
+import { Broadcaster, claudePid, printMode, ps, pushMode, watch } from "./lib/handoff.ts";
 import { Proxy } from "./lib/proxy.ts";
 import { Remote, type Json } from "./lib/remote.ts";
 import { Coalescer, wakeMeta, wakeText } from "./lib/wake.ts";
@@ -37,25 +39,33 @@ async function serve() {
   const a = auth(b);
   const remote = new Remote(b, { fetch: (i, init) => fetch(i, init), auth: a, sleep, now: () => Date.now(), log });
   const owner = claudePid(process.ppid);
-  const mode = pushMode(env, ps(owner, "args"));
+  const args = ps(owner, "args");
+  const mode = pushMode(env, args);
   let broadcaster: Broadcaster | null = null;
   if (mode === "monitor") {
     try { broadcaster = new Broadcaster(dir, owner); await broadcaster.listen(); }
     catch (e) { log(`Kumiban: no monitor hand-off (${e instanceof Error ? e.message : "error"}); wakes won't reach this session.`); broadcaster = null; }
   }
   const send = (m: Json) => { process.stdout.write(JSON.stringify(m) + "\n"); };
+  // 1.22.5: wakes the watcher should have turned into notifications but that no tool call followed (delivery.ts)
+  const check = mode === "monitor" && !printMode(args) ? new DeliveryCheck(() => {
+    log(STUCK_TEXT);
+    try { writeNote(dir, owner); } catch { /* the log line still says it */ }
+  }) : null;
   const wakes = new Coalescer((w) => {
     if (mode === "channel") send({ jsonrpc: "2.0", method: "notifications/claude/channel", params: { content: wakeText(w), meta: wakeMeta(w) } });
-    else broadcaster?.send(wakeText(w));
+    else { broadcaster?.send(wakeText(w)); check?.wakeSent(); }
   });
   const started = processStart(owner);
-  const proxy = new Proxy({ remote, mode, send, onWake: (w) => wakes.add(w), log, sleep, conversation: () => readConversation(dir, owner, started), hellos: new HelloStore(dir, b) });
+  const proxy = new Proxy({ remote, mode, send, onWake: (w) => wakes.add(w), onToolCall: () => check?.toolCall(), log, sleep, conversation: () => readConversation(dir, owner, started), hellos: new HelloStore(dir, b) });
 
   let ending = false;
   const end = async () => {
     if (ending) return;
     ending = true;
     wakes.stop();
+    check?.stop();
+    if (check?.stuck) removeNote(dir, owner);
     broadcaster?.close();
     await Promise.race([proxy.close(), sleep(3e3)]);
     process.exit(0);
@@ -87,13 +97,18 @@ async function main() {
     } catch { /* never fail a session start */ }
     return;
   }
+  // prints the note as hook JSON once, or nothing
+  if (cmd === "prompt-check") {
+    try { const out = takeNote(dir, claudePid(process.ppid)); if (out) process.stdout.write(out + "\n"); } catch { /* never fail a prompt */ }
+    return;
+  }
   if (cmd === "logout") {
     const b = base();
     const had = await auth(b).signOut();
     log(had ? `Signed out of ${b} on this machine.` : `Not signed in to ${b} on this machine.`);
     return;
   }
-  log("Usage: kumiban.ts [serve | watch | logout | session-start]");
+  log("Usage: kumiban.ts [serve | watch | logout | session-start | prompt-check]");
   process.exit(2);
 }
 

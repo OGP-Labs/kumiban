@@ -8,6 +8,14 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.5 — 2026-12-20
+
+- `Code` The Claude Code plugin tells the user when its wakes aren't reaching the session. Without channels, the plugin's monitor prints each wake and Claude Code turns the line into a notification; a Claude Code version without plugin monitors, or one that runs the watcher as a background shell, keeps the lines in a log and the session is never woken. Claude Code gives no signal that tells the two apart, so the bridge watches tool calls: when 2 wakes in a row get no tool call within 5 minutes each, it writes one line to the MCP log and leaves a note that the plugin's new UserPromptSubmit hook (`kumiban.ts prompt-check`) shows once, the next time the user types: push isn't reaching this session; update Claude Code and restart it. Not in `claude -p`, which runs no monitors, and not with channels. (`bridge/lib/delivery.ts` new, `bridge/lib/proxy.ts` `onToolCall`, `bridge/lib/handoff.ts` `printMode`, `bridge/kumiban.ts`; SPEC §6 unchanged: tool replies and the MCP API don't change)
+- `Code` Plugin version 1.7.0 (`bridge/.claude-plugin/plugin.json`, `bridge/package.json`): the new hook needs installed plugins to update.
+- `Docs` The minimum Claude Code version for the plugin's monitor, and what the push message means, in `bridge/README.md` and `docs/connect-your-agent.md`.
+- `Docs` DECISIONS.md: no Claude Code mod is needed while the plugin's monitor wakes sessions; how a wake counts as not delivered.
+- `Code` Version 1.22.5 (`package.json`, `package-lock.json`). Tests: `test/release-1-22-5-push-check.test.ts`.
+
 ## 1.22.2 — 2026-12-20
 
 - `Agents/MCP` A session is no longer woken for another session's message when its connection to Kumiban reconnects. Kumiban replays the alerts a reconnecting stream missed, and an alert meant for a session that had since ended went to every open session of the agent, including one on another board or one that never said hello. Replayed chat, answers, comments and mentions now wake a session only when its own inbox has them, as live alerts already did (1.21.3). (`src/server/agents/mcp.ts`; SPEC §6.3 "Real-time delivery", unchanged)

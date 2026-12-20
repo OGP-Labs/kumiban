@@ -12,6 +12,8 @@ The plugin runs a small local program, the bridge (`kumiban.ts`). Claude Code st
 
 It needs **Node.js 24 or later** on your `PATH` as `node`. It has no npm packages and no build step.
 
+It needs **Claude Code 2.1.129 or later** for the monitor wake. Claude Code added plugin monitors in 2.1.105 and reads them from `experimental.monitors`, where this plugin declares them, from 2.1.129 (Claude Code changelog). An older Claude Code runs the plugin's tools but never wakes the session.
+
 ## Install
 
 1. In Claude Code, add this repository as a plugin marketplace (a fork uses its own `owner/name`):
@@ -44,6 +46,8 @@ If your organisation's admin adds `{ "marketplace": "kumiban", "plugin": "kumiba
 
 Start Claude Code as usual (`claude`). The plugin's monitor prints one line per wake into the session instead. Monitors don't run in non-interactive mode (`claude -p`).
 
+**If push isn't reaching the session**, the bridge says so once. When two wakes in a row are followed by no tool call within 5 minutes each, it writes "Kumiban: push isn't reaching this session …" to Claude Code's MCP log, and the next time you type, Claude Code shows the same message above your prompt (the plugin's UserPromptSubmit hook). It happens when Claude Code is older than the plugin needs, or runs the Kumiban watcher as a background shell rather than a monitor, so the wake lines go to a log. Update Claude Code and restart it. Until then Claude hears Kumiban news only on its next Kumiban call. A session that waits at a permission prompt for that long can show the message too.
+
 The bridge picks the way by reading the command line of the Claude Code process that started it. To force one, set `KUMIBAN_PUSH=channel` or `KUMIBAN_PUSH=monitor` in the environment Claude Code starts in.
 
 ## Your own Kumiban (self-hosting)
@@ -62,6 +66,7 @@ Then restart Claude Code. Your server must be reachable from your machine and al
 - `~/.config/kumiban/run/signin-<hash>.lock`: while one Claude Code session signs in in the browser for an address, other sessions on the machine wait for it instead of opening their own tab. It is removed when the sign-in ends; a lock left by a process that is gone, or older than 10 minutes, is taken over.
 - `~/.config/kumiban/run/<pid>.sock` (folder `0700`, socket `0600`): while Claude Code runs without channels, the socket the bridge hands wakes to the monitor over. It is removed when the session ends.
 
+- `~/.config/kumiban/run/<pid>.push-check` (file `0600`): only after wakes went unanswered (above), the message the UserPromptSubmit hook shows once. Removed when it is shown or the session ends.
 - `~/.config/kumiban/run/<pid>.conversation` (file `0600`): written by the plugin's SessionStart hook, the id of the conversation that Claude Code process is in, so the bridge knows a restart from a new conversation. Removed once that process is gone.
 - `~/.config/kumiban/hellos/<hash>.json` (file `0600`): per conversation and Kumiban address, the last `hello` (repository, branch, folder, task, board) and the session it opened, so a new session can say it again. Kept 30 days.
 
@@ -78,6 +83,7 @@ Nothing else is written. The bridge sends no telemetry.
 - The event stream (`GET /mcp`) stays open; on a drop it reconnects after 1, 2, 4 … up to 60 seconds and sends `Last-Event-ID`, so Kumiban replays what was missed.
 - `kumiban.ts watch`: the monitor. It walks up its parent processes to the Claude Code process, connects to that process's socket and prints each line it receives.
 - `kumiban.ts session-start`: the plugin's SessionStart hook. It notes the conversation id it gets on stdin and prints nothing. When the bridge's Kumiban session is new and this conversation said `hello` before, the bridge says it again before anything else goes to it; without a known conversation it says nothing, and Kumiban's `hello_first` note asks Claude to.
+- `kumiban.ts prompt-check`: the plugin's UserPromptSubmit hook. Prints nothing, unless the bridge left a push-check note for this Claude Code process; then it prints it once as `{"systemMessage": …}`, which Claude Code shows to you and not to Claude.
 - `kumiban.ts logout`: signs this machine out of `KUMIBAN_URL` (default https://kumiban.com).
 
 ## Facts this relies on
@@ -97,4 +103,7 @@ Every Claude Code behaviour the bridge depends on, with where it is documented:
 - `--resume` and `--continue` keep the conversation's session id; `--fork-session` makes a new one. https://code.claude.com/docs/en/cli-reference.md
 - An MCP server isn't told the conversation id (only `CLAUDE_PROJECT_DIR` is set for it); a stdio server that exits is restarted from `/mcp` (Reconnect), or on the next tool call with `-p`. https://code.claude.com/docs/en/mcp.md and https://code.claude.com/docs/en/env-vars.md
 
-Where the documentation is silent: an MCP server isn't told whether Claude Code registered it as a channel, so the bridge reads the Claude Code command line (overridable with `KUMIBAN_PUSH`).
+- Plugin monitors were added in Claude Code 2.1.105 ("Added background monitor support for plugins via a top-level `monitors` manifest key") and moved under `experimental` in 2.1.129. https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
+- A hook's top-level `systemMessage` is a "warning message shown to the user"; a UserPromptSubmit hook's plain stdout would become context for Claude, so `prompt-check` prints JSON or nothing; exit 0 with no output is a no-op. https://code.claude.com/docs/en/hooks.md
+
+Where the documentation is silent: an MCP server isn't told whether Claude Code registered it as a channel, so the bridge reads the Claude Code command line (overridable with `KUMIBAN_PUSH`). Nor is a monitor told it runs as a monitor rather than a background shell, so the bridge judges delivery by whether a tool call follows a wake.
