@@ -92,6 +92,12 @@ test("session chat: only that session gets its messages, marked thread session; 
   // the conversation list shows the session chat under the agent
   const row = (await w.owner.get(`/api/workspaces/${w.ws}/chat`)).json.agents.find((a: { id: string }) => a.id === w.agentId);
   assert.deepEqual(row.threads.map((t: { sessionId: string }) => t.sessionId), [s1.id]);
+  // 1.22.9: the agent's row is its main chat: no preview or unread from the session chat, which has its own row and
+  // count; the list total counts the session reply once
+  assert.equal(row.last, null, "the main chat has no messages, so no preview");
+  assert.equal(row.unread, 0);
+  assert.equal(row.threads[0].unread, 1);
+  assert.equal((await w.owner.get(`/api/workspaces/${w.ws}/chat`)).json.unread, 1);
   // still never re-offered to s2 once s1 ends
   await s1.end();
   assert.deepEqual(texts(await s2.call("read_messages", {})), []);

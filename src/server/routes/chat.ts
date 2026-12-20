@@ -191,15 +191,17 @@ async function sessionOf(c: C, m: Viewer, a: Agent, sid: string): Promise<Sessio
 
 export const chatRoutes = new Hono<AppEnv>()
   // the conversation list: every agent the person can see, with the last message and unread count. The preview is the
-  // last real message: Kumiban's own notes ("X was told: …", "Now replying from …") are skipped
+  // last real message: Kumiban's own notes ("X was told: …", "Now replying from …") are skipped. 1.22.9: the agent's row
+  // is its main chat, so its preview and unread count leave out session chats, which have their own rows and counts
+  // (the total adds them back once)
   .get("/workspaces/:id/chat", async (c) => {
     const m = await membership(c, c.req.param("id"));
     const db = c.get("deps").db;
     const list = await agentsOut(c, m, await listFor(c, m));
     const ids = list.map((a) => a.id);
     const [last, unread] = ids.length ? await Promise.all([
-      db.selectDistinctOn([dmMessages.agentId]).from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.userId, m.user.id), inArray(dmMessages.agentId, ids), ne(dmMessages.sender, "system"))).orderBy(dmMessages.agentId, desc(dmMessages.createdAt), desc(dmMessages.seq)),
-      db.select({ a: dmMessages.agentId, n: sql<number>`count(*)::int` }).from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.userId, m.user.id), eq(dmMessages.sender, "agent"), isNull(dmMessages.seenAt), inArray(dmMessages.agentId, ids))).groupBy(dmMessages.agentId),
+      db.selectDistinctOn([dmMessages.agentId]).from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.userId, m.user.id), inArray(dmMessages.agentId, ids), ne(dmMessages.sender, "system"), isNull(dmMessages.threadSessionId))).orderBy(dmMessages.agentId, desc(dmMessages.createdAt), desc(dmMessages.seq)),
+      db.select({ a: dmMessages.agentId, n: sql<number>`count(*)::int` }).from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.userId, m.user.id), eq(dmMessages.sender, "agent"), isNull(dmMessages.seenAt), isNull(dmMessages.threadSessionId), inArray(dmMessages.agentId, ids))).groupBy(dmMessages.agentId),
     ]) : [[], []];
     // "typing…" in the list while an agent works on a reply to this person
     const rows = ids.length ? await db.select({ id: agents.id, replyNote: agents.replyNote, replyNoteAt: agents.replyNoteAt }).from(agents).where(and(eq(agents.workspaceId, m.workspaceId), inArray(agents.id, ids))) : [];
@@ -223,7 +225,7 @@ export const chatRoutes = new Hono<AppEnv>()
       return { id: a.id, name: a.name, initials: a.initials, picture: a.picture, clientLabel: a.clientLabel, mine: a.mine, owner: a.owner?.name ?? null, state: agentState(a, a.checks), listen: a.listen, working: a.working, capped: a.capped,
         typing: typing.has(a.id), threads, last: l ? { body: l.body, sender: l.sender, at: l.createdAt, shared: shared.get(a.id) ?? null } : null, unread: unread.find((u) => u.a === a.id)?.n ?? 0 };
     }).sort((x, y) => (y.last ? new Date(y.last.at).getTime() : 0) - (x.last ? new Date(x.last.at).getTime() : 0));
-    return c.json({ agents: out, unread: out.reduce((n, a) => n + a.unread, 0) });
+    return c.json({ agents: out, unread: out.reduce((n, a) => n + a.unread + a.threads.reduce((k, t) => k + t.unread, 0), 0) });
   })
 
   // one conversation (newest 100, older pages with ?before=<message id>)
