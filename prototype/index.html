@@ -8,6 +8,9 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17181B" media="(prefers-color-scheme: dark)">
+<!-- design update 2026-12-20: the first paint follows the system theme before any stylesheet loads. The manifest has one background_color, so the installed app's splash stays light; this makes the frame after it match -->
+<meta name="color-scheme" content="light dark">
+<style>html{background:light-dark(#F7F7F5,#111214);color-scheme:light dark}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../design/shared.css">
@@ -64,6 +67,7 @@
 <script src="screens/notifications.js"></script>
 <script src="screens/emails.js"></script>
 <script src="screens/landing.js"></script>
+<script src="components/cardpeek.js"></script>
 <script src="dev/data.js"></script>
 <script src="dev/simulation.js"></script>
 <script src="dev/panel.js"></script>

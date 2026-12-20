@@ -65,7 +65,7 @@ test("toasts show above a modal dialog: the stack lives in the topmost dialog as
 
 /* ---------- card ids link ---------- */
 const links: RefLinks = { prefixes: new Set(["PAY", "MOB2"]), href: (ref) => `/w/acme/card/${ref}` };
-const a = (ref: string, text = ref) => `<a href="/w/acme/card/${ref}" data-ref="${text}">${text}</a>`;
+const a = (ref: string, text = ref) => `<a href="/w/acme/card/${ref}" class="cref" data-ref="${text}">${text}</a>`;
 
 test("splitRefs: a known prefix links; unknown, lower-case and part-of-a-word ids stay text", () => {
   assert.deepEqual(splitRefs("check PAY-142 first", links), ["check ", { ref: "PAY-142", href: "/w/acme/card/PAY-142" }, " first"]);

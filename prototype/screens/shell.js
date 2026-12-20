@@ -118,7 +118,7 @@ const _render7=render;render=function(){if(ui.modal!=='import'&&ui.p10m)ui.p10m=
 const _render31=render;render=function(){const r=_render31.apply(this,arguments);const s=ui.skel;if(!s)return r;
  if(s.kind==='card'){const m=document.querySelector('.scrim .modal');if(m)m.innerHTML=skHtml('card')}
  else if(s.kind==='chat'){const c=document.querySelector('.chatpanel .detail.chat')||document.querySelector('.detail.chat');if(c)c.innerHTML=skHtml('chat')}
- else if(s.kind==='settings'){const t=document.querySelector('.scrim .modal .set > .pane');if(t)t.innerHTML=skHtml('settings')}
+ else if(s.kind==='settings'||String(s.kind).startsWith('settings-')){const t=document.querySelector('.scrim .modal .set > .pane');if(t)t.innerHTML=skHtml(s.kind)}
  else{const m=document.getElementById('main');if(m){m.innerHTML=skHtml(s.kind);m.scrollTop=0}}
  if(s.kind!=='chat')document.querySelectorAll('.tipbub').forEach(x=>x.remove());
  return r};
@@ -151,3 +151,11 @@ const NF_IC={card_moved:sv('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',12),d
 
 /* design update 2026-12-17 · a board with a background gets "hasbg" (with "darkbg" as before), so Crisp can give its lists a surface there */
 {const _r=render;render=function(...a){const out=_r.apply(this,a);const m=document.getElementById('main');if(m){const on=ui.view==='board'&&board(ui.board)&&bgOf(board(ui.board));m.classList.toggle('hasbg',!!on)}return out}}
+
+/* ---------- design update 2026-12-20 · keyboard shortcuts: one key per cap ---------- */
+// Each key is its own cap; keys pressed together sit side by side with no gap word; alternatives are joined by a muted
+// "or"; a range is "1 – 9" with the dash outside the caps. Key names stay words where the key has one (Enter, Space, Esc).
+const KEYCAPS={'← ↑ → ↓ or J / K':[['←','↑','→','↓'],['J','K']],', and .  (or < >)':'pair','⌘K or /':[['⌘','K'],['/']],'⌘ Enter':[['⌘','Enter']],'1 – 9':'range'};
+function keyCaps(v){const m=KEYCAPS[v],cap=k=>`<kbd>${esc(k)}</kbd>`;if(m==='range')return `<span class="kcaps">${cap('1')}<span class="kor">–</span>${cap('9')}</span>`;if(m==='pair')return `<span class="kcaps">${cap(',')}<span class="kor">/</span>${cap('.')}</span>`;
+ const alts=m||[[v]];return `<span class="kcaps">${alts.map(a=>a.map(cap).join('')).join('<span class="kor">or</span>')}</span>`}
+{const _r=render;render=function(){const out=_r.apply(this,arguments);const m=document.querySelector('.modal[aria-label="Keyboard shortcuts"], .modal');if(m&&/<b>Keyboard shortcuts<\/b>/.test(m.innerHTML)&&!m.querySelector('.kcaps'))m.querySelectorAll('.row.t3>kbd').forEach(k=>{k.outerHTML=keyCaps(k.textContent)});return out}}

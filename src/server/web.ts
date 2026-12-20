@@ -146,14 +146,16 @@ export function landingHtml(env: Deps["env"], fontsCss: Fonts | null) {
   // the first screen's Inter files preloaded and its faces inline, then the full stylesheet (src/server/fonts.ts)
   const fonts = fontsCss ? `${fontHead(fontsCss, LANDING_WEIGHTS)}\n<link rel="stylesheet" href="/${attr(fontsCss.file)}">` : "";
   const host = (() => { try { return new URL(env.appUrl).host; } catch { return env.appUrl; } })();
-  // footer Developers / Security links: the repository's docs when SOURCE_URL is set, otherwise the design's on-page anchors
+  // footer Developers / Security links: the repository's docs when SOURCE_URL is set, otherwise the design's on-page anchors.
+  // Docs, MCP server and REST API then leave the site, so they open in a new tab (SPEC §11m; the design's ↗ mark is CSS on
+  // footer links to http addresses)
   const repo = env.sourceUrlSet ? env.sourceUrl.replace(/\/+$/, "") : null;
   const docs: Record<string, string> = {
     Docs: "/blob/main/docs/README.md", "MCP server": "/blob/main/docs/connect-your-agent.md",
     "REST API": "/blob/main/docs/connect-your-agent.md#your-own-agent-scripts-ci-n8n-zapier-rest-api",
   };
   const footer = (s: string) => !repo ? s : s
-    .replace(/<a href="#how"([^>]*)>(Docs|MCP server|REST API)<\/a>/g, (_m, rest: string, label: string) => `<a href="${attr(repo + (docs[label] ?? ""))}"${rest}>${label}</a>`)
+    .replace(/<a href="#how"([^>]*)>(Docs|MCP server|REST API)<\/a>/g, (_m, rest: string, label: string) => `<a href="${attr(repo + (docs[label] ?? ""))}" target="_blank" rel="noopener"${rest}>${label}</a>`)
     .replace(/<a href="#faq"([^>]*)>Security<\/a>/, (_m, rest: string) => `<a href="${attr(`${repo}/blob/main/SECURITY.md`)}"${rest}>Security</a>`);
   const signup = signupLinks(pricing(html, env.billingEnabled), env.allowSignup);
   const page = footer(contactLinks(inviteRequestForm(signup, inviteRequestsOn(env), env.turnstileSiteKey), env.contactEmail));

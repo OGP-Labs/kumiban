@@ -8,3 +8,6 @@ export const slackInstallUrl = (workspaceId?: string) => (workspaceId ? `${SLACK
 export const exportDownloadUrl = (id: string) => `/api/exports/${id}/download`;
 export const auditCsvUrl = (ws: string, qs: string) => `/api/workspaces/${ws}/audit.csv?${qs}`;
 export const decisionImageUrl = (decision: string, block: number, item: number) => `/api/decisions/${decision}/images/${block}/${item}`;
+// 1.22.0: the hosted service at kumiban.com (SPEC §11m item 15): GitHub and Slack say they aren't available there yet
+// instead of the self-hosting text. Read from the address the app is served at; self-hosted installs never match.
+export const onKumibanCom = () => typeof location !== "undefined" && /(^|\.)kumiban\.com$/i.test(location.hostname);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Settings › Workspace › Data and privacy. An admin turns on Minimal email content for
+// Settings › Workspace › Data and privacy. An admin turns on Minimal notifications for everyone for
 // everyone; a member sees the box read-only, and their own switch in Settings › Notifications shows on and locked.
 import { expect, test } from "@playwright/test";
 import { context, invite, team } from "./helpers.ts";
@@ -18,16 +18,16 @@ test("Data and privacy: an admin toggles minimal emails; a member sees it disabl
   await box.getByText("How long we keep things").click();
   await expect(box.getByRole("cell", { name: "12 months from each message" })).toBeVisible();
   await expect(box.getByRole("link", { name: "See the list in the privacy policy" })).toHaveAttribute("href", /\/privacy/);
-  const minimal = box.getByRole("checkbox", { name: /Minimal email content/ });
+  const minimal = box.getByRole("checkbox", { name: /Minimal notifications for everyone/ });
   await expect(minimal).not.toBeChecked();
   await minimal.check();
-  await expect(a.getByText("Minimal email content is on for everyone")).toBeVisible();
+  await expect(a.getByText("Minimal notifications are on for everyone")).toBeVisible();
   await expect.poll(async () => (await owner.api.get(`/api/workspaces/${ws}`)).json.workspace.minimalEmail).toBe(true);
 
   const m = await member.page();
   await m.goto("/app?settings=workspace");
   const mbox = m.locator("section#data");
-  const mmin = mbox.getByRole("checkbox", { name: /Minimal email content/ });
+  const mmin = mbox.getByRole("checkbox", { name: /Minimal notifications for everyone/ });
   await expect(mmin).toBeChecked();
   await expect(mmin).toBeDisabled();
   await expect(mbox.getByText("Only the owner and admins can change this.", { exact: false })).toBeVisible();
@@ -47,7 +47,7 @@ test("Data and privacy: an admin toggles minimal emails; a member sees it disabl
   await m.goto("/app?settings=notifications");
   await expect(m.locator("#minMe")).toBeEnabled();
   await m.locator("#minMe").check();
-  await expect(m.getByText("Minimal email content is on for you")).toBeVisible();
+  await expect(m.getByText("Minimal notifications are on for you")).toBeVisible();
 });
 
 test("/privacy: numbered Contents that jump to sections, and the retention table", async ({ browser }) => {
@@ -62,5 +62,27 @@ test("/privacy: numbered Contents that jump to sections, and the retention table
   await expect(p.getByRole("cell", { name: "Chat with agents" })).toBeVisible();
   await p.goto("/terms");
   await expect(p.getByRole("navigation", { name: "Contents" }).getByRole("link")).toHaveCount(11);
+  await ctx.close();
+});
+
+// 1.22.0 (SPEC §11m): on a phone the title and date come first and Contents is a closed disclosure under them
+test("/privacy on a phone: Contents is a closed disclosure under the title", async ({ browser }) => {
+  const ctx = await context(browser);
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.goto("/privacy");
+  const h1 = p.getByRole("heading", { level: 1, name: "Privacy policy" });
+  await expect(h1).toBeVisible();
+  const sum = p.locator("details.lgtocm summary");
+  await expect(sum).toHaveText("Contents · 11 sections");
+  expect((await sum.boundingBox())!.y).toBeGreaterThan((await h1.boundingBox())!.y);
+  expect((await sum.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(p.locator("nav.lgtoc")).toBeHidden();
+  await expect(p.getByRole("navigation", { name: "Contents" })).toHaveCount(0);
+  await sum.click();
+  const toc = p.getByRole("navigation", { name: "Contents" });
+  await expect(toc.getByRole("link")).toHaveCount(11);
+  await toc.getByRole("link", { name: "6. How long we keep it" }).click();
+  await expect(p.getByRole("heading", { level: 2, name: "6. How long we keep it" })).toBeInViewport();
   await ctx.close();
 });

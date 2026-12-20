@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The signed-in app shell (SPEC §7 Top bar, Sidebar; §10 Layout; §7.1 Mobile). Later groups fill the placeholders.
+import { CardMissing, CardPeekHost } from "./card-peek.tsx";
 import { BillingBanner, planName } from "./billing.tsx";
 import type { BillingBack } from "./billing.tsx";
 import { isStaff } from "../../shared/access.ts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import type { BoardRef, Card, Me, Theme, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
@@ -31,7 +32,7 @@ import { NotificationBell } from "./notifications.tsx";
 import "./decisions.css";
 import { ChatPanel, ChatProvider, useChat } from "./chat.tsx";
 import { connectLive } from "../integration/live.ts";
-import { SHORTCUT_LIST, shortcutFor } from "./lib/shortcuts.ts";
+import { SHORTCUT_LIST, keyCaps, shortcutFor } from "./lib/shortcuts.ts";
 import { runLastUndo } from "./components/toasts.tsx";
 import { setOpenWs, splitWsPath, wsPath } from "../integration/ws-path.ts";
 import { createWorkspace, resolveCard, resolveWorkspaceSlug, suggestWorkspaceSlug } from "../integration/workspace.ts";
@@ -189,6 +190,7 @@ export function Shell() {
   return (
     <BoardsProvider ws={ws}>
     <ChatProvider key={ws.id} ws={ws}>
+    <CardPeekHost />
     <div className={`shell${drawer ? " open" : ""}${noSide ? " noside" : ""}`}>
       <Sidebar ws={ws} me={me} onSwitch={switchTo} onSettings={() => setSettings("workspace")} onNewWs={() => setNewWs(true)} />
       {drawer && <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
@@ -234,7 +236,7 @@ export function Shell() {
       <CreateWorkspace me={me} open={newWs} onClose={() => setNewWs(false)} />
       <Dialog open={keys} onClose={() => setKeys(false)} title="Keyboard shortcuts" className="sheet tiny keysdlg">
         <div className="dlgb">
-          <dl className="keys">{SHORTCUT_LIST.map(([what, k]) => <div key={what}><dt>{what}</dt><dd><kbd>{isMac() ? k : k.replace("⌘", "Ctrl+")}</kbd></dd></div>)}</dl>
+          <dl className="keys">{SHORTCUT_LIST.map(([what, k]) => <div key={what}><dt>{what}</dt><dd><KeyCapsView v={k} /></dd></div>)}</dl>
           <p className="small muted" style={{ margin: 0 }}>Same keys as Trello. Card keys act on the card under your mouse or the one selected with the arrow keys.</p>
         </div>
       </Dialog>
@@ -398,13 +400,16 @@ function CardLink() {
   const [sp] = useSearchParams();
   const file = sp.get("file"); // a copied file link (?file=<name>) opens that file once the card is up
   const { ws } = useBoards();
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<"page" | "card" | null>(null);
   useEffect(() => {
-    if (isUuid(ref) || !/^[A-Za-z0-9]{1,5}-\d{1,9}$/.test(ref)) { setMissing(true); return; }
+    if (isUuid(ref) || !/^[A-Za-z0-9]{1,5}-\d{1,9}$/.test(ref)) { setMissing("page"); return; }
     resolveCard<{ card: { ref: string; board: { prefix: string; name: string } } }>(ws.id, encodeURIComponent(ref))
-      .then((r) => nav(boardHref(r.card.board, `?card=${encodeURIComponent(r.card.ref)}${file ? `&file=${encodeURIComponent(file)}` : ""}`), { replace: true }), () => setMissing(true));
+      .then((r) => nav(boardHref(r.card.board, `?card=${encodeURIComponent(r.card.ref)}${file ? `&file=${encodeURIComponent(file)}` : ""}`), { replace: true }), () => setMissing("card"));
   }, [ref, nav, ws.id, file]);
-  return missing ? <NotFoundBody inApp /> : <Loading />;
+  // 1.22.0 (SPEC §11m item 10): Card not found, one wording for deleted, not visible and mistyped; Close goes back
+  // a uuid or a malformed address stays the normal Page not found (1.3.2)
+  if (missing === "page") return <NotFoundBody inApp />;
+  return missing ? <CardMissing cardRef={ref.toUpperCase()} onClose={() => (window.history.state?.idx > 0 ? nav(-1) : nav(wsPath(""), { replace: true }))} /> : <Loading />;
 }
 
 // B · Switch board (SPEC §8 quick switcher; the earlier single-file prototype's switchModal): type to narrow, starred
@@ -412,6 +417,12 @@ function CardLink() {
 function SwitchBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
   return <Dialog open={open} onClose={onClose} label="Switch board" className="tiny swdlg">{open && <SwitchBody onClose={onClose} />}</Dialog>;
 }
+// prototype screens/shell.js keyCaps (design update 2026-12-20): one key per cap, a muted word between groups
+function KeyCapsView({ v }: { v: string }) {
+  const c = keyCaps(v, isMac());
+  return <span className="kcaps">{c.groups.map((g, i) => <Fragment key={i}>{i > 0 && <span className="kor">{c.sep}</span>}{g.map((k) => <kbd key={k}>{k}</kbd>)}</Fragment>)}</span>;
+}
+
 function SwitchBody({ onClose }: { onClose: () => void }) {
   const { boards } = useBoards();
   const nav = useNavigate();

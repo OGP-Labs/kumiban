@@ -50,12 +50,12 @@ Mustache-style and logic-less. The code works out every value and flag (billing,
 `decision-waiting` and `decision-answered` take an optional `dnum` slot ("D-12"). It shows at the
 start of the meta line, in the full and the minimal version, and is empty for decisions created before numbering.
 
-## Minimal email content
+## Minimal notifications
 
 The notification emails (`unpicked`, `board-proposed`, `decision-waiting`, `decision-answered`, `mention`, `mentions-grouped`, `comment`,
 `comments-grouped`, `chat-reply`, `chat-replies-grouped`, `reminder-hourly`, the 1.12.0 `card-assigned`, `card-moved`,
 `card-due`, `agent-limit`, and the latest design's `summary`) have a `{{#minimal}}` version, shown when
-the workspace or the person turned on **Minimal email content**. It names who did what, card ids
+the workspace or the person turned on **Minimal notifications**. It names who did what, card ids
 (`PAY-12`), counts, the workspace and a link, and nothing else: no decision titles, card or board names, quotes,
 comments, answers, options or repository names, in the subject and preheader too. It ends with the line
 “<workspace> keeps email notifications short, so the details are only in Kumiban.” The code passes `minimal` (false

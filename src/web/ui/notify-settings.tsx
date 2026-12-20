@@ -14,7 +14,7 @@ import { updateMember } from "../integration/members.ts";
 import { disconnectSlack, loadNotifyPrefs, saveNotifyPrefs, testSlack } from "../integration/account.ts";
 import { loadMutedBoards, unmuteBoard } from "../integration/boards.ts";
 import { colorVar } from "./components/icons.tsx";
-import { slackInstallUrl } from "../integration/urls.ts";
+import { onKumibanCom, slackInstallUrl } from "../integration/urls.ts";
 
 type Ev = "ask" | "answer" | "mention" | "reminder" | "comment" | "chat" | "assign" | "moved" | "due" | "limit";
 interface Prefs { events: Record<Ev, { email: boolean; slack: boolean }>; activeFrom: number; activeTo: number; weekdaysOnly: boolean }
@@ -33,7 +33,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 const HOUR_OPTS = HOURS.map((h) => ({ value: String(h), label: hh(h) }));
 
-// Minimal email content "Just for you": per person, in this workspace. When the workspace has it on
+// Minimal notifications for me: per person, in this workspace. When the workspace has it on
 // for everyone, the switch shows on and locked.
 function MinimalMe({ ws, me, onChanged }: { ws: WorkspaceRef; me: string; onChanged: () => Promise<unknown> }) {
   const toast = useToast();
@@ -42,14 +42,14 @@ function MinimalMe({ ws, me, onChanged }: { ws: WorkspaceRef; me: string; onChan
   useEffect(() => setOn(!!ws.minimalMe), [ws.minimalMe]);
   const set = async (v: boolean) => {
     setOn(v);
-    try { await updateMember(ws.id, me, { minimalEmail: v }); await onChanged(); toast(v ? "Minimal email content is on for you" : "Emails carry full content again"); }
+    try { await updateMember(ws.id, me, { minimalEmail: v }); await onChanged(); toast(v ? "Minimal notifications are on for you" : "Notifications carry full content again"); }
     catch (e) { setOn(!v); toast(e instanceof ApiErr ? e.message : "Couldn't save. Try again."); }
   };
   return (
     <div className="dprow npmin">
       <input type="checkbox" id="minMe" checked={all || on} disabled={all} onChange={(e) => void set(e.target.checked)} />
       <label htmlFor="minMe" className="stack" style={{ gap: "var(--s-3xs)" }}>
-        <b className="t2">Minimal email content</b>
+        <b className="t2">Minimal notifications for me</b>
         <span className="t2 muted">{all ? `On for everyone in ${ws.name}. An owner or admin set this.` : "Emails and Slack messages say who did what and link here, without card names, comments or chat. Just for you."}</span>
       </label>
     </div>
@@ -87,9 +87,9 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
     <section className="box npbox" aria-label="Notification settings" id="notifications" style={{ gap: "var(--s-lg)" }}>
       {ws && me && onChanged && <MinimalMe ws={ws} me={me} onChanged={onChanged} />}
       {/* no Slack app on this server */}
-      {!d.slack.available && <div className="npnoslack"><b>Slack isn’t set up on this server</b><br />{admin
+      {!d.slack.available && (onKumibanCom() ? <div className="npnoslack"><b>Slack isn’t available on kumiban.com yet</b><br />Notifications come by email and in Kumiban for now.</div> : <div className="npnoslack"><b>Slack isn’t set up on this server</b><br />{admin
         ? <>To send DMs in Slack, whoever runs this Kumiban server adds a Slack app (<code>SLACK_CLIENT_ID</code>, <code>SLACK_CLIENT_SECRET</code>, <code>SLACK_SIGNING_SECRET</code> and <code>ENCRYPTION_KEY</code>, all four). See the self-hosting guide.</>
-        : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</div>}
+        : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</div>)}
       {d.slack.available && <div className="npslack">
         <span className="npslack-ic" aria-hidden="true"><Icon n="slack" size={16} /></span>
         <span className="grow"><b className="t2">Slack</b>

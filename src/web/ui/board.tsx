@@ -67,6 +67,7 @@ import { copyCard, updateCard } from "../integration/cards.ts";
 import { loadBoardMemory } from "../integration/memory.ts";
 import { EditBoardDialog, WorkflowDialog, RepoDialog } from "./board-settings.tsx";
 import { calendarDate } from "../../shared/dates.ts";
+import { cardFaceDue } from "./lib/home-view.ts";
 
 // who is working here (board header pill) and on which cards ("Working" badges), from /workspaces/:id/presence
 interface Pres { now?: string; sessions: { clock?: SessionClock | null; id: string; agentId: string; agent: string; repo: string | null; branch: string | null; task: string | null; boardId: string | null; startedAt: string; lastSeenAt?: string; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string }[]; working: { agentId: string; name: string; initials: string; cardId: string; boardId: string; note: string | null; status?: SessionStatus; clock?: SessionClock | null }[] }
@@ -114,7 +115,7 @@ const L = (id: string) => `l:${id}`, K = (id: string) => `c:${id}`;
 const raw = (id: string | number) => String(id).slice(2);
 
 
-// due chip colour: red overdue, amber-free "soon" (≤ 1 day), green when done (SPEC §7 Card face)
+// the Overdue filter (the card face chip is cardFaceDue in lib/home-view.ts)
 function dueState(due: string, done: boolean) {
   if (done) return "ok";
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -122,7 +123,6 @@ function dueState(due: string, done: boolean) {
   const days = (d.getTime() - today.getTime()) / 86400e3;
   return days < 0 ? "late" : days <= 1 ? "soon" : "";
 }
-const fmtDue = calendarDate; // src/shared/dates.ts
 
 export function BoardScreen({ id }: { id: string }) {
   const [data, setData] = useState<BoardData | null>(null);
@@ -1067,8 +1067,7 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
   const labels = card.labelIds.map((id) => data.labels.find((l) => l.id === id)).filter((l): l is Label => !!l);
   // 1.6.0 (D-29): done = marked done or in the board's last list (cardDone), as holds and the agent's cards
   const isDone = cardDone(card, data.lists[data.lists.length - 1]?.id);
-  const due = card.dueDate ? dueState(card.dueDate, isDone) : null;
-  const dueCls = due === "ok" ? " pill b-ok" : due === "late" ? " pill b-bad" : due === "soon" ? " pill b-w" : "";
+  const due = card.dueDate ? cardFaceDue(card.dueDate, isDone) : null; // §11m.5: due soon is neutral, "Today" / "Tomorrow"
   const label = `${card.ref ? `${card.ref}: ` : ""}${card.title}${card.done ? ", done" : ""}`;
   return (
     <article className={`card${card.done ? " done" : ""}${!overlay && kbSel === card.id ? " sel" : ""}${overlay ? " overlay" : ""}${enter ? " enter" : ""}`} aria-label={label}
@@ -1086,7 +1085,7 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
         {card.priority !== "none" && <span className={`badge2${card.priority === "urgent" ? " pill b-bad" : ""}`} title="Priority"><PI n="flag" size={12} />{PRIO_FACE[card.priority]}</span>}
         <DecBadge decs={(data.decisions ?? []).filter((x) => x.cardId === card.id)} me={me} people={data.people} />
         <WorkingBadge cardId={card.id} />
-        {card.dueDate && <span className={`badge2${dueCls}`} title={isDone ? "Complete" : due === "late" ? "Overdue" : "Due"}><PI n="clock" />{fmtDue(card.dueDate)}</span>}
+        {due && <span className={`badge2${due.cls}`} title={due.title}><PI n="clock" />{due.text}</span>}
         <Counts c={card.counts} description={card.description ?? ""} linkUrls={card.linkUrls ?? []} />
         <CardPeople card={card} data={data} />
       </div>

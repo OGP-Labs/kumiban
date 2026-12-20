@@ -244,3 +244,14 @@ dialog.cfdlg{font:var(--fs-md)/1.45 Inter,"Inter Fallback",system-ui,sans-serif}
 .bbanner.warn>svg{color:var(--bad-ink)}
 .rotag{font-size:var(--fs-2xs);font-weight:600;color:var(--sub);background:var(--sunk);border-radius:5px;padding:1px var(--s-xs);white-space:nowrap}
 .rotag.sm{font-size:10.5px;padding:0 var(--s-5)}
+
+/* design update 2026-12-20 · shortcut caps (prototype screens/shell.css) */
+.kcaps{display:inline-flex;align-items:center;gap:var(--s-3xs);flex-wrap:wrap;justify-content:flex-end}
+.kcaps .kor{margin:0 var(--s-2xs);font-size:var(--fs-xs);color:var(--mut)}
+.kcaps kbd{min-width:22px;text-align:center}
+
+/* design update 2026-12-20 · the phone drawer's backdrop reads in Dark: black at 60% there (35% stays in light), and the
+   drawer gets a hairline edge (prototype .mscrim, .shell.mside .side = app .scrim, .shell.open .side) */
+@media (max-width:760px) and (prefers-color-scheme:dark){:root:not(.t-light) .shell .scrim{background:var(--scrim-drawer-dark)}}
+@media (max-width:760px){:root.t-dark .shell .scrim{background:var(--scrim-drawer-dark)}}
+@media (max-width:760px){.shell.open .side{border-right:1px solid var(--line)}}

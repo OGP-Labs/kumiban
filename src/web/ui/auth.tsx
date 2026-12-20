@@ -34,10 +34,16 @@ function Google({ label, next }: { label: string; next?: string | null }) {
 }
 
 const GOOGLE_ERRORS: Record<string, string> = {
-  google_failed: "Signing in with Google didn't work. Try again.",
-  google_unverified: "Your Google account's email address isn't verified. Verify it with Google, or sign in with email.",
-  signup_closed: "There's no Kumiban account for that Google address. Sign-up is by invite: ask someone in your team to invite you.",
+  google_failed: "Signing in with Google didn’t work. Try again.",
+  google_unverified: "Your Google account’s email address isn’t verified. Verify it with Google, or sign in with email.",
+  signup_closed: "There’s no Kumiban account for that Google address. Sign-up is by invite: ask someone in your team to invite you.",
 };
+// Google sign-in came back with an error (the server sends it to /signin?error=; prototype auth.js 2026-12-20): a
+// banner under the heading, above Continue with Google
+function GoogleError({ code }: { code: string | null }) {
+  const text = code ? GOOGLE_ERRORS[code] : undefined;
+  return text ? <div className="abanner bad" role="alert"><Icon n="warn" size={16} /><span>{text}</span></div> : null;
+}
 
 export function Setup() {
   const { config } = useSession();
@@ -108,7 +114,7 @@ export function SignIn() {
   return (
     <AuthCard>
       <h1>Sign in to Kumiban</h1>
-      {gerr && GOOGLE_ERRORS[gerr] && <div className="formerr" role="alert">{GOOGLE_ERRORS[gerr]}</div>}
+      <GoogleError code={gerr} />
       <Google label="Continue with Google" next={next} />
       <Form form={f} onSubmit={submit}>
         <Field name="email" label="Email" type="email" autoComplete="email" autoFocus />
@@ -276,7 +282,8 @@ export function Reset() {
   const f = useForm();
   const [show, setShow] = useState(false);
   useTitle("Choose a new password");
-  // prototype reset: "For <email>." (the link's own address; the old line if the link is no good)
+  // prototype reset (2026-12-20): "For <email>. You’ll be signed in here and signed out everywhere else."; a link that
+  // is no good (or not checked yet) keeps only the second sentence
   const [resetFor, setResetFor] = useState<string | null>(null);
   const token = q.get("token") ?? "";
   useEffect(() => { if (token) loadResetLink<{ email: string }>(token).then((r) => setResetFor(r.email), () => {}); }, [token]);
@@ -291,13 +298,13 @@ export function Reset() {
   return (
     <AuthCard>
       <h1>Choose a new password</h1>
-      <p className="asub">{resetFor ? `For ${resetFor}.` : "You’ll be signed in, and signed out everywhere else."}</p>
+      <p className="asub">{resetFor ? `For ${resetFor}. ` : ""}You’ll be signed in here and signed out everywhere else.</p>
       <Form form={f} onSubmit={submit}>
         <PwField name="password" label="New password" auto="new-password" hint="At least 8 characters." show={show} setShow={setShow} autoFocus />
         <Field name="confirm" label="Confirm password" type={show ? "text" : "password"} autoComplete="new-password" />
         <button className="btn pri big" disabled={f.busy}>Update password and sign in</button>
       </Form>
-      <p className="afoot"><Link to="/forgot">Ask for a new link</Link></p>
+      <p className="afoot">Link not working? <Link to="/forgot">Ask for a new one</Link></p>
     </AuthCard>
   );
 }
@@ -317,7 +324,7 @@ export function InvitePage() {
   if (inv === null) return <Loading />;
   const next = `/invite/${token}`;
   if (inv === false) return (
-    <AuthCard><span className="aico bad"><Icon n="alert" size={22} /></span><h1>This invite link isn’t valid</h1><p className="asub">Check the link in the email, or ask for a new invite.</p><Link className="btn pri big" to="/signin">Sign in</Link></AuthCard>
+    <AuthCard sys><span className="aico bad"><Icon n="warn" size={22} /></span><h1>This invite link isn’t valid</h1><p className="asub">Check the link in the email, or ask for a new invite.</p><Link className="btn pri big" to="/signin">Sign in</Link></AuthCard>
   );
   if (inv.state === "used") return (
     <AuthCard sys><span className="aico"><Icon n="mail" size={22} /></span><h1>This invite was already used</h1><p className="asub">Each invite link works once. If you joined with it, sign in. If not, ask for a new invite.</p><Link className="btn pri big" to={me ? "/app" : "/signin"}>{me ? "Go to Home" : "Sign in"}</Link></AuthCard>

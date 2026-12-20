@@ -129,3 +129,8 @@ div:hover>.hstar,.hstar:focus-visible{opacity:1}
 .barch [data-drag]{cursor:pointer}.barch [data-a="pop"][data-v^="col"],.barch [data-a="renCol"]{pointer-events:none}
 .barch .colh [data-a="pop"]{display:none}
 .barch .addl{display:none}
+
+/* design update 2026-12-20 · the card's edit button never covers the title: the title row always keeps room for it (24 px; 30 px on phones, as before) */
+.card .ctop{padding-right:24px}
+@media (max-width:760px){.card .ctop{padding-right:30px}}
+.arcmeta{display:flex;flex-direction:column;gap:2px;min-width:0}

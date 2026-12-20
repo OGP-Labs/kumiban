@@ -17,6 +17,7 @@ import { open, seal, testPost, verifySlack } from "../notify/slack.ts";
 import { safeError } from "../observe.ts";
 import { verifySlackState } from "../slack-channels.ts";
 import { workspaceCallback } from "./slack.ts";
+import { ICONS, cardPage, fontsFileOf } from "../card-page.ts";
 
 const STATE = "kumiban_slack_state";
 const back = (r: "connected" | "error" | "denied") => `/app?settings=notifications&slack=${r}`;
@@ -119,13 +120,12 @@ const LOGO = path.join(path.dirname(new URL(import.meta.url).pathname), "../../.
 // read once, without blocking the event loop (every email open loads it)
 let logoFile: Promise<Buffer | null> | undefined;
 const logo = () => (logoFile ??= fs.promises.readFile(LOGO).catch(() => null));
-const LABEL: Record<NotifyEvent, string> = { ask: "decisions waiting on you", answer: "answers to your questions", mention: "mentions and replies", reminder: "hourly reminders", comment: "comments on things you own", chat: "chat replies",
+const LABEL: Record<NotifyEvent, string> = { ask: "decisions waiting on you", answer: "answers to your questions", mention: "@mentions and replies", reminder: "hourly reminders", comment: "comments on things you own", chat: "chat replies",
   // 1.12.0
   assign: "cards assigned to you", moved: "cards you’re on moving list", due: "due dates", limit: "your agents’ spending limits" };
 const UNSUB_MS = 60 * 86400e3;
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
-// a small sign-in-card page (no app bundle needed); ok adds the ✓
-const page = (title: string, inner: string, ok = false) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · Kumiban</title><style>:root{color-scheme:light dark}body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:15vh 16px}main{max-width:26rem;margin:0 auto;padding:28px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:14px}.ok{font-size:22px}.mut{opacity:.7;font-size:13px}button,.btn{font:inherit;padding:8px 16px;cursor:pointer;border-radius:8px}</style></head><body><main>${ok ? '<div class="ok" aria-hidden="true">✓</div>' : ""}<h1 style="font-size:20px">${title}</h1>${inner}</main></body></html>`;
+const SETTINGS = "/app?settings=notifications";
 
 export function notifyPages(_deps: Deps) {
   const app = new Hono<AppEnv>();
@@ -135,8 +135,16 @@ export function notifyPages(_deps: Deps) {
     const [t] = await d.db.select().from(unsubscribeTokens).where(eq(unsubscribeTokens.tokenHash, hashToken(token)));
     return t && d.now().getTime() - t.createdAt.getTime() < UNSUB_MS ? t : null;
   };
-  const emailOf = async (d: Deps, userId: string) => (await d.db.select({ email: users.email }).from(users).where(eq(users.id, userId)))[0]?.email ?? "";
-  const bad = () => page("This link doesn’t work any more", `<p>Unsubscribe links work for 60 days. Sign in to change what Kumiban emails you.</p><p><a class="btn" href="/signin">Sign in</a></p>`);
+  // the sign-in card (prototype system.js 'unsubscribe' states; src/server/card-page.ts), with the self-hosted fonts
+  const fonts = fontsFileOf(_deps.webDir);
+  const page = (title: string, inner: string) => cardPage({ title, inner, fontsCss: fonts });
+  const whoOf = async (d: Deps, userId: string) => {
+    const [u] = await d.db.select({ email: users.email }).from(users).where(eq(users.id, userId));
+    const [s] = await d.db.select({ id: slackLinks.userId }).from(slackLinks).where(eq(slackLinks.userId, userId));
+    // "You’ll still see them in Kumiban and Slack" only when the person has Slack connected
+    return { email: esc(u?.email ?? ""), still: `You’ll still see them in Kumiban${s ? " and Slack" : ""}.` };
+  };
+  const bad = () => page("This link doesn’t work any more", `<span class="aico" aria-hidden="true">${ICONS.alert}</span><h1>This link doesn’t work any more</h1><p class="asub">Unsubscribe links work for 60 days. Sign in to change which emails you get.</p><a class="btn" href="/signin">Sign in</a>`);
   const setEmail = async (d: Deps, t: typeof unsubscribeTokens.$inferSelect, on: boolean) => {
     const now = d.now();
     const { prefs } = await prefsOf(d.db, t.userId);
@@ -145,16 +153,19 @@ export function notifyPages(_deps: Deps) {
     await d.db.insert(userNotificationPrefs).values({ userId: t.userId, ...saved, updatedAt: now }).onConflictDoUpdate({ target: userNotificationPrefs.userId, set: { events: prefs.events, updatedAt: now } });
     if (!on) await d.db.update(unsubscribeTokens).set({ usedAt: now }).where(and(eq(unsubscribeTokens.id, t.id), isNull(unsubscribeTokens.usedAt)));
   };
-  const done = async (d: Deps, t: typeof unsubscribeTokens.$inferSelect, token: string) => page("You’re unsubscribed",
-    `<p>No more emails about ${LABEL[t.event]} for ${esc(await emailOf(d, t.userId))}. You’ll still see them in Kumiban (and Slack).</p><form method="post" action="/unsubscribe/${token}/undo"><button type="submit">Undo</button> · <a href="/app?settings=notifications">All notification settings</a></form><p class="mut">Security, billing and account emails can’t be turned off.</p>`, true);
+  const done = async (d: Deps, t: typeof unsubscribeTokens.$inferSelect, token: string) => {
+    const w = await whoOf(d, t.userId);
+    return page("You’re unsubscribed", `<span class="aico" aria-hidden="true">${ICONS.check}</span><h1>You’re unsubscribed</h1><p class="asub">No more emails about <b>${LABEL[t.event]}</b> for <b>${w.email}</b>. ${w.still}</p><form method="post" action="/unsubscribe/${token}/undo" class="row"><button type="submit" class="btn plain">Undo</button><a class="btn ghost" href="${SETTINGS}">All notification settings</a></form><p class="sample">Security, billing and account emails can’t be turned off.</p>`);
+  };
   const nostore = (c: C) => { c.header("cache-control", "no-store"); c.header("referrer-policy", "no-referrer"); };
   app.get("/unsubscribe", (c) => c.redirect(`/unsubscribe/${encodeURIComponent(c.req.query("t") ?? "")}`, 302));
-  // GET only shows a button: link scanners open links, and must not unsubscribe anyone
+  // GET only asks: link scanners open links, and must not unsubscribe anyone (SPEC §11m "Unsubscribe, before confirming")
   app.get("/unsubscribe/:token", async (c) => {
     const t = await find(_deps, c.req.param("token"));
     nostore(c);
     if (!t) return c.html(bad(), 404);
-    return c.html(page("Unsubscribe", `<p>Stop emails about ${LABEL[t.event]} for ${esc(await emailOf(_deps, t.userId))}? In-app notifications stay on.</p><form method="post"><button type="submit">Unsubscribe</button></form>`));
+    const w = await whoOf(_deps, t.userId);
+    return c.html(page("Stop these emails?", `<span class="aico" aria-hidden="true">${ICONS.mail}</span><h1>Stop these emails?</h1><p class="asub">No more emails about <b>${LABEL[t.event]}</b> for <b>${w.email}</b>. ${w.still}</p><form method="post"><button type="submit" class="btn">Unsubscribe</button><a class="btn ghost" href="${SETTINGS}">All notification settings</a></form><p class="sample">Opening this link changed nothing. Security, billing and account emails can’t be turned off.</p>`));
   });
   // one-click (RFC 8058): the mail client POSTs "List-Unsubscribe=One-Click"; no sign-in needed, the token is the proof
   app.post("/unsubscribe/:token", async (c) => {
@@ -169,7 +180,7 @@ export function notifyPages(_deps: Deps) {
     nostore(c);
     if (!t) return c.html(bad(), 404);
     await setEmail(d, t, true);
-    return c.html(page("You’re subscribed again", `<p>Kumiban will email you about ${LABEL[t.event]} again.</p><p><a href="/app?settings=notifications">All notification settings</a></p>`, true));
+    return c.html(page("You’re subscribed again", `<span class="aico" aria-hidden="true">${ICONS.check}</span><h1>You’re subscribed again</h1><p class="asub">You’ll get emails for <b>${LABEL[t.event]}</b> again.</p><a class="btn plain" href="${SETTINGS}">Notification settings</a>`));
   });
   // Slack calls this for button clicks; ours are link buttons, so it only needs a signed request and an empty 200
   app.post("/slack/actions", async (c) => {

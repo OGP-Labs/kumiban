@@ -11,12 +11,12 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { place, placeFields, placing, siblings, type Placed } from "../positions.ts";
 import type { AppEnv, C } from "../http.ts";
 import { body, fail, limit } from "../http.ts";
-import { activityEvents, attachments, boardPrefixAliases, boards, cardAliases, cardLabels, checklistItems, checklists, comments, dmMessages, users } from "../db/schema.ts";
-import { can } from "../access.ts";
+import { activityEvents, attachments, boardPrefixAliases, boards, cardAliases, cardLabels, cards, checklistItems, checklists, comments, dmMessages, lists, users, workspaceMembers } from "../db/schema.ts";
+import { can, canSee } from "../access.ts";
 import type { Role } from "../db/schema.ts";
 import { INLINE_IMAGES, MIME_TYPE, TooLarge, readGrant, contentDisposition } from "../storage.ts";
 import type { Blobs } from "../storage.ts";
-import { agentsWhoSee, boardFor, boardPeople, cardFor, cardOut, isUuid, log, orNotFound } from "./boards.ts";
+import { agentsWhoSee, boardFor, boardPeople, cardFor, cardOut, isUuid, log, nextNumber, orNotFound } from "./boards.ts";
 import { makeThumb } from "../thumbs.ts";
 import { publish } from "../events.ts";
 import { addLinks, linkOut, linksOf, removeLinks, tooMany } from "../card-links.ts";
@@ -358,6 +358,38 @@ export const cardRoutes = new Hono<AppEnv>()
       await log(tx, a, "checklist_item_restored", { itemId: a.item.id, text: a.item.text }, a.card.id, now);
     });
     return c.json({ item: itemOut({ ...a.item, deletedAt: null }) });
+  })
+
+  // 1.22.0 (SPEC §11m item 4): Convert to card. One transaction: a new card at the bottom of a list on this card's board
+  // (title, owner, due date from the dialog; "Made from a checklist item on PAY-142" in its activity), and the item's text
+  // becomes the new card's id and title, so it links and previews. The item keeps its place and its tick; nothing ticks it.
+  .post("/checklist-items/:id/convert", async (c) => {
+    const a = await itemFor(c, c.req.param("id"));
+    edits(a);
+    await limit(c, `card:${a.user.id}`, 600, 3600e3);
+    const v = await body(c, z.object({ title: z.string().trim().min(1, "Give the card a title.").max(500), listId: z.string().uuid(), ownerId: z.string().uuid().nullable().default(null), dueDate: z.iso.date().nullable().default(null) }));
+    const d = c.get("deps"), db = d.db, now = d.now(), b = a.board;
+    const [l] = await db.select({ id: lists.id }).from(lists).where(and(eq(lists.id, v.listId), eq(lists.boardId, b.id), isNull(lists.deletedAt), isNull(lists.archivedAt)));
+    if (!l) return fail(400, "invalid", "Pick a list on this board.", "listId");
+    if (v.ownerId) {
+      const [om] = await db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, b.workspaceId), eq(workspaceMembers.userId, v.ownerId)));
+      if (!om || !canSee({ visibility: b.visibility, memberIds: a.memberIds }, { userId: v.ownerId, role: om.role })) return fail(400, "invalid", "They can't see this board.", "ownerId");
+    }
+    const from = `${b.prefix}-${a.card.number}`;
+    const out = await db.transaction(async (tx) => {
+      const number = await nextNumber(tx, b.id);
+      const { position } = await place(tx, siblings.cards(l.id), null, {}, now);
+      const [k] = await tx.insert(cards).values({ workspaceId: b.workspaceId, boardId: b.id, listId: l.id, number, title: v.title, ownerId: v.ownerId, dueDate: v.dueDate, position, createdBy: a.user.id, createdAt: now, updatedAt: now }).returning();
+      if (!k) throw new Error("card insert returned nothing");
+      await tx.delete(cardAliases).where(and(eq(cardAliases.boardId, b.id), eq(cardAliases.number, number)));
+      const ref = `${b.prefix}-${number}`;
+      await log(tx, a, "card_created", { title: k.title, listId: l.id, fromItem: from }, k.id, now);
+      const [i] = await tx.update(checklistItems).set({ text: `${ref} ${v.title}`.slice(0, 500), updatedAt: now }).where(and(eq(checklistItems.id, a.item.id), eq(checklistItems.workspaceId, b.workspaceId))).returning();
+      if (!i) throw new Error("item update returned nothing");
+      await log(tx, a, "checklist_item_converted", { itemId: i.id, text: a.item.text, ref, title: k.title }, a.card.id, now);
+      return { card: cardOut(k, b.prefix, []), item: itemOut(i) };
+    });
+    return c.json(out, 201);
   })
 
   /* ---------- comments (text only, rendered as text; @mentions notify people who can see the board) ---------- */

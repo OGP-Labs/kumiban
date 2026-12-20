@@ -9,10 +9,6 @@
       "reason": "Depends on data and the font: the prototype's sample agents have other owners, boards and session lines, so its table gives the Agent column 266 px where the app's gives 417 px, and the agent's lines wrap more in the fallback font (see the theme tile entry). Padding, type, border and colours match."
     },
     {
-      "area": "pages", "probe": "needs-you due chip", "props": ["color", "background-color"],
-      "reason": "Depends on data: the prototype's sample card is overdue (--bad), the test card is due in a few days (neutral). Overdue is --bad in both (src/web/ui/lib/home-view.ts dueChip, unit-tested); size and type match."
-    },
-    {
       "area": "pages", "probe": "board tile", "props": ["height"],
       "reason": "Depends on data: the prototype's sample board shows an agent-working line the test data has no reason to add. The tile's padding, type and colours match."
     },

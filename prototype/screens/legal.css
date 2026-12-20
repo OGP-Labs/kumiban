@@ -29,3 +29,11 @@ mark.lggap{background:var(--sunk);color:var(--ink);border:1px dashed var(--line2
 
 /* design update 2026-12-17 · the header's content sits on the page's centred width (was full-width over a centred column) */
 .lghead .lgheadin{display:flex;align-items:center;gap:8px;width:100%;max-width:948px;margin:0 auto}
+
+/* design update 2026-12-20 · Contents on phones */
+.lgtocm{display:none}
+@media (max-width:760px){.lgtoc{display:none}.lgtocm{display:block;margin:var(--s-md) 0 var(--s-lg);border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
+.lgtocm summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 var(--s-md);font-weight:600;cursor:pointer}
+.lgtocm nav{display:flex;flex-direction:column;padding:0 var(--s-xs) var(--s-sm);border-top:1px solid var(--line)}
+.lgtocm nav a{display:flex;align-items:center;min-height:40px;padding:0 var(--s-sm);color:var(--sub);text-decoration:none;border-radius:var(--r-ctl)}
+.lgtocm nav a:hover{background:var(--hov);color:var(--ink)}}

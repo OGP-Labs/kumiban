@@ -129,7 +129,7 @@ export function chatStatus(s: StatusIn & { woken?: boolean; lastSeenAt?: string 
 
 // a session that hasn't said hello shows as Starting and isn't counted
 export const saidHello = (s: StatusIn) => s.hello !== false;
-export const STARTING_LINE = "No repository yet · Shows once it says hello";
+export const STARTING_LINE = "No repository yet · Shows once it connects";
 
 // "3 sessions · 2 live · 1 listening" on the Agents page (live = listening or working); sessions without hello aren't counted
 export function sessCount(all: StatusIn[]) {

@@ -32,7 +32,7 @@ test("a proposal's lists keep a mapping only when they are exactly a mapped temp
 });
 
 test("New board's line follows the chosen template's mapping", () => {
-  assert.equal(templateNote("simple"), "Agents move cards through In progress and Review; only people move them to Done. Change it later in the board menu › Agent workflow.");
+  assert.equal(templateNote("simple"), "Agents work in In progress and move cards to Review; only people move them to Done. Change it later in the board menu › Agent workflow.");
   assert.equal(templateNote("code_review"), "Agents move cards through Doing, AI Review and PR Review; only people move them to Prod Review and Done. Change it later in the board menu › Agent workflow.");
   assert.equal(templateNote("blank"), null);
 });

@@ -24,7 +24,7 @@ Each person who connects Slack gets **DMs from the Kumiban app** (bot token, `ch
 
 ## Minimal content
 
-When **Minimal email content** is on for the workspace or the person, Slack DMs use the versions in
+When **Minimal notifications** is on for the workspace or the person, Slack DMs use the versions in
 `minimal.json` instead: who did what, card ids, counts and, in the same section, the line "<workspace> keeps
 notifications short. Details are in <Kumiban>." where "Kumiban" is the link (1.14.1; it was a link button) No titles, card or board names, quotes, answers, options or repository
 names. `takeover` and `chat-session-switch` aren't sent in minimal mode (their point is naming the repository); `test`

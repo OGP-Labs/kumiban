@@ -58,3 +58,19 @@ export const SHORTCUT_LIST: [string, string][] = [
   ["Clear filters", "X"], ["Switch board", "B"], ["Search", "⌘K or /"], ["Toggle sidebar", "["], ["Undo", "Z"],
   ["Save text / send", "⌘ Enter"], ["Close menu or dialog", "Esc"], ["Show shortcuts", "?"],
 ];
+
+// Shortcut caps (SPEC §11m.16): one key per cap; keys pressed together side by side; alternatives joined by a muted
+// "or"; previous / next ", / ."; a range "1 – 9" with the dash outside the caps. Returns groups of caps and the word
+// between groups. Off a Mac, ⌘ reads Ctrl.
+export interface KeyCaps { groups: string[][]; sep: string }
+export function keyCaps(v: string, mac = true): KeyCaps {
+  const known: Record<string, KeyCaps> = {
+    "← ↑ → ↓ or J / K": { groups: [["←", "↑", "→", "↓"], ["J", "K"]], sep: "or" },
+    ", and .  (or < >)": { groups: [[","], ["."]], sep: "/" },
+    "⌘K or /": { groups: [["⌘", "K"], ["/"]], sep: "or" },
+    "⌘ Enter": { groups: [["⌘", "Enter"]], sep: "or" },
+    "1 – 9": { groups: [["1"], ["9"]], sep: "–" },
+  };
+  const c = known[v] ?? { groups: [[v]], sep: "or" };
+  return mac ? c : { ...c, groups: c.groups.map((g) => g.map((k) => (k === "⌘" ? "Ctrl" : k))) };
+}

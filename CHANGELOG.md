@@ -6,14 +6,95 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
-## 1.21.11 — 2026-12-20
+## Unreleased
 
-The chat's To picker follows what you share: sharing a board, card or decision, only that board's sessions can be picked.
+## 1.22.0 — 2026-12-20
 
-- `Code` Chat: the line above the composer said the agent sees one board while **To** named a session on another board, kept from a pick made earlier. Cause: the picked session (`to` in `ui/chat.tsx`) won in `chatTarget` (`ui/lib/chat-to.ts`) before anything about the page in view was looked at, and nothing cleared it until the chat closed, so a pick made once followed the person to every board. Now, while sharing, a pick on another board is dropped (not kept for later), and the picker lists every session but disables the ones on other boards (new `pickable`, the shared `toSessionAllowed` in `src/shared/chat-route.ts`). Sharing off (×), any session can be picked as before. A disabled row uses the prototype's `.it[disabled]` look (`opacity:.4`, `ui/chat.css`); no new copy.
-- `Code` Server: `POST /api/workspaces/:id/chat/:agentId/messages` with a `context` and a `sessionId` on another board than the context's is refused with 400 `session_not_on_board` and reaches no session (`routes/chat.ts`). Refused rather than rerouted, so a message never lands somewhere the person didn't pick; the web shows the error. A send without a context (older clients) routes as before.
-- `Spec` §6.3a "Which session gets it" rule 4 and §11b "To: <session>": the rule above.
-- `Code` Tests: `test/release-1-21-11-to-follows-share.test.ts` (the rule and the picker, pure); `release-1-21-3-routing` end to end (refused on a shared card and board, an explicit pick on the shared board wins, sharing off still reaches any session); `release-1-19-1-chat-to` picks with nothing shared.
+Ports Claude Design Build 16 (SPEC §11m). The public pages and card features parts land in this release through their own branches; their notes are merged in below.
+
+### Code (app screens)
+
+- `Code` Version 1.22.0 (`package.json`, `package-lock.json`).
+- `Code` Card face: due soon is neutral and says "Today" or "Tomorrow" (title "Due today · Dec 20"); overdue stays `--bad` (§11m.5). `ui/lib/home-view.ts` `cardFaceDue`, `ui/board.tsx`. The title row always keeps 24 px for the edit button (30 px on phones). `ui/board.css`.
+- `Code` New board: Simple flow's hint as drawn ("Agents work in In progress and move cards to Review; …"); the template picker is one column. `src/shared/workflow.ts` `templateNote`, `ui/proposal.css`. Simple flow was already first and the default; `--lh-tight` 1.2, the dark `--sh3` and the company name were already as drawn.
+- `Code` Board: archived card rows say "From <list> · archived Dec 18 by <name>" ("From a deleted list"); `GET /api/boards/:id/archived` adds `archivedBy` (`{ type, id }` from the latest `card_archived` event). `src/server/routes/boards.ts`, `ui/board-share.tsx`, `ui/lib/card-copy.ts` `archivedMeta`. Labels on phones: the order number and preview step aside. Share: a pending invite's mail mark uses `.avmail`.
+- `Code` Keyboard shortcuts: one key per cap, keys pressed together side by side, alternatives joined by a muted "or", "`,` / `.`", "1 – 9" (§11m.16). `ui/lib/shortcuts.ts` `keyCaps`, `ui/shell.tsx`, `ui/shell.css`.
+- `Code` Phone drawer in Dark: the backdrop is `--scrim-drawer-dark` and the drawer has a hairline right edge (§11m.17). `ui/shell.css`.
+- `Code` Loading: the rows skeleton is icon or avatar, two bars and a short bar; the sidebar Boards section shows four skeleton rows from the first frame (§11m.9). `ui/loading.tsx`, `ui/boards.tsx`, `ui/loading.css`.
+- `Code` Loading: Settings tabs wait in their own shape: a table for Members and the Audit log, rows for Webhooks and Recent exports, forms for the rest; an empty state shows only once the data says so. `ui/settings-skeletons.tsx`.
+- `Code` Settings: on kumiban.com, GitHub and Slack say "… isn’t available on kumiban.com yet" instead of the self-hosting text; self-hosted servers keep the server text. `src/web/integration/urls.ts` `onKumibanCom()` (the page's host), `ui/settings.tsx`, `ui/notify-settings.tsx`.
+- `Code` Words: "Minimal notifications for everyone" (Workspace › Data and privacy) and "Minimal notifications for me" (Notifications), with toasts "Minimal notifications are on for everyone / for you". `ui/data-privacy.tsx`, `ui/notify-settings.tsx`.
+- `Code` Settings › Workspace: Recent exports as drawn (`.exlist`/`.exrow`: date · who · size, Download until <date>, expired rows muted). Colour swatches have a hairline ring (`.sw`). `ui/data-privacy.tsx`, `ui/settings.css`.
+- `Code` Decisions: the header meta line wraps as text beside the avatar (`.dmeta2col`); the empty pane counts only what the list shows ("Pick a decision" / "Open one to see how it was settled." on settled lists). Item 1's restored prototype lines were already in the app.
+- `Code` Decisions: Hand to another session while the asking session is still open (⋯ menu and the unpicked box). `POST /api/decisions/:id/hand` accepts `{ sessionId }` (the agent's owner or an admin; one question; the first session is told); the decision detail's `ownerSession.others` counts the agent's other open sessions. `src/server/routes/decisions.ts`, `src/server/pickup.ts`, `ui/decisions.tsx`, `ui/hand-off.tsx`.
+- `Code` Chat: every message of yours shows its state (Picked up, Not picked up yet, "Waits for the next session on <board>", Sent / Delivered on the last); the main chat header says the count once; a session chat header shows "Woken when something arrives"; system lines can't be selected; the touch meta line; the retention line is centred. `ui/chat.tsx`, `chat.css`.
+- `Code` Chat loading: the message skeleton from the first frame; a chat opened before in this session shows its messages at once and refreshes quietly (the cache is keyed by the signed-in person, so after an in-app sign-out the next person never sees it).
+- `Code` Agents: Manage header chips under the status line (`.mgchips`); the wizard's Boards hint; no Back once the token is shown; "Listening · ⚡ Woken when something arrives" on the Agents page. `ui/agents.tsx`, `agents.css`.
+- `Code` Words: "A session is open" / "Open session" / "session open" for "Online"; "Pick an open one"; "Has an open session"; the hand-off button says "Hand to <name>"; "Shows once it connects"; "sessions that haven’t connected yet". `src/shared/session-status.ts`, `ui/chat.tsx`, `ui/agents.tsx`, `ui/hand-off.tsx`.
+- `Code` Design drift baseline: `|.mmeta height` removed (the app matches). Tests: `test/release-1-22-0-app-screens.test.ts`, `release-1-22-0-settings.test.ts`, `release-1-22-0-decision-session.test.ts`.
+## 1.22.0 (card features)
+
+- `Code` Card ids in text (SPEC §11m item 2): links get the prototype's `.cref` styles, dashed `.cref-miss` when there is no such card and muted `.cref-arch` when archived, and the hover (400 ms) or keyboard-focus preview (`.cpeek`, role=tooltip: board and list, id, title with a done tick, the description's first words, owner, due, checklist n/m, open decisions, agents; Archived with who and when; "No card … on …"). No preview on touch, no fade with reduced motion. `src/web/ui/card-peek.tsx` (new), `links.tsx`, `lib/markdown.ts`, `links.css`, `shell.tsx`.
+- `Code` `API` `POST /api/workspaces/:id/resolve/cards` returns only what the preview shows, and only for cards on boards the viewer can see (`src/server/routes/short.ts`; SPEC "Short addresses"). The card-by-ref lookup is shared with `GET …/resolve/card/:ref`.
+- `Code` Card not found (§11m item 10): one dialog for deleted, not visible and mistyped (Close focused, "Go to <board>" when the prefix is a board you see), from a missing card's link, `/w/<ws>/card/<id>` and `?card=` on a board. Replaces the old "This card was deleted, moved…" wording. A uuid address stays Page not found.
+- `Code` Card dialog (§11m item 3): the id as a quiet mono copy-link button after the status menu (toast "Link to PAY-142 copied"); ⋯ › Copy ID under Copy link ("PAY-142 copied"). The hidden `.sr` id is gone (the button says it). `card-detail.tsx`, `.css`, `components/icons.tsx` (`hash` size).
+- `Code` Checklist item ⋯ menu (§11m item 4) replaces the ×: Edit, Convert to card…, Move up, Move down, Delete; hidden on read-only boards, always shown on touch. Convert to card dialog (Title, List, Owner, Due date); toast "Made PAY-153 from the item." with Undo. `card-detail.tsx`, `.css`.
+- `Code` `API` `POST /api/checklist-items/:id/convert`: one transaction, the card at the bottom of the list, "made this from a checklist item on PAY-142" (`card_created` with `fromItem`) and "converted “…” to PAY-153" (`checklist_item_converted`) in activity, the item's text becomes the new id and title. No MCP tool (§11m adds none). `src/server/routes/cards.ts`, `lib/activity-text.ts`.
+- `Test` `test/release-1-22-0-card-features.test.ts`: previews and visibility (private board, missing, archived, deleted, other workspace), convert (lists on other boards, owners who can't see the board, guests, positions, activity). `test/release-1-21-2.test.ts` expects the `cref` class.
+- `Docs` SPEC "Short addresses" (the two routes), `docs/web-structure.md` (cardpeek.js → card-peek.tsx), DECISIONS.md.
+
+### Design update 2026-12-20
+
+The Build 16 gaps, drawn against main at v1.21.10. Full spec: SPEC §11m. Prototype: dev panel → **Design update 2026-12-20**.
+
+- `Prototype` **Restored `screens/decisions.js`.** The 2026-12-19 export cut about 35 lines (Pass on and its dialog, "Not yours? Pass it on", Hand to another agent, Links, the no-options hint, Withdrawn). Cause: a script that replaced one block cut the file at the first matching wrapper. Nothing was removed on purpose; the README was right.
+- `Prototype` Card ids in text link to the card, with a hover/focus preview, and the states for archived and missing cards. New `components/cardpeek.js` (loaded after the screens); styles in `design/shared.css`. Pasted web addresses keep their chips (`components/chips.js` skips typed ids).
+- `Prototype` Card dialog: the id as a copy-link button after the status menu; ⋯ › Copy ID. `screens/card-detail.js`, `.css`.
+- `Prototype` Checklist item ⋯ menu (Edit, Convert to card, Move up, Move down, Delete) and the Convert to card dialog. `screens/card-detail.js`, `.css`.
+- `Prototype` Card not found dialog, used by any card link or id that doesn't resolve. `screens/card-detail.js`.
+- `Prototype` Card face: due soon neutral ("Today"/"Tomorrow"), matching §11l (was amber in `screens/board.js`). The title row always keeps room for the edit button. `screens/board.js`, `board.css`.
+- `Design` `--lh-tight` is 1.2 in `design/shared.css` too (tokens.css value).
+- `Design` Dark `--sh3` is the layered shadow the app uses, recorded in `design/tokens.css` and `design/shared.css`.
+- `Prototype` New board: Simple flow first and default, one-column template picker, its hint. `screens/board-settings.js`, `.css`.
+- `Landing` `Prototype` "OGP Labs Pte. Ltd." in the landing footer and legal pages (was "PTE. LTD.").
+- `Prototype` `Landing` `Design` Words: session states open/Working/Listening/Idle (no "live"/"Online"), "Hand to …", "Picked up", "Decisions" on the landing, "Minimal notifications for everyone / for me" (settings, toasts, email template comments, `design/slack/`), "Shows once it connects". `screens/chat.js`, `agents.js`, `board.js`, `card-detail.js`, `settings.js`, `emails.js`, `design/emails/*.html` (comments only), `design/emails/README.md`, `design/slack/README.md`, `minimal.json`.
+- `Prototype` Chat hover confirmed as built in 1.21.10 and drawn the same way (`.mmeta` floats; `screens/chat.css`).
+- `Landing` Hover and focus states, phone screenshot crop with working markers, 44 px tap targets (nav, footer, FAQ rows), dark mode via `--l-*` variables, copy fixes, ↗ on external footer links. `design/landing-page/index.html`; `screens/landing-source.js` regenerated.
+- `Prototype` Legal pages on phones: Contents as a disclosure under the title; "Questions on GitHub" with no contact address. `screens/legal.js`, `.css`.
+- `Prototype` First paint follows the system theme (`prototype/index.html`).
+- `Prototype` Unsubscribe page before confirming. `screens/system.js`.
+- `Prototype` Sign-in: Google error banner, reset password lines, invalid invite card. `screens/auth.js`, `auth.css`, `system.js`.
+- `Prototype` Loading: rows skeleton, Agents/Memory keep their header, sidebar boards skeleton, per-tab Settings skeletons. `screens/loading.js`, `.css`, `shell.js`.
+- `Prototype` Board: archived cards show their list; labels on phones; invites with a mail mark. `screens/board.js`, `board-settings.js`, `.css`; `I.mail`, `I.check` in `components/icons.js`.
+- `Prototype` Decisions: chart block as the app draws it (dashed gridlines, line chart), Hand to another session, narrow-pane meta line, the empty pane's count. `screens/decisions.js`, `.css`, `chat.js`.
+- `Prototype` Chat: retention line, "Not visible to you", agent links, a state under every message of yours, waits for the next session on a board, header count once, plugin-woken sessions, touch meta line, unselectable system lines. `screens/chat.js`, `.css`, `agents.js`.
+- `Prototype` Agents: Manage header chips, wizard board hint. `screens/agents.js`, `.css`.
+- `Prototype` Settings: job title line, Google-only password line, Recent exports, kumiban.com wording for GitHub and Slack, swatch ring. `screens/settings.js`, `.css`.
+- `Prototype` Keyboard shortcuts: one key per cap. `screens/shell.js`, `shell.css`.
+- `Design` `Prototype` Phone drawer backdrop in Dark (`--scrim-drawer-dark`) and a hairline edge. `design/tokens.css`, `shared.css`, `screens/shell.css`.
+- `Spec` §11m. `Docs` DECISIONS.md, `prototype/README.md`, dev panel section.
+
+**Not done / for code:**
+- Port list (design drift): `.cref`, `.cpeek` and `.cpk-*`, `.cidbtn`, `.ciact`, `.cimore`, `.ciMenu`, `.tplpick` one column, `.arcmeta`, `.avmail`, `.abanner`, `.sknav`, `.lgtocm`, `.chart`/`.cplot`/`.carea`/`.lpt`/`.bar1` (already in the app), `.dmeta2col`/`.dmtext`/`.dmpart`, `.pushl`, `.aglinks` (already in the app), `.mref.nope`, `.mgchips`, `.exlist`/`.exrow`, `.kcaps`/`.kor`, `.robar` (from 12-19), and the changed `.card .ctop`, `.mmeta`, `.sw`, `.mscrim` rules.
+- Card ids in text need the preview: the app links them (`lib/card-refs.ts`) but has no preview yet; it also needs the dashed/archived link styles and Card not found.
+- Server: add `target="_blank" rel="noopener"` when rewriting the footer docs links (`src/server/web.ts`); restyle the unsubscribe pages (`src/server/routes/notifications.ts`) to the sign-in card with the new confirm wording.
+- Test run: 1028 tests, 2 failures, both the design drift tests (the new classes above, and the changed sizes: `.card .ctop` padding, `.tplpick` columns, `.mmeta`); email snapshots pass (template changes are comments only); `test/landing-source.test.ts` passes after the regeneration.
+- The "Owner" rule (never alone in copy) is a rule for new copy; existing strings weren't swept.
+- A dark product screenshot for the landing isn't drawn.
+- Per-item assignees and due dates on checklist items are not added (out of v1 scope).
+
+## 1.22.0 (public pages)
+
+The Build 16 landing and public pages (SPEC §11m items 7 and 8).
+
+- `Landing` The landing is served from `design/landing-page/index.html` as designed, so its hover and focus states, phone screenshot crop, 44 px tap targets, dark mode (`--l-*` with `light-dark()`, two `theme-color` metas) and copy fixes ship as exported; the 1.21.8 font preloads and inline faces are unchanged.
+- `Code` Landing footer: with `SOURCE_URL` set, Docs, MCP server and REST API (rewritten to the repository's docs) open in a new tab (`target="_blank" rel="noopener"`); the design's ↗ mark is CSS on footer links to http addresses (`landingHtml`, `src/server/web.ts`).
+- `Code` Installed app first paint: the app's page carries `color-scheme: light dark` and `html{background:light-dark(#F7F7F5,#111214)}` before any stylesheet, so the first frame after the light splash follows the system theme (`src/web/index.html`, as `prototype/index.html`).
+- `Code` Legal pages on phones: Contents is a closed disclosure under the title and "Last updated" ("Contents · 11 sections", 44 px rows) and the sidebar list is hidden (`.lgtocm`, `ui/legal.tsx`, `ui/legal.css`). The "Questions on GitHub" footer and "Questions · On GitHub" row were already built. Legal text unchanged.
+- `Code` Sign-in: a Google error is a banner under the heading, above Continue with Google (`.abanner.bad`, alert icon, `role=alert`), with curly apostrophes as the prototype has them (was a plain form error). Reset: "For <email>. You’ll be signed in here and signed out everywhere else." (a link not checked or no good keeps only the second sentence) and "Link not working? Ask for a new one" under the form. The invalid invite card is the system card with the prototype's circled alert icon (`ui/auth.tsx`, `ui/auth.css`).
+- `Code` Unsubscribe pages are the sign-in card (logo, icon, heading, buttons, small print; tokens and the self-hosted fonts) instead of a bare page. Before confirming: mail icon, "Stop these emails?", "No more emails about <b>@mentions and replies</b> for <b><email></b>. You’ll still see them in Kumiban (and Slack when connected).", Unsubscribe, All notification settings, "Opening this link changed nothing. …". Opening the link still changes nothing; the POST (and one-click) unsubscribes. Done, subscribed again and the expired link are drawn as the prototype's states (`src/server/routes/notifications.ts`). The mention type reads "@mentions and replies". "in <workspace>" is left out: email settings cover every workspace (DECISIONS.md).
+- `Code` New `src/server/card-page.ts`: the card page (tokens, `.auth`/`.acard`/`.btn` rules, logo, the stored-theme script) shared by the unsubscribe pages and the offline page (`src/server/offline.ts`, same page; service worker cache `kumiban-offline-v3`).
+- `Code` Tests: `test/release-1-22-0-public.test.ts` (footer docs links with and without `SOURCE_URL`, the app shell's first paint, the offline page, unsubscribe GET changes nothing and the card pages, legal phone Contents, sign-in states); `e2e/data-privacy.spec.ts` checks the phone Contents at 390 px.
 
 ## 1.21.10 — 2026-12-20
 

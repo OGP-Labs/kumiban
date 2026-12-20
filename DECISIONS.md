@@ -716,3 +716,22 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-19 (1.21.1) `parent_session` may name a session that is itself a subagent (nested rows under it), but not this session or one of its own subagents; a later `hello` without it keeps the stored parent.
 - 2026-12-19 (1.21.3) Several open sessions on a message's board and none working on its card: the most recently active one gets it (the rule names no tie-break); the session last chatted with counts only for a message with no board.
 - 2026-12-19 (1.21.3) Viewing a board with no session at all, the main chat shows no To row and the message waits for that board; the prototype draws no "waits" state, and falling back to another board's session would send it there.
+- 2026-12-20 (design update) Card ids in text link only when their prefix is a board you can see; the preview needs hover (400 ms) or keyboard focus; touch opens the card.
+- 2026-12-20 (design update) Card not found uses one wording for deleted, not visible and mistyped ids, so it reveals nothing.
+- 2026-12-20 (design update) Convert to card keeps the item in place with the new card's id; nothing ticks it automatically.
+- 2026-12-20 (design update) Due soon is neutral on card faces too; --lh-tight is 1.2; the layered dark --sh3 is the token.
+- 2026-12-20 (design update) Simple flow is the default New board template, as in the app.
+- 2026-12-20 (design update) Session states are Working, Listening, Idle and Ended; the first three are "open". No "live" or "Online" in the interface.
+- 2026-12-20 (design update) "Minimal notifications" names both settings, with "for everyone" and "for me".
+- 2026-12-20 (design update) The chat hover built in 1.21.10 (floating, no movement) is the design.
+- 2026-12-20 (design update) The landing follows dark mode through light-dark() variables; the product screenshot stays light.
+- 2026-12-20 (design update) Footer docs links stay on GitHub (no docs site in v1) and are marked external.
+- 2026-12-20 (design update) The installed app's splash stays light (one manifest colour); the first frame follows the system theme.
+- 2026-12-20 (design update) Every chat message of yours shows its own state, not only the last.
+- 2026-12-20 (design update) No Back after an agent token is shown; settings change later in Manage.
+- 2026-12-20 (design update) On kumiban.com, unconfigured integrations say "isn't available on kumiban.com yet", never the self-hosting text.
+- 2026-12-20 unsubscribe page: the design's "in <workspace>" is left out, because email settings are per person and cover every workspace (one unsubscribe token per person and email type); "and Slack" shows only when the person has Slack connected, as the prototype draws it.
+- 2026-12-20 (1.22.0 card features) Undo after Convert to card deletes the new card (soft, restorable) and puts the item's old text back; no extra server route.
+- 2026-12-20 (1.22.0 card features) The preview's "Archived" line names whoever wrote the card's latest card_archived activity; older rows without one show only the date.
+- 2026-12-20 (1.22.0 card features) Card previews are cached in the tab for a minute; a link's dashed/muted state can lag a change by that long.
+- 2026-12-20 (1.22.0 card features) A uuid or malformed /card/ address stays "Page not found"; only a well-formed id that doesn't resolve opens Card not found.

@@ -36,7 +36,7 @@ import { mentionSub } from "./lib/card-people.ts";
 import { useDecisionRef } from "../integration/short-routes.tsx";
 import { useChat } from "./chat.tsx";
 import { AgentLinks, MarkdownText, useRefClick, useRefLinks } from "./links.tsx";
-import { HandOffDialog, UnpickedBox, decisionTargets, handDecision, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
+import { HandOffDialog, UnpickedBox, decisionTargets, handDecision, handDecisionSession, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 import { DecisionPr } from "./components/chips.tsx";
 import { urlHost } from "../../shared/card-links.ts";
@@ -198,7 +198,6 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
   shownRows.current = rows.length;
   const search = (v: string) => { setDq(v); if (id) nav(`${wsBase()}/decisions${board ? `?board=${board}` : ""}`, { replace: true }); };
   const count = (v: DecView) => data?.counts?.[v.id] ?? 0;
-  const unread = data?.unread ?? 0;
   // the next page loads when the end of the list scrolls into view
   const endRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -284,12 +283,20 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
           {id ? <DecisionDetailView key={id} id={id} ws={ws} me={data?.me ?? ""} oneBoard={!!board} onRow={setRow} onBack={() => nav(`${wsBase()}/decisions${board ? `?board=${board}` : ""}`)} onChanged={() => { void load(); changed(); }} />
             : data && !board && Object.values(data.counts ?? {}).every((n) => !n) && !rows.length
               ? <div className="estate"><span className="eico"><Icon n="decision" /></span><b>No decisions yet</b><p>{data.agents.length ? "When an agent needs a person to decide, the question, its options and its context show up here." : "Connect an agent. When it needs a person to decide something, the question shows up here."}</p>{!data.agents.length && <Link className="btn pri" to={`${wsBase()}/agents?connect=1`}><Icon n="plus" size={15} />Connect an agent</Link>}</div>
-              : <div className="estate"><span className="eico"><Icon n="decision" /></span><b>{unread > 0 ? `${unread} unread decision${unread === 1 ? "" : "s"}` : "Pick a decision"}</b><p>Open one to see the context, options and attachments.</p></div>}
+              : <EmptyPane rows={rows} />}
         </div>
       </div>
       {data && manage && <ManageViews ws={ws} data={data} onClose={() => setManage(false)} onSaved={(first) => { setManage(false); void load().then(() => { if (first) pickView(first); }); }} />}
     </div>
   );
+}
+
+// 1.22.0: the empty pane counts only what this list shows: open rows' unread ones, or how a settled list reads
+function EmptyPane({ rows }: { rows: DecisionRow[] }) {
+  const open = rows.filter((r) => r.status === "open" && !r.archived), n = open.filter((r) => r.unread).length;
+  const [t, p] = open.length ? [n ? `${n} unread decision${n === 1 ? "" : "s"}` : "Pick a decision", "Open one to see the context, options and attachments."]
+    : ["Pick a decision", rows.length ? "Open one to see how it was settled." : "Nothing in this list."];
+  return <div className="estate"><span className="eico"><Icon n="decision" /></span><b>{t}</b><p>{p}</p></div>;
 }
 
 function ViewMenu({ views, view, count, onPick, onManage }: { views: DecView[]; view: DecView; count: (v: DecView) => number; onPick: (id: string) => void; onManage: () => void }) {
@@ -398,7 +405,7 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
   const [view, setView] = useState<number | null>(null); // the file viewer (prototype viewFile)
   const mm = useMenuKeys(menu, () => setMenu(false)); // the ⋯ menu: arrow keys, click outside, Esc back to ⋯ (SPEC §10)
   const [handing, setHanding] = useState(false);
-  const [handingSess, setHandingSess] = useState(false);
+  const [handingSess, setHandingSess] = useState<false | "ended" | "one">(false);
   const [passing, setPassing] = useState(false);
   const prs = usePrStatus("decisions", d?.pr ? id : null, d?.pr ?? "");
   const [waitOk, keepWaiting] = useKeepWaiting(`decision.${id}`); // Keep waiting, remembered in this browser
@@ -455,6 +462,8 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
   const status = d.archived ? "Archived" : d.status === "resolved" ? (d.answer?.byType === "agent" ? "Closed by the agent" : "Resolved") : d.status === "withdrawn" ? "Withdrawn"
     : open && d.from.type === "agent" ? (!d.to || d.to.id === me ? "Waiting on you" : `Waiting on ${first(d.to.name)}`) : "";
   const statusCls = d.status === "resolved" && !d.archived ? "ok" : open && d.from.type === "agent" ? "warn" : "";
+  // 1.22.0: Hand to another session while the asking session is still open and the agent has another open one
+  const oneSess = d.from.type === "agent" && d.status !== "withdrawn" && !d.archived && !!d.ownerSession?.canHand && d.ownerSession.status !== "ended" && (d.ownerSession.others ?? 0) > 0;
   const asker = d.from.type === "agent" && d.project ? `${d.from.name} · ${d.project}` : d.from.name;
   return (
     <article className="ddet" aria-labelledby="dd-t">
@@ -480,26 +489,31 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
             <button type="button" role="menuitem" className="mi" onClick={() => void copy()}>Copy link</button>
             {d.can.reassign && d.to && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setPassing(true); }}>Pass to someone else…</button>}
             {d.from.type === "agent" && d.status !== "withdrawn" && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setHanding(true); }}>Hand to another agent</button>}
+            {oneSess && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setHandingSess("one"); }}>Hand to another session…</button>}
             <button type="button" role="menuitem" className="mi" onClick={() => void archive(!d.archived)}>{d.archived ? "Restore" : "Archive"}</button>
             {d.can.withdraw && <><div className="sep" /><button type="button" role="menuitem" className="mi danger" onClick={() => void withdraw()}>Withdraw question</button></>}
           </div>}
         </div>
       </div>
       {d.unpicked && !waitOk && <UnpickedBox dec agent={d.from.name} onHand={() => setHanding(true)} onWait={keepWaiting}
-        onHandSession={d.ownerSession?.status === "ended" && d.ownerSession.canHand ? () => setHandingSess(true) : undefined}
+        onHandSession={d.ownerSession?.status === "ended" && d.ownerSession.canHand ? () => setHandingSess("ended") : oneSess ? () => setHandingSess("one") : undefined} sessSecond={oneSess}
         body={<>You answered {ago(d.answer?.at ?? d.createdAt)}. It waits until the agent runs again, or another agent that can see the board can take it.</>} />}
-      {handingSess && d.ownerSession && d.from.id && <HandOffDialog kind="session" from={d.from.name} onClose={() => setHandingSess(false)}
+      {handingSess && d.ownerSession && d.from.id && <HandOffDialog kind={handingSess === "one" ? "decsess" : "session"} from={d.from.name} onClose={() => setHandingSess(false)}
         load={() => sessionTargets(ws.id, d.from.id!, d.ownerSession!.id, d.from, d.board.name, (bid) => (bid === d.board.id ? d.board.name : null))}
-        send={(to) => handSession(ws.id, d.from.id!, d.ownerSession!.id, to)}
+        send={(to) => (handingSess === "one" ? handDecisionSession(id, to) : handSession(ws.id, d.from.id!, d.ownerSession!.id, to))}
         onDone={() => { setHandingSess(false); void loadDecision<{ decision: DecisionDetail }>(id).then((x) => { setD(x.decision); onRow(x.decision); }); }} />}
       {handing && <HandOffDialog from={d.from.name} load={() => decisionTargets(id)} send={(agentId) => handDecision(id, agentId)}
         onClose={() => setHanding(false)} onDone={() => { setHanding(false); void loadDecision<{ decision: DecisionDetail }>(id).then((x) => { setD(x.decision); onRow(x.decision); }); }} />}
       <h2 id="dd-t" className="ddt dh-title">{d.title}</h2>
-      <div className="ddmeta">
+      {/* 1.22.0 (prototype dmeta2col): the avatar keeps its column; the rest wraps as text, each separator staying at the
+          end of the part before it */}
+      <div className="ddmeta dmeta2col">
         <Avatar u={av(d.from)} size={22} agent={d.from.type === "agent"} />
-        <span><b>{asker}</b> asked <b>{d.to?.name ?? "nobody"}</b></span>
-        <span className="dsep" aria-hidden="true">·</span><span>{ago(d.reopenedAt ?? d.createdAt)}</span>
-        {status && <><span className="dsep" aria-hidden="true">·</span><span className={`dstat ${statusCls}`}>{statusCls === "ok" ? <Icon n="check" size={14} /> : statusCls === "warn" ? <i aria-hidden="true" /> : d.archived ? <Icon n="archive" size={14} /> : null}{status}</span></>}
+        <span className="dmtext">
+          <span className="dmpart"><b>{asker}</b> asked <b>{d.to?.name ?? "nobody"}</b><span className="dsep" aria-hidden="true">&nbsp;·</span></span>{" "}
+          <span className="dmpart">{ago(d.reopenedAt ?? d.createdAt)}{status && <span className="dsep" aria-hidden="true">&nbsp;·</span>}</span>
+          {status && <>{" "}<span className="dmpart"><span className={`dstat ${statusCls}`}>{statusCls === "ok" ? <Icon n="check" size={14} /> : statusCls === "warn" ? <i aria-hidden="true" /> : d.archived ? <Icon n="archive" size={14} /> : null}{status}</span></span></>}
+        </span>
         {d.can.reassign && d.to && <button type="button" className="btn sm passbtn" title="Pass this decision to someone else" onClick={() => setPassing(true)}><Icon n="pass" size={14} />Pass on</button>}
       </div>
       {passing && d.to && <PassDialog d={d} me={me} onClose={() => setPassing(false)} onPass={(toId) => reassign(toId)} />}

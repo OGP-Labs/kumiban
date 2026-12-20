@@ -493,3 +493,44 @@ act.dev1219=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;
  case'landOpen':S.prefs.landOpen=true;S.prefs.landNoContact=false;save();go('');later(()=>go('landing'),40);break;
  case'signupOpen':case'signinOpen':S.prefs.signupMode='open';save();S.auth=false;{const r=v==='signupOpen'?'signup':'signin';ui.auth=r;go(r)}break;
  }};
+
+/* ---------- design update 2026-12-20 demos ---------- */
+{const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev1220" data-v="${v}">${I.list} ${l}</button>`;
+ return h.replace('<div class="dlbl">Design update 2026-12-19</div>',`<div class="dlbl">Design update 2026-12-20</div>${[
+  ['pass','Decision · Pass on, Links, no options (restored)'],['withdrawn','Decision · withdrawn'],['peek','Card id in text · preview (hover PAY-145)'],['peekMiss','Card id · no such card, archived card'],['cardMiss','Card not found'],['ciMenu','Checklist item menu'],['conv','Convert to card'],
+  ['newBoard','New board · Simple flow default'],['chat','Chat · links, not visible, waiting for a board'],['chatPush','Chat · session woken by the plugin'],['decSess','Decision · hand to another session'],['chart','Decision · line chart'],['resolvedEmpty','Decisions · Resolved list, empty pane'],
+  ['arch','Board · archived cards with their list'],['labelsPhone','Board · labels (try phone width)'],['keys','Keyboard shortcuts'],['skRows','Loading · list of rows'],['skAgents','Loading · Agents keeps its header'],['skSide','Loading · sidebar boards'],['skMembers','Loading · Settings › Members'],
+  ['acct','Settings · job title line, Google-only'],['exports','Settings · recent exports'],['ghHosted','Settings › GitHub on kumiban.com'],['gerr','Sign in · Google error'],['reset','Reset password'],['invInv','Invite link not valid'],['unsub','Unsubscribe · before confirming'],['legal','Legal · phone Contents, no contact'],['landing','Landing · dark, hover, phone']].map(([v,l])=>it(v,l)).join('')}<div class="dlbl">Design update 2026-12-19</div>`)}}
+act.dev1220=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;ui.skel=null;
+ const go=h=>{location.hash=h},later=(f,ms=250)=>setTimeout(f,ms),agentDec=()=>W.decisions.find(d=>d.from.type==='agent'&&d.status==='open');
+ switch(v){
+ case'pass':{const d=W.decisions.find(x=>x.status==='open'&&x.to.type==='user');if(d){d.to={type:'user',id:S.me};d.links=[{title:'Retry design notes',url:'https://example.com/retry-notes'},{title:'Incident review',url:'https://example.com/incident'}];d.options=[];save();go('dec-'+d.id)}break}
+ case'withdrawn':{const d=W.decisions.find(x=>x.from.type==='agent'&&x.status!=='open');if(d){d.status='withdrawn';d.withdrawn={by:S.me,at:Date.now()};save();go('decisions');later(()=>{ui.dtab='resolved';act.openDec(d.id)})}break}
+ case'peek':{const c=card('PAY-142');c.desc='Depends on PAY-145 and ONB-22. '+c.desc.replace(/^Depends on [^.]*\. /,'');save();act.openCard('PAY-142');later(()=>window.cardPeekShow&&cardPeekShow('PAY-145'),400);break}
+ case'peekMiss':{const c=card('PAY-142');card('PAY-150').archived=true;c.desc='See PAY-150 (old) and PAY-999. '+c.desc.replace(/^See [^.]*\. /,'');save();act.openCard('PAY-142');later(()=>window.cardPeekShow&&cardPeekShow('PAY-999'),400);break}
+ case'cardMiss':go('board-pay');later(()=>act.openCard('PAY-999'));break;
+ case'ciMenu':act.openCard('PAY-142');later(()=>{const l=card('PAY-142').checklists[0];ui.pop='ci:'+l.id+':3';render()});break;
+ case'conv':act.openCard('PAY-142');later(()=>{const l=card('PAY-142').checklists[0];act.convOpen('PAY-142:'+l.id+':3')});break;
+ case'newBoard':go('home');later(()=>act.boardModal());break;
+ case'chat':{const L=W.dms.cc=W.dms.cc||[];L.push({by:A('cc'),text:'Here’s what I looked at for the retry change.',at:Date.now()-6e4,links:[{title:'Exponential backoff and jitter',url:'https://example.com/backoff'},{title:'Webhook retry guide',url:'https://docs.example.com/webhooks/retries'}],hiddenRefs:1});L.push({by:U(S.me),text:'Can the onboarding agent take the copy too?',at:Date.now()-3e4,board:'onb'});save();go('chat');later(()=>act.dm('cc'));break}
+ case'chatPush':{const s=(agent('cc').sessions||[]).find(x=>x.st!=='ended');if(s){s.push=true;s.st='listening'}save();go('chat');later(()=>act.dm('cc'));break}
+ case'decSess':{const d=agentDec();if(d){const a=agent(d.from.id);if(a&&!(a.sessions||[]).some(s=>s.id==='s1b')){const s1=(a.sessions||[]).find(s=>s.st!=='ended');if(s1)a.sessions.push({...s1,id:'s1b',branch:'mn/dead-letter-page',st:'listening',startedAt:Date.now()-40*60e3})}save();go('dec-'+d.id);later(()=>act.handOpen('decsess:'+d.id))}break}
+ case'chart':{const d=agentDec();if(d){d.blocks=(d.blocks||[]).concat([{type:'chart',kind:'line',title:'p95 webhook latency',sub:'last 7 days',unit:' ms',highlight:'Fri',data:[{x:'Mon',y:420},{x:'Tue',y:390},{x:'Wed',y:460},{x:'Thu',y:610},{x:'Fri',y:880},{x:'Sat',y:540},{x:'Sun',y:470}]}]);save();go('dec-'+d.id)}break}
+ case'resolvedEmpty':go('decisions');later(()=>{ui.dtab='resolved';ui.dec=null;render()});break;
+ case'arch':{card('PAY-150').archived=true;card('PAY-150').archivedAt=Date.now()-2*864e5;card('PAY-150').archivedBy=S.me;save();go('board-pay');later(()=>{ui.modal='archive';render()})}break;
+ case'labelsPhone':go('board-pay');later(()=>act.labelsModal('pay'));break;
+ case'keys':act.keys();break;
+ case'skRows':go('home');later(()=>{ui.skel={kind:'rows'};render()});break;
+ case'skAgents':go('agents');later(()=>{ui.skel={kind:'agents'};render()});break;
+ case'skSide':go('home');later(()=>{ui.skel={kind:'home',sidebar:true};render()});break;
+ case'skMembers':go('home');later(()=>{ui.modal='settings';ui.set='members';ui.skel={kind:'settings-members'};render()});break;
+ case'acct':S.prefs.googleOnly=true;save();go('home');later(()=>{ui.modal='settings';ui.set='account';render()});break;
+ case'exports':go('home');later(()=>{ui.modal='settings';ui.set='workspace';render()});break;
+ case'ghHosted':S.prefs.selfHost=false;ui.ghServer=false;save();go('home');later(()=>{ui.modal='settings';ui.set='github';render()});break;
+ case'gerr':S.auth=false;ui.gerr='signup_closed';go('signin');break;
+ case'reset':S.auth=false;go('reset');break;
+ case'invInv':S.auth=false;go('invite-invalid');break;
+ case'unsub':ui.unsub={type:'mention',state:'confirm'};go('unsubscribe');break;
+ case'legal':S.prefs.noContact=true;save();go('privacy');break;
+ case'landing':go('landing');break;
+ }};

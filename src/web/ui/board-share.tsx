@@ -4,6 +4,7 @@
 import { boardHref } from "../integration/paths.ts";
 import { useCallback, useEffect, useState } from "react";
 import { undoCopy } from "./lib/undo-copy.ts";
+import { archivedMeta } from "./lib/card-copy.ts";
 import { useNavigate } from "react-router";
 import type { BoardData, Card, List, ShareData } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
@@ -97,7 +98,7 @@ export function ShareDialog({ data, open, onClose, onVisibility }: { data: Board
             </li>
           ))}
           {s.invitations.map((i) => (
-            <li key={i.id} className="shrow"><span className="av" style={{ background: "var(--sunk)", color: "var(--sub)" }} aria-hidden="true"><Icon n="mail" size={13} /></span><span className="grow" style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip" title="Hasn't joined yet.">Invited</span><span className="t1" style={{ display: "block" }}>Guest</span></span>
+            <li key={i.id} className="shrow"><span className="av avmail" aria-hidden="true"><Icon n="mail" size={13} /></span><span className="grow" style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip" title="Hasn't joined yet.">Invited</span><span className="t1" style={{ display: "block" }}>Guest</span></span>
               {i.canManage && <><button type="button" className="btn sm ghost" disabled={busy} onClick={() => void run(() => resendInvitation(ws.id, i.id), `Invite sent again to ${i.email}.`)} aria-label={`Resend the invite to ${i.email}`}>Resend</button>
                 <button type="button" className="btn sm ghost danger" disabled={busy} onClick={() => void run(async () => { const r = await revokeInvitation<{ undo?: UndoRef }>(ws.id, i.id); undoToast(toast, undoCopy.invite(i.email), r.undo, load, `The invite to ${i.email} works again.`); })} aria-label={`Revoke the invite to ${i.email}`}>Revoke</button></>}
             </li>
@@ -111,13 +112,16 @@ export function ShareDialog({ data, open, onClose, onVisibility }: { data: Board
   );
 }
 
+// the archived route adds who archived each card (§11m.11)
+type Archived = Card & { archivedBy: { type: "user" | "agent"; id: string } | null };
+
 export function ArchivedItems({ data, open, onClose, onRestoreList, onRestoreCard }: { data: BoardData; open: boolean; onClose: () => void; onRestoreList: (l: List) => void; onRestoreCard: (k: Card) => void }) {
   const toast = useToast();
   const [tab, setTab] = useState<"cards" | "lists">("cards");
-  const [a, setA] = useState<{ lists: List[]; cards: Card[] } | null>(null);
+  const [a, setA] = useState<{ lists: List[]; cards: Archived[] } | null>(null);
   const [failed, setFailed] = useState(false);
   // a failed load says so with Retry (LoadError), never "No archived cards"
-  const load = useCallback(() => loadArchivedItems<{ lists: List[]; cards: Card[] }>(data.board.id).then((r) => { setFailed(false); setA(r); }, () => setFailed(true)), [data.board.id]);
+  const load = useCallback(() => loadArchivedItems<{ lists: List[]; cards: Archived[] }>(data.board.id).then((r) => { setFailed(false); setA(r); }, () => setFailed(true)), [data.board.id]);
   useEffect(() => { if (open) void load(); }, [open, load]);
   const restoreCard = async (k: Card) => {
     try { await updateCard(k.id, { archived: false }); onRestoreCard({ ...k, archivedAt: null }); await load(); toast(`Restored ${k.ref}.`); } catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't restore the card."); }
@@ -133,6 +137,7 @@ export function ArchivedItems({ data, open, onClose, onRestoreList, onRestoreCar
   };
   // prototype archiveModal "Archived cards · <board>"; the app also archives lists, so their tab shows when there are any
   const hasLists = !!a && a.lists.length > 0;
+  const byName = (b: Archived["archivedBy"]) => !b ? "" : b.type === "agent" ? data.agents?.find((x) => x.id === b.id)?.name ?? "" : data.people.find((x) => x.id === b.id)?.name ?? "";
   const listName = (id: string) => data.lists.find((l) => l.id === id)?.name ?? a?.lists.find((l) => l.id === id)?.name ?? "";
   return (
     <Dialog open={open} onClose={onClose} title={`${hasLists ? "Archived items" : "Archived cards"} · ${data.board.name}`} className="sheet narrow">
@@ -144,7 +149,7 @@ export function ArchivedItems({ data, open, onClose, onRestoreList, onRestoreCar
         <div role={hasLists ? "tabpanel" : undefined}>
           {!a && (failed ? <LoadError kind="rows" onRetry={() => void load()} /> : <Pending />)}
           {a && (tab === "cards" || !hasLists) && (a.cards.length === 0 ? <div className="empty">No archived cards on this board.</div> : <ul className="arlist">{a.cards.map((k) => (
-            <li key={k.id} className="mrow"><span className="ref">{k.ref}</span><span className="who"><b>{k.title}</b><span>{listName(k.listId)}</span></span>
+            <li key={k.id} className="mrow"><span className="ref">{k.ref}</span><span className="who arcmeta"><b>{k.title}</b><span className="t1 muted">{archivedMeta(listName(k.listId), k.archivedAt, byName(k.archivedBy))}</span></span>
               <button type="button" className="btn sm" onClick={() => void restoreCard(k)}>Restore</button>
               <button type="button" className="btn sm ghost danger" onClick={() => void deleteCard(k)} aria-label={`Delete ${k.ref}`}>Delete</button>
             </li>

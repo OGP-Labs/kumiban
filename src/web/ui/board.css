@@ -345,3 +345,16 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .archbar{display:flex;align-items:center;gap:var(--s-sm);margin:0 0 var(--s-md);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub)}
 .archbar b{color:var(--ink);font-weight:600}.archbar svg{flex:none;color:var(--mut)}
 .barch .addl{display:none}
+
+/* design update 2026-12-20 · the card's edit button never covers the title: the title row always keeps room for it (24 px;
+   30 px on phones, as before, in the 760 px block above) */
+.card .ctop{padding-right:24px}
+@media (max-width:760px){.card .ctop{padding-right:30px}}
+.arcmeta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mrow .who.arcmeta span{font-size:var(--fs-xs)} /* §11m.11: 12 px, muted */
+/* design update 2026-12-20 · Labels on phones: the colour button and the name carry the label, so the order number and the
+   preview chip step aside and the name gets the room (prototype board-settings.css .row:has(>.lswrap)) */
+@media (max-width:560px){.lblrow .lblnum,.lblrow .lblslot{display:none}.lblrow .row>.in{min-width:0}}
+/* design update 2026-12-20 · an invite that hasn't been accepted shows a mail mark and the address, not initials (prototype board-settings.css) */
+.avmail{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sunk);color:var(--sub);flex:none}
+.avmail svg{width:13px;height:13px}

@@ -75,10 +75,13 @@
 @media (max-width:760px){.avslot .ag.s30,.avslot .av.s30{width:28px;height:28px}}
 .offnote{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto 8px;padding:8px 12px;border-radius:10px;background:var(--sunk);color:var(--sub);font-size:13px}
 .offnote svg{flex:none;color:var(--mut)}
-.mmeta{display:flex;align-items:center;gap:2px;height:0;overflow:hidden;opacity:0;font-size:11px;color:var(--mut);padding:0 4px;transition:opacity .15s,height .15s}
-.mrow:hover .mmeta,.mrow:focus-within .mmeta,.mrow:focus .mmeta{height:22px;opacity:1}
+/* design update 2026-12-20: confirmed the 1.21.10 hover. Time and copy float over the gap under the message (panel, light shadow) and fade in; nothing in the thread moves */
+.mcol{position:relative}
+.mmeta{position:absolute;top:calc(100% + 1px);left:0;z-index:2;display:flex;align-items:center;gap:var(--s-3xs);height:22px;opacity:0;pointer-events:none;font-size:var(--fs-2xs);color:var(--mut);padding:0 var(--s-2xs);background:var(--panel);border-radius:var(--r-chip);box-shadow:var(--sh1);transition:opacity .1s ease-out}
+@media (prefers-reduced-motion:reduce){.mmeta{transition:none}}
+.mrow:hover .mmeta,.mrow:focus-within .mmeta,.mrow:focus .mmeta{opacity:1;pointer-events:auto}
 .mrow:focus{outline:none}
-.mrow.me .mmeta{flex-direction:row-reverse}
+.mrow.me .mmeta{left:auto;right:0;flex-direction:row-reverse}
 .mcopy{width:22px;height:22px;border:0;background:none;border-radius:5px;display:grid;place-items:center;color:var(--mut);cursor:pointer;padding:0}
 .mcopy svg{width:13px;height:13px}
 .mcopy:hover{background:var(--hov2);color:var(--ink)}
@@ -173,3 +176,18 @@
 
 /* design update 2026-12-19 · To picker: a subagent sits under its session */
 .topop .it.tosub{padding-left:28px}
+
+/* design update 2026-12-20 · chat states */
+.pushl{display:inline-flex;align-items:center;gap:3px;color:var(--sub)}
+.pushl svg{flex:none}
+.chatsys,.chatsys *{-webkit-user-select:none;user-select:none}
+.mref.nope{color:var(--mut);cursor:default;border-style:dashed}
+.mref.nope .mri{color:var(--mut)}
+.aglinks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-3xs);max-width:340px}
+.aglinks a{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-xs) var(--s-sm);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--panel);color:var(--ink);text-decoration:none;font-size:var(--fs-sm)}
+.aglinks a:hover{border-color:var(--line-strong)}
+.aglinks svg{flex:none;color:var(--mut)}
+.aglinks .aglt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aglinks .aglh{flex:none;font-size:var(--fs-xs);color:var(--mut)}
+.chatsys.keep{justify-content:center}
+@media (hover:none){.mmeta{position:static;opacity:1;pointer-events:auto;box-shadow:none;background:none;height:auto;padding:0}.mmeta .mcopy{display:none}.mrow.me .mctx,.mrow.me .pickst,.mrow.me .mstat{display:inline-flex}.mrow.me .mcol>.mctx+.mmeta,.mrow.me .mcol>.mmeta+.pickst{margin-top:0}}

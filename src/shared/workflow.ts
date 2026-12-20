@@ -108,6 +108,8 @@ const andList = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).j
 // and Review; only people move them to Done. …". null for a template without a mapping.
 export function templateNote(k: TemplateKey): string | null {
   if (!TEMPLATES[k].mapped) return null;
+  // 1.22.0 (SPEC §11m.5): Simple flow's hint as drawn
+  if (k === "simple") return "Agents work in In progress and move cards to Review; only people move them to Done. Change it later in the board menu › Agent workflow.";
   const lists = TEMPLATES[k].lists.map((name, i) => ({ id: String(i), name }));
   const m = flowMap(inferWorkflow(lists), lists);
   const wa = m.filter((x) => x.kind === "wa").map((x) => x.name), po = m.filter((x) => x.kind === "po").map((x) => x.name);

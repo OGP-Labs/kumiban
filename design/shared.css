@@ -1192,7 +1192,7 @@ a.btn:hover{text-decoration:none}
 .chipbtn.upfailed{border-color:var(--bad-ink)}
 .upfail{color:var(--bad-ink)!important;font-weight:500}
 .menlbl{padding:6px 10px 2px!important}
-:root{--fs-2xs:11px;--fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-lg:16px;--fs-xl:18px;--fs-2xl:28px;--lh-tight:1.25;--lh-body:1.5;--lh-read:1.65}
+:root{--fs-2xs:11px;--fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-lg:16px;--fs-xl:18px;--fs-2xl:28px;--lh-tight:1.2;--lh-body:1.5;--lh-read:1.65}
 :root{--s-3xs:2px;--s-2xs:4px;--s-xs:6px;--s-sm:8px;--s-md:10px;--s-lg:12px;--s-xl:16px;--s-2xl:20px;--s-3xl:24px;--s-4xl:32px;--s-5xl:48px;--s-6xl:64px;--s1:var(--s-2xs);--s2:var(--s-sm);--s3:var(--s-lg);--s4:var(--s-xl);--s5:var(--s-3xl);--s6:var(--s-4xl)}
 :root{--r-menu:10px}
 :root.th-crisp{--r-menu:6px}
@@ -1284,3 +1284,34 @@ a.btn:hover{text-decoration:none}
 .in[aria-invalid=true]:not(:focus){box-shadow:none}
 /* the Linear link tile was tinted vermilion; link tiles for other products stay neutral */
 .lk-linear .lki{background:var(--sunk);color:var(--sub)}
+
+/* design update 2026-12-20 · card ids in text and their preview */
+a.cref{color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:2px;border-radius:3px}
+a.cref:hover{text-decoration-color:currentColor}
+a.cref:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+a.cref.cref-miss{color:var(--sub);text-decoration-style:dashed}
+a.cref.cref-arch{color:var(--sub)}
+.cpeek{position:fixed;z-index:80;width:320px;max-width:calc(100vw - 16px);padding:var(--s-md);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-pop);box-shadow:var(--sh-pop);font-size:var(--fs-sm);color:var(--sub);cursor:pointer;display:flex;flex-direction:column;gap:6px;animation:cpkIn var(--fast) ease-out}
+.cpeek[hidden]{display:none}
+@keyframes cpkIn{from{opacity:0;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.cpeek{animation:none}}
+.cpk-top{display:flex;align-items:center;gap:var(--s-sm);font-size:12px}
+.cpk-board{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpk-board i{width:8px;height:8px;border-radius:2px;flex:none}
+.cpk-id{margin-left:auto;font-size:12px;color:var(--mut);flex:none}
+.cpk-title{color:var(--ink);font-size:14px;font-weight:600;line-height:var(--lh-tight);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cpk-title.muted{color:var(--sub)}
+.cpk-done{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--ok-ink)}
+.cpk-desc,.cpk-miss,.cpk-arch{margin:0;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cpk-arch{display:flex;align-items:center;gap:6px}
+.cpk-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cpk-meta:empty{display:none}
+.cpk-ags{display:inline-flex;gap:2px;margin-left:auto}
+
+/* design update 2026-12-20: the dark dialog shadow is layered (a hairline ring and two soft shadows) so it doesn't band; light stays one shadow */
+:root{--sh3:0 20px 60px rgba(10,12,20,.35)}
+@media (prefers-color-scheme:dark){:root:not(.t-light){--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}}
+:root.t-dark{--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}
+
+/* design update 2026-12-20: the phone drawer backdrop in Dark */
+:root{--scrim-drawer-dark:rgba(0,0,0,.6)}

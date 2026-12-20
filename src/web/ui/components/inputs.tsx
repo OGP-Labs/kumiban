@@ -48,16 +48,18 @@ export function Form({ form, onSubmit, children, className = "stack", prefix }: 
   );
 }
 
-export type FieldProps = { name: string; label: ReactNode; hint?: ReactNode; extra?: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, "name">;
-export function Field({ name, label, hint, extra, ...rest }: FieldProps) {
+export type FieldProps = { name: string; label: ReactNode; hint?: ReactNode; note?: ReactNode; extra?: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, "name">;
+export function Field({ name, label, hint, note, extra, ...rest }: FieldProps) {
   const { errors, prefix } = useContext(FormCtx);
   const id = `${prefix}-${name}`, err = errors[name];
-  const describedBy = err ? `${id}-err` : hint ? `${id}-hint` : undefined;
+  const describedBy = err ? `${id}-err` : hint || note ? `${id}-hint` : undefined;
   return (
     <div className="f">
       <span className="row" style={{ justifyContent: "space-between" }}><label htmlFor={id}>{label}</label>{extra}</span>
       <input id={id} name={name} className="in" aria-invalid={err ? true : undefined} aria-describedby={describedBy} {...rest} />
       {hint && !err && <span id={`${id}-hint`} className="hint">{hint}</span>}
+      {/* note: helper text inside the field as the prototype draws it (`<span class="t1 muted">` in `label.f`, so it keeps the label's weight) */}
+      {note && !hint && !err && <span id={`${id}-hint`} className="t1 muted">{note}</span>}
       {err && <span id={`${id}-err`} className="ferr"><Icon n="alert" size={14} />{err}</span>}
     </div>
   );

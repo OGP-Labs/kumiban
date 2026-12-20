@@ -7,7 +7,7 @@ import { LAST_UPDATED, LEGAL, TERMS_UPDATED, SUBPROCESSORS, placeholdersIn, rete
 import type { Block, Keep } from "./lib/legal.ts";
 import { useTitle } from "./system.tsx";
 
-// /privacy and /terms: one reading column, a sticky numbered Contents list (above the text on phones).
+// /privacy and /terms: one reading column, a sticky numbered Contents list (a closed disclosure under the title on phones).
 // The words are in ../legal.ts; [Legal text] boxes and [brackets] are placeholders until the legal text is supplied.
 export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind: "privacy" | "terms"; keep: Keep; signedIn: boolean; sourceUrl: string; contactEmail: string }) {
   const d = LEGAL[kind];
@@ -18,6 +18,7 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
     el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     history.replaceState(null, "", `#lg-${i}`);
   };
+  const links = d.sections.map((s, i) => <a key={s.title} href={`#lg-${i}`} onClick={(e) => jump(e, i)}>{i + 1}. {s.title}</a>);
   const repo = sourceUrl.replace(/\/+$/, "");
   // the draft's [bracketed] gaps are highlighted, as text (never HTML)
   const gaps = (t: string) => t.split(/(\[[^\]]+\])/).map((x, i) => (i % 2 ? <mark key={i} className="lggap">{x}</mark> : x));
@@ -42,10 +43,12 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
         <a className="btn sm" href={signedIn ? "/app" : "/signin"}>{signedIn ? "Open Kumiban" : "Sign in"}</a>
       </div></header>
       <div className="lgwrap">
-        <nav className="lgtoc" aria-label="Contents"><b className="t1 muted">Contents</b>{d.sections.map((s, i) => <a key={s.title} href={`#lg-${i}`} onClick={(e) => jump(e, i)}>{i + 1}. {s.title}</a>)}</nav>
+        <nav className="lgtoc" aria-label="Contents"><b className="t1 muted">Contents</b>{links}</nav>
         <article className="lgart">
           <h1>{d.title}</h1>
           <p className="t2 muted">Last updated <b>{kind === "terms" ? TERMS_UPDATED : LAST_UPDATED}</b> · For kumiban.com. A self-hosted server has its own policy, set by whoever runs it.</p>
+          {/* phones: Contents as a closed disclosure under the title and date (prototype legal.js 2026-12-20) */}
+          <details className="lgtocm"><summary>Contents <span className="muted">· {d.sections.length} sections</span></summary><nav aria-label="Contents">{links}</nav></details>
           {placeholdersIn(d, keep).length > 0 && <div className="lgph"><b>Draft for review.</b> Written from what Kumiban does (retention, providers, self-hosting). Highlighted [brackets] are facts OGP Labs fills in; dashed boxes are sections still to write. Not legal advice: have it checked before it ships.</div>}
           {d.sections.map((s, i) => <section key={s.title} id={`lg-${i}`}><h2>{i + 1}. {s.title}</h2>{s.body.map(block)}</section>)}
         </article>

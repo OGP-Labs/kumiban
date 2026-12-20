@@ -57,3 +57,8 @@ dialog.dlg.ob{width:min(620px,calc(100vw - 32px))}
 .slkfeat li{display:flex;flex-direction:column;gap:2px;padding:var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);font-size:var(--fs-sm);color:var(--sub);line-height:1.5}
 .slkfeat b{color:var(--ink);font-size:var(--fs-12-5)}
 .slkadd{gap:var(--s-xs)}
+
+/* design update 2026-12-20 · Google sign-in error banner (prototype auth.css) */
+.abanner{display:flex;align-items:flex-start;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);border-radius:var(--r-ctl);font-size:var(--fs-sm);line-height:1.45;text-align:left}
+.abanner svg{flex:none;margin-top:2px}
+.abanner.bad{background:var(--bad-bg);color:var(--bad-ink)}

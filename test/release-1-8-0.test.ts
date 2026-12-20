@@ -125,7 +125,7 @@ test("sessions the Kumiban plugin wakes: woken while the stream is open, 'now ·
   assert.equal(plain.woken, false);
   assert.match(listenSub(plain, { mode: "automatic", everyMinutes: 5 }, now).text, /checks every 5 min/);
   // the words and the bolt are the web's
-  assert.match(src("web/ui/agents.tsx"), /woken by push/);
+  assert.match(src("web/ui/agents.tsx"), /<PushIcon \/>\{PUSH_LINE\}/); // 1.22.0: the shared words
   assert.match(src("shared/session-status.ts"), /PUSH_LINE = "Woken when something arrives"/); // 1.21.6: chatStatus, for the To row and a session chat
   assert.match(src("web/ui/chat.tsx"), /PUSH_LINE/);
 });

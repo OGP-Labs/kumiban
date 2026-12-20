@@ -71,7 +71,9 @@ function Body({ kind, slow }: { kind: SkKind; slow: ReactNode }) {
     case "memory": return (<div className="sklist" style={{ padding: 0 }}>
       <div className="skbox">{rowsOf(4, (i) => <div key={i} className="skrow" style={{ alignItems: "flex-start" }}><S w="64px" cls="sk" st={pill(18, "var(--r-chip)")} />
         <div style={col}><S w={["55%", "48%", "62%", "40%"][i]} cls="skline md" /><S w={["80%", "70%", "75%", "66%"][i]} /><S w="30%" /></div><S w="34px" cls="sk" st={pill(20, "var(--r-card)")} /></div>)}</div>{slow}</div>);
-    case "rows": return (<div className="skrows">{rowsOf(4, (i) => <div key={i} className="skrow" style={{ alignItems: "flex-start" }}><C n={26} /><div style={col}><S w={["78%", "64%", "84%", "56%"][i]} /><S w="40%" /></div></div>)}{slow}</div>);
+    // §11m.9: one skeleton for any list of rows (search, archived cards, audit log, exports): icon or avatar, two bars,
+    // a short bar at the end (prototype screens/loading.js skRows)
+    case "rows": return (<div className="skrows">{rowsOf(4, (i) => <div key={i} className="skrow"><C n={28} /><div style={col}><S w={["52%", "40%", "61%", "35%"][i]} /><S w={["28%", "22%", "31%", "19%"][i]} /></div><S w="60px" /></div>)}{slow}</div>);
   }
 }
 
@@ -109,6 +111,13 @@ export function Loadable({ kind, loading, error, onRetry, className, children }:
 // A small area that is only mounted while its request runs (a picker's rows): the same 300 ms delay, no minimum.
 export function Pending({ kind = "rows", className }: { kind?: SkKind; className?: string }) {
   return <Skeleton kind={kind} phase={useDelayedLoading(true)} className={className} />;
+}
+
+// The sidebar's Boards section until the boards arrive (§11m.9, prototype screens/loading.js): four short rows, a dot and
+// a bar, from the first frame (no 300 ms wait); then all boards appear at once. The header and New board stay real.
+export function SkNav() {
+  return (<div className="sbody" aria-busy="true">{rowsOf(4, (i) => <div key={i} className="skrow sknav" aria-hidden="true"><S w="8px" cls="sk" st={{ height: 8, borderRadius: 2 }} /><S w={["62%", "48%", "70%", "54%"][i]} /></div>)}
+    <span className="sr" role="status">Loading boards</span></div>);
 }
 
 // Paging and small inline loads: "Loading older messages…" with a small spinner.

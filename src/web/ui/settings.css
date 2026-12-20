@@ -249,3 +249,10 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 /* 1.21.0 back from Checkout (prototype settings.css .cobar) */
 .cobar{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub)}
 .cobar b{color:var(--ink);font-weight:600}
+
+/* design update 2026-12-20 (prototype settings.css) · recent exports; swatch ring so the near-black colour shows in Dark */
+.exlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-ctl)}
+.exrow{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-xs) var(--s-sm)}
+.exrow+.exrow{border-top:1px solid var(--line)}
+.exrow.exp b{color:var(--mut)}
+.sw{box-shadow:inset 0 0 0 1px var(--line-strong)}

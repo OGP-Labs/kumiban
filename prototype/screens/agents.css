@@ -162,3 +162,5 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
 .srow.ssub{padding-left:78px;border-top-style:dashed}
 .srow.ssub .subtag{display:block;font-size:var(--fs-xs,11px);color:var(--mut);white-space:nowrap;margin-bottom:2px}
 @media (max-width:720px){.sessbox9{grid-template-columns:max-content 1fr auto}}
+/* design update 2026-12-20 · Manage header chips */
+.mgchips{gap:var(--s-xs);margin-top:var(--s-xs);flex-wrap:wrap}
