@@ -34,7 +34,7 @@ import { boardHref } from "../integration/paths.ts";
 import { wsBase } from "../integration/ws-path.ts";
 import { BG_PRESETS } from "../../shared/boards.ts";
 import type { BgPreset } from "../../shared/boards.ts";
-import { LoadError } from "./loading.tsx";
+import { LoadError, SkNav } from "./loading.tsx";
 import { isStaff } from "../../shared/access.ts";
 import { copyBoard, createBoard, deleteBoard, loadBoards, loadBoardsWithStats, restoreBoard, starBoard, unstarBoard, saveBoard } from "../integration/boards.ts";
 
@@ -116,7 +116,7 @@ export function BoardDot({ color }: { color: string }) {
 
 // Sidebar › Boards: every board you can see, drag to reorder (one PATCH naming the new neighbours)
 export function SidebarBoards() {
-  const { ws, boards, update, setNewOpen } = useBoards();
+  const { ws, boards, failed, update, setNewOpen } = useBoards();
   const toast = useToast();
   // open or closed is kept on this device (prototype S.prefs.secs)
   const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem("kb-sec-boards") !== "0"; } catch { return true; } });
@@ -136,6 +136,7 @@ export function SidebarBoards() {
       <button type="button" className={`cap${open ? "" : " closed"}`} aria-expanded={open} onClick={() => { setOpened(!open); setOpen(!open); }}><span className="chev"><Icon n="chev" size={12} /></span>Boards</button>
       {canEdit && <button type="button" className="btn ghost icon sm sadd" aria-label="New board" title="New board" onClick={() => setNewOpen(true)}><Icon n="plus" size={15} /></button>}
     </div>
+    {open && !boards && !failed && <SkNav />}
     {open && boards && <div className={`sbody${opened ? " enter" : ""}`}>{boards.length === 0
       ? <p className="small muted" style={{ padding: "var(--s-2xs) var(--s-md) var(--s-sm)", margin: 0 }}>{canEdit ? "No boards yet." : "No boards shared with you yet."}</p>
       : (

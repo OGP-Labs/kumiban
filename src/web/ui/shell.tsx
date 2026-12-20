@@ -3,7 +3,7 @@
 import { BillingBanner, planName } from "./billing.tsx";
 import type { BillingBack } from "./billing.tsx";
 import { isStaff } from "../../shared/access.ts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import type { BoardRef, Card, Me, Theme, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
@@ -31,7 +31,7 @@ import { NotificationBell } from "./notifications.tsx";
 import "./decisions.css";
 import { ChatPanel, ChatProvider, useChat } from "./chat.tsx";
 import { connectLive } from "../integration/live.ts";
-import { SHORTCUT_LIST, shortcutFor } from "./lib/shortcuts.ts";
+import { SHORTCUT_LIST, keyCaps, shortcutFor } from "./lib/shortcuts.ts";
 import { runLastUndo } from "./components/toasts.tsx";
 import { setOpenWs, splitWsPath, wsPath } from "../integration/ws-path.ts";
 import { createWorkspace, resolveCard, resolveWorkspaceSlug, suggestWorkspaceSlug } from "../integration/workspace.ts";
@@ -234,7 +234,7 @@ export function Shell() {
       <CreateWorkspace me={me} open={newWs} onClose={() => setNewWs(false)} />
       <Dialog open={keys} onClose={() => setKeys(false)} title="Keyboard shortcuts" className="sheet tiny keysdlg">
         <div className="dlgb">
-          <dl className="keys">{SHORTCUT_LIST.map(([what, k]) => <div key={what}><dt>{what}</dt><dd><kbd>{isMac() ? k : k.replace("⌘", "Ctrl+")}</kbd></dd></div>)}</dl>
+          <dl className="keys">{SHORTCUT_LIST.map(([what, k]) => <div key={what}><dt>{what}</dt><dd><KeyCapsView v={k} /></dd></div>)}</dl>
           <p className="small muted" style={{ margin: 0 }}>Same keys as Trello. Card keys act on the card under your mouse or the one selected with the arrow keys.</p>
         </div>
       </Dialog>
@@ -412,6 +412,12 @@ function CardLink() {
 function SwitchBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
   return <Dialog open={open} onClose={onClose} label="Switch board" className="tiny swdlg">{open && <SwitchBody onClose={onClose} />}</Dialog>;
 }
+// prototype screens/shell.js keyCaps (design update 2026-12-20): one key per cap, a muted word between groups
+function KeyCapsView({ v }: { v: string }) {
+  const c = keyCaps(v, isMac());
+  return <span className="kcaps">{c.groups.map((g, i) => <Fragment key={i}>{i > 0 && <span className="kor">{c.sep}</span>}{g.map((k) => <kbd key={k}>{k}</kbd>)}</Fragment>)}</span>;
+}
+
 function SwitchBody({ onClose }: { onClose: () => void }) {
   const { boards } = useBoards();
   const nav = useNavigate();

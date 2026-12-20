@@ -246,10 +246,6 @@
   "xhid": "prototype-only: hides the native select behind the custom menu (prototype/components/inputs.js); the app's Select renders no native select"
  },
  "valueDiffs": {
-  "|.mmeta height": {
-   "diff": "prototype 0, app 22px",
-   "reason": "deliberate: owner call, the prototype grows the row from 0 to 22px on hover, so the thread jumps; the app floats a 22px row over the gap under the message instead (sent to design as a gap)"
-  },
   "|.colh .n font-size": {
    "diff": "prototype 13.5px, app 12.5px",
    "reason": "false match: the prototype's board.js sets font-size:var(--t2) inline on the list name, which overrides the 13.5px rule; the app matches the rendered 12.5px (the measured design check compares it)"

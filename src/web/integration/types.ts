@@ -75,7 +75,7 @@ export interface DecisionDetail extends DecisionRow {
   pr?: string | null; // 1.3.2: the GitHub pull request the decision is about
   can: { answer: boolean; reassign: boolean; withdraw: boolean; reopen: boolean; archive: boolean };
   // v1.3.0: the session that asked it (null for agent-wide and REST agents)
-  ownerSession?: { id: string; status: "listening" | "working" | "idle" | "ended"; canHand: boolean } | null;
+  ownerSession?: { id: string; status: "listening" | "working" | "idle" | "ended"; canHand: boolean; others?: number } | null;
 }
 export interface DecView { id: string; name: string; status: "open" | "resolved" | "any" | "archived"; waitingOn: string; agentId: string | null; boardId: string | null }
 export interface DecisionsData { decisions: DecisionRow[]; next: string | null; total: number; unread: number; oldestWaiting: string | null; counts?: Record<string, number>; view: string | null; me: string; views: DecView[]; boards: { id: string; name: string; prefix: string; color: string }[]; agents: { id: string; name: string }[] }

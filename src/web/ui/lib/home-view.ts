@@ -23,3 +23,15 @@ export function recentToShow<T extends { id: string }>(recentIds: string[], boar
   const l = recentIds.map((id) => boards.find((b) => b.id === id)).filter((b): b is T => !!b).slice(0, RECENT_MAX);
   return l.length >= 2 ? l : [];
 }
+
+// The board card face's due chip (SPEC §11m.5, prototype screens/board.js cardHTML): due soon is neutral and the words say
+// it, "Today" or "Tomorrow" (title "Due today · Dec 20"); overdue stays --bad; done is --ok.
+export function cardFaceDue(due: string, done: boolean, now = new Date()): { text: string; title: string; cls: "" | " pill b-ok" | " pill b-bad" } {
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((new Date(`${due}T00:00:00`).getTime() - today.getTime()) / 86400e3);
+  const txt = calendarDate(due);
+  if (done) return { text: txt, title: "Complete", cls: " pill b-ok" };
+  if (diff < 0) return { text: txt, title: "Overdue", cls: " pill b-bad" };
+  const soon = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : "";
+  return soon ? { text: soon, title: `Due ${soon.toLowerCase()} · ${txt}`, cls: "" } : { text: txt, title: "Due", cls: "" };
+}

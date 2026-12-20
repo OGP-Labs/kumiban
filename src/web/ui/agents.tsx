@@ -30,7 +30,7 @@ import { agentHref } from "../integration/paths.ts";
 import { useAgentRef } from "../integration/short-routes.tsx";
 import { ago as agoAt } from "./lib/activity-text.ts";
 import { agentBoards, splitSessions, subagentOf } from "./lib/session-rows.ts";
-import { CONNECTED_HINT, CONNECTED_WORD, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, sessCountText, sessProject, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
+import { CONNECTED_HINT, CONNECTED_WORD, PUSH_LINE, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, sessCountText, sessProject, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
 import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { PushIcon, StDot, StLine } from "./chat.tsx";
@@ -79,10 +79,11 @@ const SIGN_AGAIN: Record<string, string> = {
 };
 const signAgainHow = (a: AgentRow) => SIGN_AGAIN[a.client === "claude_code" && a.sessions.some((s) => s.woken) ? "claude_code_plugin" : a.client]
   ?? `Open ${a.clientLabel} and sign in to Kumiban again from its MCP or connector settings.`;
-const EndedChip = ({ a }: { a: AgentRow }) => !a.signinEndedAt ? null : (<>
+const SignHow = ({ a }: { a: AgentRow }) => (a.mine ? <details className="signhow"><summary>How to sign in again</summary><p>{rich(signAgainHow(a))} Its cards, decisions and chat stay as they are.</p></details> : null);
+const EndedChip = ({ a, how = true }: { a: AgentRow; how?: boolean }) => !a.signinEndedAt ? null : (<>
   <div className="row signend"><span className="chip c-bad" title={`${a.clientLabel} has to sign in again before it can call Kumiban. Its cards and decisions stay put.`}><Icon n="warn" size={13} />Sign-in ended · {agoAt(a.signinEndedAt)}</span>
     {a.mine && <Link className="lnk2" to={`${wsBase()}/agents?connect=${encodeURIComponent(a.client)}`}>Reconnect</Link>}</div>
-  {a.mine && <details className="signhow"><summary>How to sign in again</summary><p>{rich(signAgainHow(a))} Its cards, decisions and chat stay as they are.</p></details>}</>);
+  {how && <SignHow a={a} />}</>);
 export const PERMS: [keyof Perms, string][] = [["create", "Create cards"], ["move", "Move cards"], ["edit", "Edit cards and checklists"], ["post", "Comment and send messages"], ["archive", "Archive cards"], ["lists", "Edit lists and labels"]];
 // the one time wording: "just now", "14 min ago", "3 h ago", then a date
 const ago = (iso: string | null) => (iso ? agoAt(iso) : "never");
@@ -189,8 +190,10 @@ function SessionRow({ a, s, parent, staff, onChanged }: { a: AgentRow; s: Sessio
   };
   const sub = usesListen(a) ? listenSub(s, a.listen) : { text: st === "idle" || st === "ended" ? `last seen ${ago(s.lastSeenAt)}` : "now", not: null };
   const pb = parent ? (boards ?? []).find((x) => x.id === parent.boardId)?.name : null;
+  // 1.22.0 (SPEC §11m.13): a session the plugin wakes reads "Listening · ⚡ Woken when something arrives"
+  const pushed = !conn && "push" in sub && !!sub.push && st === "listening";
   return (<li className={parent ? "ssub" : undefined}>
-    <span className="agsst">{parent && <span className="subtag" title={`Started by ${[parent.branch, parent.task].filter(Boolean).join(" · ") || sessProject(pb, parent.repo)}`}>↳ Subagent of {subagentOf(parent, pb)}</span>}{conn ? <span className="stline"><StDot st="idle" /><b>{CONNECTED_WORD}</b><span className="sthint">· {CONNECTED_HINT}</span></span> : <StLine st={st} />}<span className="t1 muted">{sub.text}{"push" in sub && sub.push && <PushMark />}{sub.not && <span className="nolisten" title={sub.not.tip}>{sub.not.word}</span>}</span></span>
+    <span className="agsst">{parent && <span className="subtag" title={`Started by ${[parent.branch, parent.task].filter(Boolean).join(" · ") || sessProject(pb, parent.repo)}`}>↳ Subagent of {subagentOf(parent, pb)}</span>}{conn ? <span className="stline"><StDot st="idle" /><b>{CONNECTED_WORD}</b><span className="sthint">· {CONNECTED_HINT}</span></span> : pushed ? <span className="stline"><StDot st={st} /><b>{STATUS_WORD[st]}</b><span className="sthint">· <PushMark /></span></span> : <StLine st={st} />}<span className="t1 muted">{pushed ? sub.text.replace(/ · $/, "") : sub.text}{sub.not && <span className="nolisten" title={sub.not.tip}>{sub.not.word}</span>}</span></span>
     {/* 1.19.1: the prototype's .srow cells (status · board and repository · card · actions), one grid for every row */}
     <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="chip c-n">{b.name}</IdLink> : <span className="t1 muted">No board</span>}
       {/* the repository from hello, branch on hover; "No repository" only while it hasn't said hello */}
@@ -205,7 +208,7 @@ function SessionRow({ a, s, parent, staff, onChanged }: { a: AgentRow; s: Sessio
 }
 // prototype listenSub: a session the Kumiban plugin wakes
 export const PUSH_TIP = "The Kumiban plugin for Claude Code wakes this session when something arrives";
-const PushMark = () => <span className="pushl" title={PUSH_TIP}><PushIcon />woken by push</span>;
+const PushMark = () => <span className="pushl" title={PUSH_TIP}><PushIcon />{PUSH_LINE}</span>;
 
 function SessionList({ a, flat, staff, onChanged }: { a: AgentRow; flat?: boolean; staff?: boolean; onChanged?: () => void }) {
   const [showEnded, setShowEnded] = useState(false);
@@ -216,7 +219,7 @@ function SessionList({ a, flat, staff, onChanged }: { a: AgentRow; flat?: boolea
   return (<>{!flat && <p className="agshelp t1 muted">A session is one running copy of {a.name}: a window, a restart or a subagent. It has no permissions of its own; the agent’s apply.</p>}
   <ul className={`agss${flat ? " flat" : ""}`} aria-label={`Sessions of ${a.name}`}>
     {open.map((s) => <SessionRow key={s.id} a={a} s={s} parent={parent.get(s)} staff={staff} onChanged={onChanged} />)}
-    {starting.length > 0 && <li className="agssend"><button type="button" className="agsn" aria-expanded={showStart} onClick={() => setShowStart((v) => !v)}><StDot st="idle" />{starting.length} starting<Icon n="chev" size={13} /></button><span className="t1 muted">{showStart ? "Hide" : "Show"} sessions that haven’t said hello yet</span></li>}
+    {starting.length > 0 && <li className="agssend"><button type="button" className="agsn" aria-expanded={showStart} onClick={() => setShowStart((v) => !v)}><StDot st="idle" />{starting.length} starting<Icon n="chev" size={13} /></button><span className="t1 muted">{showStart ? "Hide" : "Show"} sessions that haven’t connected yet</span></li>}
     {showStart && starting.map((s) => <StartingRow key={s.id} s={s} />)}
     {ended.length > 0 && <li className="agssend"><button type="button" className="agsn" aria-expanded={showEnded} onClick={() => setShowEnded((v) => !v)}><StDot st="ended" />{ended.length} ended<Icon n="chev" size={13} /></button><span className="t1 muted">{showEnded ? "Hide" : "Show"} sessions that closed</span></li>}
     {showEnded && ended.map((s) => <SessionRow key={s.id} a={a} s={s} />)}
@@ -386,7 +389,8 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
   };
   const steps = (labels: string[], n: number) => <span className="steps">{labels.map((l, i) => <Fragment key={l}>{i > 0 && <span aria-hidden="true">›</span>}<span className={i === n ? "on" : ""}>{i + 1} · {l}</span></Fragment>)}</span>;
   const tokenFlow = step === "tpick" || step === "tset" || step === "tconn";
-  const back = step === "url" ? "pick" : step === "tset" ? "tpick" : step === "tpick" ? "pick" : step === "tconn" && !rotated ? "tset" : null;
+  // 1.22.0: no Back once the token is shown (it is shown once); "‹ Agents" only
+  const back = step === "url" ? "pick" : step === "tset" ? "tpick" : step === "tpick" ? "pick" : null;
   const codeBox = (file: string, code: string, label: string) => (
     <div className="stack wzcode"><span className="t1 muted mono">{file}</span><div className="code"><pre className="diff mono" aria-label={label} tabIndex={0}>{code}</pre><Copy text={code} icon /></div></div>
   );
@@ -441,7 +445,7 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
             <label className="f">Name<input className="in" required maxLength={60} value={f.name} placeholder={`e.g. ${firstName}’s ${c.label.replace(/ \(.*\)/, "")}`} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
             <div className="f"><span>Runs in</span><div className="row wzruns"><b className="t2">{c.label}</b><button type="button" className="lnk" onClick={() => setStep("tpick")}>Change</button></div></div>
             <div className="f"><span aria-hidden="true">Owner</span><Select label="Owner" value={f.owner} disabled={!staff} onChange={(v) => setF({ ...f, owner: v })} options={owners.map((m) => ({ value: m.id, label: m.name }))} /></div>
-            <ScopeField boards={boards ?? []} scope={f.scope} onChange={(scope) => setF({ ...f, scope })} note="An agent never sees more than its owner." />
+            <ScopeField boards={boards ?? []} scope={f.scope} onChange={(scope) => setF({ ...f, scope })} note="It only ever sees boards its owner can see. Pick one board to keep it there." />
             <PermsBox perms={f.perms} onChange={(p) => setF({ ...f, perms: p })} />
             <label className="f mgwide"><span>Instructions <span className="sample">(optional)</span></span><textarea className="in" rows={4} maxLength={4000} value={f.instructions} placeholder={INSTR_PH} onChange={(e) => setF({ ...f, instructions: e.target.value })} /><span className="sample">The agent gets these every time it connects and with every card it reads. Its own access (git, cloud) stays where it is today.</span></label>
             <div className="row mgwide wzfoot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn pri" aria-busy={busy || undefined} disabled={busy}>Create and get token</button></div>
@@ -553,8 +557,10 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
     <div className="row"><Link to={`${wsBase()}/agents`} className="btn sm ghost">‹ Agents</Link></div>
     <div className="row mghead">{can ? pic.avatar : <AgAv a={a} size={56} />}<div className="grow"><h1>{a.name}</h1>
       <div className="t2 muted mgline"><Status a={a} /> <span>· {a.clientLabel}{a.status === "connected" && a.connectedAt ? ` · connected ${dateTime(a.connectedAt)}` : ""}{a.auth === "token" && a.tokenLast4 ? ` · token ••••${a.tokenLast4}` : ""} · owned by {a.owner?.name ?? "nobody"}</span></div>
-      {can && pic.acts}
-      {a.capped && <CapChip c={a.capped} />}<EndedChip a={a} /></div></div>
+      {/* 1.22.0 (prototype .mgchips): the row's chips under the status line; the owner's sign-in steps under them */}
+      {(a.capped || a.signinEndedAt) && <div className="row mgchips">{a.capped && <CapChip c={a.capped} />}<EndedChip a={a} how={false} /></div>}
+      {a.signinEndedAt && <SignHow a={a} />}
+      {can && pic.acts}</div></div>
     {pic.extra}
     {/* 1.6.0: the hold's own session status: an idle session's card reads "Idle on", as the card face */}
     {a.working && (a.working.status === "working" || a.working.status === "listening" ? <p className="agwork t2"><i aria-hidden="true" />Working on <Link to={cardHref(a.working.ref)}>{a.working.ref}</Link> {a.working.title}{a.working.note ? ` · ${a.working.note}` : ""}</p>
@@ -615,7 +621,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
         <div className="tokwarn" role="note"><b>Copy it now. You won’t see it again.</b> The old token{token.old ? ` (••••${token.old})` : ""} stopped working.</div>
         <ol className="toksteps t2">
           <li>Paste it where the agent keeps its Kumiban token, e.g. <code className="code">KUMIBAN_TOKEN</code> in its environment or config.</li>
-          <li>Restart the agent. It shows as <b>Online</b> after its first call.</li>
+          <li>Restart the agent. It shows as <b>Open session</b> after its first call.</li>
         </ol>
         <div className="row tokft">
           <button type="button" className="lnk2" onClick={() => { setGuide({ agent: a, token: token.t }); setToken(null); }}>Show the setup guide for {a.clientLabel}</button>
@@ -863,7 +869,7 @@ export function CardAgentsField({ cardId, cardRef, d, reload, canEdit }: { cardI
     <button key={a.id} type="button" className={`mi agpick${a.on ? " on" : ""}`} aria-pressed={a.on} disabled={!a.canSee && !a.on}
       onClick={() => void (a.on ? remove(a.id, a.name) : add(a.id))}>
       <AgentAv a={a} size={22} />
-      <span className="grow agpickt"><b>{a.name}</b><span className="small muted">{a.canSee ? `${firstName(a.owner) ?? "Shared"}’s · ${a.online ? "online" : "not running now"}` : `Can’t see ${board} · ask ${firstName(a.owner) ?? "its owner"} to share it`}</span></span>
+      <span className="grow agpickt"><b>{a.name}</b><span className="small muted">{a.canSee ? `${firstName(a.owner) ?? "Shared"}’s · ${a.online ? "session open" : "not running now"}` : `Can’t see ${board} · ask ${firstName(a.owner) ?? "its owner"} to share it`}</span></span>
       {a.on && <Icon n="check" size={14} />}
     </button>
   );

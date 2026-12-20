@@ -50,3 +50,6 @@
 @media (prefers-reduced-motion:no-preference){.fadeimg{animation:fadeIn var(--med) var(--ease)}}
 .vskel{display:block;width:min(560px,80%);aspect-ratio:4/3}
 .skreg.skpad{padding:var(--s-lg) var(--s-xl)}
+
+/* design update 2026-12-20 · sidebar boards while loading (prototype screens/loading.css) */
+.sknav{height:32px;padding:0 var(--s-md);gap:var(--s-sm)}

@@ -205,7 +205,7 @@ code.addr{display:block;padding:var(--s-sm) var(--s-md);background:var(--sunk);b
 .agssrow>td{padding-top:var(--s-sm)}
 /* 1.19.1: prototype .srow's four columns (status · board and repository · card · actions) on the list itself, every row a
    subgrid of it, so the columns line up row to row whatever each row holds (Release or not, a long status). The status
-   column is as wide as its longest line, so "Connected · not checking messages" and "now · woken by push" don't wrap. */
+   column is as wide as its longest line, so "Connected · not checking messages" and "Listening · Woken when something arrives" don't wrap. */
 .agss{list-style:none;margin:0 0 0 42px;padding:0;display:grid;grid-template-columns:max-content minmax(120px,1fr) minmax(140px,1.2fr) auto;column-gap:var(--s-md);border-left:1px solid var(--line);padding-left:var(--s-md)}
 /* every row, the first included, has the same rule and gap above it */
 .agss>li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:var(--s-xs) 0;border-top:1px solid var(--line);min-width:0}
@@ -318,3 +318,6 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 .agss .stline{white-space:nowrap}
 .agss>li.ssub{padding-left:78px;border-top-style:dashed}
 .agss>li.ssub .subtag{display:block;font-size:var(--fs-xs,11px);color:var(--mut);white-space:nowrap;margin-bottom:2px}
+/* design update 2026-12-20 · Manage header chips */
+.mgchips{gap:var(--s-xs);margin-top:var(--s-xs);flex-wrap:wrap}
+.mgchips .signend{margin:0}

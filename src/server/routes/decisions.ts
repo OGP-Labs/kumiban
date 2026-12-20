@@ -17,7 +17,7 @@ import type { Tx } from "./boards.ts";
 import type { DB } from "../db/index.ts";
 import { membership } from "./workspaces.ts";
 import { recordUndo } from "../removals.ts";
-import { UNPICKED_MS, agentsForBoard, agoText, handDecision, handRows } from "../pickup.ts";
+import { UNPICKED_MS, agentsForBoard, agoText, handDecision, handRows, where } from "../pickup.ts";
 import { listFor } from "./agents.ts";
 import { wakeAgent } from "../chat.ts";
 import { sessionNow } from "../sessions.ts";
@@ -99,7 +99,10 @@ async function detailOut(c: C, a: Access) {
   // session (the agent's owner or an admin; the chat route checks again)
   const [os] = dec.fromType === "agent" && dec.fromId && dec.ownerSessionId ? await db.select({ s: agentSessions, every: agents.listenEvery }).from(agentSessions).innerJoin(agents, eq(agents.id, agentSessions.agentId)).where(and(eq(agentSessions.id, dec.ownerSessionId), eq(agentSessions.workspaceId, dec.workspaceId), eq(agentSessions.agentId, dec.fromId))) : [];
   // 1.6.0: with the session's own interval (sessionNow), as everywhere else
-  const ownerSession = os ? { id: os.s.id, status: sessionNow(os.s, d.now(), os.every).status, canHand: can(a.role, "manageAgent", { isOwnAgent: ownAgent }) } : null;
+  // 1.22.0: the agent's other open sessions, for Hand to another session while the asking one is still open
+  const rest = os ? await db.select({ s: agentSessions }).from(agentSessions).where(and(eq(agentSessions.workspaceId, dec.workspaceId), eq(agentSessions.agentId, os.s.agentId), isNull(agentSessions.endedAt))) : [];
+  const others = rest.filter((x) => x.s.id !== os!.s.id && sessionNow(x.s, d.now(), os!.every).status !== "ended").length;
+  const ownerSession = os ? { id: os.s.id, status: sessionNow(os.s, d.now(), os.every).status, canHand: can(a.role, "manageAgent", { isOwnAgent: ownAgent }), others } : null;
   return {
     ...row!, ownerSession, context: dec.context, blocks: dec.blocks, links: dec.links, pr: dec.pr ?? null, columns: dec.columns, options: dec.options,
     messages: thread.map((m) => {
@@ -402,9 +405,26 @@ export const decisionRoutes = new Hono<AppEnv>()
   })
   .post("/decisions/:id/hand", async (c) => {
     const a = await decisionFor(c, c.req.param("id"));
-    const v = await body(c, z.object({ agentId: z.string().uuid() }));
+    const v = await body(c, z.union([z.object({ agentId: z.string().uuid() }), z.object({ sessionId: z.string().uuid() })]));
     if (a.dec.fromType !== "agent" || a.dec.status === "withdrawn") return fail(409, "invalid", "Only an agent's open or answered question can be handed to another agent.");
     const d = c.get("deps"), now = d.now();
+    // 1.22.0: Hand to another session: one question to another open session of the asking agent (its owner or an
+    // admin, as for a whole session's hand-off); that session gets it as if it had asked, the first one is told
+    if ("sessionId" in v) {
+      const [ag] = await d.db.select().from(agents).where(and(eq(agents.id, a.dec.fromId!), eq(agents.workspaceId, a.dec.workspaceId)));
+      if (!ag || !(await listFor(c, { user: a.user, role: a.role, workspaceId: a.board.workspaceId })).some((x) => x.id === ag.id)) return fail(404, "not_found", "Agent not found.");
+      if (!can(a.role, "manageAgent", { isOwnAgent: ag.ownerId === a.user.id })) return forbid("Only the agent's owner or an admin can hand its sessions' work over.");
+      const [to] = await d.db.select().from(agentSessions).where(and(eq(agentSessions.id, v.sessionId), eq(agentSessions.workspaceId, a.dec.workspaceId), eq(agentSessions.agentId, ag.id)));
+      if (!to) return fail(404, "not_found", "Session not found.", "sessionId");
+      if (to.id === a.dec.ownerSessionId) return fail(400, "invalid", "It is already with that session.", "sessionId");
+      if (sessionNow(to, now, ag.listenEvery).status === "ended") return fail(409, "session_ended", "That session has ended. Pick an open one.");
+      await d.db.transaction(async (tx) => {
+        await handDecision(tx, a.dec, ag, `Handed to ${[ag.name, where(to)].filter(Boolean).join(" · ")} by ${a.user.name}`, now, to, a.user);
+        await logDecision(tx, a.dec, { type: "user", id: a.user.id }, "decision_handed", { to: ag.id, from: a.dec.fromId, session: to.id }, now);
+      });
+      wakeAgent(d, ag.id);
+      return c.json({ decision: await fresh(c, a.dec.id) });
+    }
     // an agent the person sees in the workspace (listFor) and that sees the board (agentSees)
     if (!(await listFor(c, { user: a.user, role: a.role, workspaceId: a.board.workspaceId })).some((x) => x.id === v.agentId)) return fail(404, "not_found", "Agent not found.", "agentId");
     const to = (await agentsForBoard(d.db, a.board)).find((x) => x.id === v.agentId);

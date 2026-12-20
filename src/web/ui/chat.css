@@ -279,3 +279,10 @@ a.kbchip:hover{background:var(--hov)}
    Select menu, so its subagent rows carry .tosub there too */
 .topop .it.tosub{padding-left:28px}
 .tosel .xmenu li.tosub{padding-left:28px}
+
+/* design update 2026-12-20 · chat states: system lines can't be selected (a long press selects only the bubble); the
+   retention line is centred; on touch, one quiet line under your message (time · viewing · state), copy is the system's */
+.chatsys,.chatsys *{-webkit-user-select:none;user-select:none}
+.chatsys.keep{justify-content:center}
+.mstat svg{flex:none;vertical-align:-2px;margin-right:var(--s-3xs)}
+@media (hover:none){.mmeta{position:static;opacity:1;pointer-events:auto;box-shadow:none;background:none;height:auto;padding:0}.mmeta .mcopy{display:none}.mrow.me .mctx,.mrow.me .pickst,.mrow.me .mstat{display:inline-flex}.mrow.me .mcol>.mctx+.mmeta,.mrow.me .mcol>.mmeta+.pickst{margin-top:0}}

@@ -123,7 +123,7 @@ export async function handDecision(db: DB | Tx, d: Decision, to: { id: string; n
     .where(and(eq(decisions.id, d.id), eq(decisions.workspaceId, d.workspaceId)));
   await db.insert(decisionMessages).values({ workspaceId: d.workspaceId, decisionId: d.id, authorType: "system", authorId: null, kind: "system", body: line, createdAt: now });
   // the decision page, the Agents page and both agents (src/server/events.ts "decision.handed")
-  await publish(db, { type: "decision.handed", ws: d.workspaceId, actor: session ? { type: "agent", id: to.id } : by ? { type: "user", id: by.id } : { type: "system", id: null }, decisionId: d.id, payload: { to: to.id, from: d.fromId, fromSession: d.ownerSessionId }, now });
+  await publish(db, { type: "decision.handed", ws: d.workspaceId, actor: by ? { type: "user", id: by.id } : session ? { type: "agent", id: to.id } : { type: "system", id: null }, decisionId: d.id, payload: { to: to.id, from: d.fromId, fromSession: d.ownerSessionId }, now });
 }
 
 // v1.3.0: a person hands one session's work to another open session of the same agent: its decisions (open or

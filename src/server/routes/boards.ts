@@ -731,7 +731,13 @@ export const boardRoutes = new Hono<AppEnv>()
     const ls = await db.select().from(lists).where(and(eq(lists.boardId, a.board.id), sql`${lists.archivedAt} is not null`, isNull(lists.deletedAt)));
     const ks = await db.select().from(cards).where(and(eq(cards.boardId, a.board.id), eq(cards.workspaceId, a.board.workspaceId), sql`${cards.archivedAt} is not null`, isNull(cards.deletedAt))).orderBy(desc(cards.archivedAt));
     const lmap = await labelsOf(db, ks.map((k) => k.id));
-    return c.json({ lists: ls.map(listOut), cards: ks.map((k) => cardOut(k, a.board.prefix, lmap.get(k.id) ?? [])) });
+    // §11m.11: each row says who archived it ("archived Dec 18 by <name>"), from the latest card_archived event
+    const evs = ks.length ? await db.select({ cardId: activityEvents.cardId, actorType: activityEvents.actorType, actorId: activityEvents.actorId }).from(activityEvents)
+      .where(and(eq(activityEvents.boardId, a.board.id), eq(activityEvents.workspaceId, a.board.workspaceId), eq(activityEvents.type, "card_archived"), inArray(activityEvents.cardId, ks.map((k) => k.id))))
+      .orderBy(desc(activityEvents.createdAt)) : [];
+    const by = new Map<string, { type: "user" | "agent"; id: string }>();
+    for (const e of evs) if (e.cardId && e.actorId && !by.has(e.cardId) && (e.actorType === "user" || e.actorType === "agent")) by.set(e.cardId, { type: e.actorType, id: e.actorId });
+    return c.json({ lists: ls.map(listOut), cards: ks.map((k) => ({ ...cardOut(k, a.board.prefix, lmap.get(k.id) ?? []), archivedBy: by.get(k.id) ?? null })) });
   })
 
   // /card/PRD-12 deep links: the card with that number on this board, or the card that used to have it

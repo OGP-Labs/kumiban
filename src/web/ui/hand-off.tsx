@@ -19,7 +19,7 @@ import { handOffDecision, handOffSession, loadChatHandTargets, loadDecisionHandT
 export interface Target { id: string; name: string; initials: string; picture: string | null; canSee: boolean; live: boolean; sub?: string }
 export interface Targets { agents: Target[]; board: { name: string } | null }
 // kind "session" (v1.3.0): Hand to another session of the same agent; its open sessions are the rows
-export function HandOffDialog({ from, load, send, onClose, onDone, kind = "agent" }: { from: string; load: () => Promise<Targets>; send: (id: string) => Promise<unknown>; onClose: () => void; onDone: (name: string) => void; kind?: "agent" | "session" }) {
+export function HandOffDialog({ from, load, send, onClose, onDone, kind = "agent" }: { from: string; load: () => Promise<Targets>; send: (id: string) => Promise<unknown>; onClose: () => void; onDone: (name: string) => void; kind?: "agent" | "session" | "decsess" }) {
   const [t, setT] = useState<Targets | null>(null);
   const [pick, setPick] = useState("");
   const [err, setErr] = useState("");
@@ -35,25 +35,27 @@ export function HandOffDialog({ from, load, send, onClose, onDone, kind = "agent
     catch (e) { setErr(e instanceof ApiErr ? e.message : "Couldn't hand it over."); } finally { setBusy(false); }
   };
   const board = t?.board?.name;
+  const picked = t?.agents.find((x) => x.id === pick && x.canSee);
   return (
-    <Dialog open onClose={onClose} title={kind === "session" ? "Hand to another session" : "Hand to another agent"} className="sheet narrow">
+    <Dialog open onClose={onClose} title={kind === "agent" ? "Hand to another agent" : "Hand to another session"} className="sheet narrow">
       <div className="dlgb stack">
-        {kind === "session"
+        {kind === "decsess" ? <p className="small muted">The session you pick gets the question as if it had asked it; the first session is told.</p>
+          : kind === "session"
           ? <p className="small muted">The session’s cards and open questions move to the session you pick. Its thread stays here, read-only.{board ? <> Only agents that can see <b>{board}</b> can take it.</> : null}</p>
           : <p className="small muted">{from} hasn’t picked this up. The agent you pick gets it as if it had been asked, and {from} is told it was handed over.{board ? <> Only agents that can see <b>{board}</b> can take it.</> : null}</p>}
-        {t === null ? <Pending kind="rows" /> : t.agents.length === 0 ? <p className="small">{`No other ${kind === "session" ? "open session" : "agent"} can see ${board ?? "this board"}.`}</p> : (
+        {t === null ? <Pending kind="rows" /> : t.agents.length === 0 ? <p className="small">{`No other ${kind === "agent" ? "agent" : "open session"} can see ${board ?? "this board"}.`}</p> : (
           <div role="radiogroup" aria-label="Hand to" className="stack handlist">
             {t.agents.map((a) => (
               <label key={a.id} className={`handrow${a.canSee ? "" : " off"}`}>
                 <input type="radio" name="handto" value={a.id} checked={pick === a.id} disabled={!a.canSee} onChange={() => setPick(a.id)} />
                 <Avatar u={{ initials: a.initials, avatarColor: "", name: a.name, picture: a.picture }} size={30} agent />
-                <span className="grow handwho"><b className="ell">{a.name}</b><span className="small muted">{a.sub ?? (!a.canSee ? `Can’t see ${board ?? "the board"}` : a.live ? "Has a live session" : "Will see it next time it runs")}</span></span>
+                <span className="grow handwho"><b className="ell">{a.name}</b><span className="small muted">{a.sub ?? (!a.canSee ? `Can’t see ${board ?? "the board"}` : a.live ? "Has an open session" : "Will see it next time it runs")}</span></span>
               </label>
             ))}
           </div>
         )}
         {err && <p className="ferr" role="alert">{err}</p>}
-        <div className="row" style={{ justifyContent: "flex-end" }}><button type="button" className="btn" onClick={onClose}>Keep waiting</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy || !pick} onClick={() => void go()}>Hand over</button></div>
+        <div className="row" style={{ justifyContent: "flex-end" }}><button type="button" className="btn" onClick={onClose}>Keep waiting</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy || !pick} onClick={() => void go()}>{picked ? `Hand to ${picked.name}` : "Hand to…"}</button></div>
       </div>
     </Dialog>
   );
@@ -61,6 +63,8 @@ export function HandOffDialog({ from, load, send, onClose, onDone, kind = "agent
 export const decisionTargets = (id: string) => loadDecisionHandTargets<Targets>(id);
 export const chatTargets = (ws: string, agentId: string) => loadChatHandTargets<Targets>(ws, agentId);
 export const handDecision = (id: string, agentId: string) => handOffDecision(id, { agentId });
+// 1.22.0: one question to another open session of the asking agent
+export const handDecisionSession = (id: string, sessionId: string) => handOffDecision(id, { sessionId });
 // v1.3.0 Hand to another session: the agent's other open sessions (the server leaves out ended ones and the session itself)
 interface SessTarget { id: string; status: SessionStatus; hint: string; boardId: string | null; repo: string | null; branch: string | null; lastSeenAt: string; cards: { ref: string }[] }
 export const sessionTargets = async (ws: string, agentId: string, sid: string, a: { name: string; initials: string; picture?: string | null }, board: string | null, boardName: (id: string | null) => string | null): Promise<Targets> => {
@@ -87,12 +91,13 @@ export function useKeepWaiting(k: string): [boolean, () => void] {
 
 // the amber-edged alert: under the message in chat, above the title on a decision
 // v1.3.0: onHandSession offers Hand to another session (the owning session ended, or a session chat), first
-export function UnpickedBox({ agent, body, onHand, onHandSession, onWait, dec }: { agent: string; body: ReactNode; onHand?: () => void; onHandSession?: () => void; onWait: () => void; dec?: boolean }) {
+// sessSecond (1.22.0): the asking session is still open, so Hand to another session sits after Hand to another agent
+export function UnpickedBox({ agent, body, onHand, onHandSession, onWait, dec, sessSecond }: { agent: string; body: ReactNode; onHand?: () => void; onHandSession?: () => void; onWait: () => void; dec?: boolean; sessSecond?: boolean }) {
   return (
     <div className={`unpk${dec ? " dec" : ""}`} role="alert">
       <b className="small">No session of {agent} has picked this up</b>
       <span className="small muted">{body}</span>
-      <div className="row wrap unpkact">{onHandSession && <button type="button" className="btn sm pri" onClick={onHandSession}>Hand to another session</button>}{onHand && <button type="button" className={`btn sm${onHandSession ? "" : " pri"}`} onClick={onHand}>Hand to another agent</button>}<button type="button" className="btn sm ghost" onClick={onWait}>Keep waiting</button></div>
+      <div className="row wrap unpkact">{onHandSession && !sessSecond && <button type="button" className="btn sm pri" onClick={onHandSession}>Hand to another session</button>}{onHand && <button type="button" className={`btn sm${onHandSession && !sessSecond ? "" : " pri"}`} onClick={onHand}>Hand to another agent</button>}{onHandSession && sessSecond && <button type="button" className="btn sm" onClick={onHandSession}>Hand to another session</button>}<button type="button" className="btn sm ghost" onClick={onWait}>Keep waiting</button></div>
     </div>
   );
 }

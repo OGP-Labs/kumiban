@@ -4,6 +4,7 @@
 // Webhooks and the Audit log are for the owner and admins. The server decides every permission; the UI
 // only hides what can't work.
 import { InlineLoad, LoadError, Pending } from "./loading.tsx";
+import { SettingsSkeleton } from "./settings-skeletons.tsx";
 import { useLive } from "../integration/live.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FREE_BOARDS } from "../../shared/boards.ts";
@@ -43,7 +44,7 @@ import { deleteWorkspace, updateWorkspace } from "../integration/workspace.ts";
 import { undoRemoval } from "../integration/undo.ts";
 import { loadImports } from "../integration/imports.ts";
 import { createSlackMapping, createWebhook, deleteSlackMapping, deleteWebhook, disconnectGithub, disconnectSlack, loadAudit, loadGithub, loadGithubInstallUrl, loadGithubRepos, loadSlack, loadSlackChannels, loadSlackInstallUrl, loadWebhookDeliveries, loadWebhooks, resendWebhookDelivery, rotateWebhookSecret, testWebhook, updateSlackMapping, updateWebhook } from "../integration/settings.ts";
-import { GOOGLE_LINK_URL, auditCsvUrl } from "../integration/urls.ts";
+import { GOOGLE_LINK_URL, auditCsvUrl, onKumibanCom } from "../integration/urls.ts";
 import { dateTime } from "../../shared/dates.ts";
 
 export type Tab = "account" | "notifications" | "workspace" | "billing" | "members" | "webhooks" | "github" | "slack" | "audit";
@@ -392,7 +393,7 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
   const left = (i: Invitation) => Math.max(0, Math.ceil((new Date(i.expiresAt).getTime() - Date.now()) / 864e5));
   // the roles the viewer can set for a person: the server's rule (SPEC §3.1), never your own
   const roleChoices = (m: Member): Role[] => m.id === me.user.id ? [] : ROLES.filter((r) => can(ws.role, "changeRole", { targetRole: m.role, newRole: r }));
-  if (!data) return <Pending kind="settings" />;
+  if (!data) return (<><h2>Members and roles</h2><SettingsSkeleton shape="table" what="members" /></>);
   return (<>
     <h2 id="m-list">Members and roles · {data.members.length}</h2>
     <AdminNote ws={ws} />
@@ -537,7 +538,7 @@ function AuditSection({ ws }: { ws: WorkspaceRef }) {
       <Select small label="When" value={period} onChange={setPeriod} options={[{ value: "day", label: "Last 24 hours" }, { value: "week", label: "Last 7 days" }, { value: "month", label: "Last 30 days" }, { value: "year", label: "Last year" }]} />
     </div>
     <div className="box flush" aria-labelledby="w-audit">
-      {rows === null ? (auditFailed ? <LoadError kind="rows" onRetry={() => void load(null)} /> : <Pending kind="rows" className="skpad" />) : !rows.length ? <div className="estate" style={{ padding: "28px var(--s-xl)" }}><b>Nothing in this range</b><p>Try a longer period or All changes.</p></div> : rows.map((e) => (
+      {rows === null ? (auditFailed ? <LoadError kind="rows" onRetry={() => void load(null)} /> : <SettingsSkeleton shape="table" what="the audit log" boxed={false} />) : !rows.length ? <div className="estate" style={{ padding: "28px var(--s-xl)" }}><b>Nothing in this range</b><p>Try a longer period or All changes.</p></div> : rows.map((e) => (
         <div key={e.id} className="audrow"><span className="audav">{avatar(e)}</span>
           <span className="grow" style={{ minWidth: 0 }}><span className="t2"><b>{e.actor?.name ?? "Kumiban"}</b> {auditWhat(e)}</span>
             <span className="t1 muted" style={{ display: "block" }}>{AUDIT_CAT[e.category] && <span className="chip c-n audk">{AUDIT_CAT[e.category]}</span>} <time dateTime={e.createdAt} title={zoned(e.createdAt)}>{fullDate(e.createdAt)}</time>{e.ip && e.ip !== "local" ? <> · <span className="mono">{e.ip}</span></> : null}</span></span>
@@ -580,7 +581,9 @@ function GitHubSection({ ws, refused, ask, onClose }: { ws: WorkspaceRef; refuse
   const head = <><div className="ph-row"><h2 id="w-github">GitHub</h2></div>
     <p className="t2 muted" style={{ margin: 0 }}>Connect a GitHub organisation or account to pick a board’s repository from a list, and to show the pull request behind a card or decision with its status and checks.</p></>;
   if (!d.configured) return (<>{head}
-    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}><b className="t2">GitHub isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a GitHub App and its settings. The self-hosting guide explains how. Until then, type repositories as owner/name.</span></div>
+    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}>{onKumibanCom()
+      ? <><b className="t2">GitHub isn’t available on kumiban.com yet</b><span className="t2 muted">Type repositories as owner/name for now.</span></>
+      : <><b className="t2">GitHub isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a GitHub App and its settings. The self-hosting guide explains how. Until then, type repositories as owner/name.</span></>}</div>
   </>);
   if (!c) return (<>{head}
     {refused && <div className="ghrefused" role="alert"><Icon n="warn" size={15} /><span>Only an owner of the GitHub organisation (or the account itself) can connect it. Ask one of them to connect it here.</span></div>}
@@ -647,7 +650,9 @@ function SlackSection({ ws, ask, onNotifications }: { ws: WorkspaceRef; ask: (c:
   const head = <><div className="ph-row"><h2 id="w-slack">Slack</h2>{c && <button type="button" className="btn sm pri" onClick={() => setView({ k: "add" })}><Icon n="plus" size={15} />Add channel</button>}</div>
     <p className="t2 muted" style={{ margin: 0 }}>Post to Slack channels when things happen in {ws.name}. Private boards never post. Each person’s own Slack DMs are in <button type="button" className="lnk2" onClick={onNotifications}>Notifications</button>.</p></>;
   if (!d.configured) return (<>{head}
-    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}><b className="t2">Slack isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a Slack app (SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and ENCRYPTION_KEY, all four). See the self-hosting guide.</span></div>
+    <div className="box stack ghnone" style={{ gap: "var(--s-xs)" }}>{onKumibanCom()
+      ? <><b className="t2">Slack isn’t available on kumiban.com yet</b><span className="t2 muted">Notifications come by email and in Kumiban for now.</span></>
+      : <><b className="t2">Slack isn’t set up on this server</b><span className="t2 muted">Whoever runs this Kumiban server adds a Slack app (SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and ENCRYPTION_KEY, all four). See the self-hosting guide.</span></>}</div>
   </>);
   if (!c) return (<>{head}
     <div className="box stack ghbox" style={{ gap: "var(--s-md)" }}><div className="row" style={{ gap: "var(--s-md)" }}>
@@ -755,7 +760,7 @@ function WebhooksSection({ ws }: { ws: WorkspaceRef }) {
   const back = () => { setView({ k: "list" }); void load(); };
   const hook = view.k === "hook" ? data?.webhooks.find((h) => h.id === view.id) : undefined;
   let body;
-  if (!data) body = <Pending kind="settings" />;
+  if (!data) body = (<><h2>Webhooks</h2><SettingsSkeleton shape="rows" what="webhooks" /></>);
   else if (view.k === "add") body = <AddHook ws={ws} all={data.events} onCancel={back} onAdded={(secret) => setView({ k: "secret", value: secret, title: "Endpoint added" })} />;
   else if (view.k === "secret") body = <HookSecret title={view.title} value={view.value} onDone={back} />;
   else if (hook) body = <HookPage ws={ws} h={hook} reload={load} onBack={back} onRolled={(v) => setView({ k: "secret", value: v, title: "New signing secret" })} toast={toast} />;

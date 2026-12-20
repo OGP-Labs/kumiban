@@ -15,7 +15,7 @@ test("item 8: a session without hello shows as Starting and isn't counted", () =
   assert.equal(saidHello({ status: "idle", hello: false }), false);
   assert.equal(saidHello({ status: "idle" }), true, "older payloads without the flag count as said");
   assert.equal(sessCount([{ status: "working" }, { status: "idle", hello: false }, { status: "listening", hello: false }]), "1 session · 1 live");
-  assert.equal(STARTING_LINE, "No repository yet · Shows once it says hello");
+  assert.equal(STARTING_LINE, "No repository yet · Shows once it connects");
 });
 
 test("item 1: the row's first line is the person, 'Answered by' names who answered", () => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Settings › Workspace › Data and privacy. An admin turns on Minimal email content for
+// Settings › Workspace › Data and privacy. An admin turns on Minimal notifications for everyone for
 // everyone; a member sees the box read-only, and their own switch in Settings › Notifications shows on and locked.
 import { expect, test } from "@playwright/test";
 import { context, invite, team } from "./helpers.ts";
@@ -18,16 +18,16 @@ test("Data and privacy: an admin toggles minimal emails; a member sees it disabl
   await box.getByText("How long we keep things").click();
   await expect(box.getByRole("cell", { name: "12 months from each message" })).toBeVisible();
   await expect(box.getByRole("link", { name: "See the list in the privacy policy" })).toHaveAttribute("href", /\/privacy/);
-  const minimal = box.getByRole("checkbox", { name: /Minimal email content/ });
+  const minimal = box.getByRole("checkbox", { name: /Minimal notifications for everyone/ });
   await expect(minimal).not.toBeChecked();
   await minimal.check();
-  await expect(a.getByText("Minimal email content is on for everyone")).toBeVisible();
+  await expect(a.getByText("Minimal notifications are on for everyone")).toBeVisible();
   await expect.poll(async () => (await owner.api.get(`/api/workspaces/${ws}`)).json.workspace.minimalEmail).toBe(true);
 
   const m = await member.page();
   await m.goto("/app?settings=workspace");
   const mbox = m.locator("section#data");
-  const mmin = mbox.getByRole("checkbox", { name: /Minimal email content/ });
+  const mmin = mbox.getByRole("checkbox", { name: /Minimal notifications for everyone/ });
   await expect(mmin).toBeChecked();
   await expect(mmin).toBeDisabled();
   await expect(mbox.getByText("Only the owner and admins can change this.", { exact: false })).toBeVisible();
@@ -47,7 +47,7 @@ test("Data and privacy: an admin toggles minimal emails; a member sees it disabl
   await m.goto("/app?settings=notifications");
   await expect(m.locator("#minMe")).toBeEnabled();
   await m.locator("#minMe").check();
-  await expect(m.getByText("Minimal email content is on for you")).toBeVisible();
+  await expect(m.getByText("Minimal notifications are on for you")).toBeVisible();
 });
 
 test("/privacy: numbered Contents that jump to sections, and the retention table", async ({ browser }) => {

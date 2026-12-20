@@ -8,6 +8,31 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.0 — 2026-12-20
+
+Ports Claude Design Build 16 (SPEC §11m). The public pages and card features parts land in this release through their own branches; their notes are merged in below.
+
+### Code (app screens)
+
+- `Code` Version 1.22.0 (`package.json`, `package-lock.json`).
+- `Code` Card face: due soon is neutral and says "Today" or "Tomorrow" (title "Due today · Dec 20"); overdue stays `--bad` (§11m.5). `ui/lib/home-view.ts` `cardFaceDue`, `ui/board.tsx`. The title row always keeps 24 px for the edit button (30 px on phones). `ui/board.css`.
+- `Code` New board: Simple flow's hint as drawn ("Agents work in In progress and move cards to Review; …"); the template picker is one column. `src/shared/workflow.ts` `templateNote`, `ui/proposal.css`. Simple flow was already first and the default; `--lh-tight` 1.2, the dark `--sh3` and the company name were already as drawn.
+- `Code` Board: archived card rows say "From <list> · archived Dec 18 by <name>" ("From a deleted list"); `GET /api/boards/:id/archived` adds `archivedBy` (`{ type, id }` from the latest `card_archived` event). `src/server/routes/boards.ts`, `ui/board-share.tsx`, `ui/lib/card-copy.ts` `archivedMeta`. Labels on phones: the order number and preview step aside. Share: a pending invite's mail mark uses `.avmail`.
+- `Code` Keyboard shortcuts: one key per cap, keys pressed together side by side, alternatives joined by a muted "or", "`,` / `.`", "1 – 9" (§11m.16). `ui/lib/shortcuts.ts` `keyCaps`, `ui/shell.tsx`, `ui/shell.css`.
+- `Code` Phone drawer in Dark: the backdrop is `--scrim-drawer-dark` and the drawer has a hairline right edge (§11m.17). `ui/shell.css`.
+- `Code` Loading: the rows skeleton is icon or avatar, two bars and a short bar; the sidebar Boards section shows four skeleton rows from the first frame (§11m.9). `ui/loading.tsx`, `ui/boards.tsx`, `ui/loading.css`.
+- `Code` Loading: Settings tabs wait in their own shape: a table for Members and the Audit log, rows for Webhooks and Recent exports, forms for the rest; an empty state shows only once the data says so. `ui/settings-skeletons.tsx`.
+- `Code` Settings: on kumiban.com, GitHub and Slack say "… isn’t available on kumiban.com yet" instead of the self-hosting text; self-hosted servers keep the server text. `src/web/integration/urls.ts` `onKumibanCom()` (the page's host), `ui/settings.tsx`, `ui/notify-settings.tsx`.
+- `Code` Words: "Minimal notifications for everyone" (Workspace › Data and privacy) and "Minimal notifications for me" (Notifications), with toasts "Minimal notifications are on for everyone / for you". `ui/data-privacy.tsx`, `ui/notify-settings.tsx`.
+- `Code` Settings › Workspace: Recent exports as drawn (`.exlist`/`.exrow`: date · who · size, Download until <date>, expired rows muted). Colour swatches have a hairline ring (`.sw`). `ui/data-privacy.tsx`, `ui/settings.css`.
+- `Code` Decisions: the header meta line wraps as text beside the avatar (`.dmeta2col`); the empty pane counts only what the list shows ("Pick a decision" / "Open one to see how it was settled." on settled lists). Item 1's restored prototype lines were already in the app.
+- `Code` Decisions: Hand to another session while the asking session is still open (⋯ menu and the unpicked box). `POST /api/decisions/:id/hand` accepts `{ sessionId }` (the agent's owner or an admin; one question; the first session is told); the decision detail's `ownerSession.others` counts the agent's other open sessions. `src/server/routes/decisions.ts`, `src/server/pickup.ts`, `ui/decisions.tsx`, `ui/hand-off.tsx`.
+- `Code` Chat: every message of yours shows its state (Picked up, Not picked up yet, "Waits for the next session on <board>", Sent / Delivered on the last); the main chat header says the count once; a session chat header shows "Woken when something arrives"; system lines can't be selected; the touch meta line; the retention line is centred. `ui/chat.tsx`, `chat.css`.
+- `Code` Chat loading: the message skeleton from the first frame; a chat opened before in this session shows its messages at once and refreshes quietly.
+- `Code` Agents: Manage header chips under the status line (`.mgchips`); the wizard's Boards hint; no Back once the token is shown; "Listening · ⚡ Woken when something arrives" on the Agents page. `ui/agents.tsx`, `agents.css`.
+- `Code` Words: "A session is open" / "Open session" / "session open" for "Online"; "Pick an open one"; "Has an open session"; the hand-off button says "Hand to <name>"; "Shows once it connects"; "sessions that haven’t connected yet". `src/shared/session-status.ts`, `ui/chat.tsx`, `ui/agents.tsx`, `ui/hand-off.tsx`.
+- `Code` Design drift baseline: `|.mmeta height` removed (the app matches). Tests: `test/release-1-22-0-app-screens.test.ts`, `release-1-22-0-settings.test.ts`, `release-1-22-0-decision-session.test.ts`.
+
 ### Design update 2026-12-20
 
 The Build 16 gaps, drawn against main at v1.21.10. Full spec: SPEC §11m. Prototype: dev panel → **Design update 2026-12-20**.

@@ -29,7 +29,7 @@ import { chatTarget, pickable } from "./lib/chat-to.ts";
 import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
-import { LISTEN_BANNER, PUSH_LINE, STATUS_HINT, STATUS_WORD, chatStatus, endedLine, isActive, isOpen, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText, topStatus } from "../../shared/session-status.ts";
+import { LISTEN_BANNER, PUSH_LINE, STATUS_HINT, STATUS_WORD, chatStatus, endedLine, isActive, isOpen, listenBanner, mainChatLine, restatus, saidHello, sessProject, statusOf, statusText } from "../../shared/session-status.ts";
 import type { ListenMode, SessionClock, SessionStatus, StatusIn } from "../../shared/session-status.ts";
 import type { MemoryProposalView, ProposalView } from "./proposal.tsx";
 import { ago } from "./lib/activity-text.ts";
@@ -189,7 +189,7 @@ function lastCall(at: string | null | undefined, now?: string) {
 // SPEC "New conversation": starter chips fill the composer
 const STARTERS = ["What are you working on?", "Is anything blocked?", "Summarize the cards you’re on"];
 // 1.3.3 (one status rule): green only while a session checks; connected but not checking is grey
-const STATE: Record<State, string> = { online: "Online", connected: "Connected · not checking messages", idle: "Idle", offline: "Will see this next time it runs", paused: "Paused", not_connected: "Not connected yet", capped: "Spending limit reached" };
+const STATE: Record<State, string> = { online: "A session is open", connected: "Connected · not checking messages", idle: "Idle", offline: "Will see this next time it runs", paused: "Paused", not_connected: "Not connected yet", capped: "Spending limit reached" };
 // prototype .ag (an agent's rounded square, here .av.agent) with .pres: green when online, grey otherwise
 const AgentAv = ({ a, s = 30, dot }: { a: { initials: string; picture?: string | null }; s?: 30 | 36; dot?: State }) => (
   <span className={`av agent s${s}`} aria-hidden="true">{a.picture ? <img className="agpic" src={a.picture} alt="" /> : a.initials}{dot && <i className={`pres${dot === "online" ? " on" : ""}`} />}</span>
@@ -261,11 +261,15 @@ const idKind = (t: string): IdKind => (t === "card" ? "card" : t === "board" ? "
 
 // one conversation: the agent's main chat (To row, proposals, alerts, hand-offs), or with `sessionId` one session's own
 // chat (v1.3.0): no To row, the session in the header, read-only once it has ended
+// 1.22.0 (SPEC §11m.9): a chat loaded in this session reopens with its messages at once and refreshes quietly
+const convCache = new Map<string, Conv>();
 function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; onClose: () => void }) {
   const keepDays = useSession().config.chatKeepDays;
   const toast = useToast();
   const chat = useChat();
-  const [convRaw, setConv] = useState<Conv | null>(null);
+  const cacheKey = `${ws.id}:${agentId}:${sessionId ?? ""}`;
+  const [convRaw, setConv] = useState<Conv | null>(() => convCache.get(cacheKey) ?? null);
+  useEffect(() => { if (convRaw) convCache.set(cacheKey, { ...convRaw, messages: convRaw.messages.filter((m) => !m.pending) }); }, [convRaw, cacheKey]);
   // 1.6.0: the session statuses (header, To row, session line) worked out again on a tick from the raw times
   const now = useNow(convRaw?.serverNow);
   const conv = useMemo(() => convRaw && { ...convRaw, targets: convRaw.targets.map((t) => restatus(t, now)), ...(convRaw.session ? { session: restatus(convRaw.session, now) } : {}) }, [convRaw, now]);
@@ -388,7 +392,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   // Keep waiting on the unpicked alert: remembered in this browser for the last message
   const lastMineId = conv ? [...conv.messages].reverse().find((m) => m.sender === "user")?.id ?? "" : "";
   const [waited, keepWaiting] = useKeepWaiting(`chat.${agentId}.${lastMineId}`);
-  if (phase !== "done" || !conv) return (<><div className="chead"><button type="button" className="mback" aria-label={sessionId ? "Back to the main chat" : "Back to chats"} onClick={sessionId ? onMain : onBack}><Icon n="back" size={15} /></button><span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{phase !== "done" ? <Skeleton kind="chat" phase={phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
+  if (phase !== "done" || !conv) return (<><div className="chead"><button type="button" className="mback" aria-label={sessionId ? "Back to the main chat" : "Back to chats"} onClick={sessionId ? onMain : onBack}><Icon n="back" size={15} /></button><span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{/* 1.22.0: the message skeleton from the first frame, never a blank area */}{phase !== "done" ? <Skeleton kind="chat" phase={phase === "wait" ? "skeleton" : phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
   const a = conv.agent;
   // what the agent sees: the open card, else the decision, else the board (only if the agent can see that board)
   const ctx: Viewing | null = viewing && noShare !== `${viewing.type}:${viewing.id}` ? viewing : null;
@@ -463,13 +467,16 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
 
   const mine = conv.messages.filter((m) => m.sender === "user");
   const lastMine = mine[mine.length - 1];
-  const status = (m: Msg) => {
+  // 1.22.0 (SPEC §11m.13): every message of yours carries its state; one sent from a board with no open session
+  // waits for the next session there; the receipt word is "Picked up"
+  const status = (m: Msg): ReactNode => {
     if (m.pending) return "Sending…";
     if (m.pickedUp) return m.pickedUp;
-    if (m.fetched) return "Read";
-    if (conv.session) return conv.session.status === "ended" ? "Delivered · this session has ended" : `Sent · ${conv.session.hint}`;
+    if (m.fetched) return "Picked up";
+    if (conv.session) return m !== lastMine ? "Not picked up yet" : conv.session.status === "ended" ? "Delivered · this session has ended" : `Sent · ${conv.session.hint}`;
+    if (m.board && !liveHere(m.board.id)) return <><Icon n="clock" size={12} />Waits for the next session on {m.board.name}</>;
+    if (m !== lastMine) return "Not picked up yet";
     if (a.state !== "online") return "Delivered · waiting for its next run";
-    if (m.board && !liveHere(m.board.id)) return `Delivered · it reads this next time it works on ${m.board.name}`;
     return "Sent";
   };
   const canSend = !!(text.trim() || refs.length || files.length) && !files.some((f) => !f.att);
@@ -483,7 +490,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   const offnote = sess ? null : capNote ?? note;
   // 1.6.0: the agent's sessions with the Agents page's filter (the same rows, recomputed on the tick)
   const convSessions = (a.sessions ?? conv.targets).map((s) => restatus(s, now)).filter(saidHello);
-  const mainLine = sess ? null : mainChatLine(convSessions), mainTop = topStatus(convSessions);
+  const mainLine = sess ? null : mainChatLine(convSessions);
   // 1.6.3: the set_working note shows only while that session works or listens (the shared status rule)
   const wst = a.working ? restatus(a.working, now).status : undefined, workNote = a.working?.note && (!wst || wst === "working" || wst === "listening") ? a.working.note : null;
   // "Not listening" only for an open Claude Code session that doesn't check, by reason
@@ -501,7 +508,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
       <AgentAv a={a} />
       <div className="grow schead">
         <span className="scname"><b className="ell chname">{a.name}</b><span className="chip c-n">Session</span></span>
-        <span className="scmeta"><StLine st={sess.status} />{sess.board && <span className="ell">{sess.board.name}</span>}{sess.repo && <span className="mono ell" title={sess.branch ? `Branch ${sess.branch}` : undefined}>{sess.repo}</span>}</span>
+        <span className="scmeta"><StLine st={sess.status} />{sess.woken && sess.status === "listening" && <span className="pushl"><span className="sthint">·</span><PushIcon />{PUSH_LINE}</span>}{sess.board && <span className="ell">{sess.board.name}</span>}{sess.repo && <span className="mono ell" title={sess.branch ? `Branch ${sess.branch}` : undefined}>{sess.repo}</span>}</span>
         {sess.cards.length > 0 && <span className="scmeta"><span className="ell">Working on {sess.cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link className="ctxlink mono" to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span></span>}
       </div>
       <button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button>
@@ -511,7 +518,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
       <div className="grow chwho">
         <b className="ell chname">{a.name}</b>
         {/* the main chat: "Main chat · 2 open sessions · ● Working" while it has open sessions */}
-        <span className="t1 muted ell chstat">{mainLine && mainTop && a.state !== "paused" && a.state !== "capped" && a.state !== "not_connected" ? <>{mainLine} · <StLine st={mainTop} /></> : a.working && a.state !== "paused" && a.state !== "capped" && a.state !== "not_connected" ? <><span className="wdot" aria-hidden="true" /> Working on <Link className="ctxlink" to={cardHref(a.working.ref)}>{a.working.ref}</Link>{workNote ? ` · ${workNote}` : ""}</> : a.state === "capped" ? capHead(a.capped) : a.state === "idle" ? STATE.offline : STATE[a.state]}</span>
+        <span className="t1 muted ell chstat">{mainLine && a.state !== "paused" && a.state !== "capped" && a.state !== "not_connected" ? mainLine : a.working && a.state !== "paused" && a.state !== "capped" && a.state !== "not_connected" ? <><span className="wdot" aria-hidden="true" /> Working on <Link className="ctxlink" to={cardHref(a.working.ref)}>{a.working.ref}</Link>{workNote ? ` · ${workNote}` : ""}</> : a.state === "capped" ? capHead(a.capped) : a.state === "idle" ? STATE.offline : STATE[a.state]}</span>
       </div>
       <button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button>
     </div>}
@@ -519,12 +526,12 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
       {conv.messages.length === 0 && <div className="chatempty">
         <AgentAv a={a} s={36} /><b className="t4">{a.name}</b>
         <span className="t2 muted">{ownerLine(a.owner)} · {a.clientLabel}</span>
-        <span className="t2 muted">{a.state === "online" ? "Online now. Ask what it’s working on, or press # to talk about a card or board." : "It reads messages the next time it runs. You can write now; it answers then."}</span>
+        <span className="t2 muted">{a.state === "online" ? "A session is open. Ask what it’s working on, or press # to talk about a card or board." : "It reads messages the next time it runs. You can write now; it answers then."}</span>
         <div className="starters">{STARTERS.map((t) => <button key={t} type="button" className="chipbtn" onClick={() => { setText(t); ta.current?.focus(); }}>{t}</button>)}</div>
       </div>}
       {/* the start of what is kept: older messages are deleted */}
       {older && <InlineLoad />}
-      {!conv.more && conv.messages.length > 0 && <div className="chatsys" role="note"><span>{chatGoneLine(keepDays)}</span></div>}
+      {!conv.more && conv.messages.length > 0 && <div className="chatsys keep" role="note"><span>{chatGoneLine(keepDays)}</span></div>}
       {conv.messages.map((m, i) => {
         const prev = conv.messages[i - 1], next = conv.messages[i + 1], newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
         const sep = newDay ? <div className="daysep" role="separator" aria-label={dayLabel(m.at)}><span>{dayLabel(m.at)}</span></div> : null;
@@ -550,7 +557,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
               {/* 1.21.6 prototype chatView: "Picked up by …" under each of your messages a session picked up; the status only under the last */}
               {me && m.pickedUp && !m.pending
                 ? <div className="mtime mstat pickst" aria-live={m === lastMine ? "polite" : undefined} title={m.pickedWhere ?? undefined}><Icon n="check" size={12} /><span className="ell">{m.pickedUp}</span></div>
-                : m === lastMine && <div className={`mtime mstat${m.pending ? " sending" : ""}`} aria-live="polite">{status(m)}</div>}
+                : me && <div className={`mtime mstat${m.pending ? " sending" : ""}`} aria-live={m === lastMine ? "polite" : undefined}>{status(m)}</div>}
             </div>
           </div>
           {m === lastMine && !m.fetched && !m.handed && !m.pending && Date.now() - Date.parse(m.at) >= 15 * 60e3 && (waited
@@ -636,7 +643,7 @@ function ToPicker({ a, targets, cur, now, sharedBoardId, onPick }: { a: Conv["ag
   return (
     <div className={`ansline${isActive(cur) || next ? " live" : ""}`}>
       <Select label="Which session gets this message" value={cur.sessionId} onChange={onPick} className="tosel" title={`${a.name} · ${cur.boardName}${cur.branch ? ` · ${cur.branch}` : ""}`}
-        heading={`Send to a session of ${a.name}`} footer="Ended sessions don’t read new messages. Pick a live one, or write in the main chat."
+        heading={`Send to a session of ${a.name}`} footer="Ended sessions don’t read new messages. Pick an open one, or write in the main chat."
         trigger={<><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
         options={[...ordered.open, ...ordered.ended].map((t) => ({
           value: t.sessionId, label: toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,

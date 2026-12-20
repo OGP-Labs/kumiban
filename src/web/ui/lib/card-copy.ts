@@ -11,3 +11,10 @@ export function withCopy(cards: Card[], copy: Card, fromId: string): Card[] {
   const at = rest.findIndex((k) => k.id === fromId);
   return at < 0 ? [...rest, made] : [...rest.slice(0, at + 1), made, ...rest.slice(at + 1)];
 }
+
+// An archived card's row (SPEC §11m.11, prototype screens/board.js archiveModal): "From <list> · archived Dec 18 by <name>";
+// a list that no longer exists reads "From a deleted list".
+export function archivedMeta(list: string, archivedAt: string | null, by: string): string {
+  const when = archivedAt ? new Date(archivedAt).toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
+  return `${list ? `From ${list}` : "From a deleted list"}${when ? ` · archived ${when}` : ""}${by ? ` by ${by}` : ""}`;
+}
