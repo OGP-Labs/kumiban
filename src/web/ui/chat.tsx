@@ -49,7 +49,7 @@ const capTime = (c: Capped | null | undefined) => { if (!c?.until) return null; 
 const capHead = (c: Capped | null | undefined) => { const w = capTime(c); return w ? `Spending limit reached · back around ${w}` : "Spending limit reached"; };
 interface Working { cardId: string; ref: string; title: string; boardId: string; note: string | null; status?: SessionStatus; clock?: SessionClock | null }
 // v1.3.0: a session chat with this person, listed under its agent
-interface Thread { sessionId: string; boardId: string | null; repo: string | null; branch: string | null; status: SessionStatus; hint: string; lastAt: string; unread: number }
+interface Thread { sessionId: string; boardId: string | null; repo: string | null; branch: string | null; title?: string | null; status: SessionStatus; hint: string; lastAt: string; unread: number }
 interface AgentRow { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; working: Working | null; typing?: boolean; last: { body: string; sender: string; at: string; shared?: string | null } | null; unread: number; threads?: Thread[] }
 type Ref = { type: "card" | "board" | "decision"; id: string; label: string; code: string; boardId: string } | { type: string; hidden: true };
 interface Msg { id: string; sender: "user" | "agent" | "system"; body: string; at: string; fetched: boolean; pickedUp?: string | null; pickedWhere?: string | null; handed?: boolean; board: { id: string; name: string } | null; context: Ref | null; refs: Ref[]; attachments: Attachment[]; links?: { title: string; url: string }[]; pending?: boolean; proposal?: ProposalView | MemoryProposalView }
@@ -232,10 +232,11 @@ function ConvList({ onPick, onClose }: { onPick: (id: string, sessionId?: string
                 {a.unread > 0 && <span className="badge b" aria-label={`${a.unread} unread`}>{a.unread}</span>}</span>
             </span>
           </button>
-          {/* v1.3.0: this agent's session chats, indented under it (dot, board, status) */}
+          {/* v1.3.0: this agent's session chats, indented under it (dot, board, status); 1.22.9: led by the session's
+              title (its task, else its card) when it has one */}
           {(a.threads ?? []).map((t) => (
-            <button key={t.sessionId} type="button" className="sthread" onClick={() => onPick(a.id, t.sessionId)} aria-label={`Session chat with ${a.name} on ${sessProject(boardName(t.boardId), t.repo)}, ${STATUS_WORD[t.status]}${t.unread ? `, ${t.unread} unread` : ""}`}>
-              <StDot st={t.status} /><span className="grow ell t2">{sessProject(boardName(t.boardId), t.repo)}<span className="t1"> · {STATUS_WORD[t.status]}</span></span>
+            <button key={t.sessionId} type="button" className="sthread" onClick={() => onPick(a.id, t.sessionId)} aria-label={`Session chat with ${a.name}${t.title ? `: ${t.title},` : ""} on ${sessProject(boardName(t.boardId), t.repo)}, ${STATUS_WORD[t.status]}${t.unread ? `, ${t.unread} unread` : ""}`}>
+              <StDot st={t.status} /><span className="grow ell t2" title={t.title ?? undefined}>{t.title ?? sessProject(boardName(t.boardId), t.repo)}<span className="t1"> · {t.title ? `${sessProject(boardName(t.boardId), t.repo)} · ` : ""}{STATUS_WORD[t.status]}</span></span>
               {t.unread > 0 && <span className="badge b" aria-hidden="true">{t.unread}</span>}
             </button>
           ))}
@@ -510,6 +511,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
       <div className="grow schead">
         <span className="scname"><b className="ell chname">{a.name}</b><span className="chip c-n">Session</span></span>
         <span className="scmeta"><StLine st={sess.status} />{sess.woken && sess.status === "listening" && <span className="pushl"><span className="sthint">·</span><PushIcon />{PUSH_LINE}</span>}{sess.board && <span className="ell">{sess.board.name}</span>}{sess.repo && <span className="mono ell" title={sess.branch ? `Branch ${sess.branch}` : undefined}>{sess.repo}</span>}</span>
+        {sess.task?.trim() && <span className="scmeta"><span className="ell" title={sess.task}>{sess.task}</span></span>}
         {sess.cards.length > 0 && <span className="scmeta"><span className="ell">Working on {sess.cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link className="ctxlink mono" to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span></span>}
       </div>
       <button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button>

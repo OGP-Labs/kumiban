@@ -12,7 +12,8 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 - `Code` Version 1.22.9 (`package.json`, `package-lock.json`).
 - `Code` Chat list: an agent's row is its main chat, but its preview and unread badge also counted messages from its session chats, so the row could show a session's reply that isn't in the main chat at all. The row now previews and counts the main chat only; each session chat keeps its own row and badge, and the total in the sidebar counts each unread message once. (`src/server/routes/chat.ts`)
-- `Code` Test. (`test/release-1-3-0-sessions.test.ts`)
+- `Code` Session chats get a title from what the session already told Kumiban: the task it gave when it said hello, else the card it's working on ("PAY-12 · Refund flow"). In the chat list the session's row leads with that title, then board, repository and status; with no task or card it shows board and repository as before. The session chat's header shows the task on its own line above "Working on". Same row and header elements, no new styles. (`src/shared/session-title.ts`, `src/server/routes/chat.ts`, `src/web/ui/chat.tsx`)
+- `Code` Tests. (`test/release-1-3-0-sessions.test.ts`, `test/release-1-22-9-session-title.test.ts`)
 
 ## 1.22.8 — 2026-12-20
 

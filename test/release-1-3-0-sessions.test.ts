@@ -97,6 +97,7 @@ test("session chat: only that session gets its messages, marked thread session; 
   assert.equal(row.last, null, "the main chat has no messages, so no preview");
   assert.equal(row.unread, 0);
   assert.equal(row.threads[0].unread, 1);
+  assert.equal(row.threads[0].title, null, "1.22.9: no task and no card: no title (the row shows board and repository)");
   assert.equal((await w.owner.get(`/api/workspaces/${w.ws}/chat`)).json.unread, 1);
   // still never re-offered to s2 once s1 ends
   await s1.end();
