@@ -42,6 +42,7 @@ import { addCardAgent, createAgent, deleteAgent, deleteAgentCallback, deleteAgen
 import { undoRemoval } from "../integration/undo.ts";
 import { loadMembers } from "../integration/members.ts";
 import { putAgentPicture } from "../integration/agents.ts";
+import { dateTime, dayName, longDate } from "../../shared/dates.ts";
 export { sessCount };
 
 export interface Perms { create: boolean; move: boolean; edit: boolean; post: boolean; archive: boolean; lists?: boolean }
@@ -236,7 +237,7 @@ export function AgentsPage({ ws }: { ws: WorkspaceRef }) {
 }
 
 function useAgents(ws: WorkspaceRef) {
-  const { data: raw, reload, failed } = useLoad(() => loadAgents<{ agents: AgentRow[]; canConnect: boolean; now?: string }>(ws.id), [ws.id]);
+  const { data: raw, reload, failed } = useLoad(() => loadAgents<{ agents: AgentRow[]; canConnect: boolean; address: string; now?: string }>(ws.id), [ws.id]);
   // 1.6.0: every status worked out again on a tick from the raw times, so it never goes stale
   const now = useNow(raw?.now);
   const data = useMemo(() => raw && { ...raw, agents: raw.agents.map((a) => restatusAgent(a, now)) }, [raw, now]);
@@ -271,7 +272,7 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
       {ws.role !== "guest" && <HowAgents open={how} onClose={() => setHow(false)} wsName={ws.name} />}
       {data?.canConnect && <button type="button" className="btn" onClick={open}><Icon n="plus" size={15} />Connect your agent</button>}
     </div>
-    {data?.canConnect && <AddressBox ws={ws} onConnect={open} />}
+    {data?.canConnect && <AddressBox address={data.address} onConnect={open} />}
     {data && (
       <div className="row wrap">
         <input className="in agfind" placeholder="Find an agent or owner" aria-label="Find an agent" value={find} onChange={(e) => setFind(e.target.value)} />
@@ -312,13 +313,10 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
 
 /* ---------- Kumiban's address, straight away above the list (SPEC "Connecting agents") ---------- */
 // The address comes from the server (APP_URL), never from the page's own location. Prototype layer p10 .addrbox.
-function AddressBox({ ws, onConnect }: { ws: WorkspaceRef; onConnect: () => void }) {
+// 1.21.9: it arrives with the agent list (GET /agents), so the box paints with the table and never pushes it down.
+function AddressBox({ address, onConnect }: { address: string; onConnect: () => void }) {
   const { me } = useSession();
   const repo = pluginRepo(me?.config.sourceUrl ?? "");
-  const { data, failed, reload } = useLoad(() => loadMcpAddress<{ address: string }>(ws.id), [ws.id]);
-  if (failed) return <LoadError kind="rows" onRetry={() => void reload()} />;
-  const address = data?.address;
-  if (!address) return null;
   const cc = CLIENTS[0]!;
   return (
     <section className="box stack addrbox" aria-labelledby="addr-h">
@@ -554,7 +552,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
   return (<>
     <div className="row"><Link to={`${wsBase()}/agents`} className="btn sm ghost">‹ Agents</Link></div>
     <div className="row mghead">{can ? pic.avatar : <AgAv a={a} size={56} />}<div className="grow"><h1>{a.name}</h1>
-      <div className="t2 muted mgline"><Status a={a} /> <span>· {a.clientLabel}{a.status === "connected" && a.connectedAt ? ` · connected ${new Date(a.connectedAt).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}{a.auth === "token" && a.tokenLast4 ? ` · token ••••${a.tokenLast4}` : ""} · owned by {a.owner?.name ?? "nobody"}</span></div>
+      <div className="t2 muted mgline"><Status a={a} /> <span>· {a.clientLabel}{a.status === "connected" && a.connectedAt ? ` · connected ${dateTime(a.connectedAt)}` : ""}{a.auth === "token" && a.tokenLast4 ? ` · token ••••${a.tokenLast4}` : ""} · owned by {a.owner?.name ?? "nobody"}</span></div>
       {can && pic.acts}
       {a.capped && <CapChip c={a.capped} />}<EndedChip a={a} /></div></div>
     {pic.extra}
@@ -593,7 +591,7 @@ function Manage({ ws }: { ws: WorkspaceRef }) {
       <dl className="agdl">
         <dt>Status</dt><dd><Status a={a} /></dd>
         <dt>Client</dt><dd>{a.clientLabel}</dd>
-        <dt>Connected since</dt><dd>{a.connectedAt ? new Date(a.connectedAt).toLocaleDateString() : "Not yet"}</dd>
+        <dt>Connected since</dt><dd>{a.connectedAt ? longDate(a.connectedAt) : "Not yet"}</dd>
         <dt>Last call</dt><dd>{ago(a.lastSeenAt)}</dd>
         {d.metrics && <><dt>Requests, last {d.metrics.days} days</dt><dd>{metricsText(d.metrics)}</dd></>}
         {a.auth === "oauth" ? <><dt>Sign-in</dt><dd><span className="chip c-n" title="This agent signed in through the browser. There is no token to rotate.">Connected by sign-in</span></dd></>
@@ -981,7 +979,7 @@ function CallsChart({ m, lastSeenAt }: { m: Metrics; lastSeenAt: string | null }
   const ds = m.daily ?? [], max = Math.max(1, ...ds.map((x) => x.calls));
   const calls = ds.reduce((n, x) => n + x.calls, 0), errs = ds.reduce((n, x) => n + x.errors, 0);
   const dayOf = (iso: string) => new Date(`${iso}T12:00:00Z`);
-  const wd = (iso: string, long = false) => dayOf(iso).toLocaleDateString(undefined, long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short" });
+  const wd = (iso: string, long = false) => dayName(dayOf(iso), { long, timeZone: "UTC" }); // a calendar day: no zone shift
   return (
     <section className="hbox"><div className="row" style={{ gap: 8 }}><h2 className="grow" style={{ margin: 0 }}>Calls, last 7 days</h2><span className="small muted">{calls.toLocaleString()} call{calls === 1 ? "" : "s"}{errs ? ` · ${errs} error${errs === 1 ? "" : "s"}` : ""}</span></div>
       <div className="calls" aria-hidden="true">{ds.map((x, i) => (

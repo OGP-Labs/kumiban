@@ -44,6 +44,7 @@ import { undoRemoval } from "../integration/undo.ts";
 import { loadImports } from "../integration/imports.ts";
 import { createSlackMapping, createWebhook, deleteSlackMapping, deleteWebhook, disconnectGithub, disconnectSlack, loadAudit, loadGithub, loadGithubInstallUrl, loadGithubRepos, loadSlack, loadSlackChannels, loadSlackInstallUrl, loadWebhookDeliveries, loadWebhooks, resendWebhookDelivery, rotateWebhookSecret, testWebhook, updateSlackMapping, updateWebhook } from "../integration/settings.ts";
 import { GOOGLE_LINK_URL, auditCsvUrl } from "../integration/urls.ts";
+import { dateTime } from "../../shared/dates.ts";
 
 export type Tab = "account" | "notifications" | "workspace" | "billing" | "members" | "webhooks" | "github" | "slack" | "audit";
 // the prototype's workspace colours (COLORS + the near-black last swatch)
@@ -499,7 +500,7 @@ function auditWhat(e: AuditEntry): string {
   const what = e.board ? (e.board.hidden ? "a board you can't see" : e.board.name ?? "") : e.agent ?? e.person ?? (e.action === "invited" || e.action === "invite_revoked" ? (e.target ?? "").split(":")[0] : "");
   return [verb, what].filter(Boolean).join(" ");
 }
-const fullDate = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const fullDate = dateTime; // src/shared/dates.ts, the one format
 // the hover title names the zone, so a time can be checked against UTC (1.2.0: audit times are the viewer's local time)
 const zoned = (iso: string) => `${new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "long" })} · ${iso.replace("T", " ").slice(0, 16)} UTC`;
 const initialsOf = (n: string) => n.trim().split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();

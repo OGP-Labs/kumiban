@@ -134,7 +134,7 @@ export const GOLDEN: Record<string, Row> = {
   },
   "a person comments on a card, @mentioning Ana and both agents": {
     event: "comment.created",
-    people: ["mention Ana: Marek Nowak mentioned you on PAY-1"],
+    people: ["mention Ana: Marek Nowak mentioned you on “Refund flow”"],
     agents: ["card.changed One S1", "mention One S1", "mention Two agent-wide"],
     webhooks: ["comment.created workspace", "mention callback"],
     slack: ["comment.created channel"],
@@ -142,7 +142,7 @@ export const GOLDEN: Record<string, Row> = {
   },
   "a person comments on a card, no mentions": {
     event: "comment.created",
-    people: ["comment Ana: Marek Nowak commented on PAY-1"],
+    people: ["comment Ana: Marek Nowak commented on “Refund flow”"],
     agents: ["card.changed One S1"],
     webhooks: ["comment.created workspace"],
     slack: ["comment.created channel"],
@@ -151,7 +151,7 @@ export const GOLDEN: Record<string, Row> = {
   // 1.10.0: an agent's @mentions are parsed like a person's: Marek gets a mention instead of a comment, agent Two a mention
   "an agent comments on a card, @mentioning Marek and agent Two": {
     event: "comment.created",
-    people: ["comment Ana: Claude Code · Ana commented on PAY-1", "mention Marek: Claude Code · Ana mentioned you on PAY-1"],
+    people: ["comment Ana: Claude Code · Ana commented on “Refund flow”", "mention Marek: Claude Code · Ana mentioned you on “Refund flow”"],
     agents: ["mention Two agent-wide"],
     webhooks: ["comment.created workspace"],
     slack: ["comment.created channel"],
@@ -160,7 +160,7 @@ export const GOLDEN: Record<string, Row> = {
   // 1.10.0: new case; the other agent on the card hears an agent's comment, as it does a person's
   "an agent comments on a card agent Two is on": {
     event: "comment.created",
-    people: ["comment Ana: Claude Code · Ana commented on PAY-1", "comment Marek: Claude Code · Ana commented on PAY-1"],
+    people: ["comment Ana: Claude Code · Ana commented on “Refund flow”", "comment Marek: Claude Code · Ana commented on “Refund flow”"],
     agents: ["card.changed Two agent-wide"],
     webhooks: ["comment.created workspace"],
     slack: ["comment.created channel"],

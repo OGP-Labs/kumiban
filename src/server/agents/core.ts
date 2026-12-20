@@ -817,7 +817,8 @@ export async function updateCard(ag: Ag, x: { card_id?: unknown; move_to_list?: 
       const i = items.find((y) => y.id === String(ci.item_id))!;
       if (i.done === bool(ci.done)) continue;
       await tx.update(checklistItems).set({ done: bool(ci.done), updatedAt: now }).where(and(eq(checklistItems.id, i.id), eq(checklistItems.workspaceId, ws)));
-      await log(ag, tx, eb, k.id, bool(ci.done) ? "checklist_item_checked" : "checklist_item_unchecked", { itemId: i.id, text: i.text });
+      // the same event names a person's tick writes (routes/cards.ts); before 1.21.9 agents wrote checklist_item_checked/unchecked
+      await log(ag, tx, eb, k.id, bool(ci.done) ? "checklist_item_done" : "checklist_item_reopened", { itemId: i.id, text: i.text });
     }
     await addItems(ag, tx, eb, k, cls, adds, now);
     if (dropLinks.length) await logLinks(ag, tx, eb, k, await removeLinks(tx, { workspaceId: ws, cardId: k.id, ids: dropLinks, urls: dropLinks.map(dropUrl) }), "link_removed");

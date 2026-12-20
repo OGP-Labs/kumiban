@@ -40,6 +40,7 @@ import { handOffChat, loadChats, loadConversation, loadOlderMessages, loadSessio
 import { loadFileUrl } from "../integration/cards.ts";
 import { loadDecisionRefs } from "../integration/decisions.ts";
 import { searchWorkspace } from "../integration/workspace.ts";
+import { clockTime, dateTime, dayName } from "../../shared/dates.ts";
 
 type State = "online" | "connected" | "idle" | "offline" | "paused" | "not_connected" | "capped";
 // the spending limit its owner set where it runs stopped it
@@ -245,13 +246,13 @@ function ConvList({ onPick, onClose }: { onPick: (id: string, sessionId?: string
   </>);
 }
 
-const time = (s: string) => new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const time = (s: string) => clockTime(s); // src/shared/dates.ts, the one format
 // day separators (SPEC §7 Chat): Today, Yesterday, else "Monday, Dec 7"
 export function dayLabel(iso: string, now = new Date()) {
   const d = new Date(iso), d0 = new Date(d), t0 = new Date(now);
   d0.setHours(0, 0, 0, 0); t0.setHours(0, 0, 0, 0);
   const n = Math.round((t0.getTime() - d0.getTime()) / 86400e3);
-  return n === 0 ? "Today" : n === 1 ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+  return n === 0 ? "Today" : n === 1 ? "Yesterday" : dayName(d, { long: true, year: d.getFullYear() !== now.getFullYear() });
 }
 const dayKey = (iso: string) => new Date(iso).toDateString();
 // "Ended · last seen 2 h ago" (one time wording)
@@ -346,6 +347,16 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
     if (!el) return;
     if (atBottom.current) { el.scrollTop = el.scrollHeight; setPill(false); }
   }, [newest, shown]);
+  // 1.21.9: what mounts after that jump (the "… sees" context bar, the To row, a picture loading) changes the list's
+  // height without a scroll event, so the thread opened short of its last message: stay pinned while at the bottom
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !shown) return;
+    const ro = new ResizeObserver(() => { if (atBottom.current) el.scrollTop = el.scrollHeight; });
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [shown, agentId, sessionId]);
   // older messages: scrolling near the top loads the page before the first one, keeping what's on screen in place
   const [older, setOlder] = useState(false);
   const olderBusy = useRef(false);
@@ -533,7 +544,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
               {m.context && !("hidden" in m.context) && <div className="mctx" title={`Sent while viewing ${m.context.type === "card" ? `${m.context.code} ${m.context.label}` : m.context.label}`}><Icon n="eye" size={12} /><span>Viewing</span><IdLink kind={idKind(m.context.type)} id={m.context.id} className="ctxlink">{m.context.type === "card" ? m.context.code : m.context.label}</IdLink></div>}
               {m.attachments.length > 0 && <div className="mfiles">{m.attachments.map((f) => <MsgFile key={f.id} f={f} />)}</div>}
               {(m.links?.length ?? 0) > 0 && <AgentLinks links={m.links ?? []} />}
-              <div className="mmeta"><time dateTime={m.at} title={new Date(m.at).toLocaleString()}>{time(m.at)}</time>{m.body && <button type="button" className="mcopy" title="Copy" aria-label="Copy message" onClick={() => { void navigator.clipboard?.writeText(m.body).then(() => toast("Copied"), () => {}); }}><Icon n="copy" size={13} /></button>}</div>
+              <div className="mmeta"><time dateTime={m.at} title={dateTime(m.at)}>{time(m.at)}</time>{m.body && <button type="button" className="mcopy" title="Copy" aria-label="Copy message" onClick={() => { void navigator.clipboard?.writeText(m.body).then(() => toast("Copied"), () => {}); }}><Icon n="copy" size={13} /></button>}</div>
               {/* 1.21.6 prototype chatView: "Picked up by …" under each of your messages a session picked up; the status only under the last */}
               {me && m.pickedUp && !m.pending
                 ? <div className="mtime mstat pickst" aria-live={m === lastMine ? "polite" : undefined} title={m.pickedWhere ?? undefined}><Icon n="check" size={12} /><span className="ell">{m.pickedUp}</span></div>

@@ -255,7 +255,7 @@ function Sidebar({ ws, me, onSwitch, onSettings, onNewWs }: { ws: WorkspaceRef; 
       <div ref={m.box} className="wsbox" onKeyDown={m.onKeyDown}>
         <button ref={m.btn} type="button" className="wsbtn" aria-haspopup="menu" aria-expanded={m.open} aria-label={`Switch workspace: ${ws.name}${elsewhere.size ? ", new decisions waiting on you in another workspace" : ""}`} onClick={() => m.setOpen(!m.open)}>
           <WsSquare w={ws} />
-          <span className="grow" style={{ minWidth: 0 }}><b className="nm">{ws.name}</b><span className="rl">{ws.role}{ws.plan ? ` · ${planName(ws.plan)}` : ""}</span></span>
+          <span className="grow" style={{ minWidth: 0 }}><b className="nm">{ws.name}</b><span className="rl">{ws.role.charAt(0).toUpperCase() + ws.role.slice(1)}{ws.plan ? ` · ${planName(ws.plan)}` : ""}</span></span>
           {elsewhere.size > 0 && <span className="wsnew" title="New decisions waiting on you in another workspace" aria-hidden="true" />}
           <Icon n="chev" size={12} />
         </button>

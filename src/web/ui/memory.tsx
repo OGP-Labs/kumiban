@@ -24,6 +24,7 @@ import "./memory.css";
 import { wsBase } from "../integration/ws-path.ts";
 import { isStaff } from "../../shared/access.ts";
 import { createMemory, deleteMemory, loadMemory, updateMemory } from "../integration/memory.ts";
+import { dateTime } from "../../shared/dates.ts";
 
 // the Agents | Memory tabs under the page heading (prototype .seg role="tablist")
 export function AgentTabs({ on }: { on: "agents" | "memory" }) {
@@ -124,7 +125,7 @@ export function MemoryPage({ ws }: { ws: WorkspaceRef }) {
               <div className="memmain">
                 <b className="t2 memtxt">{m.title}</b>
                 {m.why && <div className="memwhy memtxt">{m.why}</div>}
-                <div className="memmeta">{scopeName(m)} · {whoLine(m)} · <time dateTime={m.createdAt} title={new Date(m.createdAt).toLocaleString()}>{ago(m.createdAt)}</time>{m.on ? "" : " · Off: agents don’t see it"}</div>
+                <div className="memmeta">{scopeName(m)} · {whoLine(m)} · <time dateTime={m.createdAt} title={dateTime(m.createdAt)}>{ago(m.createdAt)}</time>{m.on ? "" : " · Off: agents don’t see it"}</div>
               </div>
               <span className="row memacts">
                 {m.canEdit && <button type="button" className="btn ghost icon sm" aria-label={`Edit ${m.title}`} title="Edit" onClick={() => { setErr(null); setEditing({ kind: "edit", m }); }}><Icon n="pencil" size={15} /></button>}

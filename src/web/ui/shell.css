@@ -13,7 +13,7 @@
 .wsnew{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--acc)}
 .wsbtn:hover{box-shadow:var(--sh1)}.wsbtn:active{transform:scale(.975)}
 .wsbtn .wsq{width:26px;height:26px;font-size:var(--fs-xs)}
-.wsbtn .nm{display:block;font-size:var(--fs-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsbtn .rl{font-size:var(--fs-xs);color:var(--mut);text-transform:capitalize}
+.wsbtn .nm{display:block;font-size:var(--fs-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsbtn .rl{font-size:var(--fs-xs);color:var(--mut)}
 .wsbtn>svg{color:var(--mut)}
 /* every .side child is its own stacking context (polish.css fadeUp, fill-mode both), so the switcher's menu needs a
    z-index above the links after it, or they paint over it and take its clicks */

@@ -8,8 +8,10 @@
 @media (min-width:761px){
   .content:has(>.main.dfill){height:100vh;height:100dvh;min-height:0;overflow:hidden}
   .main.dfill{flex:1 1 0;height:auto;min-height:0}
-  .dlistp>*,.dpane>*{flex-shrink:0}
 }
+/* the panes scroll their children; a child never shrinks to fit (at every width: on phones a shrunk detail left
+   nothing for the pane to scroll) */
+.dlistp>*,.dpane>*{flex-shrink:0}
 .dpage{display:flex;flex-direction:column;min-height:0;flex:1}
 .dsplit{display:flex;flex:1;min-height:0;overflow:hidden}
 .dlistp{flex:0 1 var(--listW,420px);min-width:300px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
@@ -57,7 +59,12 @@
 .dmeta2 .dbrd{flex:0 1 auto;min-width:40px;max-width:200px}.dmeta2 .dbrd .ell{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dmeta2 .dnum{flex:none}
 .dmeta2 .dref{flex:0 1000 auto;min-width:0;overflow:hidden;font-size:var(--fs-xs)}
-.ddbrd{font-size:var(--fs-xs);color:var(--mut);max-width:200px;flex:0 1 auto}
+.ddbrd{font-size:var(--fs-xs);color:var(--mut);max-width:200px;flex:0 1000 auto;min-width:0;overflow:hidden}
+.ddbrd .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the board crumb is app-only (the prototype's header has none): a narrow detail (the chat panel open) drops it
+   so the decision and card ids and the card title keep their room */
+.dpane{container-type:inline-size}
+@container (max-width:480px){.ddbrd{display:none}}
 .udot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-top:9px}.udot.off{background:transparent}
 .dempty,.destate{display:flex;gap:10px;align-items:center;padding:16px}.destate{justify-content:center;height:100%;min-height:200px}
 .dhlist{list-style:none;margin:0;padding:0}.dhrow{align-items:center}.dhrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -163,6 +170,8 @@ a.dcard:hover{background:var(--hov);color:var(--ink);text-decoration:none}
 .dmsg{display:flex;gap:var(--s-md);font-size:var(--fs-sm)}.dmsg .meta2{font-size:var(--fs-xs);color:var(--mut)}
 .dbody{margin:var(--s-2xs) 0;padding:var(--s-sm) var(--s-lg);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-ctl);box-shadow:var(--sh1);white-space:pre-wrap;overflow-wrap:anywhere}
 .dsys{display:flex;gap:var(--s-sm);align-items:center;font-size:var(--fs-12-5);color:var(--mut);padding:var(--s-3xs) 0 var(--s-3xs) var(--s-2xs)}.dsys svg{flex:none}
+/* "Picked up by … · 5 h ago": the line wraps, the time never breaks */
+.dsys>span:first-of-type{min-width:0;overflow-wrap:anywhere}.dsys .dsyst{flex:none;white-space:nowrap}
 /* manage views: the selected row carries ↑ ↓ (prototype .vm-row/.vm-pick/.vm-move), the selects go two by two */
 .dvl .vm-row{display:flex;align-items:center;gap:2px;border-radius:var(--r-ctl)}
 .dvl .vm-row:hover{background:var(--hov)}.dvl .vm-row.on{background:var(--hov2)}
@@ -193,7 +202,9 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 /* bell */
 .bell{position:relative}.ndot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel)}
 @media (max-width:760px){
-  .main.dfill{height:calc(100dvh - 56px)}
+  /* .main is flex:1 in the .content column, so a height alone was ignored and the page grew to the detail's full
+     height: the pane had nothing to scroll and its overscroll-behavior kept the wheel from the page */
+  .main.dfill{flex:none;height:calc(100dvh - 56px);min-height:0}
   .dlistp{flex:1 1 auto;max-width:none;min-width:0;border-right:0;width:100%}.dsplitbar{display:none}
   .dpane{flex:1 1 auto;width:100%}
   .dpage.has .dlistp{display:none}.dpage:not(.has) .dpane{display:none}

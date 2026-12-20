@@ -2,6 +2,7 @@
 // The search palette (SPEC "Search palette", §8 `/` and ⌘K / Ctrl+K): one centred modal for every entry point,
 // with nothing typed: Waiting on you, Recent (per person and workspace, any type), Actions; typing: Cards, Decisions, Boards, Agents (opens chat), People,
 // Actions. ↑/↓ move, Enter opens, Esc closes and returns focus.
+import { hitParts } from "./lib/search-hit.ts";
 import { LoadError } from "./loading.tsx";
 import { boardHref, cardHref } from "../integration/paths.ts";
 import { useGoById } from "./components/id-link.tsx";
@@ -23,10 +24,12 @@ import { searchWorkspace } from "../integration/workspace.ts";
 interface Row { key: string; group: string; label: string; hint?: string; lead: ReactNode; kbd?: string; run: () => void }
 
 // the matched part highlighted (React text nodes, never HTML)
+// 1.21.9: a match far into a long title starts the line a few words before it (hitParts), so the row's end ellipsis
+// never lands on the highlight
 export function Hi({ text, q }: { text: string; q: string }) {
-  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
-  if (i < 0) return <>{text}</>;
-  return <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+  const h = hitParts(text, q);
+  if (!h) return <>{text}</>;
+  return <>{h.before}<mark>{h.match}</mark>{h.after}</>;
 }
 
 export const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);

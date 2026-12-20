@@ -14,6 +14,7 @@ import { isStaff } from "../../shared/access.ts";
 import { loadExports, requestExport } from "../integration/settings.ts";
 import { updateWorkspace } from "../integration/workspace.ts";
 import { exportDownloadUrl } from "../integration/urls.ts";
+import { dateTime } from "../../shared/dates.ts";
 
 interface ExportRow { id: string; status: "queued" | "running" | "done" | "failed"; createdAt: string; available: boolean; expiresAt: string | null }
 
@@ -40,7 +41,7 @@ export function DataPrivacy({ ws, onChanged }: { ws: WorkspaceRef; onChanged: ()
     catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn't start the export."); }
     finally { setBusy(false); }
   };
-  const when = (s: string) => new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const when = dateTime; // src/shared/dates.ts, the one format
   const label = (x: ExportRow) => x.status === "done" ? (x.available ? "Ready" : "Expired") : x.status === "failed" ? "Didn't finish" : "Preparing…";
 
   return (
