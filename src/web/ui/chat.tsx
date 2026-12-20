@@ -580,12 +580,13 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
       {conv.canManage && <button type="button" className="btn sm pri" onClick={() => setHanding("session")}>Hand to another session</button>}
     </div> : <div className="composer">
       {(refs.length > 0 || files.length > 0) && <div className="staged">
-        {refs.map((r) => <span key={r.id} className="chipbtn refstage"><span className="mri">{r.type === "decision" ? <Icon n="decision" size={14} /> : r.type === "board" ? <Icon n="board" size={14} /> : <Icon n="list" size={14} />}</span><b className="mono">{r.type === "card" ? r.code : r.type === "decision" ? "Decision" : r.label}</b>{r.type !== "board" && <span className="ell">{r.label}</span>}<button type="button" className="addc" aria-label={`Remove ${r.label}`} onClick={() => setRefs((x) => x.filter((y) => y.id !== r.id))}><Icon n="x" size={15} /></button></span>)}
-        {files.map((f) => <span key={f.key} className="chipbtn"><FtMini name={f.name} mime={f.file?.type ?? f.att?.mime} /><span className="ell">{f.name}</span>{!f.att && <span className="t1 muted">{f.file ? "waiting for a board" : "uploading…"}</span>}<button type="button" className="addc" aria-label={`Remove ${f.name}`} onClick={() => setFiles((x) => x.filter((y) => y.key !== f.key))}><Icon n="x" size={15} /></button></span>)}
+        {refs.map((r) => <span key={r.id} className="chipbtn refstage"><span className="mri">{r.type === "decision" ? <Icon n="decision" size={14} /> : r.type === "board" ? <Icon n="board" size={14} /> : <Icon n="list" size={14} />}</span><b className="mono">{r.type === "card" ? r.code : r.type === "decision" ? "Decision" : r.label}</b><span className="ell">{r.type === "board" ? "Board" : r.label}</span><button type="button" className="addc" aria-label={`Remove ${r.label}`} onClick={() => setRefs((x) => x.filter((y) => y.id !== r.id))}><Icon n="x" size={15} /></button></span>)}
+        {files.map((f) => <span key={f.key} className="chipbtn">{f.att?.previewUrl ? <img className="stthumb" src={f.att.previewUrl} alt="" /> : <FtMini name={f.name} mime={f.file?.type ?? f.att?.mime} />}<span className="ell">{f.name}</span>{!f.att && <span className="t1 muted">{f.file ? "waiting for a board" : "uploading…"}</span>}<button type="button" className="addc" aria-label={`Remove ${f.name}`} onClick={() => setFiles((x) => x.filter((y) => y.key !== f.key))}><Icon n="x" size={15} /></button></span>)}
       </div>}
       {offnote && <div className="offnote" role="status"><Icon n="info" size={15} /><span>{offnote}</span></div>}
       <TipCard k="chat" />
-      {viewing && (ctx ? (ctxSeen
+      {/* prototype ctxActive: nothing when what you're viewing is already staged as a reference */}
+      {viewing && !(ctx && refs.some((r) => r.type === ctx.type && r.id === ctx.id)) && (ctx ? (ctxSeen
         ? <div className="ctxauto" title={`${a.name} gets a link to what you're viewing with your message, so it knows what you mean`}><Icon n="eye" size={13} /><span className="ell">{a.name} sees <b>{ctxName}</b></span><button type="button" className="ctxx" aria-label="Don't share what you're viewing" onClick={() => setNoShare(`${ctx.type}:${ctx.id}`)}><Icon n="x" size={12} /></button></div>
         : <div className="ctxauto off" title={`${a.name} has no access to this board, so it isn't shared`}><Icon n="eye" size={13} /><span className="ell">{a.name} can't see {ctxName}</span></div>)
         : <div className="ctxauto off"><Icon n="eye" size={13} /><span className="ell">Not sharing what you're viewing</span><button type="button" className="ctxlink" onClick={() => setNoShare(null)}>Share</button></div>)}
@@ -644,7 +645,7 @@ function ToPicker({ a, targets, cur, now, sharedBoardId, onPick }: { a: Conv["ag
   return (
     <div className={`ansline${isActive(cur) || next ? " live" : ""}`}>
       <Select label="Which session gets this message" value={cur.sessionId} onChange={onPick} className="tosel" title={`${a.name} · ${cur.boardName}${cur.branch ? ` · ${cur.branch}` : ""}`}
-        heading={`Send to a session of ${a.name}`} footer="Ended sessions don’t read new messages. Pick an open one, or write in the main chat."
+        heading={`Send to a session of ${a.name}`} footer={`Sessions on boards ${a.name} can see. A message to a session that has ended goes to the next session on that board.`}
         trigger={<><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
         options={[...ordered.open, ...ordered.ended].map((t) => ({
           value: t.sessionId, label: toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,

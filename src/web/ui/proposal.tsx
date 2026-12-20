@@ -205,7 +205,7 @@ export function MemoryProposalRow({ p, onChanged, ago }: { p: MemoryProposalView
       <div className="memmain">
         <b className="t2 memtxt">{p.title}</b>
         {p.why && <div className="memwhy memtxt">{p.why}</div>}
-        <div className="memmeta">{scopeName(p)} · proposed by {agent} · <time dateTime={p.at} title={dateTime(p.at)}>{ago(p.at)}</time></div>
+        <div className="memmeta">{scopeName(p)} · proposed by {agent}{p.from?.repo ? ` ${p.from.line}` : ""} · <time dateTime={p.at} title={dateTime(p.at)}>{ago(p.at)}</time></div>
         {err && <p className="ferr small" role="alert">{err}</p>}
       </div>
       <span className="row memacts">

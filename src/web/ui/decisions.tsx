@@ -52,7 +52,7 @@ import { loadInlineFileUrl } from "../integration/cards.ts";
 import { decisionImageUrl } from "../integration/urls.ts";
 import { decisionAction } from "../integration/decisions.ts";
 import { usePrStatus } from "../integration/pr-status.ts";
-import { dateTime } from "../../shared/dates.ts";
+import { clockTime, dateTime } from "../../shared/dates.ts";
 
 export const av = (p: { initials: string; avatarColor: string | null; name?: string; picture?: string | null }) => ({ initials: p.initials, avatarColor: p.avatarColor ?? "var(--agent-bg)", ...(p.name ? { name: p.name } : {}), picture: p.picture ?? null });
 const sess = (s: SessionRef | null) => (s?.repo ? [s.repo, s.branch].filter(Boolean).join(" · ") : "");
@@ -144,7 +144,7 @@ export function HomeDecisions({ ws, me }: { ws: WorkspaceRef; me: string }) {
             {r.unread ? <span className="udot" aria-label="New" /> : <span className="udot off" aria-hidden="true" />}
             <Avatar u={av(r.from)} size={26} agent={r.from.type === "agent"} />
             <span className="grow dtx"><span className="dtl">{r.title}</span><span className="dmeta"><span className="ell">{r.from.name} · <span className="mono">{r.card?.ref ?? r.board.prefix}</span> · {r.board.name}</span></span></span>
-            <span className="small muted wage" title={`Waiting since ${dateTime(waitedFrom(r))}`}>{ago(waitedFrom(r))}</span>
+            <span className="small muted wage" title={`Waiting since ${clockTime(waitedFrom(r))}`}>{ago(waitedFrom(r))}</span>
           </Link></li>
         ))}</ul>}
         {mine.length > 0 && <div className="wfoot">
@@ -252,8 +252,8 @@ export function DecisionsPage({ ws }: { ws: WorkspaceRef }) {
       </div>
         {listPhase !== "done" ? null : !data ? <LoadError kind="decisions" onRetry={() => { setErr(""); void load(); }} /> : (
         <ul className="dlist" ref={listRef} aria-label={`${view?.name ?? "Decisions"}: ${rows.length}`}>
-          {data && rows.length === 0 && needle && <li className="dempty"><span className="dico"><Icon n="search" size={16} /></span><p className="small muted" style={{ margin: 0 }}><b className="dempty-t">No decisions match “{dq.trim()}”</b>Search looks at titles, card ids and who asked.</p><button type="button" className="btn sm" onClick={() => search("")}>Clear search</button></li>}
-          {data && rows.length === 0 && !needle && <li className="dempty"><span className="dico"><Icon n="decision" size={16} /></span><p className="small muted" style={{ margin: 0 }}><b className="dempty-t">{emptyView(viewKey(view))[0]}</b>{emptyView(viewKey(view))[1]}</p>{!viewKey(view) && <button type="button" className="btn sm" onClick={() => pickView("all-open")}>Show All open</button>}</li>}
+          {data && rows.length === 0 && needle && <li className="estate" style={{ padding: "32px 16px" }}><span className="eico"><Icon n="search" /></span><b>No decisions match “{dq.trim()}”</b><p>Search looks at titles, card ids and who asked.</p><button type="button" className="btn sm" onClick={() => search("")}>Clear search</button></li>}
+          {data && rows.length === 0 && !needle && <li className="estate" style={{ padding: "32px 16px" }}><span className="eico"><Icon n="decision" /></span><b>{emptyView(viewKey(view))[0]}</b><p>{emptyView(viewKey(view))[1]}</p>{!viewKey(view) && <button type="button" className="btn sm" onClick={() => pickView("all-open")}>Show All open</button>}</li>}
           {rows.map((r) => { const m = rowMeta(r, data?.me ?? "", !board); return (
             <li key={r.id}><Link to={decisionHref(r, board ? `?board=${board}` : "")} className={`drow${r.unread ? " unread" : ""}${r.id === id ? " sel" : ""}`} aria-current={r.id === id ? "true" : undefined} aria-label={`${r.title}. ${m.label}`}>
               {r.unread ? <span className="udot" aria-label="Unread" /> : <span className="udot off" aria-hidden="true" />}
@@ -488,7 +488,7 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
             {d.card && !ws.decisionsOnly && <button type="button" role="menuitem" className="mi" onClick={() => nav(cardHref(d.card!.ref))}>Open card</button>}
             <button type="button" role="menuitem" className="mi" onClick={() => void copy()}>Copy link</button>
             {d.can.reassign && d.to && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setPassing(true); }}>Pass to someone else…</button>}
-            {d.from.type === "agent" && d.status !== "withdrawn" && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setHanding(true); }}>Hand to another agent</button>}
+            {d.from.type === "agent" && open && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setHanding(true); }}>Hand to another agent</button>}
             {oneSess && <button type="button" role="menuitem" className="mi" onClick={() => { setMenu(false); setHandingSess("one"); }}>Hand to another session…</button>}
             <button type="button" role="menuitem" className="mi" onClick={() => void archive(!d.archived)}>{d.archived ? "Restore" : "Archive"}</button>
             {d.can.withdraw && <><div className="sep" /><button type="button" role="menuitem" className="mi danger" onClick={() => void withdraw()}>Withdraw question</button></>}
@@ -525,7 +525,7 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
       </header>
       <div className="ddbody">
         {(d.context || d.blocks.length > 0) && <section className="dsec box dctx" aria-labelledby="dd-ctx">
-          <div className="dctx-h"><h3 id="dd-ctx">Context</h3><span className="small muted">from {d.from.name}</span>{d.from.type === "agent" && <button type="button" className="tipi" data-tip="The agent writes this part and decides what goes in it: text, numbers, charts, tables, images or code. Kumiban only displays it." aria-label="About context: written by the agent"><Icon n="info" size={15} /></button>}</div>
+          <div className="dctx-h"><h3 id="dd-ctx">Context</h3><span className="t1 muted">from {d.from.name}</span>{d.from.type === "agent" && <button type="button" className="tipi" data-tip="The agent writes this part and decides what goes in it: text, numbers, charts, tables, images or code. Kumiban only displays it." aria-label="About context: written by the agent"><Icon n="info" size={15} /></button>}</div>
           {d.context && <Context src={d.context} />}
           <Blocks blocks={d.blocks} decisionId={d.id} />
         </section>}
@@ -537,8 +537,10 @@ function DecisionDetailView({ id, ws, me, oneBoard, onRow, onBack, onChanged }: 
           </button>)}</div>
           {view !== null && <Viewer files={viewFiles(d)} at={view} setAt={setView} link={() => decisionHref(d)} />}
         </section>}
-        {(d.links?.length ?? 0) > 0 && <section className="dsec box" aria-labelledby="dd-links"><h3 id="dd-links">Links · {d.links?.length ?? 0}</h3><AgentLinks links={d.links ?? []} /></section>}
+        {/* prototype decDetail order: Options, then Links, then the no-options hint, then Discussion */}
         <Answer d={d} onAnswer={(b) => act("answer", b, answeredToast(d))} onPass={d.can.reassign && d.to?.id === me ? () => setPassing(true) : undefined} />
+        {(d.links?.length ?? 0) > 0 && <section className="dsec box" aria-labelledby="dd-links"><h3 id="dd-links">Links · {d.links?.length ?? 0}</h3><AgentLinks links={d.links ?? []} /></section>}
+        {d.can.answer && d.options.length === 0 && <p className="t1 muted noopt">No options: reply below, then press Mark as answered. Your latest comment becomes the answer.</p>}
         <Discussion d={d} me={me} onSend={(body, attachmentIds) => act("messages", { body, attachmentIds })}
           onDelete={async (mid) => { try { const r = await deleteDecisionMessage<{ decision: DecisionDetail }>(id, mid); setD(r.decision); onRow(r.decision); } catch (e) { toast(errMsg(e, "Couldn't delete the comment.")); } }} />
       </div>
@@ -571,14 +573,15 @@ function Blocks({ blocks, decisionId }: { blocks: Record<string, unknown>[]; dec
       case "text": return <div key={i} className="blk">{str(b.title) && <h4>{str(b.title)}</h4>}<Md src={str(b.md)} /></div>;
       case "metrics": return <div key={i} className="blk metrics">{arr(b.items).slice(0, 4).map((m, j) => { const x = m as Record<string, unknown>; return <div key={j} className="metric"><b>{str(x.value)}</b><span>{str(x.label)}</span>{str(x.note) && <small>{str(x.note)}</small>}</div>; })}</div>;
       case "chart": return <Chart key={i} b={b} />;
-      case "table": return <div key={i} className="blk">{str(b.title) && <h4>{str(b.title)}</h4>}<div className="tblw"><table className="dtbl"><thead><tr>{arr(b.cols).map((c, j) => <th key={j} scope="col">{str(c)}</th>)}</tr></thead>
-        <tbody>{arr(b.rows).slice(0, 100).map((r, j) => <tr key={j}>{arr(r).map((c, k) => <td key={k}>{str(c)}</td>)}</tr>)}</tbody></table></div></div>;
+      // prototype ctxBlock: table and code are a figure with a bold figcaption; cells take **bold** and `code`
+      case "table": return <figure key={i} className="blk blk-fig">{str(b.title) && <figcaption><b>{str(b.title)}</b></figcaption>}<div className="tblw"><table className="dtbl"><thead><tr>{arr(b.cols).map((c, j) => <th key={j} scope="col">{str(c)}</th>)}</tr></thead>
+        <tbody>{arr(b.rows).slice(0, 100).map((r, j) => <tr key={j}>{arr(r).map((c, k) => <td key={k}><Md inline src={str(c)} /></td>)}</tr>)}</tbody></table></div></figure>;
       // SPEC §5.2a: an https image comes through the server (it fetches, checks and re-encodes it; the browser never asks the
       // agent's host), an attachment through the attachment store with the card-file checks; lazy, never agent HTML
       case "images": return <div key={i} className="blk imgs">{arr(b.items).slice(0, 4).map((m, j) => <BlockImage key={j} item={m as Record<string, unknown>} src={decisionId ? decisionImageUrl(decisionId, i, j) : ""} />)}</div>;
-      case "code": return <div key={i} className="blk">{str(b.title) && <h4>{str(b.title)}{str(b.lang) && <span className="dlang"> · {str(b.lang)}</span>}</h4>}<pre className="dcode"><code>{str(b.text)}</code></pre></div>;
+      case "code": return <figure key={i} className="blk blk-fig">{str(b.title) && <figcaption><b>{str(b.title)}</b>{str(b.lang) && ` · ${str(b.lang)}`}</figcaption>}<pre className="dcode"><code>{str(b.text)}</code></pre></figure>;
       // prototype .blk-call: no icon; the tone is a class (info unless the agent says warn)
-      case "callout": return <div key={i} className={`blk callout ${b.tone === "warn" ? "warn" : "info"}`} role="note"><span>{str(b.text)}</span></div>;
+      case "callout": return <div key={i} className={`blk callout ${b.tone === "warn" ? "warn" : "info"}`} role="note"><Md inline src={str(b.text)} /></div>;
       default: return null;
     }
   })}</>;
@@ -597,7 +600,7 @@ function BlockImage({ item, src }: { item: Record<string, unknown>; src: string 
   return <figure>
     {broken || (!url && !att) ? <span className="rimg">{u && host ? <a href={u} target="_blank" rel="noopener noreferrer nofollow">{str(item.alt) || "Image"} · {host}</a> : "Image unavailable"}</span>
       : url ? <img src={url} alt={alt} loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <span className="rimg" aria-busy="true">Loading image…</span>}
-    {cap && <figcaption>{cap}</figcaption>}
+    {cap && <figcaption><Md inline src={cap} /></figcaption>}
   </figure>;
 }
 // SPEC §5.2 chart block, §10 Rules: neutral bars, the highlighted one in --ink; each bar or point carries
@@ -661,7 +664,7 @@ function PassDialog({ d, me, onClose, onPass }: { d: DecisionDetail; me: string;
               <label key={p.id} className={`handrow${now ? " off" : ""}`}>
                 <input type="radio" name="passto" value={p.id} checked={pick === p.id} disabled={now} onChange={() => setPick(p.id)} />
                 <Avatar u={av(p)} size={30} />
-                <span className="grow handwho"><b className="ell">{p.name}{p.id === me ? " (you)" : ""}</b><span className="small muted">{now ? "Asked now" : [p.title, p.guest ? "Guest" : ""].filter(Boolean).join(" · ")}</span></span>
+                <span className="grow handwho"><b className="t2 ell">{p.name}{p.id === me ? " (you)" : ""}</b><span className="t1 muted">{now ? "Asked now" : [p.title, p.guest ? "Guest" : ""].filter(Boolean).join(" · ")}</span></span>
               </label>
             );
           }) : <p className="t2 muted" style={{ margin: 0 }}>{all.length > 1 ? `No one by that name can see ${d.board.name}.` : `No one else can see ${d.board.name}. Share the board first.`}</p>}
@@ -679,7 +682,7 @@ function Answer({ d, onAnswer, onPass }: { d: DecisionDetail; onAnswer: (b: { op
   const rec = d.options.find((o) => o.recommended);
   const cols = d.columns.filter((c) => d.options.some((o) => { const v = (o.values?.[c.key] ?? "").trim(); return v && v !== "—"; }));
   const send = async (b: { option?: string; note?: string }) => { setBusy(true); await onAnswer(b); setBusy(false); };
-  if (!d.options.length) return d.can.answer ? <p className="small muted">No options: reply below, then press Mark as answered. Your latest comment becomes the answer.</p> : null;
+  if (!d.options.length) return null;
   const ans = d.answer;
   const can = d.can.answer && !ans;
   const chosen = ans ? ans.option ?? "" : pick;
@@ -692,23 +695,26 @@ function Answer({ d, onAnswer, onPass }: { d: DecisionDetail; onAnswer: (b: { op
       <div className="tblw"><table className="dopts">
         {cols.length > 0 && <thead><tr><th scope="col">Option</th>{cols.map((c) => <th key={c.key} scope="col">{c.name}</th>)}</tr></thead>}
         <tbody>
+          {/* prototype decDetail: the whole row picks; the radio stays (disabled) once it can't be answered; "A · Label" all bold */}
           {d.options.map((o) => (
-            <tr key={o.key} className={chosen === o.key ? "sel" : ""} aria-current={ans && chosen === o.key ? "true" : undefined}>
+            <tr key={o.key} className={`opt${chosen === o.key ? " sel" : ""}`} aria-current={ans && chosen === o.key ? "true" : undefined} onClick={can ? () => setPick(o.key) : undefined}>
               <th scope="row">
-                <label className="dopt">{can && <input type="radio" name={`opt-${d.id}`} value={o.key} checked={pick === o.key} onChange={() => setPick(o.key)} />}
-                  <span className="okey">{o.key}</span><span>{o.label}{o.recommended && <span className="orec">Recommended by agent</span>}
+                <label className="dopt"><input type="radio" name={`opt-${d.id}`} value={o.key} checked={chosen === o.key} disabled={!can} onChange={() => setPick(o.key)} />
+                  <span><b>{o.key} · {o.label}</b>{o.recommended && <span className="orec">Recommended by agent</span>}
                     {ans && chosen === o.key && <><span className="ochosen"><Icon n="check" size={12} /> Chosen</span>
                       {showNote && <span className="ansnote">“{ans.note}”<span className="muted"> — {ans.by ?? "Someone"}{ans.at ? `, ${ago(ans.at)}` : ""}</span></span>}</>}</span></label>
               </th>
               {cols.map((c) => <td key={c.key} data-l={c.name}><Md inline src={o.values?.[c.key] ?? ""} /></td>)}
             </tr>
           ))}
-          {(can || other) && <tr className={pick === "other" || other ? "sel" : ""}><th scope="row" colSpan={cols.length + 1}>
-            <label className="dopt">{can && <input type="radio" name={`opt-${d.id}`} value="other" checked={pick === "other"} onChange={() => setPick("other")} />}<span>Something else{other && <span className="ochosen"><Icon n="check" size={12} /> Chosen</span>}{other && ans?.note && <span className="ansnote">{ans.note}</span>}</span></label>
-          </th></tr>}
         </tbody>
       </table></div>
-      {can && pick === "other" && <textarea className="in" rows={3} aria-label="Your answer" placeholder={`Tell ${d.from.type === "agent" ? d.from.name : "them"} what to do instead…`} value={note} maxLength={5000} onChange={(e) => setNote(e.target.value)} />}
+      {/* prototype .oth: "Something else" is its own block under the table, its note box indented under the label */}
+      {(can || other) && <div className={`oth${pick === "other" || other ? " on" : ""}`}>
+        <label className="row othl"><input type="radio" name={`opt-${d.id}`} value="other" checked={pick === "other" || other} disabled={!can} onChange={() => setPick("other")} /><b>Something else</b>{other && <span className="ochosen"><Icon n="check" size={12} /> Chosen</span>}</label>
+        {can && pick === "other" && <form onSubmit={(e) => e.preventDefault()}><textarea className="in" rows={2} aria-label="Your answer" placeholder={`Tell ${d.from.type === "agent" ? d.from.name : "them"} what to do instead…`} value={note} maxLength={5000} onChange={(e) => setNote(e.target.value)} /></form>}
+        {other && ans?.note && <div className="t2 othn">{ans.note}</div>}
+      </div>}
       {can && <div className="row wrap dabar">
         {pick === "other" ? <button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy || !note.trim()} onClick={() => void send({ option: "other", note: note.trim() })}>Send answer</button>
           : <button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy || !pick} onClick={() => void send({ option: pick })}>{pick ? `Choose ${pick}` : "Pick an option"}</button>}
@@ -838,7 +844,9 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
 }
 
 /* ---------- the card's Decisions section ("Decisions on the card") ---------- */
-export function CardDecisions({ cardId, me }: { cardId: string; me: string }) {
+// ro: the card is on a read-only board (Free, over the board limit). The prototype's read-only card dialog drops the
+// option buttons, Choose, the expand and Show more; Discuss stays. The server's can.answer is false there too.
+export function CardDecisions({ cardId, me, ro = false }: { cardId: string; me: string; ro?: boolean }) {
   const [exp, setExp] = useState<string | null | undefined>(undefined);
   const [more, setMore] = useState(false);
   const fk = `kb-dfold-${me}-${cardId}`; // per person and per card, never part of the card data
@@ -868,7 +876,7 @@ export function CardDecisions({ cardId, me }: { cardId: string; me: string }) {
         <div className="row"><span className="pintag grow"><PI n="decision" /> Decision</span></div>
         <div className="row t1 pinask"><Avatar u={av(open[0].from)} size={22} agent={open[0].from.type === "agent"} /><b>{open[0].from.type === "agent" && open[0].project ? `${open[0].from.name} · ${open[0].project}` : open[0].from.name}</b> asked {open[0].to?.id === me ? "you" : first(open[0].to?.name ?? "nobody")} · {ago(open[0].reopenedAt ?? open[0].createdAt)}</div>
         <b className="pintitle">{open[0].title}</b>
-        <PinBody d={open[0]} onAnswer={(b) => answer(open[0]!, b)} />
+        <PinBody d={open[0]} ro={ro} mine={open[0].to?.id === me} onAnswer={(b) => answer(open[0]!, b)} />
       </div>}
       {open.length > 1 && <div className="pin pinmulti">
         <div className="row"><span className="pintag grow"><PI n="decision" /> {open.length} decisions{mine > 0 && <span className="pinsub"> · {mine} waiting on you</span>}</span></div>
@@ -876,17 +884,17 @@ export function CardDecisions({ cardId, me }: { cardId: string; me: string }) {
           const on = d.id === expanded;
           return (
             <div key={d.id} className={`pinrow${on ? " on" : ""}`}>
-              <div className="pinhd"><button type="button" className="pinx" aria-expanded={on} onClick={() => setExp(on ? null : d.id)}>
+              <div className="pinhd"><button type="button" className="pinx" aria-expanded={on} disabled={ro} onClick={() => setExp(on ? null : d.id)}>
                 <Avatar u={av(d.from)} size={22} />
                 <span className="grow pint"><span className="pinrt">{d.unread && d.to?.id === me && <i className="ddot" aria-label="New" />}{d.title}</span>
                   <span className="pinrm">{d.from.name} → {d.to?.id === me ? "you" : first(d.to?.name ?? "nobody")} · {ago(d.reopenedAt ?? d.createdAt)}</span></span>
                 <span className="pinchev" aria-hidden="true"><PI n="chev" /></span>
               </button></div>
-              {on && <PinBody d={d} onAnswer={(b) => answer(d, b)} />}
+              {on && <PinBody d={d} ro={ro} mine={d.to?.id === me} onAnswer={(b) => answer(d, b)} />}
             </div>
           );
         })}</div>
-        {open.length > 3 && <button type="button" className="lnk pinmore" onClick={() => setMore(!more)}>{more ? "Show fewer" : `Show ${open.length - 3} more`}</button>}
+        {open.length > 3 && !ro && <button type="button" className="lnk pinmore" onClick={() => setMore(!more)}>{more ? "Show fewer" : `Show ${open.length - 3} more`}</button>}
       </div>}
       {done.length > 0 && <>
         <button type="button" className="decdone-t" aria-expanded={!fold} onClick={() => setF(!fold)}><span className={`chev${fold ? "" : " up"}`}><PI n="chev" /></span>{done.length} answered decision{done.length === 1 ? "" : "s"}</button>
@@ -911,13 +919,13 @@ const doneLabel = (d: DecisionDetail) => {
 };
 // the expanded decision (prototype pinFull): context, full context link, options as boxed rows with the agent's pick,
 // files, then Pick an option / Choose X and Discuss
-function PinBody({ d, onAnswer }: { d: DecisionDetail; onAnswer: (b: { option?: string; note?: string }) => Promise<unknown> }) {
+function PinBody({ d, ro, mine, onAnswer }: { d: DecisionDetail; ro: boolean; mine: boolean; onAnswer: (b: { option?: string; note?: string }) => Promise<unknown> }) {
   const [view, setView] = useState<number | null>(null);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const preview = d.context.replace(/[*`_#>]/g, "").replace(/\s+/g, " ").trim();
   const n = d.blocks.length;
-  const can = d.can.answer && d.options.length > 0;
+  const can = !ro && d.can.answer && d.options.length > 0;
   const send = async () => { if (!pick) return; setBusy(true); await onAnswer({ option: pick }); setBusy(false); };
   return (
     <div className="pinbody">
@@ -930,7 +938,7 @@ function PinBody({ d, onAnswer }: { d: DecisionDetail; onAnswer: (b: { option?: 
       ))}</div>}
       {d.attachments.length > 0 && <div className="row wrap pinfiles">{d.attachments.map((f, i) => <button key={f.id} type="button" className="chipbtn" onClick={() => setView(i)}><PI n="clip" />{f.fileName}</button>)}</div>}
       {view !== null && <Viewer files={viewFiles(d)} at={view} setAt={setView} link={() => decisionHref(d)} />}
-      {d.can.answer && <div className="row pinacts">
+      {(ro ? mine : d.can.answer) && <div className="row pinacts">
         {can && <button type="button" className="btn pri sm" aria-busy={busy || undefined} disabled={busy || !pick} onClick={() => void send()}>{pick ? `Choose ${pick}` : "Pick an option"}</button>}
         <Link to={decisionHref(d)} className="btn sm">Discuss</Link>
       </div>}

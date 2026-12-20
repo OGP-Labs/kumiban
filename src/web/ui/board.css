@@ -75,8 +75,12 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .bgs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* filter: keyword, flags, owner and agent, label toggles, clear */
 .fpop .fkw{padding:var(--s-3xs) var(--s-xs) var(--s-xs)}.fpop .fkw .in{width:100%}
-.fchk{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent;flex:none}
-.fchk.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+/* prototype filterPop: native checkboxes with accent-color:var(--acc) (13 px, the browser's default box and margin);
+   the checked row keeps the plain row background, as a label row does */
+.fchk{width:13px;height:13px;margin:3px 3px 3px 4px;border-radius:2px;border:1px solid var(--mut);display:grid;place-items:center;color:transparent;flex:none}.fchk svg{width:10px;height:10px}
+.fchk.on{background:var(--acc);border-color:var(--acc);color:var(--on-fill)}
+.fpop .mi[role=menuitemcheckbox][aria-checked=true]{background:none}
+@media (hover:hover){.fpop .mi[role=menuitemcheckbox]:hover{background:var(--hov)}}
 .ftoggles{display:flex;flex-wrap:wrap;gap:var(--s-xs);padding:var(--s-3xs) var(--s-md) var(--s-sm)}
 .toggle{display:inline-flex;align-items:center;gap:var(--s-xs);padding:var(--s-2xs) var(--s-sm) var(--s-2xs) var(--s-2xs);border:1px solid var(--line);border-radius:var(--r-ctl);background:none;cursor:pointer;font:inherit;font-size:var(--fs-12-5);color:var(--ink);text-align:left}
 .toggle:hover{background:var(--hov)}.toggle.on{border-color:var(--ink);background:var(--hov)}
@@ -174,7 +178,7 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .badge2.b-dec.only{padding:0 var(--s-2xs)}
 .badge2.b-dec svg{color:var(--dec-ic)}
 .badge2.b-dec:hover{background:color-mix(in srgb,var(--dec-ic) 15%,var(--card));color:var(--ink)}
-.badge2.b-work{color:var(--ok-ink);font-weight:600}
+.badge2.b-work{color:var(--work);font-weight:600;gap:var(--s-5)} /* prototype design/shared.css .badge2.b-work */
 .wdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--work);flex:none;animation:bwpulse 1.8s ease-in-out infinite}
 @keyframes bwpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--work) 45%,transparent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--work) 0%,transparent)}}
 .badges .avstack{display:flex;margin-left:auto;padding-bottom:var(--s-3xs)}
@@ -284,8 +288,9 @@ button.bname:hover{background:var(--hov)}.bname:focus-visible{outline:2px solid 
 .wflow .wfrow{display:grid;grid-template-columns:1fr 180px;gap:var(--s-md);align-items:center;padding:var(--s-sm) 0;border-top:1px solid var(--line)}
 .wflow .wfrow .xsel{width:100%}
 @media (max-width:520px){.wflow .wfrow{grid-template-columns:1fr}}
-.wflow .wfadopt{border:0;border-top:1px solid var(--line);padding:var(--s3) 0 0;margin:0;display:flex;flex-direction:column;gap:var(--s2)}
-.wflow .wfadopt label{gap:var(--s2)}
+.wflow .wfadopt{border:0;border-top:1px solid var(--line);padding:var(--s-md) 0 0;margin:0;display:flex;flex-direction:column;gap:var(--s-xs)}
+.wflow .wfadopt legend{padding:0}
+.wflow .wfadopt label{gap:var(--s-sm)}
 /* the list map (prototype .wfmap) */
 .wfmap{display:flex;gap:var(--s-2xs);flex-wrap:wrap;align-items:center;font-size:var(--fs-xs)}
 .wfmap>svg{flex:none;color:var(--mut)}

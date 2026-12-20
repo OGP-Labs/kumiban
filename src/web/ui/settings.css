@@ -156,7 +156,7 @@ dialog.dlg.palette{width:min(640px,calc(100vw - 32px));margin:12vh auto auto;pad
 .palin>svg{width:18px;height:18px;flex:none}
 .palin input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:var(--fs-lg);color:var(--ink);padding:0;height:auto;box-shadow:none}
 .palin input::placeholder{color:var(--mut)}
-.palx{border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:var(--r-chip);font:inherit;font-size:var(--fs-11-5);padding:var(--s-3xs) 7px;cursor:pointer}
+.palx{border:1px solid var(--line);background:var(--soft);color:var(--sub);border-radius:var(--r-chip);font:inherit;font-size:var(--fs-11-5);padding:var(--s-3xs) 7px;cursor:pointer}
 .palx:hover{color:var(--ink)}
 .pallist{overflow-y:auto;padding:var(--s-xs);flex:1}
 .palg{font-size:var(--fs-11-5);font-weight:600;color:var(--mut);padding:var(--s-md) var(--s-md) var(--s-2xs);letter-spacing:.02em;text-transform:none}
@@ -181,7 +181,7 @@ dialog.dlg.palette{width:min(640px,calc(100vw - 32px));margin:12vh auto auto;pad
 @media (max-width:760px){
   dialog.dlg.palette{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;animation:none}
   .pal{max-height:100dvh;height:100%}.palf{display:none}.palin{height:56px}.palr{min-height:52px}
-  .palx{font-size:var(--fs-sm);padding:var(--s-xs) var(--s-md);border:0;background:none;color:var(--acc-text)}
+  .palx{font-size:var(--fs-sm);padding:var(--s-xs) var(--s-md);border:0;background:none;color:var(--sub)}
 }
 @media (prefers-reduced-motion:reduce){dialog.dlg.palette,.nf{animation:none}}
 
@@ -256,3 +256,8 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 .exrow+.exrow{border-top:1px solid var(--line)}
 .exrow.exp b{color:var(--mut)}
 .sw{box-shadow:inset 0 0 0 1px var(--line-strong)}
+/* prototype .seg.wseg (Settings › Workspace › Layout, "Open the workspace on"): a sunk pill, the pick a raised --card button.
+   The .seg border and the bold pick stay, as the prototype's .seg gives them */
+.seg.wseg{background:var(--sunk);border-radius:var(--r-ctl);padding:2px;margin-top:4px}
+.seg.wseg button{border:0;background:none;font:inherit;font-size:var(--fs-sm);padding:5px 14px;border-radius:var(--r-chip);color:var(--sub);cursor:pointer}
+.seg.wseg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh1)}

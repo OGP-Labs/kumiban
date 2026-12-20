@@ -2,24 +2,25 @@
 @import "../../../../design/tokens.css";
 
 /* Prototype values that design/tokens.css has no token for yet (shadow under buttons, dialog shadow, spring easing,
-   dialog scrim, the decision icon amber). Defined once here so components still use var(--*); move to tokens.css. */
-:root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh3:0 20px 60px rgba(10,12,20,.35);--dec-ic:light-dark(#D97706,#F0B44C);--dec-bg:color-mix(in srgb,var(--warn-dot) 9%,var(--card));--dec-line:color-mix(in srgb,var(--warn-dot) 24%,var(--card))}
+   dialog scrim, the decision icon amber, and design/shared.css's --r2 and --dec-ink). Defined once here so components still use var(--*); move to tokens.css. */
+:root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh3:0 20px 60px rgba(10,12,20,.35);--dec-ic:light-dark(#D97706,#F0B44C);--dec-bg:color-mix(in srgb,var(--warn-dot) 9%,var(--card));--dec-line:color-mix(in srgb,var(--warn-dot) 24%,var(--card));--r2:8px;--dec-ink:var(--warn-ink)}
 /* card link kinds (SPEC §5.6, prototype .lk-*): GitHub, Trello, Figma, Linear and Google Docs come from design/tokens.css
    (1.21.0); the PR merged colour and Slack, which tokens.css has no token for, stay here */
 /* tokens.css's heading stacks with Inter's metric-matched stand-in second after Inter (fonts.css, 1.21.8) */
 :root{--font-head:Inter,"Inter Fallback",system-ui,sans-serif}:root.th-warm{--font-head:'Plus Jakarta Sans',Inter,"Inter Fallback",system-ui,sans-serif}
 :root{--gh-merged:#8250DF;--gh-merged-ink:light-dark(#6E40C9,#C9A8FF);--lk-slack:light-dark(#4A154B,#E8B4E9)}
+/* Dark popovers: design/shared.css's dark --sh2 (a deeper shadow and a white hairline edge). */
 /* Dark: one 60 px blur at low alpha over the dark scrim shows as visible rings (8-bit banding). Dark dialogs get a
    hairline edge plus two short, denser layers instead, which read as one smooth shadow. */
-@media (prefers-color-scheme:dark){:root:not(.t-light){--sh1:0 1px 2px rgba(0,0,0,.3);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}}
-:root.t-dark{--sh1:0 1px 2px rgba(0,0,0,.3);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}
+@media (prefers-color-scheme:dark){:root:not(.t-light){--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 12px 32px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}}
+:root.t-dark{--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 12px 32px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08);--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}
 
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Inter Fallback",system-ui,sans-serif;cursor:default;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--font-head);letter-spacing:-.01em;margin:0}
 h1{font-size:var(--fs-h1)}h2{font-size:16px}
-a{color:var(--acc-text);text-decoration:none;font-weight:500;cursor:pointer}a:hover{text-decoration:underline}
+a{color:var(--acc);text-decoration:none;font-weight:500;cursor:pointer}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:inherit}
 code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -32,7 +33,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
 /* prototype .btn: 32 px, --sh1 under secondary buttons, 600 on primary; .ib = .icon (16 px icon, 15 px when small) */
 .btn{height:32px;padding:0 var(--s-lg);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);box-shadow:var(--sh1);display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:var(--fs-sm);font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color var(--fast),border-color var(--fast),color var(--fast),box-shadow var(--fast),transform var(--d-press) var(--ease)}
 .btn svg,button svg{flex:none}
-.btn:hover{border-color:var(--line-strong)}.btn:active{transform:scale(.975)}
+.btn:hover{border-color:var(--mut)}.btn:active{transform:scale(.975)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600;box-shadow:none}
 .btn.pri:hover{background:color-mix(in srgb,var(--acc) 88%,var(--ink));border-color:color-mix(in srgb,var(--acc) 88%,var(--ink))}
 .btn.ghost{background:transparent;border-color:transparent;box-shadow:none}.btn.ghost:hover{background:var(--hov);color:var(--ink);border-color:transparent}.btn.ghost:active{background:var(--hov2)}
@@ -56,8 +57,8 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
 /* the host and /w/ as a fixed prefix inside the field */
 .slugin{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--panel);overflow:hidden}
 .slugin:focus-within{border-color:var(--mut);box-shadow:var(--ring-field)}
-.slugin:has(.in[aria-invalid="true"]){border-color:var(--bad)}
-.slugpre{display:flex;align-items:center;padding:0 var(--s-3xs) 0 var(--s-md);color:var(--mut);background:var(--sunk);font-size:var(--fs-sm);white-space:nowrap;border-right:1px solid var(--line)}
+.slugin:has(.in[aria-invalid="true"]){border-color:var(--bad-ink)}
+.slugpre{display:flex;align-items:center;padding:0 var(--s-2xs) 0 var(--s-md);color:var(--mut);background:var(--sunk);font-size:var(--fs-sm);white-space:nowrap;border-right:1px solid var(--line)}
 .slugin .in,.slugin .in:focus,.slugin .in:focus-visible{flex:1;min-width:0;border:0;border-radius:0;box-shadow:none;outline:none}
 label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-12-5);color:var(--sub);font-weight:500}
 .ferr{color:var(--bad-ink);font-size:var(--fs-12-5);font-weight:500;display:flex;gap:4px;align-items:center}

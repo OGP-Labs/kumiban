@@ -84,25 +84,25 @@ export function WorkflowDialog({ board, lists, onClose, onSaved }: { board: Boar
   return (
     <Dialog open onClose={onClose} title="Agent workflow" className="sheet narrow">
       <form className="dlgb wflow" onSubmit={(e) => { e.preventDefault(); void save(!board.workflow && JSON.stringify(w) === JSON.stringify(effectiveWorkflow(null, lists)) ? undefined : w); }}>
-        <label className="row wfon"><input type="checkbox" role="switch" className="swi" checked={w.on} onChange={(e) => setW({ ...w, on: e.target.checked })} /> <span><b>Move cards as agents work</b><span className="small muted" style={{ display: "block" }}>When an agent reports what it’s doing, Kumiban moves its card to the matching list. A card never moves backwards, and stays put for 10 minutes after a person moves it back.</span></span></label>
+        <label className="row wfon"><input type="checkbox" role="switch" className="swi" checked={w.on} onChange={(e) => setW({ ...w, on: e.target.checked })} /> <span><b className="t2">Move cards as agents work</b><span className="t2 muted" style={{ display: "block" }}>When an agent reports what it’s doing, Kumiban moves its card to the matching list. A card never moves backwards, and stays put for 10 minutes after a person moves it back.</span></span></label>
         {/* the board's lists in order; outlined = an agent stage moves cards into it, dashed = people only */}
         <div className="wfmap" role="list" aria-label="How cards move">{flowMap(w, lists).map((x, i) => (
           <Fragment key={x.id}>{i > 0 && <Icon n="chevr" size={12} />}<span role="listitem" className={x.kind} title={x.title || undefined}>{x.name}{x.title && <span className="sr"> ({x.title})</span>}</span></Fragment>
         ))}</div>
-        <span className="small muted wfkey">Outlined: agents move cards into it. Dashed: people only.</span>
+        <span className="t1 muted wfkey">Outlined: agents move cards into it. Dashed: people only.</span>
         <div>{STAGES.map((st) => (
           <div key={st} className="wfrow">
-            <div><b>{STAGE_NAME[st]}</b><span className="small muted" style={{ display: "block" }}>{HINT[st]}</span></div>
+            <div><b className="t2">{STAGE_NAME[st]}</b><span className="t1 muted" style={{ display: "block" }}>{HINT[st]}</span></div>
             <Select small label={STAGE_NAME[st]} disabled={!w.on} invalid={!!problem && st === "people_only"} describedBy={problem && st === "people_only" ? "wf-problem" : undefined} value={w[st] ?? ""} onChange={(v) => setW({ ...w, [st]: v || null })}
               options={[{ value: "", label: "None" }, ...lists.map((l) => ({ value: l.id, label: l.name }))]} />
           </div>
         ))}</div>
         {problem && <p className="ferr wferr" role="alert" id="wf-problem"><Icon n="alert" size={14} /><span>{problem}</span></p>}
-        <p className="small muted" style={{ margin: 0 }}>{board.workflow ? "Saved for this board." : "Guessed from the list names. Save to keep it even if lists are renamed."}</p>
+        <p className="t1 muted" style={{ margin: 0 }}>{board.workflow ? "Saved for this board." : "Guessed from the list names. Save to keep it even if lists are renamed."}</p>
         <StepsBox saved={!!board.workflow} w={w} lists={lists} />
-        <fieldset className="wfadopt"><legend><b>Unpicked decisions</b><span className="small muted" style={{ display: "block" }}>When the agent that asked has no session left, a new session on this board may take its open or answered questions.</span></legend>
+        <fieldset className="wfadopt"><legend className="t2"><b>Unpicked decisions</b></legend><span className="t1 muted">When the agent that asked has no session left, a new session on this board may take its open or answered questions.</span>
           <label className="row"><input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} /> Agents of the same person may adopt them</label>
-          <label className="row"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /> Other people's agents may adopt them</label>
+          <label className="row"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /> Other people’s agents may adopt them</label>
         </fieldset>
         {err && err !== problem && <p className="ferr" role="alert">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end" }}>{board.workflow && <button type="button" className="btn ghost" disabled={busy} onClick={() => void save(null)}>Use list names</button>}<button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn pri" aria-busy={busy || undefined} aria-describedby={problem ? "wf-problem" : undefined} title={problem ? "Fix ‘Agents stop before’ first" : undefined} disabled={busy || !!problem}>Save</button></div>
@@ -159,7 +159,7 @@ export function RepoDialog({ board, ws, onClose, onSaved }: { board: BoardRef; w
   return (
     <Dialog open onClose={onClose} title="Linked repository" className="sheet tiny">
       <form className="dlgb" onSubmit={(e) => { e.preventDefault(); void save(v.trim() || null); }}>
-        <p className="t2 muted" style={{ margin: 0 }}>Agent sessions running in this repository show as working on <b>{board.name}</b>, are labelled “agent · {board.name}”, and their questions go to this board by default.</p>
+        <p className="t2 muted" style={{ margin: 0 }}>Agent sessions running in this repository show on <b>{board.name}</b>, and their questions land here.</p>
         <RepoField ws={ws} value={v} onChange={(x) => { setV(x); setErr(""); }} boardId={board.id} autoFocus err={err || null} />
         <div className="row" style={{ gap: 8 }}>{board.repo && <button type="button" className="btn ghost danger" disabled={busy} onClick={() => void save(null)}>Unlink</button>}<span className="grow" /><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn pri" aria-busy={busy || undefined} disabled={busy}>Save</button></div>
       </form>

@@ -73,7 +73,7 @@ export function NotificationBell({ ws }: { ws: WorkspaceRef }) {
           </div>
           <ul className="nflist">
             {!data && <li>{failed ? <LoadError kind="rows" onRetry={load} /> : <Pending kind="rows" />}</li>}
-            {data && data.notifications.length === 0 && <li className="bellempty"><span className="art" aria-hidden="true"><Icon n="bell" size={24} /></span><b>{unreadOnly ? "You’re all caught up" : "No notifications yet"}</b><p>{unreadOnly ? "Nothing new since you last looked." : "Decisions waiting on you, answers to your questions, @mentions, replies and finished imports show up here."}</p></li>}
+            {data && data.notifications.length === 0 && <li className="estate"><span className="eico" aria-hidden="true"><Icon n="bell" size={20} /></span><b>{unreadOnly ? "You’re all caught up" : "No notifications yet"}</b><p>{unreadOnly ? "Nothing new since you last looked." : "Decisions waiting on you, answers to your questions, @mentions, replies and finished imports show up here."}</p></li>}
             {data?.notifications.map((n, i) => (
               <li key={n.id}><button type="button" className={`nf${n.read ? "" : " un"}`} style={{ "--i": i } as CSSProperties} onClick={() => void go(n)}>
                 <span className="nfav">{n.actor.type === "system" || n.type === "import" ? <span className="nfsys" aria-hidden="true"><Icon n="bell" size={14} /></span> : <Avatar u={av(n.actor)} size={30} agent={n.actor.type === "agent"} />}<span className={`nfic t-${n.type}`} aria-hidden="true">{MARK[n.type]}</span></span>

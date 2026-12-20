@@ -115,6 +115,7 @@
 .badge2{display:inline-flex;align-items:center;gap:var(--s-2xs);height:22px;white-space:nowrap}
 .badge2.b-dec{background:var(--dec-bg);color:var(--sub);border-radius:var(--r-chip);padding:0 var(--s-xs);font-weight:500}.badge2.b-dec svg{color:var(--dec-ic)}
 .empty{padding:40px var(--s-2xl);text-align:center;color:var(--mut);font-size:var(--fs-13-5)}
+.harchw{margin-top:calc(-1 * var(--s-xs))} /* prototype home.css */
 .harch{display:inline-flex;align-items:center;gap:var(--s-xs);border:0;background:none;color:var(--mut);cursor:pointer;padding:var(--s-xs);border-radius:var(--r-chip);font-size:var(--fs-sm)}.harch:hover{background:var(--hov);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.btile:hover,.gsrow:hover:not([disabled]){transform:none}}
 
@@ -227,7 +228,7 @@ aside.chatp{z-index:56;border-left:1px solid var(--line);background:var(--panel)
 .swlist{padding:0 var(--s-sm) var(--s-md);max-height:50vh;overflow-y:auto}
 .swit{display:flex;align-items:center;gap:var(--s-md);width:100%;padding:var(--s-sm) var(--s-md);border:0;border-radius:var(--r-ctl);background:none;color:var(--ink);font:inherit;font-size:var(--fs-13-5);text-align:left;cursor:pointer}
 .swit:hover,.swit.on{background:var(--sunk)}
-.swit .bdot{border-radius:2px}.swstar{display:inline-flex;color:var(--mut)}
+.swit .bdot,.arlist .bdot{width:8px;height:8px;border-radius:2px} /* prototype .dot with border-radius:2px */.swstar{display:inline-flex;color:var(--mut)}
 .swnone{padding:var(--s-xl)}
 /* Create workspace: the address line under the name (prototype .slugline, --t1) */
 .nwname{gap:var(--s-2xs)}.slugline{font-size:var(--fs-11-5)}

@@ -8,7 +8,7 @@ dialog.dlg.imp{width:min(620px,calc(100vw - 32px))}
 .imsteps li[aria-current="step"]{color:var(--ink);font-weight:600}
 .imsteps li+li::before{content:"›";margin-right:var(--s-xs);color:var(--mut);font-weight:400}
 .imsrc{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-lg)}
-.imtile{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-xs);padding:var(--s-xl);border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;font:inherit;position:relative;transition:border-color var(--fast),background-color var(--fast)}
+.imtile{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-xs);padding:var(--s-xl);border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:inherit;text-align:left;cursor:pointer;font:inherit;position:relative;transition:border-color var(--fast),background-color var(--fast)}
 .imtile:hover{border-color:var(--line-strong);background:var(--soft)}
 .imtile:focus-within,.imtile:focus-visible{outline:none;box-shadow:var(--ring)}
 .imico{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-card);background:var(--sunk);color:var(--sub)}
@@ -65,6 +65,8 @@ label.imrow{cursor:pointer}label.imrow:hover{background:var(--hov)}
 /* prototype importPage(): eyebrow, title and line, the Import box, Start an import (stack 16 px, 720 px wide) */
 .impage{gap:16px;max-width:720px}
 .impage h1{margin:4px 0 0}
+/* the Import box title (prototype impSection: b.t2): Settings styles .bt under .set, the import page here */
+.impage .bt{font-family:inherit;font-size:var(--fs-12-5);font-weight:700;color:var(--ink);letter-spacing:0;margin:0}
 .impage h1+.t2{margin:6px 0 0}
 
 /* 1.17.0 (design update 2026-12-15) · Trello API key (Settings › Workspace › Import); prototype screens/import.css */

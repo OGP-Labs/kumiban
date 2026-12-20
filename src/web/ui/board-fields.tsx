@@ -15,6 +15,11 @@ export const draftOf = (o: Partial<Omit<BoardDraft, "prefixTouched">> = {}): Boa
 export const draftOut = (d: BoardDraft) => ({ name: d.name.trim(), prefix: d.prefix.trim() || prefixOf(d.name), lists: d.lists.map((l) => l.trim()).filter(Boolean), visibility: d.visibility, repo: d.repo.trim() || null });
 
 // afterName: New board puts "Start from" right under the name (prototype newBoardModal, SPEC §7 New board)
+// the up and down arrows beside each list (prototype listRows: inline sv(path, 14))
+function Arrow({ d }: { d: string }) {
+  return <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
 export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, repoErr, nameMax = 60, afterName, children }: {
   ws: string; d: BoardDraft; set: (f: (d: BoardDraft) => BoardDraft) => void; onCreate: () => void; nameErr?: string | null; repo: boolean; repoHint?: string; repoErr?: string | null; nameMax?: number; afterName?: ReactNode; children?: ReactNode;
 }) {
@@ -41,8 +46,8 @@ export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, rep
             <div key={i} className="row proplist">
               <span className="grip" aria-hidden="true"><Icon n="grip" size={14} /></span>
               <input className="in sm grow" data-list={i} value={l} maxLength={40} aria-label={`List ${i + 1}`} onKeyDown={(e) => key(e, "list", i)} onChange={(e) => { const v = e.target.value; set((x) => ({ ...x, lists: x.lists.map((y, j) => (j === i ? v : y)) })); }} />
-              <button type="button" className="btn sm ghost icon" aria-label={`Move ${l || `list ${i + 1}`} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon n="up" size={15} /></button>
-              <button type="button" className="btn sm ghost icon" aria-label={`Move ${l || `list ${i + 1}`} down`} disabled={i === d.lists.length - 1} onClick={() => move(i, 1)}><Icon n="chev" size={15} /></button>
+              <button type="button" className="btn sm ghost icon" aria-label={`Move ${l || `list ${i + 1}`} up`} disabled={i === 0} onClick={() => move(i, -1)}><Arrow d="M12 19V5M6 11l6-6 6 6" /></button>
+              <button type="button" className="btn sm ghost icon" aria-label={`Move ${l || `list ${i + 1}`} down`} disabled={i === d.lists.length - 1} onClick={() => move(i, 1)}><Arrow d="M12 5v14M6 13l6 6 6-6" /></button>
               <button type="button" className="btn sm ghost icon" aria-label={`Remove list ${l}`} disabled={d.lists.length < 2} onClick={() => set((x) => ({ ...x, lists: removeList(x.lists, i) }))}><Icon n="x" size={15} /></button>
             </div>
           ))}

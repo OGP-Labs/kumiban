@@ -91,7 +91,7 @@ test("Linked repository dialog and New board follow the prototype's copy and ord
   await page.getByRole("button", { name: "Board menu" }).click();
   await page.getByRole("menuitem", { name: /Linked repository/ }).click();
   const dlg = page.getByRole("dialog", { name: "Linked repository" });
-  await expect(dlg.getByText("Agent sessions running in this repository show as working on")).toBeVisible();
+  await expect(dlg.getByText("Agent sessions running in this repository show on")).toBeVisible();
   await expect(dlg.getByText("None yet. Repositories appear here once an agent works in one. You can type one.")).toBeVisible();
   await expect(dlg.getByText("(optional)")).toBeVisible();
   await dlg.getByRole("combobox").fill("not a repo");

@@ -465,8 +465,8 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
             : data.can.edit ? <button type="button" className="bname" onClick={() => setEditing(true)} title="Rename board" aria-label={`Rename board ${b.name}`}>{b.name}</button> : <span className="bname ro">{b.name}</span>}
           {b.visibility === "private" && <span className="bchip" title="Private board"><PI n="lock" /><span className="sr">Private board</span></span>}
           {b.readOnly && <span className="chip c-n" style={{ marginLeft: 8 }}>Read-only</span>}
-          {b.archivedAt && <span className="chip c-n" style={{ verticalAlign: 3, marginLeft: 4 }}>Archived</span>}
           {b.muted && <button type="button" className="bmute" title="Notifications muted for you. Click to unmute." aria-label="Notifications muted for you. Unmute" onClick={mute}><BellOff /></button>}
+          {b.archivedAt && <span className="chip c-n" style={{ verticalAlign: 3, marginLeft: 4 }}>Archived</span>}
         </h1>
         <button type="button" className={`btn ghost icon sm hstar${b.starred ? " on" : ""}`} aria-pressed={b.starred} aria-label={b.starred ? "Unstar board" : "Star board"} onClick={star}>{b.starred ? <StarFilled /> : <PI n="star" />}</button>
       </div>
@@ -501,7 +501,7 @@ function BoardHeader({ data, filt, setFilt, setBoard, mutate, setData, reload, o
               {data.can.edit && <button type="button" role="menuitem" className="mi" onClick={go(() => setLabelsOpen(true))}><PI n="tagi" />Labels</button>}
               <button type="button" role="menuitem" className="mi" onClick={go(() => setSharing(true))}><PI n="users" />Members and visibility</button>
               {data.can.edit && staff && <button type="button" role="menuitem" className="mi" onClick={go(() => setRepoOpen(true))}><PI n="github" />Linked repository<span className="mut end small mono ell bmrepo" title={b.repo ?? undefined}>{b.repo ? b.repo.split("/").pop() : "None"}</span></button>}
-              {data.can.edit && staff && <button type="button" role="menuitem" className="mi" onClick={go(() => setFlowOpen(true))}><PI n="cols" />Agent workflow{(() => { const wf = effectiveWorkflow(b.workflow, lists0), p = workflowProblem(wf, lists0); return <span className={p ? "end small needfix" : "mut end small"} title={p ?? undefined}>{p ? "Needs fixing" : wf.on ? "On" : "Off"}{p && <span className="sr"> ({p})</span>}</span>; })()}</button>}
+              {data.can.edit && staff && <button type="button" role="menuitem" className="mi" onClick={go(() => setFlowOpen(true))}><Sv d={SV_FLOW} />Agent workflow{(() => { const wf = effectiveWorkflow(b.workflow, lists0), p = workflowProblem(wf, lists0); return <span className={p ? "end small needfix" : "mut end small"} title={p ?? undefined}>{p ? "Needs fixing" : wf.on ? "On" : "Off"}{p && <span className="sr"> ({p})</span>}</span>; })()}</button>}
               {!guest && <button type="button" role="menuitem" className="mi" onClick={go(() => nav(`${wsBase()}/agents/memory?show=${b.id}`))}><PI n="memory" />Agent memory<span className="mut end small">{memN ?? ""}</span></button>}
               <div className="sep" />
               <button type="button" role="menuitem" className="mi" onClick={star}>{b.starred ? <StarFilled /> : <PI n="star" />}{b.starred ? "Unstar board" : "Star board"}</button>
@@ -808,20 +808,19 @@ function ListColumn({ list, cards, data, setData, mutate, reload, index, count, 
                 <button type="button" role="menuitem" className="mi" onClick={() => { m.setOpen(false); setRenaming(true); }}><PI n="edit" />Rename</button>
                 <button type="button" role="menuitem" className="mi" onClick={() => void copy()}><PI n="copy" />Copy list</button>
                 {/* shown at the ends too, disabled there */}
-                <button type="button" role="menuitem" className="mi" disabled={index === 0} aria-disabled={index === 0 || undefined} onClick={() => { m.setOpen(false); onMove(index - 1); }}><PI n="back" />Move list left</button>
+                <button type="button" role="menuitem" className="mi" disabled={index === 0} aria-disabled={index === 0 || undefined} onClick={() => { m.setOpen(false); onMove(index - 1); }}><Sv d={SV_LEFT} />Move list left</button>
                 <button type="button" role="menuitem" className="mi" disabled={index >= count - 1} aria-disabled={index >= count - 1 || undefined} onClick={() => { m.setOpen(false); onMove(index + 1); }}><PI n="arrow" />Move list right</button>
               </>)}
               {cards.length > 0 && data.lists.length > 1 && <button type="button" role="menuitem" className="mi" onClick={() => setSub("moveall")}><PI n="arrow" />Move all cards in this list</button>}
               {cards.length > 1 && (<>
-                <div className="sep" />
                 <button type="button" role="menuitem" className="mi" onClick={() => void sort("due")}><PI n="clock" />Sort by due date</button>
                 <button type="button" role="menuitem" className="mi" onClick={() => void sort("priority")}><PI n="flag" />Sort by priority</button>
                 <button type="button" role="menuitem" className="mi" onClick={() => void sort("created")}><PI n="sort" />Sort by newest</button>
                 <button type="button" role="menuitem" className="mi" onClick={() => void sort("title")}><PI n="sort" />Sort by title</button>
               </>)}
               {data.can.edit && (<>
-                <div className="sep" />
                 <label className="mi" style={{ cursor: "default" }}><PI n="cols" />WIP limit<WipInput key={list.wipLimit ?? "none"} value={list.wipLimit} onSave={(n) => { if (n !== list.wipLimit) void setList({ wipLimit: n }); }} /></label>
+                <div className="sep" />
                 {cards.length > 0 && <button type="button" role="menuitem" className="mi" onClick={() => void archiveAll()}><PI n="archive" />Archive all cards in this list</button>}
                 <button type="button" role="menuitem" className="mi" onClick={archive}><PI n="archive" />Archive list</button>
                 <button type="button" role="menuitem" className="mi danger" onClick={() => { m.setOpen(false); if (data.lists.length < 2) toast("A board needs at least one list"); else setDeleting(true); }}><PI n="trash" />Delete list</button>
@@ -962,21 +961,31 @@ function WorkingPill({ board, cards, agents }: { board: { name: string; repo?: s
   );
 }
 
+// menu icons the prototype draws inline with its sv(path, 15) rather than from its icon set
+const SV_FLOW = "M4 6h6M4 12h10M4 18h6M14 6l3 3-3 3"; // board menu › Agent workflow
+const SV_LEFT = "M19 12H5M11 6l-6 6 6 6"; // list menu › Move list left
+function Sv({ d, size = 15 }: { d: string; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
 // "Working" on the card face (SPEC "Agent working status"): the text carries the meaning, the dot only decorates.
 // 1.5.3: from the same session holds as the card's "Being worked on by"; a held card whose sessions are all idle reads
 // "Idle" (no green dot), so the face, the card and the chat agree.
 const activeHold = (w: { status?: SessionStatus }) => w.status === "working" || w.status === "listening";
-function WorkingBadge({ cardId }: { cardId: string }) {
+// prototype board.js: "Idle" goes first in the badges (after the pull request chip), "Working" after the decision chip,
+// so the face renders this twice: `idle` draws only the Idle badge, the other only the Working one.
+function WorkingBadge({ cardId, idle = false }: { cardId: string; idle?: boolean }) {
   const ws = useContext(PresCtx).working.filter((w) => w.cardId === cardId);
   if (!ws.length) return null;
   const on = ws.filter(activeHold);
   const tip = ws.map((w) => `${w.name}${w.status ? ` · ${STATUS_WORD[w.status]}` : ""}${w.note ? `: ${w.note}` : ""}`).join(" · ");
-  if (!on.length) return <span className="badge2" title={tip}>Idle<span className="sr">: {tip}</span></span>;
+  if (idle !== !on.length) return null;
+  if (idle) return <span className="badge2" title={tip}>Idle<span className="sr">: {tip}</span></span>;
   return <span className="badge2 b-work" title={tip}><i className="wdot" aria-hidden="true" />{on.length > 1 ? `${on.length} working` : "Working"}<span className="sr">: {tip}</span></span>;
 }
 
 // the card's status line (prototype .cfoot .st, e.g. "Writing tests · 7 of 12 files"): the working agent's note from
-// set_working, one line with an ellipsis; the tooltip keeps every working agent's full note. Nothing without a note.
+// set_working, one line with an ellipsis, last inside .badges as the prototype draws it; the tooltip keeps every working agent's full note. Nothing without a note.
 function StatusLine({ cardId }: { cardId: string }) {
   // 1.6.0: only a working or listening hold's note; an idle hold shows "Idle" on the badge and no status line
   const ws = useContext(PresCtx).working.filter((w) => w.cardId === cardId && w.note && activeHold(w));
@@ -1082,14 +1091,15 @@ function CardFace({ card, data, handle, onOpen, onEdit, onDone, overlay, tip, en
       <div className="badges">
         {/* prototype cardHTML order: pull request (1.20.0, first), priority, decision, working, due, checklist, comments, files, links, description */}
         {pr && <PrChip pr={pr} />}
+        <WorkingBadge cardId={card.id} idle />
         {card.priority !== "none" && <span className={`badge2${card.priority === "urgent" ? " pill b-bad" : ""}`} title="Priority"><PI n="flag" size={12} />{PRIO_FACE[card.priority]}</span>}
         <DecBadge decs={(data.decisions ?? []).filter((x) => x.cardId === card.id)} me={me} people={data.people} />
         <WorkingBadge cardId={card.id} />
         {due && <span className={`badge2${due.cls}`} title={due.title}><PI n="clock" />{due.text}</span>}
         <Counts c={card.counts} description={card.description ?? ""} linkUrls={card.linkUrls ?? []} />
         <CardPeople card={card} data={data} />
+        <StatusLine cardId={card.id} />
       </div>
-      <StatusLine cardId={card.id} />
       {tip && <TipBubble k="decchip" text="A decision is waiting on you. Click the chip to answer it." />}
       {onEdit && <button type="button" className="cedit" aria-label={`Edit card ${card.title}`} title="Edit card (E)" onClick={(e) => onEdit((e.currentTarget as HTMLElement).closest("article"))} onPointerDown={(e) => e.stopPropagation()}><PI n="edit" size={14} /></button>}
     </article>
@@ -1182,7 +1192,7 @@ function FilterMenu({ data, filt, setFilt }: { data: BoardData; filt: Filt; setF
       {m.open && (
         <div className="pop fpop" role="menu" aria-label="Filter cards" style={{ right: 0, top: "calc(100% + 6px)", width: 310 }}>
           <div className="ttl">Filter cards<button type="button" className="cl" aria-label="Close" onClick={() => { m.setOpen(false); m.btn.current?.focus(); }}><PI n="x" /></button></div>
-          <div className="fkw"><input className="in sm" type="search" placeholder="Keyword" aria-label="Filter by keyword" value={filt.q} onChange={(e) => setFilt((f) => ({ ...f, q: e.target.value }))} /></div>
+          <div className="fkw"><input className="in sm" placeholder="Keyword" aria-label="Filter by keyword" value={filt.q} onChange={(e) => setFilt((f) => ({ ...f, q: e.target.value }))} /></div>
           {flag("mine", "My cards", "Q")}
           {flag("waiting", "Waiting on a decision")}
           {flag("overdue", "Overdue")}

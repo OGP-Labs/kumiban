@@ -59,7 +59,9 @@ dialog.dlg.viewer{display:flex;flex-direction:column}
 dialog.dlg.viewer[open]{display:flex}
 .vbody{flex:1;min-height:0;display:grid;place-items:center;padding:var(--s4);overflow:auto;background:var(--sunk)}
 .vbody img{max-width:100%;max-height:100%;object-fit:contain}
-.vfile{display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+.vfile{display:flex;flex-direction:column;align-items:center;gap:var(--s2);text-align:center;max-width:360px} /* prototype .fbig */
+.vfile>b{font-size:15px;word-break:break-word}
+.vfile .btn{margin-top:var(--s-sm)}
 /* viewer header (prototype viewerModal .mh): name, size, then ‹ n / m ›, Copy link and × */
 .vhead{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-14) var(--s-22);border-bottom:1px solid var(--line);font-size:var(--fs-12-5);color:var(--mut);flex:none}
 .vhead>b{color:var(--ink);min-width:0}
@@ -84,7 +86,7 @@ dialog.dlg.viewer[open]{display:flex}
 /* Activity drawer */
 /* the board's Activity drawer (prototype .drawer): under the top bar, 400 px, slides in from the right, and sits left of
    an open chat panel instead of covering it */
-.drawer{position:fixed;top:56px;right:0;bottom:0;width:min(400px,100vw);z-index:35;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--sh2);display:flex;flex-direction:column;animation:slideIn var(--med) var(--ease)}
+.drawer{position:fixed;top:56px;right:0;bottom:0;width:min(400px,100vw);z-index:35;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--sh-drawer);display:flex;flex-direction:column;animation:slideIn var(--med) var(--ease)}
 @keyframes slideIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
 @media (min-width:761px){.chat-open .drawer{right:var(--chat-w,0px)}}
 @media (prefers-reduced-motion:reduce){.drawer{animation:none}}
@@ -205,7 +207,8 @@ dialog.dlg.carddlg:focus{outline:none}
 .lblfield{gap:var(--s-2xs)}
 :root .cm .lbar.lbig{height:32px;min-width:48px;padding:0 var(--s-lg);border:0;border-radius:4px;font-size:var(--fs-sm);font-weight:600;line-height:32px;cursor:pointer}
 .lbar.lbig:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.lbladd{height:32px;width:32px;justify-content:center;padding:0}
+/* the card's Labels "+" chip only: board settings' "New label" form is also .lbladd (board-labels.tsx) */
+.chipbtn.lbladd{height:32px;width:32px;justify-content:center;padding:0}
 .lblpop .mi{gap:var(--s-sm)}
 :root .lblpop .lbar.lpick{display:flex;align-items:center;flex:1;min-width:0;width:100%;height:28px;padding:0 var(--s-md);border-radius:var(--r-chip);font-size:var(--fs-sm);font-weight:600;line-height:28px}
 .lck{width:16px;flex:none;text-align:center;color:var(--ink)}
@@ -220,7 +223,7 @@ dialog.dlg.carddlg:focus{outline:none}
 .descv:hover{background:var(--hov)}
 .mdx{line-height:1.55;font-size:var(--fs-md);overflow-wrap:anywhere}
 .descempty{width:100%;min-height:56px;border:0;background:var(--sunk);border-radius:var(--r-chip);padding:var(--s-md) var(--s-lg);text-align:left;color:var(--sub);font:inherit;font-size:var(--fs-md);cursor:pointer}
-.descempty:hover{background:var(--hov);color:var(--ink)}.descempty:focus-visible{outline:2px solid var(--acc)}
+.descempty:hover{background:var(--line)}.descempty:focus-visible{outline:2px solid var(--acc)}
 /* attachments: prototype screens/card-detail.js puts each .arow straight in the section's .bd (8 px apart); the list
    keeps that gap. Not .files: that is the prototype's tile grid, which the app uses for decision files (.dfiles.files). */
 .arows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-sm)}
@@ -245,7 +248,7 @@ dialog.dlg.carddlg:focus{outline:none}
 .ci{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-3xs) var(--s-xs);border-radius:var(--r-chip);cursor:grab;touch-action:manipulation}
 .ci:hover{background:var(--hov)}.ci:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 /* dragging an item (prototype .ci.dragghost): a lifted copy, tilted 1.5°, that straightens as it lands */
-.ci.dragghost{background:var(--panel);border-radius:var(--r-chip);box-shadow:var(--sh2);rotate:1.5deg;cursor:grabbing;transition:rotate .18s var(--ease)}
+.ci.dragghost{background:var(--panel);border-radius:var(--r-chip);box-shadow:var(--sh-drag-sm);rotate:1.5deg;cursor:grabbing;transition:rotate .18s var(--ease)}
 .landing .ci.dragghost{rotate:0deg}
 @media (prefers-reduced-motion:reduce){.ci.dragghost{rotate:none}}
 .ci.ph{min-height:36px;background:color-mix(in srgb,var(--ink) 7%,transparent);outline:1.5px dashed color-mix(in srgb,var(--ink) 18%,transparent);outline-offset:-1.5px}
@@ -256,7 +259,7 @@ dialog.dlg.carddlg:focus{outline:none}
 .cm .cbx.on{background:var(--ok-dot);border-color:var(--ok-dot)}.cm .cbx.on svg{opacity:1}.cm .cbx.on svg path{stroke-dashoffset:0}
 .cm .cbx:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .itxt{flex:1;min-width:0;min-height:32px;margin-left:var(--s-xs);padding:var(--s-xs);border:0;background:none;border-radius:var(--r-chip);font:inherit;line-height:20px;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere;transition:color var(--med)}
-.itxt:hover{background:var(--sunk)}.itxt:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.itxt:hover{background:var(--hov)}.itxt:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .ci.done .itxt{color:var(--mut);text-decoration:line-through}
 .ciedit{flex:1;height:32px;margin-left:var(--s-xs);padding:var(--s-2xs) var(--s-sm)}
 .ci .x{display:grid;place-items:center;border:0;background:none;color:var(--mut);cursor:pointer;opacity:0;padding:3px;border-radius:5px}
@@ -289,14 +292,10 @@ dialog.dlg.carddlg:focus{outline:none}
 .evt{font-size:var(--fs-sm);color:var(--ink)}
 .evnone{font-size:var(--fs-sm);color:var(--mut)}
 @media (prefers-reduced-motion:reduce){dialog.dlg.carddlg,dialog.dlg.carddlg::backdrop{animation:none}.cm .cbx svg path,.prog .bar i{transition:none}}
-/* below 900 px the card is one scrolling column, full screen (SPEC §7.1) */
-@media (max-width:899px){
+/* below 900 px the card is one scrolling column (the container query below); full screen only at 760 px or narrower,
+   as the prototype's phone modal (design/shared.css .scrim>.modal at max-width:760px) (SPEC §7.1) */
+@media (max-width:760px){
   dialog.dlg.carddlg{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;margin:0}
-  .cd{overflow:auto;display:block}
-  .cm{display:block}
-  .cm>.l,.cm>.r{overflow:visible}
-  .cm>.r{border-left:0;border-top:1px solid var(--line)}
-  .cmsplit{display:none}
 }
 /* a card dialog narrower than the prototype's two columns get (868 px: the dialog at a 900 px window), as when the chat
    panel takes the right of the window: one column, as the prototype lays the card out below 900 px. Before, the

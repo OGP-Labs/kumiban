@@ -22,13 +22,18 @@ export { ago };
 
 // a person, or (type "agent") an agent on the board: agents show their own name and agent avatar, never "Someone"
 type AgentRef = { id: string; name: string; initials: string; picture?: string | null };
-export function Who({ people, id, type, agents }: { people: Person[]; id: string | null; type?: string; agents?: AgentRef[] }) {
+// size: 30 in the card's comments and activity (prototype s30), 22 in the Activity drawer (s22). Unknown: "?", or with
+// unknownIcon the activity mark in a quiet square (the drawer's row with no actor, prototype <span class="ag s22">)
+export function Who({ people, id, type, agents, size = 24, unknownIcon }: { people: Person[]; id: string | null; type?: string; agents?: AgentRef[]; size?: number; unknownIcon?: boolean }) {
   if (type === "agent") {
     const a = agents?.find((x) => x.id === id);
-    return <Avatar u={{ initials: a?.initials ?? "AI", avatarColor: "", name: a?.name, picture: a?.picture ?? null }} size={24} agent />;
+    return <Avatar u={{ initials: a?.initials ?? "AI", avatarColor: "", name: a?.name, picture: a?.picture ?? null }} size={size} agent />;
   }
   const p = people.find((x) => x.id === id);
-  return p ? <Avatar u={p} size={24} /> : <span className="av" style={{ width: 24, height: 24 }} aria-hidden="true">?</span>;
+  if (p) return <Avatar u={p} size={size} />;
+  return unknownIcon
+    ? <span className="av agent" style={{ width: size, height: size }} aria-hidden="true"><Icon n="activity" size={12} /></span>
+    : <span className="av" style={{ width: size, height: size }} aria-hidden="true">?</span>;
 }
 export const nameOf = (people: Person[], id: string | null, type?: string, agents?: AgentRef[]) =>
   type === "agent" ? agents?.find((x) => x.id === id)?.name ?? "An agent" : people.find((x) => x.id === id)?.name ?? "Someone";
@@ -79,8 +84,8 @@ export function ActivityDrawer({ boardId, people, agents, onClose, onOpenCard }:
             const k = refOf(r.cardId);
             return (
               <li key={r.id} className="act">
-                <Who people={people} id={r.actorId} type={r.agent ? "agent" : "user"} agents={agents} />
-                <div className="grow">{r.kind === "decisions" && <span className="evdec" aria-hidden="true"><Icon n="decision" size={13} /></span>}{r.whole ? r.text : <><b>{nameOf(people, r.actorId, r.agent ? "agent" : "user", agents)}</b> {r.text}</>}
+                <Who people={people} id={r.actorId} type={r.agent ? "agent" : "user"} agents={agents} size={22} unknownIcon />
+                <div className="grow">{r.kind === "decisions" && <span className="evdec" aria-hidden="true"><Icon n="decision" size={13} /></span>}{r.whole ? r.text : `${nameOf(people, r.actorId, r.agent ? "agent" : "user", agents)} ${r.text}`}
                   <div className="meta">{k ? <button type="button" className="refbtn" onClick={() => onOpenCard(k.id)} title={k.title}>{k.ref}</button> : <span>{r.cardId ? "Card" : "Board"}</span>} · {ago(r.at)}</div>
                 </div>
               </li>
@@ -88,7 +93,7 @@ export function ActivityDrawer({ boardId, people, agents, onClose, onOpenCard }:
           })}
         </ul>
         {/* the end of what is kept: older activity is deleted */}
-        {data && shown.length > 0 && <p className="gone">{activityGoneLine(keepDays)}</p>}
+        {data && <p className="gone">{activityGoneLine(keepDays)}</p>}
       </div>
     </aside>
   );

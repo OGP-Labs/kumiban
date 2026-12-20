@@ -28,6 +28,7 @@ import { fetchImage, imageUrlOf } from "../decision-images.ts";
 import { prStatuses } from "../github-pr.ts";
 import { attachmentOut, startUpload } from "./cards.ts";
 import { answerDecision } from "../decision-answer.ts";
+import { boardReadOnly } from "../billing.ts";
 
 const notFound = (): never => fail(404, "not_found", "Decision not found.");
 const forbid = (m: string): never => fail(403, "forbidden", m);
@@ -102,6 +103,7 @@ async function detailOut(c: C, a: Access) {
   // 1.22.0: the agent's other open sessions, for Hand to another session while the asking one is still open
   const rest = os ? await db.select({ s: agentSessions }).from(agentSessions).where(and(eq(agentSessions.workspaceId, dec.workspaceId), eq(agentSessions.agentId, os.s.agentId), isNull(agentSessions.endedAt))) : [];
   const others = rest.filter((x) => x.s.id !== os!.s.id && sessionNow(x.s, d.now(), os!.every).status !== "ended").length;
+  const readOnly = await boardReadOnly(d, a.board);
   const ownerSession = os ? { id: os.s.id, status: sessionNow(os.s, d.now(), os.every).status, canHand: can(a.role, "manageAgent", { isOwnAgent: ownAgent }), others } : null;
   return {
     ...row!, ownerSession, context: dec.context, blocks: dec.blocks, links: dec.links, pr: dec.pr ?? null, columns: dec.columns, options: dec.options,
@@ -112,7 +114,8 @@ async function detailOut(c: C, a: Access) {
     }),
     attachments: await Promise.all(own.map(async (f) => ({ id: f.id, fileName: f.fileName, mime: f.mime, size: f.size, url: await d.storage.downloadUrl(f.storageKey, { fileName: f.fileName, mime: f.mime, inline: f.mime.startsWith("image/"), expiresSec: 3600 }) }))),
     people: people.map((p) => ({ id: p.id, name: p.name, initials: p.initials, avatarColor: p.avatarColor, guest: p.role === "guest", title: p.title ?? null })), // title: for Pass to someone else
-    can: { answer: dec.status === "open" && !row!.archived && dec.toId === a.user.id, reassign: dec.status === "open" && !row!.archived, withdraw: dec.status === "open" && (ownAgent || a.role === "owner" || a.role === "admin"), reopen: dec.status !== "open", archive: true },
+    // the Free plan's read-only boards: nobody answers there (POST /answer is 403 board_read_only through boardFor)
+    can: { answer: dec.status === "open" && !row!.archived && dec.toId === a.user.id && !readOnly, reassign: dec.status === "open" && !row!.archived, withdraw: dec.status === "open" && (ownAgent || a.role === "owner" || a.role === "admin"), reopen: dec.status !== "open", archive: true },
   };
 }
 

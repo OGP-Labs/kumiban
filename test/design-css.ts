@@ -10,7 +10,9 @@ const walk = (d: string): string[] => readdirSync(d).sort().flatMap((f) => { con
 const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 // the prototype's screens and components (its dev panel is a tool, not a design), and every app stylesheet
-export const protoFiles = () => [join(root, "design/shared.css"), ...walk(join(root, "prototype/components")), ...walk(join(root, "prototype/screens"))];
+// in the order prototype/index.html loads them (1.22.4), so a later screen's rule wins as it does in the browser
+const linked = () => [...readFileSync(join(root, "prototype/index.html"), "utf8").matchAll(/href="screens\/([\w-]+\.css)"/g)].map((m) => join(root, "prototype/screens", m[1]!));
+export const protoFiles = () => { const order = linked(), screens = walk(join(root, "prototype/screens")); return [join(root, "design/shared.css"), ...walk(join(root, "prototype/components")), ...order.filter((f) => screens.includes(f)), ...screens.filter((f) => !order.includes(f))]; };
 export const appFiles = () => walk(join(root, "src/web/ui"));
 
 export function classes(files: string[]): Set<string> {
@@ -72,6 +74,9 @@ const resolve = (x: string, n = 0): string => (n > 8 ? x : x.replace(/var\((--[\
 // values that can't be compared as text (unresolved tokens, calc) are left to the measured check
 const norm = (v: string) => { const r = resolve(v).replace(/\s+/g, " ").trim(); return /var\(|calc|clamp|min\(|max\(/.test(r) ? null : r.replace(/(^|\s)0px/g, "$10"); };
 export const PROPS = ["font-size", "font-weight", "line-height", "letter-spacing", "padding", "padding-top", "padding-right", "padding-bottom", "padding-left", "border-radius", "height", "min-height", "gap"];
+// colours and borders, compared for every selector both define too (1.22.4): an undefined token or a stale colour shows here
+const LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i;
+export const COLOUR_PROPS = ["color", "background", "background-color", "border", "border-top", "border-right", "border-bottom", "border-left", "border-color", "box-shadow"];
 
 // design/shared.css ends with override blocks (the accent rules among them) that set a property again for a selector it
 // styled earlier. Those final values are the design for colour too, so they are compared with the app's rule for the same
@@ -98,6 +103,20 @@ const splitKey = (k: string) => { const i = k.indexOf("|"); return [k.slice(0, i
 
 // what an override is compared on: the accent rules' colours (sizes and type go through PROPS for every selector)
 export const OVERRIDE_PROPS = ["color", "border-color", "background-color"];
+
+// one prototype rule against one app rule on sizes, type, colours and borders; differences go into out as "<key> <prop>"
+function compare(pm: Map<string, string>, am: Map<string, string>, key: string, out: Map<string, string>) {
+  for (const p of [...PROPS, ...COLOUR_PROPS]) {
+    const pv = pm.get(p), av = am.get(p);
+    if (pv === undefined || av === undefined) continue;
+    // a literal colour in the prototype can't be ported as is (the app uses tokens only, CLAUDE.md): left to the measured check
+    if (COLOUR_PROPS.includes(p) && LITERAL.test(pv)) continue;
+    let b = norm(pv), a = norm(av);
+    // a later border-color on either side decides the colour (compared on its own): the shorthand counts for width and style
+    if (p.startsWith("border") && p !== "border-color" && p !== "border-radius" && (pm.has("border-color") || am.has("border-color"))) { b = b?.split(" ").slice(0, 2).join(" ") ?? null; a = a?.split(" ").slice(0, 2).join(" ") ?? null; }
+    if (a !== null && b !== null && a !== b) out.set(`${key} ${p}`, `prototype ${b}, app ${a}`);
+  }
+}
 
 export function valueDiffs(): Map<string, string> {
   const P = rules(protoFiles()), A = rules(appFiles()), out = new Map<string, string>();
@@ -129,13 +148,30 @@ export function valueDiffs(): Map<string, string> {
   }
   for (const [k, pm] of P) {
     const am = A.get(k);
-    if (!am) continue;
-    for (const p of PROPS) {
-      const pv = pm.get(p), av = am.get(p);
-      if (pv === undefined || av === undefined) continue;
-      const b = norm(pv), a = norm(av);
-      if (a !== null && b !== null && a !== b) out.set(`${k} ${p}`, `prototype ${b}, app ${a}`);
-    }
+    if (am) compare(pm, am, k, out);
   }
   return out;
+}
+
+// A "renamed" baseline entry ("renamed: app uses .chatp (...)") names the app's class for a prototype class, so the pair is
+// never compared by selector. Their top-level rules are compared here on the same properties (1.22.4): a class, compound
+// or child selector, optionally with one element ("app uses .palin input"); entries that name a prose counterpart
+// ("the palette dialog ::backdrop") are skipped.
+export function renamedDiffs(missing: Record<string, string>): Map<string, string> {
+  const P = rules(protoFiles()), A = rules(appFiles()), out = new Map<string, string>();
+  for (const [cls, reason] of Object.entries(missing)) {
+    const m = /^renamed: app uses (\.[\w-]+(?:[.>][\w.-]+)*(?: (?:input|span|svg|button|a|b|li|i)\b)?)[\s,;(]/.exec(reason + " ");
+    const pm = P.get(`|.${cls}`), am = m ? A.get(`|${m[1]}`) : undefined;
+    if (m && pm && am) compare(pm, am, `.${cls} -> ${m[1]}`, out);
+  }
+  return out;
+}
+
+// var(--x) with no fallback where --x is defined nowhere the app can see (design/tokens.css, the app's stylesheets, or a
+// custom property set inline in src/web): the declaration is invalid and the browser drops it (1.22.4: --r2, --bad)
+export function undefinedVars(): string[] {
+  const srcs = (d: string): string[] => readdirSync(d).sort().flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? srcs(p) : /\.(css|tsx?)$/.test(p) ? [p] : []; });
+  const files = [join(root, "design/tokens.css"), ...srcs(join(root, "src/web"))], defined = new Set<string>();
+  for (const f of files) for (const m of read(f).matchAll(/["']?(--[\w-]+)["']?\s*:/g)) defined.add(m[1]!);
+  return files.flatMap((f) => [...read(f).matchAll(/var\((--[\w-]+)\s*\)/g)].filter((m) => !defined.has(m[1]!)).map((m) => `${f.slice(root.length)}: ${m[1]}`));
 }
