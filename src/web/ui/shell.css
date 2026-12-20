@@ -21,7 +21,7 @@
 .wspop .mi .wsq{width:22px;height:22px;font-size:var(--fs-2xs)}.wspop .mi .grow{min-width:0}
 .nav{position:relative;display:flex;align-items:center;gap:var(--s-md);width:100%;height:34px;padding:0 var(--s-md);border:0;background:none;border-radius:var(--r-ctl);font-size:var(--fs-nav);font-weight:500;color:var(--sub);text-align:left;text-decoration:none;cursor:pointer}
 .nav svg{color:var(--mut);flex:none;transition:color var(--fast),transform .18s var(--spring)}
-.nav:hover{background:var(--hov);color:var(--ink);text-decoration:none}.nav:hover svg{transform:scale(1.08)}
+.nav:hover{text-decoration:none}@media (hover:hover){.nav:hover{background:var(--hov);color:var(--ink)}.nav:hover svg{transform:scale(1.08)}}
 .nav.active{background:var(--hov2);color:var(--ink);box-shadow:var(--sh1),0 0 0 1px var(--line)}.nav.active svg{color:var(--ink)}
 .nav.active::before{content:"";position:absolute;left:calc(-1 * var(--s-md));top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ink);animation:grow var(--med) var(--ease)}
 @keyframes grow{from{transform:scaleY(0)}to{transform:none}}
@@ -29,7 +29,7 @@
 .cap{display:flex;align-items:center;gap:var(--s-2xs);flex:1;border:0;background:none;cursor:pointer;text-align:left;padding:var(--s-xl) var(--s-sm) var(--s-xs);font:inherit;font-size:var(--fs-11-5);font-weight:600;color:var(--mut)}
 .cap:hover{color:var(--ink)}.cap .chev{display:inline-grid;transition:transform .2s var(--ease)}.cap.closed .chev{transform:rotate(-90deg)}
 .sech .sadd{margin-left:auto;margin-top:var(--s-md);width:24px;height:24px;min-width:0;color:var(--mut)}.sech .sadd:hover{color:var(--ink)}
-.sboard{touch-action:none}.sboard .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sboard{touch-action:manipulation}.sboard .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sboard .bdot{width:8px;height:8px;border-radius:2px}
 /* the sidebar star stays amber (--warn-dot, prototype .sstar, 14 px): .nav svg would turn it --mut */
 .sslot{width:22px;height:22px;flex:none;margin:-2px -4px -2px 0}
@@ -77,7 +77,7 @@
 /* board tiles (prototype .bgrid/.btile/.bd/.tfoot; no colour band) */
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--s-lg)}.bgrid.bnew{margin-top:calc(-1 * var(--s-2xs))}
 .btile{position:relative;display:flex;flex-direction:column;padding:0;font-weight:400;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh1);color:var(--ink);text-align:left;text-decoration:none;cursor:pointer;transition:box-shadow .2s var(--ease),transform .2s var(--ease),border-color .2s;animation:fadeUp .32s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
-.btile:hover{box-shadow:var(--shc2);border-color:transparent;transform:translateY(-2px);text-decoration:none}
+.btile:hover{text-decoration:none}@media (hover:hover){.btile:hover{box-shadow:var(--shc2);border-color:transparent;transform:translateY(-2px)}}
 .btile .bd{flex:1;display:flex;flex-direction:column;gap:var(--s-xs);padding:14px var(--s-xl)}
 .tname{display:flex;align-items:center;gap:var(--s-sm);padding-right:30px;font-size:var(--fs-lg);font-weight:700;min-width:0}
 .btile .bd>.row{margin-top:var(--s-3xs)}
@@ -85,7 +85,7 @@
 .btile.new{flex-direction:row;align-items:center;justify-content:center;gap:var(--s-sm);min-height:118px;border-style:dashed;color:var(--mut);box-shadow:none;background:var(--panel);font:inherit;font-size:var(--fs-13-5)}
 .btw{position:relative;display:flex;flex-direction:column}.btw>.btile{flex:1}
 .tacts{position:absolute;top:10px;right:var(--s-sm);width:28px;height:28px;transition:transform .2s var(--ease)}
-.btw:has(.btile:hover) .tacts{transform:translateY(-2px)}
+@media (hover:hover){.btw:has(.btile:hover) .tacts{transform:translateY(-2px)}}
 .tstar{position:absolute;inset:0;display:grid;place-items:center;width:28px;height:28px;color:var(--warn-dot);pointer-events:none;transition:opacity var(--fast)}.tstar svg{fill:currentColor}
 /* the ⋯ board menu (prototype .tmore / .bnav .smore / .bmini): the star and ⋯ share one slot, star at rest and ⋯ on
    hover, focus or while its menu is open; always ⋯ on touch screens (SPEC §10 "Board menu everywhere") */

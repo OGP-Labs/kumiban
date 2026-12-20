@@ -11,9 +11,10 @@ import { rollbackMsg } from "./lib/rollback-copy.ts";
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { rememberOpen } from "../integration/recent.ts";
 import { undoCopy } from "./lib/undo-copy.ts";
+import { useDragSensors } from "./lib/drag-sensors.ts";
 import { colorCss } from "../../shared/palette.ts";
 import type { ClipboardEvent as ReactClipboardEvent, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragOverlay, closestCenter, useDroppable } from "@dnd-kit/core";
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import { ITEM_LAND } from "./lib/board-dnd.ts";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -734,7 +735,7 @@ export function Viewer({ files, at, setAt, link }: { files: ViewFile[]; at: numb
 const I = (id: string) => `i:${id}`, CL = (id: string) => `cl:${id}`;
 function Checklists({ d, change, reload, setD, addFor }: { d: Detail; change: Change; reload: () => Promise<void>; setD: SetD; addFor: string | null }) {
   const toast = useToast();
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensors = useDragSensors(5, sortableKeyboardCoordinates);
   const lists = [...d.checklists].sort(byPos);
   const itemsOf = (l: Checklist) => [...l.items].sort(byPos);
   // put an item at index `to` of checklist `target`: one PATCH naming its new neighbours (and checklistId when it changes

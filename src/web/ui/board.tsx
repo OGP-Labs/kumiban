@@ -7,13 +7,14 @@ import { linkLabel } from "../../shared/card-links.ts";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { rememberOpen } from "../integration/recent.ts";
 import { undoCopy } from "./lib/undo-copy.ts";
+import { useDragSensors } from "./lib/drag-sensors.ts";
 import { MoveWorkspaceDialog } from "./board-move.tsx";
 import { createPortal } from "react-dom";
 import { useSession } from "../integration/session.ts";
 import type { CSSProperties, Dispatch, KeyboardEvent as ReactKeyboardEvent, SetStateAction } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { DropAnimation } from "@dnd-kit/core";
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragOverlay, useDroppable } from "@dnd-kit/core";
 import { effectiveWorkflow, workflowProblem } from "../../shared/workflow.ts";
 import { beginListDrag, boardCollision, endListDrag, grabBlocked, isListId, listTarget, moveIndex } from "./lib/board-dnd.ts";
 import { isFreshCard, seenOf } from "./lib/motion.ts";
@@ -572,7 +573,7 @@ function Lists({ data, setData, mutate, reload }: { data: BoardData; setData: Se
   const toast = useToast();
   const [active, setActive] = useState<string | null>(null);
   const start = useRef<BoardData | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensors = useDragSensors(6, sortableKeyboardCoordinates);
   const lists = [...data.lists].sort(byPos);
   const cardsIn = (d: BoardData, listId: string) => d.cards.filter((k) => k.listId === listId).sort(byPos);
 

@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, closestCenter } from "@dnd-kit/core";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -22,6 +22,7 @@ import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { Field, Form, Select, useForm, val } from "./components/inputs.tsx";
 import { PI, StarFilled } from "./components/icons.tsx";
 import { undoCopy } from "./lib/undo-copy.ts";
+import { useDragSensors } from "./lib/drag-sensors.ts";
 import { ago } from "./activity.tsx";
 import { useLive } from "../integration/live.ts";
 import { BoardFields, draftOf, draftOut } from "./board-fields.tsx";
@@ -121,7 +122,7 @@ export function SidebarBoards() {
   const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem("kb-sec-boards") !== "0"; } catch { return true; } });
   const setOpen = (v: boolean) => { setOpenRaw(v); try { localStorage.setItem("kb-sec-boards", v ? "1" : "0"); } catch { /* private mode */ } };
   const [opened, setOpened] = useState(false); // opened by the person (not on load): the section plays secOpen
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensors = useDragSensors(5, sortableKeyboardCoordinates);
   const canEdit = ws.role !== "guest";
   const onEnd = async (e: DragEndEvent) => {
     if (!boards || !e.over || e.active.id === e.over.id) return;
@@ -221,9 +222,9 @@ export function BoardMini({ b, side }: { b: BoardRef; side?: boolean }) {
   }, [open, side, at]);
   useEffect(() => {
     if (!open) return;
-    const down = (e: MouseEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !btn.current?.contains(t)) setOpen(false); };
-    document.addEventListener("mousedown", down);
-    return () => document.removeEventListener("mousedown", down);
+    const down = (e: PointerEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !btn.current?.contains(t)) setOpen(false); };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
   }, [open, side]);
   const close = (refocus = true) => { setOpen(false); setAt(null); if (refocus) btn.current?.focus(); };
   const onKey = (e: ReactKeyboardEvent) => {
