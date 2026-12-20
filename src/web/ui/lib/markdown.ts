@@ -90,11 +90,17 @@ export function renderMarkdown(src: string, refs?: RefLinks | null): string {
 
 // @mentions in rendered comment HTML (prototype mdCmt): "@Name" after a space or a tag becomes <span class="men">.
 // It runs on the renderer's escaped output, text between tags only (never attributes), and skips <code>.
-export function markMentions(html: string): string {
+// 1.22.7: `names` (people and agents who can see the board) are matched whole first, longest first, so an agent's
+// full name with spaces ("@Claude Code · Ana") is one chip, not "@Claude" and plain text; anything else falls back to one word
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function markMentions(html: string, names: string[] = []): string {
   let code = 0;
+  const known = [...new Set(names.filter((n) => n.trim()).map(escHtml))].sort((a, b) => b.length - a.length).map(escRe);
+  const re = new RegExp(`(^|\\s)@(${[...known, "[A-Za-z][\\w-]*"].join("|")})(?![\\w-])`, "g");
   return html.split(/(<[^>]*>)/).map((part) => {
     if (part.startsWith("<")) { if (/^<code\b/.test(part)) code++; else if (part === "</code>") code--; return part; } // tags and their attributes stay as they are
-    return code > 0 ? part : part.replace(/(^|\s)@([A-Za-z][\w-]*)/g, '$1<span class="men">@$2</span>');
+    return code > 0 ? part : part.replace(re, '$1<span class="men">@$2</span>');
   }).join("");
 }
 

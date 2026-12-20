@@ -1081,7 +1081,7 @@ function CommentRow({ c, d, setD, onDelete, onReply }: { c: Comment; d: Detail; 
       {c.authorName ? <span className="av tav" style={{ width: 30, height: 30 }} aria-hidden="true">{c.authorName.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span> : <Who people={d.people} id={c.authorId} type={c.authorType} agents={d.agents} size={30} />}
       <div className="grow">
         <div className="evhd"><b>{c.authorName ? `${c.authorName} (from Trello)` : nameOf(d.people, c.authorId, c.authorType, d.agents)}{c.authorType === "agent" && c.session ? ` · ${c.session}` : ""}</b> <span className="meta2">{fullDate(c.createdAt)}{c.source === "trello" && !c.authorName ? " · from Trello" : ""}</span></div>
-        {edit ? <CommentEdit initial={c.body} onSave={save} onCancel={() => setEdit(false)} /> : c.body && <div className="bubble"><MarkdownText text={c.body} mentions /></div>}
+        {edit ? <CommentEdit initial={c.body} onSave={save} onCancel={() => setEdit(false)} /> : c.body && <div className="bubble"><MarkdownText text={c.body} mentions names={[...d.people.flatMap((p) => [p.name, firstName(p.name)]), ...(d.agents ?? []).map((a) => a.name)]} /></div>}
         {!edit && !!c.files?.length && <CommentFiles files={c.files} cardRef={d.card.ref} cardFiles={d.attachments} />}
         {/* prototype: Reply on every comment */}
         {/* a read-only board keeps "(edited)" and drops the buttons */}
