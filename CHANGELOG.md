@@ -8,6 +8,14 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.3 — 2026-12-20
+
+- `Code` Version 1.22.3 (`package.json`, `package-lock.json`).
+- `Code` Home: board tiles are all the same height. A tile with no agent working keeps the space of the "is working here" line, so the last row no longer has a shorter tile, and each grid row is as tall as its tallest tile (a decisions badge included). Create board is now the last cell of the All boards grid at tile height instead of a row of its own under it. A deliberate difference from the prototype (`prototype/screens/home.js`, `design/shared.css` `.btile.new`), sent to the next design prompt. (`src/web/ui/boards.tsx` `TileFoot`, `BoardTiles`; `src/web/ui/shell.css` `.bgrid`, `.twork.tidle`; DECISIONS)
+- `Code` Installed app launch screen on iPhone and iPad: `apple-touch-startup-image` links for six device sizes in light and dark (`prefers-color-scheme`), each the brand mark centred on the first paint's background (`--bg`), so iOS no longer shows a blank white screen while the app opens. The images are made from `design/brand/svg/kumiban-mark.svg` and `kumiban-mark-dark-bg.svg` with sharp (already a dependency) by `scripts/splash-images.ts`, live in `design/landing-page/splash/` and are served at `/splash/` like the other icons. The app's head and the landing page's head (the manifest starts the installed app at `/`) both carry the links. Chrome and Android draw their launch screen from the manifest's `background_color`, which stays the light `--bg` `#F7F7F5` (one value only, SPEC §11m "Installed app"). (`src/server/splash.ts`, `src/server/web.ts`, `src/web/index.html`, `vite.config.ts`; DECISIONS)
+- `Design` Landing page, dark mode: the 1px edge now outlines only the product picture's frame (`.lframe`), not the frame and the 1/2/3 legend together, which drew a grey box around both. (`design/landing-page/index.html`)
+- `Code` Tests for both. (`test/release-1-22-3-home-splash.test.ts`)
+
 ## 1.22.2 — 2026-12-20
 
 - `Agents/MCP` A session is no longer woken for another session's message when its connection to Kumiban reconnects. Kumiban replays the alerts a reconnecting stream missed, and an alert meant for a session that had since ended went to every open session of the agent, including one on another board or one that never said hello. Replayed chat, answers, comments and mentions now wake a session only when its own inbox has them, as live alerts already did (1.21.3). (`src/server/agents/mcp.ts`; SPEC §6.3 "Real-time delivery", unchanged)
