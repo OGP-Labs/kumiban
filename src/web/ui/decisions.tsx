@@ -797,7 +797,7 @@ function Discussion({ d, me, onSend, onDelete }: { d: DecisionDetail; me: string
         onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.stopPropagation(); } }}
         onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); stage([...e.dataTransfer.files]); }}>
         <div className="rel">
-          <textarea ref={ta} className="in" aria-label="Comment on this decision" placeholder="Write a comment…" value={v} maxLength={10000}
+          <textarea ref={ta} className="in" aria-label="Comment on this decision" placeholder={d.from.type === "agent" ? `Write a comment… ${d.from.name} will reply` : "Write a comment…"} value={v} maxLength={10000}
             role="combobox" aria-expanded={!!q && matches.length > 0} aria-controls={`dmen-${d.id}`} aria-autocomplete="list" aria-activedescendant={q && matches[actIdx] ? `dmen-${d.id}-${matches[actIdx]?.id}` : undefined}
             onChange={(e) => { setV(e.target.value); track(e.target.value, e.target.selectionStart); }} onKeyDown={keys} onBlur={() => setTimeout(() => setQ(null), 150)}
             onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); stage([...e.clipboardData.files]); } }} />
