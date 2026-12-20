@@ -171,9 +171,8 @@ function Account({ ws, me, onChanged, ask }: { ws: WorkspaceRef; me: Me; onChang
     <Form form={nameF} onSubmit={saveName} prefix="nm" className="stack acctname" key={ws.id}>
       <div className="fgrid">
         <Field name="name" label="Name" defaultValue={u.name} autoComplete="name" />
-        <Field name="title" label={<>Job title <span className="sample">(optional)</span></>} defaultValue={ws.title ?? ""} placeholder="Product manager, Designer, Developer…" maxLength={60} autoComplete="organization-title" />
+        <Field name="title" label={<>Job title <span className="sample">(optional)</span></>} defaultValue={ws.title ?? ""} placeholder="Product manager, Designer, Developer…" maxLength={60} autoComplete="organization-title" note={<>Job title is per workspace: in {ws.name}, agents use it to pick who to ask.</>} />
       </div>
-      <p className="sample">Job title is per workspace: in {ws.name}, agents use it to pick who to ask.</p>
       <div><button className="btn pri sm" disabled={nameF.busy}>Save</button></div>
     </Form>
     <section className="box" aria-labelledby="s-email"><div><h3 className="bt" id="s-email">Email</h3><div className="t2 muted">{u.email}</div></div>
