@@ -6,6 +6,8 @@
 :root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh3:0 20px 60px rgba(10,12,20,.35);--dec-ic:light-dark(#D97706,#F0B44C);--dec-bg:color-mix(in srgb,var(--warn-dot) 9%,var(--card));--dec-line:color-mix(in srgb,var(--warn-dot) 24%,var(--card))}
 /* card link kinds (SPEC §5.6, prototype .lk-*): GitHub, Trello, Figma, Linear and Google Docs come from design/tokens.css
    (1.21.0); the PR merged colour and Slack, which tokens.css has no token for, stay here */
+/* tokens.css's heading stacks with Inter's metric-matched stand-in second after Inter (fonts.css, 1.21.8) */
+:root{--font-head:Inter,"Inter Fallback",system-ui,sans-serif}:root.th-warm{--font-head:'Plus Jakarta Sans',Inter,"Inter Fallback",system-ui,sans-serif}
 :root{--gh-merged:#8250DF;--gh-merged-ink:light-dark(#6E40C9,#C9A8FF);--lk-slack:light-dark(#4A154B,#E8B4E9)}
 /* Dark: one 60 px blur at low alpha over the dark scrim shows as visible rings (8-bit banding). Dark dialogs get a
    hairline edge plus two short, denser layers instead, which read as one smooth shadow. */
@@ -14,7 +16,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;cursor:default;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Inter Fallback",system-ui,sans-serif;cursor:default;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--font-head);letter-spacing:-.01em;margin:0}
 h1{font-size:var(--fs-h1)}h2{font-size:16px}
 a{color:var(--acc-text);text-decoration:none;font-weight:500;cursor:pointer}a:hover{text-decoration:underline}
@@ -206,7 +208,7 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 /* the --ft-* colours come from design/tokens.css (1.21.0); "other" has no token there */
 :root{--ft-other:#64748B}
 .ftile{--fc:var(--mut);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:40px;height:44px;border-radius:8px;background:color-mix(in srgb,var(--fc) 12%,var(--card));color:var(--fc);flex:none}
-.ftile b{font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.04em}
+.ftile b{font:700 8.5px/1 Inter,"Inter Fallback",system-ui,sans-serif;letter-spacing:.04em}
 .ftile.big{width:84px;height:96px;border-radius:14px;gap:6px}
 .ftile.big b{font-size:12px}
 .ft-image{--fc:var(--ft-image)}.ft-video{--fc:var(--ft-video)}.ft-audio{--fc:var(--ft-audio)}.ft-pdf{--fc:var(--ft-pdf)}.ft-archive{--fc:var(--ft-archive)}.ft-doc{--fc:var(--ft-doc)}

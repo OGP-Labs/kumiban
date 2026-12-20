@@ -18,7 +18,7 @@ export function offlineHtml(fontsCss: string | null = null) {
 <style>${tokens}
 :root{--sh1:0 1px 2px rgba(16,24,40,.05)}:root.t-dark{--sh1:0 1px 2px rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){:root:not(.t-light){--sh1:0 1px 2px rgba(0,0,0,.3)}}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,'Inter Fallback',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px var(--s-xl)}
 .acard{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);padding:var(--s-4xl);display:flex;flex-direction:column;gap:var(--s-xl);text-align:center;align-items:stretch}
 .alogo{display:flex;align-items:center;gap:var(--s-md);align-self:center;margin-bottom:var(--s-2xs);color:var(--ink);font-size:var(--fs-xl);font-weight:700}
@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-
 .aico{align-self:center;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--sunk);color:var(--sub)}
 h1{margin:0;font-family:var(--font-head);font-size:24px;line-height:var(--lh-tight);letter-spacing:-.02em}
 .asub{margin:0;color:var(--sub);font-size:var(--fs-md);line-height:var(--lh-body)}
-.btn{height:44px;width:100%;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--s-lg);border:1px solid var(--acc);border-radius:var(--r-ctl);background:var(--acc);color:var(--acc-ink);font:600 var(--fs-md)/1 Inter,system-ui,sans-serif;cursor:pointer;transition:background-color var(--fast),border-color var(--fast),transform .12s ease}
+.btn{height:44px;width:100%;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--s-lg);border:1px solid var(--acc);border-radius:var(--r-ctl);background:var(--acc);color:var(--acc-ink);font:600 var(--fs-md)/1 Inter,'Inter Fallback',system-ui,sans-serif;cursor:pointer;transition:background-color var(--fast),border-color var(--fast),transform .12s ease}
 .btn:hover{background:color-mix(in srgb,var(--acc) 88%,var(--ink));border-color:color-mix(in srgb,var(--acc) 88%,var(--ink))}.btn:active{transform:scale(.975)}
 .btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sample{margin:0;font-size:var(--fs-xs);color:var(--mut)}

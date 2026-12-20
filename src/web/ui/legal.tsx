@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import type { MouseEvent } from "react";
 import { Logo } from "./components/icons.tsx";
-import { LAST_UPDATED, LEGAL, SUBPROCESSORS, placeholdersIn, retentionRows } from "./lib/legal.ts";
+import { LAST_UPDATED, LEGAL, TERMS_UPDATED, SUBPROCESSORS, placeholdersIn, retentionRows } from "./lib/legal.ts";
 import type { Block, Keep } from "./lib/legal.ts";
 import { useTitle } from "./system.tsx";
 
@@ -45,7 +45,7 @@ export function Legal({ kind, keep, signedIn, sourceUrl, contactEmail }: { kind:
         <nav className="lgtoc" aria-label="Contents"><b className="t1 muted">Contents</b>{d.sections.map((s, i) => <a key={s.title} href={`#lg-${i}`} onClick={(e) => jump(e, i)}>{i + 1}. {s.title}</a>)}</nav>
         <article className="lgart">
           <h1>{d.title}</h1>
-          <p className="t2 muted">Last updated <b>{LAST_UPDATED}</b> · For kumiban.com. A self-hosted server has its own policy, set by whoever runs it.</p>
+          <p className="t2 muted">Last updated <b>{kind === "terms" ? TERMS_UPDATED : LAST_UPDATED}</b> · For kumiban.com. A self-hosted server has its own policy, set by whoever runs it.</p>
           {placeholdersIn(d, keep).length > 0 && <div className="lgph"><b>Draft for review.</b> Written from what Kumiban does (retention, providers, self-hosting). Highlighted [brackets] are facts OGP Labs fills in; dashed boxes are sections still to write. Not legal advice: have it checked before it ships.</div>}
           {d.sections.map((s, i) => <section key={s.title} id={`lg-${i}`}><h2>{i + 1}. {s.title}</h2>{s.body.map(block)}</section>)}
         </article>

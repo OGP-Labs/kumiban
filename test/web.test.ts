@@ -17,13 +17,14 @@ import type { GoogleOAuth, GoogleProfile } from "../src/server/auth/google.ts";
 import { safeNext } from "../src/server/routes/google.ts";
 import { bootBlock, cfBeacon, landingHtml } from "../src/server/web.ts";
 import { takeBoot, validBoot } from "../src/web/integration/api.ts";
-import { APP_URL, browser, linkToken, setUp } from "./helpers.ts";
+import { APP_URL, FONTS_CSS, browser, linkToken, setUp } from "./helpers.ts";
 
 // a fake build of the web app
 const webDir = fs.mkdtempSync(path.join(os.tmpdir(), "kb-web-"));
 fs.mkdirSync(path.join(webDir, "assets"));
 fs.mkdirSync(path.join(webDir, ".vite"));
-fs.writeFileSync(path.join(webDir, "index.html"), '<!doctype html><meta name="robots" content="noindex">\n<div id="root"></div>');
+fs.writeFileSync(path.join(webDir, "index.html"), '<!doctype html><head><meta name="robots" content="noindex">\n</head><div id="root"></div>');
+fs.writeFileSync(path.join(webDir, "assets/fonts-xyz.css"), FONTS_CSS);
 fs.writeFileSync(path.join(webDir, "assets/app-abc.js"), "console.log(1)");
 fs.writeFileSync(path.join(webDir, ".vite/manifest.json"), JSON.stringify({ "ui/styles/fonts.css": { file: "assets/fonts-xyz.css" } }));
 
@@ -66,6 +67,9 @@ test("landing at / for signed-out visitors; /setup first on a fresh server; /app
   assert.ok(!html.includes("%APP_URL%") && !html.includes("github.com/OGP-Labs/kumiban") && !html.includes("fonts.googleapis.com"));
   assert.match(html, /href="https:\/\/git\.example\/kb"/);
   assert.match(html, /<link rel="stylesheet" href="\/assets\/fonts-xyz\.css">/);
+  assert.match(html, /<link rel="preload" href="\/assets\/inter-latin-800-normal-h800\.woff2" as="font" type="font\/woff2" crossorigin>/); // 1.21.8
+  const shell = await (await h.app.request("/signin")).text(); // the app's page: its first screen's Inter preloaded too
+  assert.ok(shell.indexOf('<link rel="preload" href="/assets/inter-latin-400-normal-h400.woff2"') > 0 && shell.indexOf("Inter Fallback") > 0 && shell.indexOf("Inter Fallback") < shell.indexOf("</head>"));
   assert.match(html, /href="\/privacy"/);
   assert.ok(!html.includes("Get Pro") && !html.includes("kumiban.example")); // billing off (default); see the landing tests below
   r = await h.app.request("/", { headers: { cookie: s.b.cookie } });

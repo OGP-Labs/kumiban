@@ -7,3 +7,9 @@
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/plus-jakarta-sans/600.css";
 @import "@fontsource/plus-jakarta-sans/700.css";
+
+/* Inter's stand-in while it loads (1.21.8): Arial (or a metric twin) scaled to Inter's average letter width and given
+   Inter's ascent, descent and line gap (hhea 1984 / -494 / 0 of 2048 units, divided by the size-adjust), so text painted
+   before Inter arrives takes the same lines and height and doesn't re-wrap when it swaps. Second in every Inter stack. */
+@font-face{font-family:"Inter Fallback";font-style:normal;font-weight:100 500;src:local("Arial"),local("ArialMT"),local("Helvetica"),local("Liberation Sans");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+@font-face{font-family:"Inter Fallback";font-style:normal;font-weight:600 900;src:local("Arial Bold"),local("Arial-BoldMT"),local("Helvetica Bold"),local("Liberation Sans Bold");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}

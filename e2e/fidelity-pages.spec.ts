@@ -196,7 +196,8 @@ test("app: landing, legal, system pages, agent sign-in, emails", async ({ browse
   const anon = await context(browser, undefined, { serviceWorkers: "block" });
   // the landing page's fonts stylesheet, as the real server links it
   const served = await (await anon.request.get(`${BASE}/`)).text();
-  const fonts = /<link rel="stylesheet" href="\/(assets\/[^"]+\.css)">/.exec(served)?.[1] ?? null;
+  const fontsFile = /<link rel="stylesheet" href="\/(assets\/[^"]+\.css)">/.exec(served)?.[1] ?? null;
+  const fonts = fontsFile ? { file: fontsFile, css: await (await anon.request.get(`${BASE}/${fontsFile}`)).text() } : null;
   const env = (o: { contactEmail?: string; sourceUrl?: string; billing?: boolean }) => ({ appUrl: BASE, sourceUrl: o.sourceUrl ?? "https://github.com/OGP-Labs/kumiban", sourceUrlSet: !!o.sourceUrl, contactEmail: o.contactEmail ?? "", billingEnabled: !!o.billing }) as unknown as Parameters<typeof landingHtml>[0];
   // landing variants: the e2e server as it runs (billing off, no CONTACT_EMAIL, no SOURCE_URL), then the same rewrite
   // (src/server/web.ts landingHtml) with CONTACT_EMAIL and SOURCE_URL set, served at / with its real CSP
