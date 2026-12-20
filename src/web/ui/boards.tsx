@@ -167,12 +167,14 @@ function SidebarBoard({ b, i }: { b: BoardRef; i: number }) {
 // Home: board tiles (name, star, lock if private; SPEC §7 Home)
 interface TileStats { cards: number; updatedAt: string | null; avatars: { type: "user" | "agent"; name: string; initials: string; avatarColor?: string | null; picture?: string | null }[]; working: string[]; waiting: number; waitingNew?: number }
 // every tile has the same footer so boards never look empty: "Updated X ago" (or "No cards yet") and up to 4 avatars;
-// a green-dot line when agents work there now; "N waiting on you" above it (SPEC §7 Home)
+// a green-dot line when agents work there now (an empty line keeps its height otherwise, so every tile is the same
+// height; 1.22.3); "N waiting on you" above it (SPEC §7 Home)
 function TileFoot({ t }: { t: TileStats | undefined }) {
   if (!t) return null;
   const n = t.working.length;
   return <span className="tfoot">
-    {n > 0 && <span className="small twork"><i className="wdot" aria-hidden="true" />{n === 1 ? `${t.working[0]} is working here` : `${n} agents working here`}</span>}
+    {n > 0 ? <span className="small twork"><i className="wdot" aria-hidden="true" />{n === 1 ? `${t.working[0]} is working here` : `${n} agents working here`}</span>
+      : <span className="small twork tidle" aria-hidden="true">{"\u00a0"}</span>}
     <span className="row tline"><span className="small muted grow ell">{t.cards === 0 ? "No cards yet" : t.updatedAt ? `Updated ${ago(t.updatedAt)}` : "No activity yet"}</span>
       {t.avatars.length > 0 && <span className="tavs" role="img" aria-label={t.avatars.map((a) => a.name).join(", ")}>{t.avatars.map((a, i) => <Avatar key={i} agent={a.type === "agent"} u={{ initials: a.initials, avatarColor: a.avatarColor ?? "var(--agent-bg)", name: a.name, picture: a.picture ?? null }} size={22} />)}</span>}</span>
   </span>;
@@ -304,11 +306,12 @@ export function BoardTiles() {
   const stats = loaded?.stats ?? {};
   if (!boards) return failed ? <LoadError kind="rows" onRetry={() => void reload()} /> : null;
   const starred = boards.filter((b) => b.starred);
-  const tiles = (l: BoardRef[]) => <div className="bgrid">{l.map((b, i) => <BoardTile key={b.id} b={b} stats={stats[b.id]} i={i} />)}</div>;
+  // Create board is the All boards grid's last cell, at tile height (1.22.3; the prototype puts it in a row of its own)
+  const tiles = (l: BoardRef[], create?: boolean) => <div className="bgrid">{l.map((b, i) => <BoardTile key={b.id} b={b} stats={stats[b.id]} i={i} />)}
+    {create && <button type="button" className="btile new" onClick={() => setNewOpen(true)}><Icon n="plus" size={15} />Create board</button>}</div>;
   return (<>
     {starred.length > 0 && <section className="stack" aria-labelledby="st-h"><h2 id="st-h" className="hsec">Starred boards</h2>{tiles(starred)}</section>}
-    <section className="stack" aria-labelledby="ab-h"><h2 id="ab-h" className="hsec">All boards · {boards.length}</h2>{tiles(boards)}
-      {ws.role !== "guest" && <div className="bgrid bnew"><button type="button" className="btile new" onClick={() => setNewOpen(true)}><Icon n="plus" size={15} />Create board</button></div>}
+    <section className="stack" aria-labelledby="ab-h"><h2 id="ab-h" className="hsec">All boards · {boards.length}</h2>{tiles(boards, ws.role !== "guest")}
       {ws.role === "guest" && boards.length === 0 && <div className="empty">You haven't been added to any boards in this workspace yet.</div>}
     </section>
   </>);

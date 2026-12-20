@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const server = process.env.KUMIBAN_SERVER || `http://localhost:${process.env.PORT || 3000}`;
-const landingFiles = "^/(favicon\\.ico|favicon\\.svg|apple-touch-icon\\.png|og-image\\.png|product-board\\.webp|robots\\.txt|sitemap\\.xml|site\\.webmanifest|offline|sw\\.js|icons/.*)?$";
+const landingFiles = "^/(favicon\\.ico|favicon\\.svg|apple-touch-icon\\.png|og-image\\.png|product-board\\.webp|robots\\.txt|sitemap\\.xml|site\\.webmanifest|offline|sw\\.js|icons/.*|splash/.*)?$";
 
 export default defineConfig({
   root: `${root}src/web`,
