@@ -8,6 +8,11 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.2 — 2026-12-20
+
+- `Agents/MCP` A session is no longer woken for another session's message when its connection to Kumiban reconnects. Kumiban replays the alerts a reconnecting stream missed, and an alert meant for a session that had since ended went to every open session of the agent, including one on another board or one that never said hello. Replayed chat, answers, comments and mentions now wake a session only when its own inbox has them, as live alerts already did (1.21.3). (`src/server/agents/mcp.ts`; SPEC §6.3 "Real-time delivery", unchanged)
+- `Agents/MCP` A session's first `read_messages` (no `since`) lists proposal outcomes and decision updates from the last 3 days only, not the agent's whole history. Chat, decision comments and decisions waiting on the agent still come in full. (`src/server/agents/decisions.ts`)
+
 ## 1.22.1 — 2026-12-20
 
 - `Agents/MCP` Every MCP tool now has a title and behaviour hints in `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), which connector directories require before listing a server. The `get_`, `list_` and `read_` tools are read-only; tools that delete, archive or overwrite are destructive; only `upload_file` reaches outside Kumiban. Nothing the tools do changes. (`src/server/agents/core.ts` `TOOL_META`, `src/server/agents/mcp.ts`; SPEC §6.2)

@@ -168,6 +168,10 @@ test("Create board: the owner creates it, the repo is linked, the agent's scope 
   assert.equal(msgs.find((x) => x.proposal)!.proposal!.status, "created");
   const rm = await w.m.call("read_messages", {});
   assert.equal(rm.out.board_proposals?.[0]?.answer, "created");
+  // 1.22.2: a first read (no since) four days later no longer lists it; an explicit since still does
+  w.h.clock.advance(4 * 86_400_000);
+  assert.equal((await w.m.call("read_messages", {})).out.board_proposals, undefined);
+  assert.equal((await w.m.call("read_messages", { since: 1 })).out.board_proposals?.[0]?.answer, "created");
   // answered once
   assert.equal((await w.owner.post(`/api/proposals/${id}/create`, {})).status, 409);
   assert.equal((await w.owner.post(`/api/proposals/${id}/decline`, {})).status, 409);
