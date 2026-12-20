@@ -75,7 +75,8 @@
 .gsrow.ok .gsck{background:var(--ok-dot);border-color:var(--ok-dot)}
 .gschev{display:inline-grid;color:var(--mut);transform:rotate(-90deg)}
 /* board tiles (prototype .bgrid/.btile/.bd/.tfoot; no colour band) */
-.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--s-lg)}.bgrid.bnew{margin-top:calc(-1 * var(--s-2xs))}
+/* 1.22.3: every row is as tall as the tallest tile, and Create board is the last cell of All boards (the prototype grows each tile with its content and puts Create board in a row of its own) */
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:1fr;gap:var(--s-lg)}
 .btile{position:relative;display:flex;flex-direction:column;padding:0;font-weight:400;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh1);color:var(--ink);text-align:left;text-decoration:none;cursor:pointer;transition:box-shadow .2s var(--ease),transform .2s var(--ease),border-color .2s;animation:fadeUp .32s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
 .btile:hover{text-decoration:none}@media (hover:hover){.btile:hover{box-shadow:var(--shc2);border-color:transparent;transform:translateY(-2px)}}
 .btile .bd{flex:1;display:flex;flex-direction:column;gap:var(--s-xs);padding:14px var(--s-xl)}
@@ -109,7 +110,7 @@
 @media (hover:none){.tmore,.smore{opacity:1}.tstar,.sboards .staron{opacity:0}}
 .tfoot{margin-top:auto;padding-top:var(--s-sm);display:flex;flex-direction:column;gap:var(--s-sm);font-weight:400}
 .tline{gap:var(--s-sm);min-height:22px}
-.twork{display:flex;align-items:center;gap:var(--s-xs);color:var(--ok-ink)}.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--work);flex:none}
+.twork{display:flex;align-items:center;gap:var(--s-xs);color:var(--ok-ink)}.twork.tidle{visibility:hidden}.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--work);flex:none}
 .tavs{display:inline-flex}.tavs>*{margin-left:-5px;box-shadow:0 0 0 2px var(--panel)}.tavs>:first-child{margin-left:0}
 .badge2{display:inline-flex;align-items:center;gap:var(--s-2xs);height:22px;white-space:nowrap}
 .badge2.b-dec{background:var(--dec-bg);color:var(--sub);border-radius:var(--r-chip);padding:0 var(--s-xs);font-weight:500}.badge2.b-dec svg{color:var(--dec-ic)}
