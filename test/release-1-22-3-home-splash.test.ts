@@ -42,7 +42,8 @@ test("splash: the manifest's background_color is the light first-paint backgroun
 
 test("splash: one startup image per device size and theme, each linked with an exact media query and present at its size", async () => {
   assert.equal(SPLASH_FILES.length, SPLASH_DEVICES.length * 2);
-  assert.ok(SPLASH_FILES.length >= 8 && SPLASH_FILES.length <= 12, "a modest set");
+  assert.ok(SPLASH_FILES.length >= 8 && SPLASH_FILES.length <= 48, "current iPhones and iPads, portrait");
+  assert.ok(splashLinks().startsWith('<meta name="apple-mobile-web-app-capable" content="yes">\n'), "iOS ignores startup images without the web-app tag");
   const html = read("src/web/index.html");
   const links = [...html.matchAll(/<link rel="apple-touch-startup-image" href="\/([^"]+)" media="([^"]+)">/g)];
   assert.equal(links.length, SPLASH_FILES.length);
