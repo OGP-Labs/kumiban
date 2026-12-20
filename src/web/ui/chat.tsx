@@ -264,10 +264,11 @@ const idKind = (t: string): IdKind => (t === "card" ? "card" : t === "board" ? "
 // 1.22.0 (SPEC §11m.9): a chat loaded in this session reopens with its messages at once and refreshes quietly
 const convCache = new Map<string, Conv>();
 function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; onClose: () => void }) {
-  const keepDays = useSession().config.chatKeepDays;
+  const sess0 = useSession(), keepDays = sess0.config.chatKeepDays;
   const toast = useToast();
   const chat = useChat();
-  const cacheKey = `${ws.id}:${agentId}:${sessionId ?? ""}`;
+  // keyed by the signed-in person too: sign-out is an in-app navigation, so the next person in this tab never sees these
+  const cacheKey = `${sess0.me?.user.id ?? ""}:${ws.id}:${agentId}:${sessionId ?? ""}`;
   const [convRaw, setConv] = useState<Conv | null>(() => convCache.get(cacheKey) ?? null);
   useEffect(() => { if (convRaw) convCache.set(cacheKey, { ...convRaw, messages: convRaw.messages.filter((m) => !m.pending) }); }, [convRaw, cacheKey]);
   // 1.6.0: the session statuses (header, To row, session line) worked out again on a tick from the raw times
