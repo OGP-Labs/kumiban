@@ -8,6 +8,17 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.5 — 2026-12-20
+
+- `Code` The Claude Code plugin tells the user when its wakes aren't reaching the session. Without channels, the plugin's monitor prints each wake and Claude Code turns the line into a notification; a Claude Code version without plugin monitors, or one that runs the watcher as a background shell, keeps the lines in a log and the session is never woken. Claude Code gives no signal that tells the two apart, so the bridge watches tool calls: when 2 wakes in a row get no tool call within 5 minutes each, it writes one line to the MCP log and leaves a note that the plugin's new UserPromptSubmit hook (`kumiban.ts prompt-check`) shows once, the next time the user types: push isn't reaching this session; update Claude Code and restart it. Not in `claude -p`, which runs no monitors, and not with channels. (`bridge/lib/delivery.ts` new, `bridge/lib/proxy.ts` `onToolCall`, `bridge/lib/handoff.ts` `printMode`, `bridge/kumiban.ts`; no change to tool replies or the MCP API)
+- `Agents/MCP` `API` A read-only inbox peek: `GET /api/v1/inbox?peek=1&repo=…` says what is new without taking anything. It returns no message text, claims no chat message, picks up no decision, and writes no `handled_by` and no receipt, so the agent's own `read_messages` still returns every item. It is the same subset as a tool result's `inbox`. With `repo` it reads as the agent's newest open session for that repository, with that session's board rules, and returns nothing when there is no such session; without `repo`, it reads as a client without sessions. `GET /inbox` without `peek` is unchanged. (`src/server/agents/decisions.ts` `peekInbox`, `src/server/agents/rest.ts`; SPEC §6.3 "Peek")
+- `Code` `kumiban.ts inbox --brief` in the bridge: one line from the peek, such as "Kumiban: 2 new: a chat message (from Ana), an answer to your question (D-12). Call read_messages." It prints nothing and exits 0 when nothing is new. `--as` sets each client's hook shape (`text`, `codex-stop`, `cursor-session-start`, `cursor-stop`, `gemini`). A Stop hook that already continued the turn stays quiet. The token comes from `KUMIBAN_TOKEN`, else `~/.config/kumiban/token` (0600 only). (`bridge/lib/inbox.ts` new, `bridge/kumiban.ts`)
+- `Docs` Paste-ready hooks for Codex (`UserPromptSubmit`, `Stop`), Cursor (`sessionStart`, `stop`) and Gemini CLI (`BeforeAgent`) in `docs/connect-your-agent.md` "Hooks for Codex, Cursor and Gemini CLI". The listen prompt is kept only for while the agent is idle. `bridge/README.md` lists the command.
+- `Code` Plugin version 1.7.0 (`bridge/.claude-plugin/plugin.json`, `bridge/package.json`): the new hook needs installed plugins to update.
+- `Docs` The minimum Claude Code version for the plugin's monitor, and what the push message means, in `bridge/README.md` and `docs/connect-your-agent.md`.
+- `Docs` DECISIONS.md: no Claude Code mod is needed while the plugin's monitor wakes sessions; how a wake counts as not delivered.
+- `Code` Version 1.22.5 (`package.json`, `package-lock.json`). Tests: `test/release-1-22-5-push-check.test.ts`, `test/release-1-22-5-inbox-peek.test.ts`, `test/release-1-22-5-inbox-brief.test.ts`.
+
 ## 1.22.4 — 2026-12-20
 
 Design parity fixes: the app's screens against the prototype, re-checked row by row after the Build 16 port. Rows already fixed, rows the Build 16 prototype redrew and design gaps are not built.

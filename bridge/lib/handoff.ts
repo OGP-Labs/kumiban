@@ -67,6 +67,11 @@ export function pushMode(env: NodeJS.ProcessEnv, parentArgs: string | null): Pus
   return "monitor";
 }
 
+// 1.22.5: `claude -p` / `--print` runs no monitors, so a wake there is never expected to wake anything
+export function printMode(parentArgs: string | null): boolean {
+  return !!parentArgs && parentArgs.split(/\s+/).some((w) => w === "-p" || w === "--print");
+}
+
 function ensureRunDir(configDir: string) {
   const dir = runDir(configDir);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

@@ -1,7 +1,7 @@
 {
   "name": "kumiban",
   "displayName": "Kumiban",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Kumiban for Claude Code: the Kumiban MCP tools, plus a wake when someone answers, comments or messages your agent.",
   "author": { "name": "Kumiban contributors" },
   "homepage": "https://kumiban.com",
@@ -26,6 +26,9 @@
   "hooks": {
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/kumiban.ts\" session-start" } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/kumiban.ts\" prompt-check" } ] }
     ]
   },
   "channels": [

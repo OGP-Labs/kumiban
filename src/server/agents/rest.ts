@@ -9,7 +9,7 @@ import { idemLookup, idemStore } from "./idempotency.ts";
 import type { Ag } from "./core.ts";
 import { AgentError, addComment, agentForToken, boardsFor, createCard, getCard, hello, listCards, listMyCards, normRepo, openSession, parseInput, setWorking, sha256, touch, updateCard, uploadFile } from "./core.ts";
 import { clientLabel } from "./oauth.ts";
-import { askPerson, getDecision, readMessages, sendMessage, updateDecision } from "./decisions.ts";
+import { askPerson, getDecision, peekInbox, readMessages, sendMessage, updateDecision } from "./decisions.ts";
 import { bearer } from "./mcp.ts";
 import { proposeBoard, proposalFor, proposalWait } from "../proposals.ts";
 import { getMemory, listMemories, proposeMemory } from "../memory.ts";
@@ -90,7 +90,8 @@ export function restRoutes(d: Deps) {
   app.get("/memory/:id", async (c) => c.json(await getMemory(c.get("ag"), parseInput("get_memory", { memory_id: c.req.param("id") }))));
   app.post("/memory-proposals", async (c) => c.json(await proposeMemory(c.get("ag"), await input(c, "propose_memory")), 201));
   // the inbox (read_messages); GET /inbox is the same, for agents woken by their callback URL (v1.3.0)
-  const inbox = async (c: Context<V>) => c.json(await readMessages(c.get("ag"), parseInput("read_messages", { since: c.req.query("since") || undefined, cards_since: c.req.query("cards_since") || undefined, wait: Math.min(Number(c.req.query("wait") ?? 0) || 0, 50) })));
+  // 1.22.5: ?peek=1 reads what is new without taking anything (peekInbox; SPEC §6.3 "Peek")
+  const inbox = async (c: Context<V>) => c.req.query("peek") === "1" ? c.json(await peekInbox(c.get("ag"), { repo: (c.req.query("repo") ?? "").slice(0, 300) || null })) : c.json(await readMessages(c.get("ag"), parseInput("read_messages", { since: c.req.query("since") || undefined, cards_since: c.req.query("cards_since") || undefined, wait: Math.min(Number(c.req.query("wait") ?? 0) || 0, 50) })));
   app.get("/messages", inbox);
   app.get("/inbox", inbox);
   app.post("/messages", async (c) => c.json(await sendMessage(c.get("ag"), await input(c, "send_message")), 201));
