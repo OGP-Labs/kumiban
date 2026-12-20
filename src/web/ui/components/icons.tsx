@@ -123,7 +123,7 @@ export function Icon({ n, size = 18 }: { n: keyof typeof P; size?: number }) {
 
 // The prototype's icon sizes for the board, the card face and the card detail (fidelity pass): each icon gets
 // the prototype's per-icon size (its `sv(..., size)`), 15 px unless it says otherwise.
-const SIZE = { x: 15, plus: 15, chat: 15, clip: 15, trash: 15, chev: 12, star: 14, filter: 15, copy: 15, lock: 13, clock: 15, users: 15, tagi: 15, list: 15, chk13: 13, archive: 15, activity: 15, share: 15, back: 15, flag: 15, edit: 15, sort: 15, cols: 15, decision: 15, board: 15, card: 15, open: 15, link: 15, github: 16, download: 15, fH: 15, fBold: 15, fItal: 15, fStrike: 15, fUl: 15, fOl: 15, fTask: 15, fLink: 15, fQuote: 15, fHr: 15, dots: 15, lines: 13, arrow: 15, code: 15, memory: 15 } as const;
+const SIZE = { x: 15, plus: 15, chat: 15, clip: 15, trash: 15, chev: 12, star: 14, filter: 15, copy: 15, lock: 13, clock: 15, users: 15, tagi: 15, list: 15, chk13: 13, archive: 15, activity: 15, share: 15, back: 15, flag: 15, edit: 15, sort: 15, cols: 15, decision: 15, board: 15, card: 15, open: 15, link: 15, github: 16, download: 15, fH: 15, fBold: 15, fItal: 15, fStrike: 15, fUl: 15, fOl: 15, fTask: 15, fLink: 15, fQuote: 15, fHr: 15, dots: 15, lines: 13, arrow: 15, code: 15, memory: 15, hash: 15 } as const;
 export type PName = keyof typeof SIZE;
 export function PI({ n, size }: { n: PName; size?: number }) {
   return <Icon n={n} size={size ?? SIZE[n]} />;

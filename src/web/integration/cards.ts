@@ -6,6 +6,8 @@ import type { UploadOptions } from "./api.ts";
 
 export const addCardLink = <T = unknown>(card: string | number, b?: unknown) => post<T>(`/cards/${card}/links`, b);
 export const addCardPerson = <T = unknown>(card: string | number, person: string | number) => put<T>(`/cards/${card}/people/${person}`);
+// 1.22.0: Convert to card (checklist item ⋯): a new card from the item; the item's text becomes its id and title
+export const convertChecklistItem = <T = unknown>(item: string | number, b: { title: string; listId: string; ownerId: string | null; dueDate: string | null }) => post<T>(`/checklist-items/${item}/convert`, b);
 export const copyCard = <T = unknown>(card: string | number) => post<T>(`/cards/${card}/copy`);
 export const createChecklist = <T = unknown>(card: string | number, b?: unknown) => post<T>(`/cards/${card}/checklists`, b);
 export const createChecklistItem = <T = unknown>(checklist: string | number, b?: unknown) => post<T>(`/checklists/${checklist}/items`, b);

@@ -37,7 +37,7 @@ md.core.ruler.after("text_join", "card_refs", (state) => {
         const txt = new state.Token("text", "", 0);
         if (typeof p === "string") { txt.content = p; out.push(txt); continue; }
         const open = new state.Token("link_open", "a", 1);
-        open.attrs = [["href", p.href], ["data-ref", p.ref]];
+        open.attrs = [["href", p.href], ["class", "cref"], ["data-ref", p.ref]]; // card-peek.tsx adds its state and preview
         open.meta = { ref: true };
         txt.content = p.ref;
         out.push(open, txt, new state.Token("link_close", "a", -1));

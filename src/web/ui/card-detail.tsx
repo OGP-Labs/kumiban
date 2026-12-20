@@ -24,6 +24,7 @@ import { ApiErr, errMsg } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
 import { Avatar } from "./components/avatars.tsx";
 import { useMenuKeys } from "./components/menus.tsx";
+import { Select } from "./components/inputs.tsx";
 import { useToast } from "./components/toasts.tsx";
 import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { firstName, mentionSub, peopleCopy, pickerRows } from "./lib/card-people.ts";
@@ -52,12 +53,15 @@ import { loadCardDecisions } from "../integration/decisions.ts";
 import { decisionHref } from "../integration/paths.ts";
 import { Link } from "react-router";
 import { MarkdownText, RefText, useLinkChips, useRefClick, useRefLinks } from "./links.tsx";
+import { CardMissing } from "./card-peek.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 import { FtMini, FtTile } from "./components/files.tsx";
 import { can } from "../../shared/access.ts";
-import { addCardPerson, copyCard, createChecklist, createChecklistItem, createComment, deleteAttachment, destroyCard, deleteChecklist, deleteChecklistItem, deleteComment, loadCard, loadFileUrl, loadInlineFileUrl, loadMoveTargets, removeCardPerson, restoreAttachment, restoreDeletedCard, restoreChecklist, restoreChecklistItem, restoreComment, updateCard, updateChecklist, updateChecklistItem, updateComment, uploadCardFile } from "../integration/cards.ts";
+import { addCardPerson, convertChecklistItem, copyCard, createChecklist, createChecklistItem, createComment, deleteAttachment, destroyCard, deleteChecklist, deleteChecklistItem, deleteComment, loadCard, loadFileUrl, loadInlineFileUrl, loadMoveTargets, removeCardPerson, restoreAttachment, restoreDeletedCard, restoreChecklist, restoreChecklistItem, restoreComment, updateCard, updateChecklist, updateChecklistItem, updateComment, uploadCardFile } from "../integration/cards.ts";
 import { calendarDate, dateTime } from "../../shared/dates.ts";
 
+// the prototype's COPY_IC (card id button), 13 px
+const CopyIc = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>;
 const PRIORITY: Record<Priority, string> = { none: "None", low: "Low", high: "High", urgent: "Urgent" };
 // prototype priChip: Urgent red, High and Low neutral
 const PriChip = ({ p }: { p: Priority }) => <span className={`chip ${p === "urgent" ? "c-bad" : "c-n"}`}>{PRIORITY[p]}</span>;
@@ -134,7 +138,8 @@ export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRest
   const onPaste = (e: ReactClipboardEvent) => { if (e.clipboardData.files.length) { e.preventDefault(); void upload([...e.clipboardData.files]); } };
 
   const ro = !!data.board.readOnly; // 1.21.0: a card on a read-only board (Free, over the board limit): readable, nothing to edit
-  if (missing) return <Dialog open onClose={onClose} title="Card not found" className="sheet"><div className="dlgb"><p style={{ margin: 0 }}>This card was deleted, moved to a board you can't see, or never existed.</p></div></Dialog>;
+  // 1.22.0 (SPEC §11m item 10): one wording for deleted, not visible and mistyped
+  if (missing) return <CardMissing cardRef={data.cards.find((c) => c.id === cardId)?.ref ?? (/^[A-Za-z0-9]{1,5}-\d{1,9}$/.test(cardId) ? cardId.toUpperCase() : "This card")} onClose={onClose} />;
   return (
     <Dialog open onClose={onClose} label={d ? `${d.card.ref} ${d.card.title}` : "Card"} className={`lg carddlg${ro ? " cardro" : ""}`}>
       {phase !== "done" ? <Skeleton kind="card" phase={phase} /> : !d ? <LoadError kind="card" onRetry={() => { setFailed(false); void load(); }} /> : (
@@ -273,9 +278,14 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored, onCopied 
     // to the end of that list: shown at once; the server picks the key (setCard applies it)
     void setCard({ listId, position: provisionalKey(there.at(-1)?.position ?? null, null) }, { listId });
   };
-  const copyLink = async () => {
+  const copyLink = async (done?: string) => {
     setPop(null);
-    try { await navigator.clipboard.writeText(absHref(cardHref(k.ref))); toast(linkCopied(cardHref(k.ref))); } catch { toast("Couldn't copy the link."); }
+    try { await navigator.clipboard.writeText(absHref(cardHref(k.ref))); toast(done ?? linkCopied(cardHref(k.ref))); } catch { toast("Couldn't copy the link."); }
+  };
+  // ⋯ › Copy ID (1.22.0): the id alone
+  const copyId = async () => {
+    setPop(null);
+    try { await navigator.clipboard.writeText(k.ref); toast(`${k.ref} copied`); } catch { toast("Couldn't copy the id."); }
   };
   // archive and delete close the card; Undo (7 s) puts it back on the board
   const gone = async (call: () => Promise<unknown>, undo: () => Promise<unknown>, msg: string, fail: string) => {
@@ -327,9 +337,10 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored, onCopied 
         )}
         {pop === "moveb-l" && <MoveBoardPop card={k} side="left" onClose={() => setPop(null)} onMoved={moved} />}
       </div>
+      {/* 1.22.0 (SPEC §11m item 3, prototype .cidbtn): the id as a quiet copy-link button */}
+      <button type="button" className="cidbtn" aria-label={`Copy link to ${k.ref}`} title="Copy link" onClick={() => void copyLink(`Link to ${k.ref} copied`)}><span className="mono">{k.ref}</span><CopyIc /></button>
       {(d.formerly?.length ?? 0) > 0 && <span className="formerly" title={`Links to ${d.formerly!.at(-1)} still open this card`}><span className="mono">{k.ref}</span> · formerly <span className="mono">{d.formerly!.at(-1)}</span></span>}
       {k.archivedAt && <span className="chip c-n">Archived</span>}
-      <span className="sr">{k.ref}</span>
       <span className="end" />
       <div ref={mMore.box} className="rel" onKeyDown={(e) => { mMore.onKeyDown(e); escPop(e); }}>
         <button ref={mMore.btn} type="button" className="btn ghost icon" aria-label="Card actions" aria-haspopup="menu" aria-expanded={pop === "more"} onClick={() => setPop(pop === "more" ? null : "more")}><PI n="dots" /></button>
@@ -339,6 +350,7 @@ function Header({ d, data, setCard, setD, onClose, onGone, onRestored, onCopied 
             {it("chat", "Chat with an agent about this", chatAbout)}
             {!ro && it("copy", "Copy card", () => void copy())}
             {it("link", "Copy link", () => void copyLink())}
+            {it("hash", "Copy ID", () => void copyId())}
             {!ro && <>{!guest && it("arrow", "Move to another board…", () => setPop("moveb-r"))}
             {k.archivedAt ? it("archive", "Restore", () => void restore(), "", "C") : it("archive", "Archive", () => void archive(), "", "C")}
             <div className="sep" />
@@ -508,7 +520,7 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
     <Description card={k} onSave={(v) => setCard({ description: v })} />
     <Attachments d={d} setD={setD} reload={reload} uploading={uploading} onAdd={() => pick.current?.click()} />
     <CardLinks cardId={k.id} ro={ro} links={d.links ?? []} adding={linking} setAdding={setLinking} onChange={(f) => setD((x) => x && { ...x, links: f(x.links ?? []) })} />
-    <Checklists d={d} change={change} reload={reload} setD={setD} addFor={addItemFor} />
+    <Checklists d={d} data={data} change={change} reload={reload} setD={setD} addFor={addItemFor} reloadBoard={reloadBoard} />
   </>);
 }
 
@@ -734,8 +746,9 @@ export function Viewer({ files, at, setAt, link }: { files: ViewFile[]; at: numb
 
 /* ---------- checklists: drag within and between, Alt+↑/↓, hide checked, undo ---------- */
 const I = (id: string) => `i:${id}`, CL = (id: string) => `cl:${id}`;
-function Checklists({ d, change, reload, setD, addFor }: { d: Detail; change: Change; reload: () => Promise<void>; setD: SetD; addFor: string | null }) {
+function Checklists({ d, data, change, reload, setD, addFor, reloadBoard }: { d: Detail; data: BoardData; change: Change; reload: () => Promise<void>; setD: SetD; addFor: string | null; reloadBoard: () => void }) {
   const toast = useToast();
+  const [conv, setConv] = useState<ChecklistItem | null>(null); // Convert to card (1.22.0)
   const sensors = useDragSensors(5, sortableKeyboardCoordinates);
   const lists = [...d.checklists].sort(byPos);
   const itemsOf = (l: Checklist) => [...l.items].sort(byPos);
@@ -800,7 +813,8 @@ function Checklists({ d, change, reload, setD, addFor }: { d: Detail; change: Ch
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={cancel}
       accessibility={{ screenReaderInstructions: { draggable: "To move a checklist item, press Space, use the arrow keys, then Space to drop. Alt+Up and Alt+Down also move it." } }}>
-      {lists.map((l) => <ChecklistBox key={l.id} l={l} items={itemsOf(l)} adding0={addFor === l.id} change={change} reload={reload} setD={setD} toast={toast} keyMove={keyMove} />)}
+      {lists.map((l) => <ChecklistBox key={l.id} l={l} items={itemsOf(l)} adding0={addFor === l.id} change={change} reload={reload} setD={setD} toast={toast} keyMove={keyMove} onConvert={setConv} />)}
+      {conv && <ConvertDialog d={d} data={data} item={conv} onClose={() => setConv(null)} reload={reload} reloadBoard={reloadBoard} />}
       <DragOverlay dropAnimation={ITEM_LAND}>
         {activeItem ? <div className={`ci dragghost${activeItem.done ? " done" : ""}`} aria-hidden="true"><span className={`cbx${activeItem.done ? " on" : ""}`}><Chk w={3.4} /></span><span className="itxt">{activeItem.text}</span></div> : null}
       </DragOverlay>
@@ -808,7 +822,7 @@ function Checklists({ d, change, reload, setD, addFor }: { d: Detail; change: Ch
   );
 }
 
-function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove }: { l: Checklist; items: ChecklistItem[]; adding0: boolean; change: Change; reload: () => Promise<void>; setD: SetD; toast: ReturnType<typeof useToast>; keyMove: (i: ChecklistItem, dir: -1 | 1) => void }) {
+function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove, onConvert }: { l: Checklist; items: ChecklistItem[]; adding0: boolean; change: Change; reload: () => Promise<void>; setD: SetD; toast: ReturnType<typeof useToast>; keyMove: (i: ChecklistItem, dir: -1 | 1) => void; onConvert: (i: ChecklistItem) => void }) {
   const ro = useContext(RO);
   const drop = useDroppable({ id: CL(l.id) });
   const [adding, setAdding] = useState(adding0);
@@ -844,7 +858,7 @@ function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove 
       <div className="prog" role="progressbar" aria-label={`${l.title} progress`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span className="n">{pct}%</span><span className={`bar${items.length && done === items.length ? " full" : ""}`}><i style={{ width: `${pct}%` }} /></span></div>
       <ul ref={drop.setNodeRef} className="items">
         <SortableContext items={shown.map((i) => I(i.id))} strategy={verticalListSortingStrategy}>
-          {shown.map((i) => <Item key={i.id} i={i} change={change} reload={reload} setD={setD} toast={toast} keyMove={keyMove} />)}
+          {shown.map((i) => <Item key={i.id} i={i} at={items.indexOf(i)} count={items.length} change={change} reload={reload} setD={setD} toast={toast} keyMove={keyMove} onConvert={onConvert} />)}
         </SortableContext>
       </ul>
       {l.hideChecked && items.length > 0 && done === items.length && <div className="ckall">Everything in this checklist is complete!</div>}
@@ -859,8 +873,12 @@ function ChecklistBox({ l, items, adding0, change, reload, setD, toast, keyMove 
   );
 }
 
-function Item({ i, change, reload, setD, toast, keyMove }: { i: ChecklistItem; change: Change; reload: () => Promise<void>; setD: SetD; toast: ReturnType<typeof useToast>; keyMove: (i: ChecklistItem, dir: -1 | 1) => void }) {
+function Item({ i, at, count, change, reload, setD, toast, keyMove, onConvert }: { i: ChecklistItem; at: number; count: number; change: Change; reload: () => Promise<void>; setD: SetD; toast: ReturnType<typeof useToast>; keyMove: (i: ChecklistItem, dir: -1 | 1) => void; onConvert: (i: ChecklistItem) => void }) {
   const ro = useContext(RO);
+  // 1.22.0 (SPEC §11m item 4, prototype ciMenu): the item's ⋯ menu replaces its ×
+  const [menu, setMenu] = useState(false);
+  const m = useMenuKeys(menu, () => setMenu(false), ".pop .mi");
+  const pick = (run: () => void) => () => { setMenu(false); run(); };
   const s = useSortable({ id: I(i.id), disabled: ro });
   const [edit, setEdit] = useState(false);
   const [bump, setBump] = useState(false); // checking it bounces the box (prototype .cbx.bump)
@@ -886,8 +904,52 @@ function Item({ i, change, reload, setD, toast, keyMove }: { i: ChecklistItem; c
           : hasRefs(splitRefs(i.text, refs)) ? <span className="itxt" tabIndex={0} title="Click to edit, drag to move" onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) setEdit(true); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); setEdit(true); } }}><RefText text={i.text} refs={refs} /></span>
           : <button type="button" className="itxt" title="Click to edit, drag to move" onClick={() => setEdit(true)}>{i.text}</button>}
       {i.blockedByDecisionId && !i.done && <span onPointerDown={(e) => e.stopPropagation()}><IdLink kind="decision" id={i.blockedByDecisionId} className="chip c-dec"><PI n="decision" />Waiting on decision</IdLink></span>}
-      {!ro && <button type="button" className="x" aria-label="Delete item" onPointerDown={(e) => e.stopPropagation()} onClick={() => void remove()}><PI n="x" /></button>}
+      {!ro && <div ref={m.box} className="rel ciact" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); m.onKeyDown(e); if (e.key === "Escape" && menu) { e.preventDefault(); setMenu(false); } }}>
+        <button ref={m.btn} type="button" className="btn icon ghost sm cimore" aria-label="Item actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><PI n="dots" /></button>
+        {menu && <div className="pop menu ciMenu" role="menu" aria-label="Item actions">
+          <button type="button" role="menuitem" className="mi" onClick={pick(() => setEdit(true))}>Edit</button>
+          <button type="button" role="menuitem" className="mi" onClick={pick(() => onConvert(i))}>Convert to card…</button>
+          <div className="sep" />
+          <button type="button" role="menuitem" className="mi" disabled={at <= 0} onClick={pick(() => keyMove(i, -1))}>Move up</button>
+          <button type="button" role="menuitem" className="mi" disabled={at >= count - 1} onClick={pick(() => keyMove(i, 1))}>Move down</button>
+          <div className="sep" />
+          <button type="button" role="menuitem" className="mi danger" onClick={pick(() => void remove())}>Delete</button>
+        </div>}
+      </div>}
     </li>
+  );
+}
+
+// Convert to card (1.22.0, SPEC §11m item 4; prototype P10M.convItem): Title (the item's text), List (this card's list),
+// Owner (no owner, or a person who can see the board), Due date. The server makes the card at the bottom of that list and
+// puts its id and title in the item; Undo deletes the card and puts the item's text back.
+function ConvertDialog({ d, data, item, onClose, reload, reloadBoard }: { d: Detail; data: BoardData; item: ChecklistItem; onClose: () => void; reload: () => Promise<void>; reloadBoard: () => void }) {
+  const toast = useToast();
+  const lists = [...data.lists].sort(byPos);
+  const [f, setF] = useState({ title: item.text, listId: d.card.listId, ownerId: "", dueDate: "" });
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    const title = f.title.trim() || item.text;
+    setBusy(true);
+    try {
+      const r = await convertChecklistItem<{ card: Card; item: ChecklistItem }>(item.id, { title, listId: f.listId, ownerId: f.ownerId || null, dueDate: f.dueDate || null });
+      onClose(); void reload(); reloadBoard();
+      toast(`Made ${r.card.ref} from the item.`, { label: "Undo", run: () => void destroyCard(r.card.id).then(() => updateChecklistItem(item.id, { text: item.text })).then(() => { void reload(); reloadBoard(); }, () => toast("Couldn't undo.")) });
+    } catch (e) { toast(errMsg(e, "Couldn't convert the item.")); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onClose={onClose} title="Convert to card" className="narrow">
+      <form className="stack" style={{ padding: "var(--s-xl) var(--s-2xl) var(--s-2xl)", gap: "var(--s-lg)" }} onSubmit={(e) => { e.preventDefault(); void go(); }}>
+        <p className="t2 muted" style={{ margin: 0 }}>A new card on {d.board.name}. The item stays on {d.card.ref} with a link to it.</p>
+        <label className="f">Title<input className="in" data-autofocus required maxLength={300} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+        <div className="f"><span aria-hidden="true">List</span><Select label="List" value={f.listId} onChange={(v) => setF({ ...f, listId: v })} options={lists.map((l) => ({ value: l.id, label: l.name }))} /></div>
+        <div className="row" style={{ gap: "var(--s-md)" }}>
+          <div className="f grow"><span aria-hidden="true">Owner</span><Select label="Owner" value={f.ownerId} onChange={(v) => setF({ ...f, ownerId: v })} options={[{ value: "", label: "No owner" }, ...d.people.map((p) => ({ value: p.id, label: `${p.name}${p.id === d.me.id ? " (you)" : ""}` }))]} /></div>
+          <label className="f grow">Due date<input className="in" type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></label>
+        </div>
+        <div className="row" style={{ justifyContent: "flex-end", gap: "var(--s-sm)" }}><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn pri" disabled={busy} aria-busy={busy || undefined}>Convert</button></div>
+      </form>
+    </Dialog>
   );
 }
 
