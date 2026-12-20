@@ -48,6 +48,19 @@ The Build 16 gaps, drawn against main at v1.21.10. Full spec: SPEC §11m. Protot
 - A dark product screenshot for the landing isn't drawn.
 - Per-item assignees and due dates on checklist items are not added (out of v1 scope).
 
+## 1.22.0 (public pages)
+
+The Build 16 landing and public pages (SPEC §11m items 7 and 8).
+
+- `Landing` The landing is served from `design/landing-page/index.html` as designed, so its hover and focus states, phone screenshot crop, 44 px tap targets, dark mode (`--l-*` with `light-dark()`, two `theme-color` metas) and copy fixes ship as exported; the 1.21.8 font preloads and inline faces are unchanged.
+- `Code` Landing footer: with `SOURCE_URL` set, Docs, MCP server and REST API (rewritten to the repository's docs) open in a new tab (`target="_blank" rel="noopener"`); the design's ↗ mark is CSS on footer links to http addresses (`landingHtml`, `src/server/web.ts`).
+- `Code` Installed app first paint: the app's page carries `color-scheme: light dark` and `html{background:light-dark(#F7F7F5,#111214)}` before any stylesheet, so the first frame after the light splash follows the system theme (`src/web/index.html`, as `prototype/index.html`).
+- `Code` Legal pages on phones: Contents is a closed disclosure under the title and "Last updated" ("Contents · 11 sections", 44 px rows) and the sidebar list is hidden (`.lgtocm`, `ui/legal.tsx`, `ui/legal.css`). The "Questions on GitHub" footer and "Questions · On GitHub" row were already built. Legal text unchanged.
+- `Code` Sign-in: a Google error is a banner under the heading, above Continue with Google (`.abanner.bad`, alert icon, `role=alert`), with curly apostrophes as the prototype has them (was a plain form error). Reset: "For <email>. You’ll be signed in here and signed out everywhere else." (a link not checked or no good keeps only the second sentence) and "Link not working? Ask for a new one" under the form. The invalid invite card is the system card with the prototype's circled alert icon (`ui/auth.tsx`, `ui/auth.css`).
+- `Code` Unsubscribe pages are the sign-in card (logo, icon, heading, buttons, small print; tokens and the self-hosted fonts) instead of a bare page. Before confirming: mail icon, "Stop these emails?", "No more emails about <b>@mentions and replies</b> for <b><email></b>. You’ll still see them in Kumiban (and Slack when connected).", Unsubscribe, All notification settings, "Opening this link changed nothing. …". Opening the link still changes nothing; the POST (and one-click) unsubscribes. Done, subscribed again and the expired link are drawn as the prototype's states (`src/server/routes/notifications.ts`). The mention type reads "@mentions and replies". "in <workspace>" is left out: email settings cover every workspace (DECISIONS.md).
+- `Code` New `src/server/card-page.ts`: the card page (tokens, `.auth`/`.acard`/`.btn` rules, logo, the stored-theme script) shared by the unsubscribe pages and the offline page (`src/server/offline.ts`, same page; service worker cache `kumiban-offline-v3`).
+- `Code` Tests: `test/release-1-22-0-public.test.ts` (footer docs links with and without `SOURCE_URL`, the app shell's first paint, the offline page, unsubscribe GET changes nothing and the card pages, legal phone Contents, sign-in states); `e2e/data-privacy.spec.ts` checks the phone Contents at 390 px.
+
 ## 1.21.10 — 2026-12-20
 
 Hovering a chat message no longer makes the thread jump.
