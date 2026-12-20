@@ -12,7 +12,8 @@ import { jobEvent } from "./job-events.ts";
 import { and, asc, count, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { AgentEventType } from "./db/schema.ts";
-import { agentEvents, agentSessions, agents, decisions, cardAgents, sessionCards, webhookDeliveries, webhooks } from "./db/schema.ts";
+import { agentEvents, agentSessions, agents, cards, decisions, cardAgents, sessionCards, webhookDeliveries, webhooks } from "./db/schema.ts";
+import { routeChat } from "./chat.ts";
 import { emit, emitWake } from "./live.ts";
 import { eventIds } from "./agent-mentions.ts";
 import { ENDED_MS, STREAM_GONE_MS, sessionState } from "../shared/session-status.ts";
@@ -140,7 +141,15 @@ export async function mentionEventsTo(db: DB | Tx, o: { ws: string; agentIds: st
   const ids = o.agentIds.filter((x) => x !== o.skipAgent);
   if (!ids.length) return [];
   const held = o.cardId ? await db.select({ a: sessionCards.agentId, s: sessionCards.sessionId }).from(sessionCards).where(and(eq(sessionCards.cardId, o.cardId), eq(sessionCards.workspaceId, o.ws), inArray(sessionCards.agentId, ids))) : [];
-  return ids.map((id) => ({ ws: o.ws, agentId: id, sessionId: held.find((h) => h.a === id)?.s ?? null, type: "mention" as const, cardId: o.cardId ?? null, decisionId: o.decisionId ?? null, commentId: o.commentId ?? null, actor: o.actor, now: o.now }));
+  // 1.22.8 (SPEC §6.3): a card nobody holds goes to one open session on the card's board, by the chat rule
+  // (src/server/chat.ts routeChat); only when none is open there does it stay agent-wide, for whichever session comes
+  const [card] = o.cardId ? await db.select({ boardId: cards.boardId }).from(cards).where(and(eq(cards.id, o.cardId), eq(cards.workspaceId, o.ws))) : [];
+  const out: AgentEventIn[] = [];
+  for (const id of ids) {
+    const sessionId = held.find((h) => h.a === id)?.s ?? (card ? await routeChat(db, { ws: o.ws, agentId: id, userId: o.actor.id ?? "", boardId: card.boardId, cardId: o.cardId ?? null, now: o.now }) : null);
+    out.push({ ws: o.ws, agentId: id, sessionId, type: "mention" as const, cardId: o.cardId ?? null, decisionId: o.decisionId ?? null, commentId: o.commentId ?? null, actor: o.actor, now: o.now });
+  }
+  return out;
 }
 
 // memory sync (1.3.2; SPEC §6.2d): an entry added, edited, turned on or off, or deleted. scopes: where it was and
