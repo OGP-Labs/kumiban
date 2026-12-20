@@ -7,7 +7,11 @@
 .unpk.dec{margin:var(--s-md) 0}
 .unpkact{gap:var(--s-xs)}
 .handlist{gap:var(--s-xs)}
-.handrow{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer;background:var(--panel)}
+.handrow{position:relative;display:flex;align-items:center;gap:var(--s-md);padding:var(--s-sm) var(--s-md);border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer;background:var(--panel)}
+/* prototype .handrow[aria-checked]: the pick is the ink border only; the radio stays for keyboard and screen readers, unseen */
+.handrow input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.handrow:has(input:focus-visible){box-shadow:var(--ring)}
+.handrow:has(input:checked:focus-visible){box-shadow:inset 0 0 0 1px var(--ink),var(--ring)}
 .handrow:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .handrow.off{opacity:.55;cursor:default}
 .handwho{display:flex;flex-direction:column;min-width:0}

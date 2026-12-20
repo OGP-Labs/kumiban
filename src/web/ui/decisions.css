@@ -59,14 +59,14 @@
 .dmeta2 .dbrd{flex:0 1 auto;min-width:40px;max-width:200px}.dmeta2 .dbrd .ell{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dmeta2 .dnum{flex:none}
 .dmeta2 .dref{flex:0 1000 auto;min-width:0;overflow:hidden;font-size:var(--fs-xs)}
-.ddbrd{font-size:var(--fs-xs);color:var(--mut);max-width:200px;flex:0 1000 auto;min-width:0;overflow:hidden}
+/* the board crumb in the header (prototype .dprod.hd): a bordered pill with the board's 8 px square */
+.ddbrd{flex:none;padding:3px 8px;border:1px solid var(--line);border-radius:var(--r-chip,6px);background:var(--panel);max-width:220px;font-size:var(--fs-xs);color:var(--sub);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ddbrd .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* the board crumb is app-only (the prototype's header has none): a narrow detail (the chat panel open) drops it
-   so the decision and card ids and the card title keep their room */
+/* a narrow detail (the chat panel open) drops the crumb so the decision and card ids and the card title keep their room */
 .dpane{container-type:inline-size}
 @container (max-width:480px){.ddbrd{display:none}}
 .udot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-top:9px}.udot.off{background:transparent}
-.dempty,.destate{display:flex;gap:10px;align-items:center;padding:16px}.destate{justify-content:center;height:100%;min-height:200px}
+.destate{display:flex;gap:10px;align-items:center;padding:16px}.destate{justify-content:center;height:100%;min-height:200px}
 .dhlist{list-style:none;margin:0;padding:0}.dhrow{align-items:center}.dhrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* prototype .nav .badge.b: 11 px, 600, 1px 7px, pill, --hov2 */
 .nbadge2{margin-left:auto;padding:1px 7px;border-radius:10px;background:var(--hov2);color:var(--ink);font-size:var(--fs-2xs);font-weight:600;line-height:16px;transition:transform .2s var(--spring)}
@@ -96,11 +96,22 @@ a.dcard:hover{background:var(--hov);color:var(--ink);text-decoration:none}
 .box.dctx{gap:var(--s-xl)}.dctx-h{display:flex;align-items:center;gap:var(--s-sm)}
 .dobox{padding:0;overflow:hidden;gap:0}.dobox>.dctx-h{padding:var(--s-lg) 18px var(--s-xs)}.dobox .tblw{padding:0}
 .dobox .dopts th:first-child,.dobox .dopts td:first-child{padding-left:18px}
-.dobox>textarea{margin:var(--s-lg) 18px 0;width:auto}
+/* prototype .oth: "Something else" under the options table */
+.oth{padding:12px 18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.oth.on{background:var(--sel)}
+.oth label{cursor:pointer}.oth label b{font-weight:600}.oth input{accent-color:var(--acc)}
+.oth form{margin-left:26px}
+.oth textarea{width:100%;min-height:64px;resize:vertical}
+.oth .othn{margin:6px 0 0 26px}
+.noopt{margin:var(--s-sm) 0}
 .dabar{padding:var(--s-lg) 18px;border-top:1px solid var(--line)}
 .ddisc{gap:var(--s-xl)}
 .info{cursor:help;color:var(--mut);font-weight:400}
 .blk h4{margin:0 0 6px;font-size:var(--fs-13-5)}
+/* prototype .blk-fig: table and code blocks with a figcaption */
+.blk-fig{margin:0;display:flex;flex-direction:column;gap:10px}
+.blk-fig figcaption{font-size:var(--fs-12-5);color:var(--mut)}
+.blk-fig figcaption b{color:var(--ink);font-weight:600}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .metric{border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;display:flex;flex-direction:column;gap:2px;background:var(--soft)}
 .metric b{font-size:22px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.metric span{font-size:12.5px;color:var(--sub)}.metric small{font-size:11.5px;color:var(--mut)}
@@ -184,8 +195,8 @@ a.dcard:hover{background:var(--hov);color:var(--ink);text-decoration:none}
 @media (max-width:520px){.dve .grid2{grid-template-columns:1fr}}
 /* manage views */
 dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
-.dvb{display:grid;grid-template-columns:260px 1fr;min-height:360px}
-.dvl{border-right:1px solid var(--line);padding:10px;background:var(--soft);display:flex;flex-direction:column;gap:2px}.dvl ul{list-style:none;margin:0;padding:0;flex:1}
+.dvb{display:grid;grid-template-columns:260px 1fr;min-height:340px;border-top:1px solid var(--line)}
+.dvl{border-right:1px solid var(--line);padding:10px;background:var(--soft);display:flex;flex-direction:column;gap:2px;overflow-y:auto;max-height:60vh}.dvl ul{list-style:none;margin:0;padding:0;flex:1}
 .dvi{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r-ctl);cursor:pointer}
 .dvi:hover{background:var(--hov)}.dvi.sel{background:var(--hov2)}.dvi:focus-visible{outline:none;box-shadow:inset var(--ring)}
 .dve{padding:18px var(--s-22);gap:14px}
@@ -200,7 +211,8 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 .dchip{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:var(--r-chip);background:var(--warn-bg);color:var(--sub);font-size:12px}.dchip svg{color:var(--warn-ink)}
 .dico{flex:none}
 /* bell */
-.bell{position:relative}.ndot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel)}
+/* prototype shell.js bell dot: top 6 px, right 7 px, a --bg ring (its #E5484D fill is a raw colour; the app keeps --acc) */
+.bell{position:relative}.ndot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--bg)}
 @media (max-width:760px){
   /* .main is flex:1 in the .content column, so a height alone was ignored and the page grew to the detail's full
      height: the pane had nothing to scroll and its overscroll-behavior kept the wheel from the page */
@@ -294,3 +306,4 @@ dialog.dlg.dviews{width:min(760px,calc(100vw - 32px))}
 .dmeta2col .dmpart{display:inline;white-space:normal}
 .dmeta2col .dmpart>.dstat{display:inline-flex;vertical-align:middle}
 .ddmeta.dmeta2col .passbtn{margin-left:0;align-self:start}
+.decsec .pinx:disabled{cursor:default}.decsec .pinx:disabled .pinchev{display:none}

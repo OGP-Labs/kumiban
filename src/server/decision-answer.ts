@@ -2,7 +2,7 @@
 // Answering a decision (SPEC §5.1): the one write path behind POST /api/decisions/:id/answer and, since 1.12.0,
 // the option buttons in Slack DMs (src/server/routes/slack-inbound.ts). Both callers first load the decision with the
 // same access rule (canSee on its board, a member of its workspace, card not deleted); answerDecision then applies the
-// rest: open, not archived, waiting on this person, a valid option. One activity row with the person as actor.
+// rest: open, not archived, a board that is not read-only, waiting on this person, a valid option. One activity row with the person as actor.
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Deps } from "./http.ts";
 import { fail } from "./http.ts";
@@ -13,6 +13,7 @@ import { boards, cards, decisionMessages, decisions, workspaceMembers } from "./
 import type { Decision } from "./decisions.ts";
 import { boardAccess, decisionKeys, logDecision, readDecisionNotifications, sendWake, unblockItems, wakeDecision } from "./decisions.ts";
 import { canSee } from "./access.ts";
+import { assertWritable } from "./billing.ts";
 import { publish } from "./events.ts";
 import { UUID_RE } from "../shared/ids.ts";
 
@@ -42,10 +43,12 @@ export async function decisionAccess(db: DB, user: Pick<User, "id" | "deletedAt"
 
 // only the person it is routed to answers: an option, "other" with a note, or (no options) Mark as answered.
 // source: where the answer came from when it wasn't the app ("slack"), kept on the activity row's payload.
-export async function answerDecision(d: Pick<Deps, "db" | "now" | "hub">, a: Pick<DecisionAccess, "dec" | "card" | "user">, v: { option?: string | undefined; note?: string | undefined }, o: { source?: "slack" } = {}) {
+export async function answerDecision(d: Pick<Deps, "db" | "now" | "hub" | "env">, a: Pick<DecisionAccess, "dec" | "card" | "user" | "board">, v: { option?: string | undefined; note?: string | undefined }, o: { source?: "slack" } = {}) {
   const dec = a.dec, now = d.now();
   if (dec.status !== "open" || dec.archivedAt || a.card?.archivedAt) return fail(409, "not_open", "This decision isn't open any more.");
   if (dec.toId !== a.user.id) forbid("Only the person it's waiting on can answer it. Reassign it to yourself first.");
+  // a read-only board (Free, over the board limit) takes no answer, from the app or from Slack's option buttons
+  await assertWritable(d, a.board);
   let option: string | null = null, note = v.note || null;
   if (dec.options.length) {
     if (!v.option) return fail(400, "invalid", "Pick an option.", "option");

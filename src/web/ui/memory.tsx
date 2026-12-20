@@ -128,14 +128,14 @@ export function MemoryPage({ ws }: { ws: WorkspaceRef }) {
                 <div className="memmeta">{scopeName(m)} · {whoLine(m)} · <time dateTime={m.createdAt} title={dateTime(m.createdAt)}>{ago(m.createdAt)}</time>{m.on ? "" : " · Off: agents don’t see it"}</div>
               </div>
               <span className="row memacts">
-                {m.canEdit && <button type="button" className="btn ghost icon sm" aria-label={`Edit ${m.title}`} title="Edit" onClick={() => { setErr(null); setEditing({ kind: "edit", m }); }}><Icon n="pencil" size={15} /></button>}
+                {m.canEdit && <button type="button" className="btn ghost icon sm" aria-label={`Edit ${m.title}`} title="Edit" onClick={() => { setErr(null); setEditing({ kind: "edit", m }); }}><Icon n="edit" size={15} /></button>}
                 {m.canEdit && <button type="button" className="btn ghost icon sm" aria-label={`Delete ${m.title}`} title="Delete" onClick={() => setDropping(m)}><Icon n="trash" size={15} /></button>}
                 <input type="checkbox" role="switch" className="swi" checked={m.on} disabled={!m.canEdit} aria-label={`${m.title}: ${m.on ? "on" : "off"}`} title={m.canEdit ? (m.on ? "On: agents see it" : "Off: agents don’t see it") : "An owner or admin changes this"} onChange={() => void flip(m)} />
               </span>
             </li>
           ))}
         </ul> : (
-          <div className="estate"><span className="eico"><Icon n="memory" size={20} /></span><b>Nothing here yet</b>
+          <div className="estate" style={{ padding: "28px 16px" }}>{/* prototype memoryView: 28 × 16 px padding; I.memory||I.list, and the prototype has no I.memory */}<span className="eico"><Icon n="list" size={20} /></span><b>Nothing here yet</b>
             <p>When an agent learns how this team works, it proposes an entry in chat.{data.canAdd ? " You can also add one." : ""}</p>
             {data.canAdd && <button type="button" className="btn pri" onClick={() => { setErr(null); setEditing({ kind: "new" }); }}><Icon n="plus" size={15} />Add an entry</button>}
           </div>

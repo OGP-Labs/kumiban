@@ -75,7 +75,8 @@ const fmtDue = calendarDate;
 // comment and activity times (prototype fullDate): "Dec 9, 2026, 3:04 PM"
 const fullDate = dateTime; // src/shared/dates.ts, the one format
 const MAX_FILES = 10; // per drop or pick (SPEC §6c)
-export const fmtSize = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+// prototype components/files.js fsize: decimal units, at least 1 KB, one decimal for MB and GB without a trailing ".0"
+export const fmtSize = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1).replace(/\.0$/, "")} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
 // T, D, L and M (SPEC §8), and quick edit's menu, open the card with one field focused (a hidden field is shown first)
 let focusNext: "title" | "due" | "labels" | "owner" | "list" | null = null;
@@ -516,7 +517,7 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
         )}
       </div></div>}
     </div>
-    <CardDecisions cardId={k.id} me={d.me.id} />
+    <CardDecisions cardId={k.id} me={d.me.id} ro={ro} />
     <Description card={k} onSave={(v) => setCard({ description: v })} />
     <Attachments d={d} setD={setD} reload={reload} uploading={uploading} onAdd={() => pick.current?.click()} />
     <CardLinks cardId={k.id} ro={ro} links={d.links ?? []} adding={linking} setAdding={setLinking} onChange={(f) => setD((x) => x && { ...x, links: f(x.links ?? []) })} />
@@ -1038,10 +1039,10 @@ function Stream({ d, setD, reload, picker }: { d: Detail; setD: SetD; reload: ()
       {!ro && <Composer people={mentionable(d, picker)} onSend={send} cardId={d.card.id} insert={reply} />}
       <ul className="stream">
         {rows.map((r) => r.x ? <DecisionRowEv key={r.x.id} x={r.x} people={d.people} /> : r.c
-          ? <CommentRow key={r.c.id} c={r.c} d={d} picker={picker} setD={setD} onDelete={() => void remove(r.c as Comment)} onReply={() => replyTo(r.c as Comment)} />
+          ? <CommentRow key={r.c.id} c={r.c} d={d} setD={setD} onDelete={() => void remove(r.c as Comment)} onReply={() => replyTo(r.c as Comment)} />
           // an agent's row shows its avatar and name (truncating before the time); others keep the icon
           : r.e && (r.e.actorType === "agent"
-            ? <li key={r.e.id} className="ev log agev"><Who people={d.people} id={r.e.actorId} type="agent" agents={d.agents} /><div className="grow"><div className="evhd"><b>{actorName(r.e, d.people, d.agents)}</b> <span className="meta2">{fullDate(r.e.createdAt)}</span></div><div className="evt">{describe(r.e, d.people)}</div></div></li>
+            ? <li key={r.e.id} className="ev log agev"><Who people={d.people} id={r.e.actorId} type="agent" agents={d.agents} size={30} /><div className="grow"><div className="evhd"><b>{actorName(r.e, d.people, d.agents)}</b> <span className="meta2">{fullDate(r.e.createdAt)}</span></div><div className="evt">{describe(r.e, d.people)}</div></div></li>
             : <li key={r.e.id} className="ev log"><span className="evico" aria-hidden="true"><PI n="activity" /></span><div className="grow"><div className="evt">{actorName(r.e, d.people, d.agents)} {describe(r.e, d.people)}</div><div className="meta2">{fullDate(r.e.createdAt)}</div></div></li>))}
         {!rows.length && <li className="evnone">No comments yet.</li>}
       </ul>
@@ -1064,7 +1065,7 @@ function CommentFiles({ files, cardRef, cardFiles }: { files: Attachment[]; card
   </>);
 }
 
-function CommentRow({ c, d, picker, setD, onDelete, onReply }: { c: Comment; d: Detail; picker: PickRows; setD: SetD; onDelete: () => void; onReply: () => void }) {
+function CommentRow({ c, d, setD, onDelete, onReply }: { c: Comment; d: Detail; setD: SetD; onDelete: () => void; onReply: () => void }) {
   const ro = useContext(RO);
   const toast = useToast();
   const [edit, setEdit] = useState(false);
@@ -1077,15 +1078,38 @@ function CommentRow({ c, d, picker, setD, onDelete, onReply }: { c: Comment; d: 
   return (
     <li className="ev cmt">
       {/* a Trello author with no match here gets outlined initials and "(from Trello)" */}
-      {c.authorName ? <span className="av tav" style={{ width: 30, height: 30 }} aria-hidden="true">{c.authorName.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span> : <Who people={d.people} id={c.authorId} type={c.authorType} agents={d.agents} />}
+      {c.authorName ? <span className="av tav" style={{ width: 30, height: 30 }} aria-hidden="true">{c.authorName.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span> : <Who people={d.people} id={c.authorId} type={c.authorType} agents={d.agents} size={30} />}
       <div className="grow">
         <div className="evhd"><b>{c.authorName ? `${c.authorName} (from Trello)` : nameOf(d.people, c.authorId, c.authorType, d.agents)}{c.authorType === "agent" && c.session ? ` · ${c.session}` : ""}</b> <span className="meta2">{fullDate(c.createdAt)}{c.source === "trello" && !c.authorName ? " · from Trello" : ""}</span></div>
-        {edit ? <Composer people={mentionable(d, picker)} initial={c.body} onSend={save} onCancel={() => setEdit(false)} /> : c.body && <div className="bubble"><MarkdownText text={c.body} mentions /></div>}
+        {edit ? <CommentEdit initial={c.body} onSave={save} onCancel={() => setEdit(false)} /> : c.body && <div className="bubble"><MarkdownText text={c.body} mentions /></div>}
         {!edit && !!c.files?.length && <CommentFiles files={c.files} cardRef={d.card.ref} cardFiles={d.attachments} />}
         {/* prototype: Reply on every comment */}
+        {/* a read-only board keeps "(edited)" and drops the buttons */}
         {!edit && !ro && <div className="meta2 row cacts"><button type="button" className="lnk" onClick={onReply}>Reply</button>{mine && <button type="button" className="lnk" onClick={() => setEdit(true)}>Edit</button>}{c.editedAt && <span className="meta2" title="Edited">(edited)</span>}{canDelete && <button type="button" className="lnk" onClick={onDelete}>Delete</button>}</div>}
+        {!edit && ro && c.editedAt && <div className="meta2 row cacts"><span className="meta2" title="Edited">(edited)</span></div>}
       </div>
     </li>
+  );
+}
+
+// editing your own comment (prototype editCmt): a plain 3-row box with Save and Cancel; ⌘/Ctrl+Enter saves, Esc cancels
+function CommentEdit({ initial, onSave, onCancel }: { initial: string; onSave: (body: string) => Promise<void>; onCancel: () => void }) {
+  const [v, setV] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    const t = v.trim();
+    if (!t || busy) return;
+    if (t === initial.trim()) { onCancel(); return; }
+    setBusy(true);
+    try { await onSave(t); } finally { setBusy(false); }
+  };
+  return (
+    <form className="stack cmedit" style={{ gap: "var(--s-xs)" }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <textarea className="in" name="t" rows={3} maxLength={10000} aria-label="Edit comment" autoFocus value={v} onChange={(e) => setV(e.target.value)}
+        onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(); } }} />
+      <div className="row" style={{ gap: "var(--s-xs)" }}><button type="submit" className="btn sm pri" disabled={busy}>Save</button><button type="button" className="btn sm ghost" onClick={onCancel}>Cancel</button></div>
+    </form>
   );
 }
 
@@ -1154,7 +1178,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
         {onCancel && <button type="button" className="btn ghost sm" onClick={onCancel}>Cancel</button>}
         {cardId && <><button type="button" className="cattach" aria-label="Attach files" title="Attach files" onClick={() => pick.current?.click()}><PI n="clip" /></button>
           <input ref={pick} type="file" multiple hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; void stage(f); }} /></>}
-        <span className="hint hide-sm">⌘Enter · @mention a person or agent</span>
+        <span className="hint">⌘Enter · @mention a person or agent</span>
       </div>
     </div>
   );

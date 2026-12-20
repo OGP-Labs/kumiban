@@ -15,6 +15,8 @@
 .propname{font-size:var(--fs-lg)}
 .propwhy{margin:0;font-size:var(--fs-sm)}
 /* prototype .chip.c-n: 11 px, 600, radius --r1 (6), --sunk on --mut */
+/* prototype .memprop: 8 px between rows (a board proposal keeps .prop's 10 px) */
+.prop.memprop{gap:var(--s-sm)}
 .prop .chip.c-n{height:auto;padding:var(--s-3xs) var(--s-sm);border-radius:var(--r-chip);font-size:var(--fs-2xs);font-weight:600;line-height:16px;color:var(--mut);background:var(--sunk)}
 .tgrid{display:grid;grid-template-columns:auto 1fr;gap:var(--s-2xs) var(--s-lg);font-size:var(--fs-sm)}
 .proplists{gap:var(--s-2xs)}

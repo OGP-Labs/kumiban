@@ -138,6 +138,8 @@ a.mref:hover{border-color:var(--line-strong)}
 .composer{position:relative;padding:var(--s-sm) var(--s-md) var(--s-lg)}
 .staged{display:flex;flex-wrap:wrap;gap:var(--s-xs);margin:0 0 var(--s-sm)}
 .staged .chipbtn .ell{max-width:180px}
+/* a staged picture shows itself (prototype composer: 22 px, cover, 4 px corners) */
+.staged .stthumb{flex:none;width:22px;height:22px;object-fit:cover;border-radius:4px}
 .refstage{background:var(--acc-bg)}
 .refstage b{font-size:var(--fs-xs)}.refstage .ell{max-width:200px}
 .chipbtn .addc{border:0;background:none;color:var(--mut);cursor:pointer;padding:0 var(--s-3xs);border-radius:var(--r-chip);display:inline-grid;place-items:center}
@@ -161,7 +163,8 @@ a.mref:hover{border-color:var(--line-strong)}
 .cbox textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cbox .attach{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mut);cursor:pointer;border:0;background:none;flex:none;margin:0;padding:0}
 .cbox .attach+.attach{margin-left:-2px}
-.cbox .attach:hover,.cbox .attach[aria-expanded=true]{background:var(--sunk);color:var(--ink)}
+.cbox .attach[aria-expanded=true]{background:var(--sunk);color:var(--ink)}
+.cbox .attach:hover{background:var(--hov);color:var(--ink)}
 .cbox .attach:focus-visible,.send:focus-visible{outline:none;box-shadow:var(--ring)}
 .send{width:34px;height:34px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:opacity .16s,transform .2s var(--ease-bounce),background-color .16s}
 .send:not([data-empty]):hover{filter:brightness(1.08)}
@@ -215,7 +218,7 @@ a.mref:hover{border-color:var(--line-strong)}
 .wbadge{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:var(--r-chip);background:var(--ok-bg);color:var(--ok-ink);font-size:12px;font-weight:600}
 @media (prefers-reduced-motion:no-preference){.wbadge i,.bpill i{animation:wpulse 1.6s ease-in-out infinite}@keyframes wpulse{50%{opacity:.35}}}
 .chtop{position:relative}
-.chtop .adot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.chtop .adot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel)}
 button.nav{border:0;background:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
 /* the card dialog and drawers make room for the panel (desktop) */
 /* the card dialog centres in the space left of the panel and the dimmed backdrop stops at the panel; at

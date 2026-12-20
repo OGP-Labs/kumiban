@@ -286,17 +286,15 @@ function ShortName({ ws, onChanged, disabled }: { ws: WorkspaceRef; onChanged: (
       toast(`Links now use ${location.host}/w/${v}. Old links still work.`);
     } catch (e) { setErr(e instanceof ApiErr ? e.message : "Couldn't save the short name."); } finally { setBusy(false); }
   };
+  // prototype item 13: under Name, no box; the note under the field; small Save and Cancel once it changed
   return (
-    <section className="box" aria-labelledby="w-slug" style={{ gap: "var(--s-md)" }}>
-      <div><h3 className="bt" id="w-slug">Short name</h3><div className="t2 muted">Old links keep working after you change it. Short names are unique across {location.host}.</div></div>
-      <form className="stack" style={{ maxWidth: 440 }} onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <SlugField id="ws-slug" value={v} onChange={(x) => { setV(x); setErr(undefined); }} check={check} err={err} disabled={disabled} />
-        {!disabled && v !== ws.slug && <div className="row" style={{ gap: "var(--s-sm)" }}>
-          <button className="btn pri" aria-label="Save short name" disabled={busy || (check !== null && !check.ok)}>Save</button>
-          <button type="button" className="btn ghost" disabled={busy} onClick={() => { setV(ws.slug); setErr(undefined); }}>Cancel</button>
-        </div>}
-      </form>
-    </section>
+    <form className="stack" style={{ gap: "var(--s-xs)", maxWidth: 440 }} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <SlugField id="ws-slug" value={v} onChange={(x) => { setV(x); setErr(undefined); }} check={check} err={err} disabled={disabled} note={`Old links keep working after you change it. Short names are unique across ${location.host}.`} />
+      {!disabled && v !== ws.slug && <div className="row" style={{ gap: "var(--s-sm)" }}>
+        <button className="btn sm pri" aria-label="Save short name" disabled={busy || (check !== null && !check.ok)}>Save</button>
+        <button type="button" className="btn sm ghost" disabled={busy} onClick={() => { setV(ws.slug); setErr(undefined); }}>Cancel</button>
+      </div>}
+    </form>
   );
 }
 
@@ -309,7 +307,18 @@ function WorkspaceTab({ ws, me, onChanged, ask, onClose, onBilling }: { ws: Work
   const fresh = useRef(onChanged);
   useEffect(() => { if (me.config.billing) void fresh.current(); }, [ws.id, me.config.billing]);
   const [color, setColor] = useState(ws.color);
-  const save = () => { const name = val(f.ref.current, "name"); void f.run({ name: !name && "Name your workspace." }, async () => { await updateWorkspace(ws.id, { name, color }); await onChanged(); toast("Workspace saved"); }, ["name"]); };
+  useEffect(() => { setColor(ws.color); }, [ws.color]);
+  // prototype settings Workspace: no Save button; the name saves when it changes (blur or Enter), a colour when picked
+  const saveName = () => {
+    const name = val(f.ref.current, "name");
+    if (name === ws.name || f.busy) return;
+    void f.run({ name: !name && "Name your workspace." }, async () => { await updateWorkspace(ws.id, { name }); await onChanged(); toast("Workspace saved"); }, ["name"]);
+  };
+  const pickColor = (c: string) => {
+    if (c === color) return;
+    setColor(c);
+    void updateWorkspace(ws.id, { color: c }).then(onChanged, (e: unknown) => { setColor(ws.color); toast(e instanceof ApiErr ? e.message : "Couldn't save the colour."); });
+  };
   const gone = async (msg: string) => {
     const other = me.workspaces.find((w) => w.id !== ws.id);
     if (other) setCurrentWs(other.id);
@@ -325,17 +334,16 @@ function WorkspaceTab({ ws, me, onChanged, ask, onClose, onBilling }: { ws: Work
     {me.config.billing && ws.plan && <div className="box row wrap" style={{ gap: "var(--s-lg)" }}><div className="grow"><b className="t2">{planName(ws.plan)} plan</b>
       <div className="t2 muted">{ws.plan !== "free" ? "Unlimited boards, cards and agents" : `${ws.planBoards !== undefined ? `${ws.planBoards} of ${FREE_BOARDS} boards · ` : ""}unlimited cards and agents · files up to 10 MB each`}</div></div>
       {staff && <button type="button" className="btn" onClick={onBilling}>Manage billing</button>}</div>}
-    <Form form={f} onSubmit={save} prefix="ws" className="stack">
-      <div style={{ maxWidth: 360 }}><Field name="name" label="Name" defaultValue={ws.name} maxLength={60} disabled={!staff} /></div>
-      <div><span className="flabel" id="w-col">Colour</span><div className="swrow" role="group" aria-labelledby="w-col">{COLORS.map((c) => <button key={c} type="button" className="sw" style={{ background: c }} aria-pressed={c.toLowerCase() === color.toLowerCase()} aria-label={`Colour ${c}`} disabled={!staff} onClick={() => setColor(c)} />)}</div></div>
-      {staff && <div><button className="btn pri" disabled={f.busy}>Save</button></div>}
+    <Form form={f} onSubmit={saveName} prefix="ws" className="stack">
+      <div style={{ maxWidth: 360 }}><Field name="name" label="Name" defaultValue={ws.name} maxLength={60} disabled={!staff} onBlur={saveName} /></div>
     </Form>
     <ShortName ws={ws} onChanged={onChanged} disabled={!staff} />
+    <div><span className="flabel" id="w-col">Colour</span><div className="swrow" role="group" aria-labelledby="w-col">{COLORS.map((c) => <button key={c} type="button" className="sw" style={{ background: c }} aria-pressed={c.toLowerCase() === color.toLowerCase()} aria-label={`Colour ${c}`} disabled={!staff} onClick={() => pickColor(c)} />)}</div></div>
     {(
       <section className="box" aria-labelledby="w-lay" style={{ gap: "var(--s-lg)" }}><div><h3 className="bt" id="w-lay">Layout</h3><div className="t2 muted">For teams that use Kumiban mainly for decisions.</div></div>
         {/* always shown, as the prototype draws it, also while boards are off */}
         <div className="f"><span aria-hidden="true">Open the workspace on</span>
-          <div className="seg" role="radiogroup" aria-label="Open the workspace on">{([["home", "Home"], ["decisions", "Decisions"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(ws.startPage ?? "home") === v} className={(ws.startPage ?? "home") === v ? "on" : ""} disabled={!staff} onClick={() => void updateWorkspace(ws.id, { startPage: v }).then(onChanged, () => toast("Couldn't save the layout."))}>{l}</button>)}</div></div>
+          <div className="seg wseg" role="radiogroup" aria-label="Open the workspace on">{([["home", "Home"], ["decisions", "Decisions"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(ws.startPage ?? "home") === v} className={(ws.startPage ?? "home") === v ? "on" : ""} disabled={!staff} onClick={() => void updateWorkspace(ws.id, { startPage: v }).then(onChanged, () => toast("Couldn't save the layout."))}>{l}</button>)}</div></div>
         <label className="row" style={{ gap: "var(--s-md)", alignItems: "flex-start" }}><input type="checkbox" role="switch" checked={!ws.decisionsOnly} disabled={!staff} style={{ marginTop: 3, accentColor: "var(--acc)" }} onChange={(e) => void updateWorkspace(ws.id, { decisionsOnly: !e.target.checked }).then(onChanged, () => toast("Couldn't save the layout."))} />
           <span><b className="t2">Show boards and cards</b><span className="t2 muted" style={{ display: "block" }}>On: the full board. Off: everyone sees only Decisions, Chat and Agents. Nothing is deleted, decisions keep their board, and you can turn it back on any time.</span></span></label>
       </section>
