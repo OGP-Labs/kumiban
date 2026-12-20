@@ -275,6 +275,7 @@ Kumiban does not run agents. Agents run wherever they already run (laptop, CI, s
 
 ### 6.2 MCP server (primary)
 - Endpoint: `POST/GET https://<host>/mcp` (one address for every workspace; the workspace comes from the OAuth grant or token), **Streamable HTTP** transport, with MCP OAuth 2.1 (§6.1). Use the official TypeScript SDK (`@modelcontextprotocol/sdk`).
+- **Tool annotations** (1.22.1): every tool in `tools/list` has a `title` and `annotations` (`readOnlyHint`; for tools that write, also `destructiveHint`, `idempotentHint` and `openWorldHint`), as MCP 2025-06-18 defines them and connector directories require. Read-only: the `get_`, `list_` and `read_` tools. Destructive: the tools that delete, archive or overwrite what people made. Open-world: only `upload_file`, which can fetch a public URL. Hints describe behaviour; they change nothing the server does or allows.
 - Server `instructions`: who the agent is, its owner, its boards, its permission flags and its `instructions`, and: *"When you need a human decision, call ask_person and wait; do not guess."* and *"If no board is linked to this repo, propose one with propose_board; don’t ask the person to create it."* (§11d item 30)
 - The server instructions also say (1.2.1; reworded in 1.3.0): *"Put a card's steps on its checklist (add_items; checklist_title gives separate phases their own) and tick each with update_card check_items once done and tested; never tick what isn't done."*
 - **Default agent playbook** (v1.3.0). A default people adjust, never enforced ("No built-in workflows"):

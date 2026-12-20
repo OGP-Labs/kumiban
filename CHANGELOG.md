@@ -8,6 +8,11 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.1 — 2026-12-20
+
+- `Agents/MCP` Every MCP tool now has a title and behaviour hints in `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), which connector directories require before listing a server. The `get_`, `list_` and `read_` tools are read-only; tools that delete, archive or overwrite are destructive; only `upload_file` reaches outside Kumiban. Nothing the tools do changes. (`src/server/agents/core.ts` `TOOL_META`, `src/server/agents/mcp.ts`; SPEC §6.2)
+- `Code` A test fails when a tool has no title and hints, or when an entry names a tool that no longer exists. (`test/release-1-22-1-tool-annotations.test.ts`, `test/agents.test.ts`)
+
 ## 1.22.0 — 2026-12-20
 
 Ports Claude Design Build 16 (SPEC §11m). The public pages and card features parts land in this release through their own branches; their notes are merged in below.
