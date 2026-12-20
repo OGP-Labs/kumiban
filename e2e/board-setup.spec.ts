@@ -64,7 +64,8 @@ test("New board: Start from cards show their lists as chips and replace the list
   // 1.15.0: Simple flow is the default; Blank and Code review flow are choices
   await expect(pick.getByRole("radio", { name: /Simple flow/ })).toHaveAttribute("aria-checked", "true");
   await expect(dlg.getByRole("textbox", { name: "List 5" })).toHaveValue("Done");
-  await expect(dlg.getByText(/Agents move cards through In progress and Review; only people move them to Done\./)).toBeVisible();
+  // 1.22.0 (SPEC §11m.5): Simple flow's hint as drawn
+  await expect(dlg.getByText(/Agents work in In progress and move cards to Review; only people move them to Done\./)).toBeVisible();
   await pick.getByRole("radio", { name: /Code review flow/ }).click();
   await expect(dlg.getByRole("textbox", { name: "List 7" })).toHaveValue("Done");
   await expect(dlg.getByText(/only people move them to Prod Review and Done/)).toBeVisible();
