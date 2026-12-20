@@ -6,10 +6,10 @@ import { IdLink, useGoById } from "./components/id-link.tsx";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import type { WorkspaceRef } from "../integration/types.ts";
+import type { Billing, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
-import { Dialog } from "./components/dialogs.tsx";
+import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { EMAIL, Select } from "./components/inputs.tsx";
 import { ago } from "./activity.tsx";
 import { useLive } from "../integration/live.ts";
@@ -24,6 +24,11 @@ import { loadMembers } from "../integration/members.ts";
 import { loadImport, loadImports, loadTrelloBoards, removeTrelloKey, retryImport, runImport, saveTrelloKey, startJsonImport, startTrelloImport } from "../integration/imports.ts";
 import { useToast } from "./components/toasts.tsx";
 import { dateTime } from "../../shared/dates.ts";
+import { useSession } from "../integration/session.ts";
+import { FREE_UPLOAD_MB, PRO_UPLOAD_MB } from "../../shared/billing.ts";
+import { FREE_BOARDS } from "../../shared/boards.ts";
+import { loadBilling } from "../integration/billing.ts";
+import { UpgradeDialog } from "./billing.tsx";
 
 interface BoardRow { trelloId: string; name: string; color: string; status: "waiting" | "working" | "done" | "failed"; boardId: string | null; counts: Record<string, number> | null }
 export interface ImportRow { id: string; source: "json" | "trello"; status: "draft" | "queued" | "running" | "done" | "failed"; boards: BoardRow[]; counts: Record<string, number>; skipped: string[]; error: string | null; note?: string | null; invited: string[]; by: string | null; createdAt: string; finishedAt: string | null }
@@ -49,7 +54,13 @@ export function ImportPage({ ws }: { ws: WorkspaceRef }) {
   // members: the owner's name for "Ask <owner> or an admin"
   const owner = useLoad(staff ? null : () => loadMembers<{ members: { name: string; role: string }[] }>(ws.id).then((r) => r.members.find((m) => m.role === "owner")?.name ?? null), [ws.id, staff]);
   const ownerName = owner.data;
-  const { data, failed, reload } = useLoad(staff ? () => loadImports<{ trello: { authorizeUrl: string } | null; imports: ImportRow[] }>(ws.id) : null, [ws.id, staff]);
+  const { data, failed, reload } = useLoad(staff ? () => loadImports<{ trello: { authorizeUrl: string } | null; imports: ImportRow[]; trelloKey: TrelloKeyStatus }>(ws.id) : null, [ws.id, staff]);
+  // prototype importPage(): the Import box ends with the Trello API key box (owners and admins), as in Settings
+  const toast = useToast();
+  const [key, setKey] = useState<TrelloKeyStatus | null>(null);
+  const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => Promise<void> } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const keyStatus = key ?? data?.trelloKey ?? null;
   const load = useCallback(() => void reload(), [reload]);
   useEffect(load, [load]);
   useLive((e) => e.type === "boards" || e.type === "notify", load, 500);
@@ -74,7 +85,10 @@ export function ImportPage({ ws }: { ws: WorkspaceRef }) {
       {retryId && data && !data.imports.some((r) => r.id === retryId) && <p className="sub small" role="status" style={{ margin: 0 }}>That import isn’t in this workspace’s recent imports. Start a new import to bring the boards over.</p>}
       <ImportBox button={<button type="button" className="btn sm" onClick={() => setOpen(true)}><Icon n="trello" size={15} />Import from Trello</button>}>
         <RecentImports rows={data?.imports ?? null} onChange={load} highlight={retryId} failed={failed} />
+        {keyStatus && <TrelloKeyBox ws={ws} status={keyStatus} onChange={(k) => { setKey(k); load(); }} ask={setConfirm} />}
       </ImportBox>
+      {confirm && <ConfirmDialog open title={confirm.title} body={confirm.body} okLabel={confirm.action} busy={confirmBusy} onCancel={() => setConfirm(null)}
+        onOk={() => { setConfirmBusy(true); void confirm.run().catch((e: unknown) => toast(e instanceof ApiErr ? e.message : "Couldn’t remove the key. Try again.")).finally(() => { setConfirmBusy(false); setConfirm(null); }); }} />}
       {!open && <div><button type="button" className="btn pri" onClick={() => setOpen(true)}>Start an import</button></div>}
       {open && data && <ImportDialog ws={ws} trello={data.trello} initialToken={token} onClose={() => { setOpen(false); load(); }} />}
     </div>
@@ -149,6 +163,10 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
   const [emails, setEmails] = useState<Record<string, string>>({});
   const [imp, setImp] = useState<ImportRow | null>(null);
   const [busy, setBusy] = useState(false);
+  // billing on (prototype BILLING()): the plan's file limit in the preview, the Free board limit, the Pro seat chip
+  const billing = !!useSession().me?.config.billing;
+  const [pro, setPro] = useState<Billing | null>(null);
+  const seePro = () => void loadBilling(ws.id, true).then(setPro, () => setPro(null));
   const fileRef = useRef<HTMLInputElement>(null);
   const popup = useRef<Window | null>(null);
 
@@ -271,7 +289,7 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
         <Fragment key={b.id}>
           <label className="imrow"><input type="checkbox" checked={sel.includes(b.id)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, b.id] : s.filter((x) => x !== b.id)))} />
             <i className="imsw" style={{ background: colorCss(boardKey(b.color)) }} aria-hidden="true" /><span className="grow"><b>{b.name}</b><span className="t1 muted">{b.line}</span></span>
-            {b.already && <span className="chip imdone" title={`Imported ${dateTime(b.already.at)}${b.already.by ? ` by ${b.already.by}` : ""}`}>Already imported</span>}</label>
+            {b.already && <span className="chip" title={`Imported ${dateTime(b.already.at)}${b.already.by ? ` by ${b.already.by}` : ""}`}>Already imported</span>}</label>
           {b.already && sel.includes(b.id) && (
             <div className="note imwarn soft" role="note"><b>{b.name} was imported {ago(b.already.at)} as “{b.already.name}”.</b> Importing it again makes a second copy; the first one isn’t changed.
               <div className="row" style={{ marginTop: 8 }}><IdLink kind="board" id={b.already.boardId} className="btn sm" onClick={onClose}>Open the first import</IdLink>
@@ -297,23 +315,29 @@ function ImportDialog({ ws, trello, initialToken, onClose }: { ws: WorkspaceRef;
           <Select small label={`Match ${m.name}`} value={match[m.id] ?? "none"} options={opts(m)} onChange={(v) => setMatch((x) => ({ ...x, [m.id]: v }))} />
           {match[m.id] === "ask" && <input className="in sm imemail" type="email" placeholder="Their email" aria-label={`Email for ${m.name}`} value={emails[m.id] ?? ""} maxLength={320} onChange={(e) => setEmails((x) => ({ ...x, [m.id]: e.target.value }))} />}</div>
       ))}</div> : <p className="small muted" style={{ margin: 0 }}>These boards have no members to match.</p>}
+      {(() => { const inv = Object.values(match).filter((v) => v === "invite:member").length; return inv > 0 && billing && ws.plan === "pro" && <div className="chip" style={{ alignSelf: "flex-start" }}>Inviting {pl(inv, "member")} adds {pl(inv, "seat")} when they join</div>; })()}
     </>);
     const missing = members.some((m) => match[m.id] === "ask" && !EMAIL.test((emails[m.id] ?? "").trim()));
     foot = (<><button type="button" className="btn ghost" onClick={() => setStep(src === "trello" ? "pick" : "boards")}>Back</button><span className="end" /><button type="button" className="btn pri" disabled={missing} title={missing ? "Enter an email for each person you invite" : undefined} onClick={() => setStep("preview")}>Continue</button></>);
   } else if (step === "preview" && draft) {
     const cards = sum("cards") + (arch ? sum("archivedCards") : 0);
     const dup = boards.filter((b) => b.already.length);
+    const total = (ws.planBoards ?? 0) + boards.length, over = billing && ws.plan === "free" && total > FREE_BOARDS;
     const comes: [number, string][] = [[boards.reduce((n, b) => n + b.lists.length, 0), "list"], [cards, "card"], [sum("labels"), "label"], [sum("checklists"), "checklist"], [sum("due"), "due date"], [sum("attachments"), "attachment"], [sum("comments"), "comment"]];
     body = (<>{steps}
       <div className="imprev">{boards.map((b) => <div key={b.trelloId} className="imb"><i className="imsw" style={{ background: colorCss(boardKey(b.color)) }} aria-hidden="true" /><b className="grow">{b.name}</b><span className="t1">{b.lists.join(" · ")}</span></div>)}</div>
       <div className="imcols">
         <div><b className="t2">Comes over</b><ul className="imul ok">{comes.map(([n, w]) => <li key={w}>{pl(n, w)}</li>)}<li>Card order, covers as attachments</li></ul></div>
         <div><b className="t2">Doesn’t come over</b><ul className="imul no">
-          <li>Power-Ups and their data</li><li>Butler automations</li><li>Votes and stickers</li><li>Custom fields <span className="muted">(added to the card description)</span></li></ul></div>
+          <li>Power-Ups and their data</li><li>Butler automations</li><li>Votes and stickers</li><li>Custom fields <span className="muted">(added to the card description)</span></li>
+          {billing && <li>Files over {ws.plan === "free" ? FREE_UPLOAD_MB : PRO_UPLOAD_MB} MB <span className="muted">(kept as links)</span></li>}</ul></div>
       </div>
       <p className="sample">Comments keep their author and date and get a small “from Trello” note. Agents don’t see imported boards until you share them.</p>
+      {over && <div className="imwarn"><b>That’s more than the Free plan holds.</b> You’d have {total} boards; Free allows {FREE_BOARDS}. Pick fewer boards or upgrade to Pro.
+        <div className="row" style={{ gap: 8, marginTop: 8 }}><button type="button" className="btn sm" onClick={() => setStep(src === "trello" ? "pick" : "boards")}>Pick fewer</button><button type="button" className="btn sm pri" onClick={seePro}>See Pro</button></div></div>}
+      {pro && <UpgradeDialog ws={ws} b={pro} onClose={() => setPro(null)} />}
     </>);
-    foot = (<><button type="button" className="btn ghost" onClick={() => setStep("people")}>Back</button><span className="end" /><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy || !boards.length} onClick={() => void run()}>{dup.length ? `Import ${dup.length === boards.length && boards.length === 1 ? "a copy" : pl(boards.length, "board")}` : `Import ${pl(boards.length, "board")}`}</button></>);
+    foot = (<><button type="button" className="btn ghost" onClick={() => setStep("people")}>Back</button><span className="end" /><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy || !boards.length || over} onClick={() => void run()}>{dup.length ? `Import ${dup.length === boards.length && boards.length === 1 ? "a copy" : pl(boards.length, "board")}` : `Import ${pl(boards.length, "board")}`}</button></>);
   } else if (step === "progress" && imp) {
     const n = imp.boards.length, d = imp.boards.filter((b) => b.status === "done").length, pc = Math.round(((d + (imp.boards.some((b) => b.status === "working") ? 0.5 : 0)) / Math.max(1, n)) * 100);
     body = (<>

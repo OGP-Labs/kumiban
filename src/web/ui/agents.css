@@ -7,10 +7,11 @@
 .agmain b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agav{display:inline-grid;place-items:center;flex:none;border-radius:var(--r-ctl);background:var(--sunk);color:var(--sub);font-weight:600;border:1px solid var(--line2)}
 .agst{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);white-space:nowrap}
-.agst i{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+/* prototype .dot: idle a grey fill (.d-idle), paused a solid ring (.d-paused), not connected a dashed ring (.d-offline) */
+.agst i{width:8px;height:8px;border-radius:50%;background:var(--idle)}
 .agst.on{color:var(--ok-ink)}.agst.on i{background:var(--ok-dot)}
-.agst.paused i{background:var(--mut)}
-.agst.pending i{background:transparent;border:1.5px solid var(--mut)}
+.agst.paused i{background:transparent;border:2px solid var(--idle)}
+.agst.pending i{background:transparent;border:2px dashed var(--idle)}
 .agwork{display:inline-flex;align-items:center;gap:6px;color:var(--ok-ink)}
 .agwork i{width:8px;height:8px;border-radius:50%;background:var(--work);flex:none;animation:agpulse 1.6s ease-in-out infinite}
 @keyframes agpulse{50%{opacity:.35}}
@@ -88,7 +89,7 @@
 .cbt .cbb{background:var(--line-strong);border-radius:4px 4px 0 0}
 .cbt .cbe{background:var(--bad-solid);opacity:.8}
 .cb.today .cbb{background:var(--ink)}
-.cbx{font-size:var(--fs-2xs);color:var(--mut)}
+.cbx{font-size:var(--fs-11-5);color:var(--mut)}
 .cb.today .cbx{color:var(--ink);font-weight:600}
 /* spending limit chip under the client: grey, not a decision colour and not red */
 .capchip{display:inline-flex;white-space:nowrap;align-items:center;gap:var(--s-2xs);margin-top:var(--s-3xs);font-size:var(--fs-xs);color:var(--sub)}
@@ -140,8 +141,6 @@
   .agtbl tr{padding:var(--s-lg) 14px;border-bottom:1px solid var(--line)}
   .agtbl td,.agtbl td:first-child{padding:3px 0;border:0}
   .agtbl td.agacts{width:100%;white-space:normal;padding-top:var(--s-md)}
-  .agtbl td.agacts .row{justify-content:stretch}
-  .agtbl td.agacts .btn{flex:1;justify-content:center}
   .agtbl td.agacts .agph{display:none}
 }
 /* Manage (prototype editAgent view) */

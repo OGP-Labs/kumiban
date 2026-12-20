@@ -195,10 +195,10 @@ function SessionRow({ a, s, parent, staff, onChanged }: { a: AgentRow; s: Sessio
   return (<li className={parent ? "ssub" : undefined}>
     <span className="agsst">{parent && <span className="subtag" title={`Started by ${[parent.branch, parent.task].filter(Boolean).join(" · ") || sessProject(pb, parent.repo)}`}>↳ Subagent of {subagentOf(parent, pb)}</span>}{conn ? <span className="stline"><StDot st="idle" /><b>{CONNECTED_WORD}</b><span className="sthint">· {CONNECTED_HINT}</span></span> : pushed ? <span className="stline"><StDot st={st} /><b>{STATUS_WORD[st]}</b><span className="sthint">· <PushMark /></span></span> : <StLine st={st} />}<span className="t1 muted">{pushed ? sub.text.replace(/ · $/, "") : sub.text}{sub.not && <span className="nolisten" title={sub.not.tip}>{sub.not.word}</span>}</span></span>
     {/* 1.19.1: the prototype's .srow cells (status · board and repository · card · actions), one grid for every row */}
-    <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="chip c-n">{b.name}</IdLink> : <span className="t1 muted">No board</span>}
+    <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="ctxlink">{b.name}</IdLink> : <span className="t1 muted">No board linked</span>}
       {/* the repository from hello, branch on hover; "No repository" only while it hasn't said hello */}
       {s.repo ? <span className="code ell" title={s.branch ? `Branch ${s.branch}` : undefined}>{s.repo}</span> : <span className="t1 muted">No repository</span>}</span>
-    <span className="agssc">{cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t2 ell" title={s.task}>{s.task}</span> : null}</span>
+    <span className="agssc">{cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t2 ell" title={s.task}>{s.task}</span> : <span className="t1 muted">No card</span>}</span>
     {/* opens this session's own chat (read-only history once it has ended); Release before it (prototype releaseSess) */}
     <span className="row srowacts">
       {staff && cards.length > 0 && isOpen(s) && <button type="button" className="btn sm ghost" disabled={busy} title={`Free ${cards.length > 1 ? "these cards" : "this card"} so another session or agent can work on ${cards.length > 1 ? "them" : "it"}`} onClick={() => void release()}>Release</button>}
@@ -289,12 +289,13 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
         {shown.length > 0 && <table className="agtbl" aria-label="Agents"><thead><tr><th>Agent</th><th>Owner</th><th>Boards</th><th><span className="sr">Actions</span></th></tr></thead><tbody>
           {shown.map((a) => { const bs = worksOn(a); return (
             <Fragment key={a.id}><tr>
-              <td><div className="row"><AgAv a={a} size={30} /><div className="agmain"><b>{a.name}</b><span className="t1 muted">{a.clientLabel}</span>{a.capped && <CapChip c={a.capped} />}<EndedChip a={a} />
-                {a.sessions.length > 0 && <button type="button" className="agsn" aria-expanded={openRows.has(a.id)} aria-controls={`agss-${a.id}`} onClick={() => flip(a.id)}>{countOf(a)}<Icon n="chev" size={13} /></button>}</div></div></td>
+              <td><div className="row"><AgAv a={a} size={30} /><div className="agmain"><b>{a.name}</b><span className="t1 muted">{a.clientLabel}</span><EndedChip a={a} />
+                {a.sessions.length > 0 && <button type="button" className="agsn" aria-expanded={openRows.has(a.id)} aria-controls={`agss-${a.id}`} onClick={() => flip(a.id)}>{countOf(a)}<Icon n="chev" size={13} /></button>}
+                {/* prototype agentsView order: client, sign-in ended, the session count, then the cap chip */}{a.capped && <CapChip c={a.capped} />}</div></div></td>
               <td><div className="row agown">{a.owner ? <><Avatar u={{ initials: a.owner.initials, avatarColor: a.owner.avatarColor, name: a.owner.name, picture: null }} size={22} />{a.owner.name}</> : "—"}</div></td>
               <td><div className="row wrap agbs">{bs.slice(0, 3).map((b) => <IdLink key={b.id} kind="board" id={b.id} className="chip c-n">{b.name}</IdLink>)}{bs.length > 3 && <span className="t1 muted">+{bs.length - 3}</span>}</div></td>
               <td className="agacts"><div className="row"><button type="button" className="btn sm" onClick={() => chat.show(a.id)}><Icon n="chat" size={15} />Message</button>{/* prototype agentsView: Manage only for people who can manage; a hidden placeholder keeps the column for everyone else */}
-                {a.canManage ? <Link className="btn sm" to={agentHref(a)}>Manage</Link> : <span className="btn sm" style={{ visibility: "hidden" }} aria-hidden="true">Manage</span>}</div></td>
+                {a.canManage ? <Link className="btn sm" to={agentHref(a)}>Manage</Link> : <span className="btn sm agph" aria-hidden="true">Manage</span>}</div></td>
             </tr>
             {openRows.has(a.id) && <tr className="agssrow" id={`agss-${a.id}`}><td colSpan={4}><SessionList a={a} staff={isStaff(ws.role)} onChanged={() => void load()} /></td></tr>}
             </Fragment>); })}
@@ -471,7 +472,7 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
 }
 
 // what an agent can do, on Manage and in the Connect wizard
-const canDo = (name: string) => `Add ${name} to a card under Members. Those are its cards. It can also read, update and comment on any card on the boards it can see.`;
+const canDo = (name: string) => `Add ${name} to a card under Agents. Those are its cards. It can also read, update and comment on any card on the boards it can see.`;
 function LiveBox({ connected, waiting, okText, onMessage, onDone, next }: { connected: AgentRow | null; waiting: string; okText: (a: AgentRow) => ReactNode; onMessage: () => void; onDone: () => void; next?: boolean }) {
   const chat = useChat();
   // prototype .connlive: a spinner while waiting; green with a tick once connected
@@ -830,9 +831,9 @@ export function CardWorking({ cardId, cardRef, d, reload }: { cardId: string; ca
       <p className="wkline" title={h.hint}>
         {/* prototype: the agent's avatar with the working ring (av(A(id),'s22 wk')) */}
         {(() => { const a = d?.agents.find((x) => x.id === h.agentId) ?? d?.picker?.find((x) => x.id === h.agentId); return <span className="wkav"><Avatar u={{ initials: a?.initials ?? h.name.slice(0, 2).toUpperCase(), avatarColor: "", name: h.name, picture: a?.picture ?? null }} size={22} agent /></span>; })()}
-        <span className="ell">Being worked on by <b>{label}</b> · <StLine st={h.status} />{h.also.length > 0 && <span className="t1 muted"> · also <span className="mono">{h.also.join(" · ")}</span></span>}</span>
-        <button type="button" className="linkbtn" onClick={() => chat.show(h.agentId, undefined, h.sessionId)}>Message</button>
-        {d?.canRelease && <button type="button" className="linkbtn" disabled={busy} title="Free this card so another session or agent can work on it" onClick={() => setAsk(true)}>Release</button>}
+        <span className="ell">Being worked on by <b>{label}</b> · <StLine st={h.status} />{h.also.length > 0 && <span className="t1 muted"> · also {h.also.map((r, i) => <Fragment key={r}>{i > 0 && " · "}<Link className="mono" to={cardHref(r)}>{r}</Link></Fragment>)}</span>}</span>
+        <button type="button" className="ctxlink" onClick={() => chat.show(h.agentId, undefined, h.sessionId)}>Message</button>
+        {d?.canRelease && <button type="button" className="ctxlink" disabled={busy} title="Free this card so another session or agent can work on it" onClick={() => setAsk(true)}>Release</button>}
       </p>
       <ConfirmBox open={ask} title={`Release ${ref} from ${label}?`} body={`It stops working on ${ref}. Another session or agent can pick the card up. Its decisions stay on the card.`} ok="Release" busy={busy} onClose={() => setAsk(false)} onOk={() => void release()} />
     </>);
@@ -844,7 +845,14 @@ export function CardWorking({ cardId, cardRef, d, reload }: { cardId: string; ca
   );
   if (!d?.working.length) return null;
   // 1.6.0: each hold with its session's status (recomputed on the tick); idle reads "is idle on this"
-  return <div className="stack" style={{ gap: 4 }}>{d.working.map((w0) => { const w = restatus(w0, now), on = w.status === "working" || w.status === "listening"; return <p key={w.id} className={on ? "agwork small" : "small muted"} style={{ margin: 0 }}>{on && <i aria-hidden="true" />}<b>{w.name}</b>&nbsp;{on ? `is working on this${w.note ? ` · ${w.note}` : ""}` : "is idle on this"}&nbsp;·&nbsp;<button type="button" className="linkbtn" onClick={() => chat.show(w.id)}>Chat</button></p>; })}</div>;
+  // prototype cardModal .wkline: the agent's s22 avatar (with the working ring while it works), "<b>name</b> is working on
+  // this · note" and Chat as a .ctxlink; an idle hold keeps the line on the quiet .relline background
+  return <>{d.working.map((w0) => {
+    const w = restatus(w0, now), on = w.status === "working" || w.status === "listening";
+    const a = d.agents.find((x) => x.id === w.id) ?? d.picker?.find((x) => x.id === w.id);
+    const pic = <Avatar u={{ initials: a?.initials ?? w.name.slice(0, 2).toUpperCase(), avatarColor: "", name: w.name, picture: a?.picture ?? null }} size={22} agent />;
+    return <p key={w.id} className={`wkline${on ? "" : " relline"}`}>{on ? <span className="wkav">{pic}</span> : pic}<span className="ell"><b>{w.name}</b> {on ? `is working on this${w.note ? ` · ${w.note}` : ""}` : "is idle on this"}</span><button type="button" className="ctxlink" onClick={() => chat.show(w.id)}>Chat</button></p>;
+  })}</>;
 }
 const firstName = (s: string | null) => (s ?? "").split(/\s+/)[0] || null;
 // SPEC "Card › Owner and Agents": removable chips (click = message it, × = remove with Undo) and the
@@ -875,22 +883,23 @@ export function CardAgentsField({ cardId, cardRef, d, reload, canEdit }: { cardI
   );
   const agentsOn = d?.agents ?? [];
   const workingIds = new Set((d?.working ?? []).map((w) => w.id));
+  // prototype cardAgentsField: someone who can't add agents sees no field when there are none
+  if (d && !agentsOn.length && !edit) return null;
   return (
-    <div className="f"><span>Agents</span>
+    <div className="field"><span>Agents</span>
       <span className="row wrap cagents" style={{ gap: 6 }}>
         {agentsOn.map((a) => (
           <span key={a.id} className="agchip2">
-            <button type="button" className="agchipm" title={`Message ${a.name}`} onClick={() => chat.show(a.id)}><AgentAv a={a} size={20} /><span className="ell">{a.name}</span>{workingIds.has(a.id) && <i className="wdot" title="Working on this card" aria-label="working on this card" />}</button>
+            <button type="button" className="agchipm" title={`Message ${a.name}`} onClick={() => chat.show(a.id)}><AgentAv a={a} size={22} /><span className="ell">{a.name}</span>{workingIds.has(a.id) && <i className="wdot" title="Working on this card" aria-label="working on this card" />}</button>
             {edit && <button type="button" className="agchipx" aria-label={`Remove ${a.name} from this card`} title="Remove from card" onClick={() => void remove(a.id, a.name)}><Icon n="x" size={12} /></button>}
           </span>
         ))}
-        {d && !agentsOn.length && !edit && <span className="mut sm">No agents</span>}
         {edit && d && <span style={{ position: "relative" }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }}>
-          <button type="button" className="btn sm ghost addag" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="plus" size={13} />{agentsOn.length ? "Add" : "Add an agent"}</button>
+          <button type="button" className="chipbtn addag" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="plus" size={13} />{agentsOn.length ? "Add" : "Add an agent"}</button>
           {open && <div className="pop agpop" role="dialog" aria-label="Add an agent" style={{ left: 0, top: "calc(100% + 6px)", width: 300 }}>
             <input className="in sm" style={{ width: "100%" }} autoFocus aria-label="Find an agent" placeholder="Find an agent" value={q} onChange={(e) => setQ(e.target.value)} />
-            {can.length > 0 && <><p className="mh">Can see {board}</p>{can.map(row)}</>}
-            {cant.length > 0 && <><p className="mh">No access to this board</p>{cant.map(row)}</>}
+            {can.length > 0 && <><div className="lbl">Can see {board}</div>{can.map(row)}</>}
+            {cant.length > 0 && <><div className="lbl">No access to this board</div>{cant.map(row)}</>}
             {!rows.length && <p className="small muted" style={{ margin: "8px 10px" }}>{(d.picker ?? []).length ? "No agent matches." : "No agents in this workspace yet."}</p>}
             <hr />
             <button type="button" className="mi" onClick={() => { setOpen(false); nav(`${wsBase()}/agents?connect=1`); }}><Icon n="plus" size={14} />Connect an agent</button>
@@ -987,7 +996,7 @@ function CallsChart({ m, lastSeenAt }: { m: Metrics; lastSeenAt: string | null }
   const dayOf = (iso: string) => new Date(`${iso}T12:00:00Z`);
   const wd = (iso: string, long = false) => dayName(dayOf(iso), { long, timeZone: "UTC" }); // a calendar day: no zone shift
   return (
-    <section className="hbox"><div className="row" style={{ gap: 8 }}><h2 className="grow" style={{ margin: 0 }}>Calls, last 7 days</h2><span className="small muted">{calls.toLocaleString()} call{calls === 1 ? "" : "s"}{errs ? ` · ${errs} error${errs === 1 ? "" : "s"}` : ""}</span></div>
+    <section className="box mgbox"><div className="row" style={{ gap: 8 }}><h3 className="grow">Calls, last 7 days</h3><span className="t1 muted">{calls.toLocaleString()} call{calls === 1 ? "" : "s"}{errs ? ` · ${errs} error${errs === 1 ? "" : "s"}` : ""}</span></div>
       <div className="calls" aria-hidden="true">{ds.map((x, i) => (
         <div key={x.day} className={`cb${i === ds.length - 1 ? " today" : ""}`} title={`${wd(x.day, true)}: ${x.calls} call${x.calls === 1 ? "" : "s"}${x.errors ? `, ${x.errors} error${x.errors === 1 ? "" : "s"}` : ""}`}>
           <span className="cbv">{x.calls}</span>
@@ -997,7 +1006,7 @@ function CallsChart({ m, lastSeenAt }: { m: Metrics; lastSeenAt: string | null }
       ))}</div>
       <table className="sr"><caption>Calls per day, last 7 days</caption><thead><tr><th scope="col">Day</th><th scope="col">Calls</th><th scope="col">Errors</th></tr></thead>
         <tbody>{ds.map((x) => <tr key={x.day}><th scope="row">{wd(x.day, true)}</th><td>{x.calls}</td><td>{x.errors}</td></tr>)}</tbody></table>
-      <p className="small muted" style={{ margin: 0 }}>Last call {ago(lastSeenAt)}. Errors are calls Kumiban refused (no access, read-only board, too many requests).</p>
+      <p className="t1 muted" style={{ margin: 0 }}>Last call {ago(lastSeenAt)}. Errors are calls Kumiban refused (no access, read-only board, too many requests).</p>
     </section>
   );
 }

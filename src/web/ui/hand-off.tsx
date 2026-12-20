@@ -39,17 +39,17 @@ export function HandOffDialog({ from, load, send, onClose, onDone, kind = "agent
   return (
     <Dialog open onClose={onClose} title={kind === "agent" ? "Hand to another agent" : "Hand to another session"} className="sheet narrow">
       <div className="dlgb stack">
-        {kind === "decsess" ? <p className="small muted">The session you pick gets the question as if it had asked it; the first session is told.</p>
+        {kind === "decsess" ? <p className="t2 muted" style={{ margin: 0 }}>The session you pick gets the question as if it had asked it; the first session is told.</p>
           : kind === "session"
-          ? <p className="small muted">The session’s cards and open questions move to the session you pick. Its thread stays here, read-only.{board ? <> Only agents that can see <b>{board}</b> can take it.</> : null}</p>
-          : <p className="small muted">{from} hasn’t picked this up. The agent you pick gets it as if it had been asked, and {from} is told it was handed over.{board ? <> Only agents that can see <b>{board}</b> can take it.</> : null}</p>}
-        {t === null ? <Pending kind="rows" /> : t.agents.length === 0 ? <p className="small">{`No other ${kind === "agent" ? "agent" : "open session"} can see ${board ?? "this board"}.`}</p> : (
+          ? <p className="t2 muted" style={{ margin: 0 }}>The session’s cards and open questions move to the session you pick. Its thread stays here, read-only.{board ? <> Only agents that can see <b>{board}</b> can take it.</> : null}</p>
+          : <p className="t2 muted" style={{ margin: 0 }}>{from} hasn’t picked this up. The agent you pick gets it as if it had been asked, and {from} is told it was handed over.{board ? <> Only agents that can see <b>{board}</b> can take it.</> : null}</p>}
+        {t === null ? <Pending kind="rows" /> : t.agents.length === 0 ? <p className="t2">{`No other ${kind === "agent" ? "agent" : "open session"} can see ${board ?? "this board"}.`}</p> : (
           <div role="radiogroup" aria-label="Hand to" className="stack handlist">
             {t.agents.map((a) => (
               <label key={a.id} className={`handrow${a.canSee ? "" : " off"}`}>
                 <input type="radio" name="handto" value={a.id} checked={pick === a.id} disabled={!a.canSee} onChange={() => setPick(a.id)} />
                 <Avatar u={{ initials: a.initials, avatarColor: "", name: a.name, picture: a.picture }} size={30} agent />
-                <span className="grow handwho"><b className="ell">{a.name}</b><span className="small muted">{a.sub ?? (!a.canSee ? `Can’t see ${board ?? "the board"}` : a.live ? "Has an open session" : "Will see it next time it runs")}</span></span>
+                <span className="grow handwho"><b className="t2 ell">{a.name}</b><span className="t1 muted">{a.sub ?? (!a.canSee ? `Can’t see ${board ?? "the board"}` : a.live ? "Has an open session" : "Will see it next time it runs")}</span></span>
               </label>
             ))}
           </div>

@@ -98,7 +98,7 @@ export function ShareDialog({ data, open, onClose, onVisibility }: { data: Board
             </li>
           ))}
           {s.invitations.map((i) => (
-            <li key={i.id} className="shrow"><span className="av avmail" aria-hidden="true"><Icon n="mail" size={13} /></span><span className="grow" style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip" title="Hasn't joined yet.">Invited</span><span className="t1" style={{ display: "block" }}>Guest</span></span>
+            <li key={i.id} className="shrow"><span className="av avmail" aria-hidden="true"><Icon n="mail" size={13} /></span><span className="grow" style={{ minWidth: 0 }}><b>{i.email}</b> <span className="chip" title="Hasn't joined yet. Not billed until they do.">Invited</span><span className="t1" style={{ display: "block" }}>Guest</span></span>
               {i.canManage && <><button type="button" className="btn sm ghost" disabled={busy} onClick={() => void run(() => resendInvitation(ws.id, i.id), `Invite sent again to ${i.email}.`)} aria-label={`Resend the invite to ${i.email}`}>Resend</button>
                 <button type="button" className="btn sm ghost danger" disabled={busy} onClick={() => void run(async () => { const r = await revokeInvitation<{ undo?: UndoRef }>(ws.id, i.id); undoToast(toast, undoCopy.invite(i.email), r.undo, load, `The invite to ${i.email} works again.`); })} aria-label={`Revoke the invite to ${i.email}`}>Revoke</button></>}
             </li>

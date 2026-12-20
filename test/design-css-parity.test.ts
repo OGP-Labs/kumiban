@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Design drift guard (1.8.2): the app's CSS against the prototype's, as text, in about a second. It fails when
 // - a class the prototype styles has no rule in the app (a markup port without its CSS: the proposal sender line), or
-// - a selector both define differs in size, spacing, type or radius once tokens are resolved, or in its side indent
+// - a selector both define differs in size, spacing, type, radius, colour or border once tokens are resolved (colours
+//   and borders since 1.22.4, where the prototype uses tokens), or in its side indent
 //   (margin-left/right as plain lengths), or
 // - design/shared.css sets a colour again later for a selector (its override blocks: the accent rules) and the app's rule
 //   for that selector, or for a state of it in a scope (".stream .mfile:hover"), still has the earlier value (1.20.2),
-// unless that exact difference is in test/design-css-baseline.json. The baseline only shrinks: an entry that no longer
+// - a "renamed" pair (the prototype's class and the app's class its baseline reason names) differs on those values, or
+// - the app uses var(--x) where --x is defined nowhere (1.22.4),
+// unless that exact difference is in test/design-css-baseline.json (renamed pairs and undefined tokens have no baseline). The baseline only shrinks: an entry that no longer
 // matches (fixed, or changed to another value) fails too, so fixing one means deleting its line.
 // Every entry carries a reason that names its category (1.10.1 review): prototype-only, renamed, not in the app,
 // false match or deliberate.
@@ -15,7 +18,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appFiles, classes, overrides, protoFiles, tokenMap, valueDiffs } from "./design-css.ts";
+import { appFiles, classes, overrides, protoFiles, renamedDiffs, tokenMap, undefinedVars, valueDiffs } from "./design-css.ts";
 
 interface Baseline { missingClasses: Record<string, string>; valueDiffs: Record<string, { diff: string; reason: string }> }
 const base = JSON.parse(readFileSync(new URL("./design-css-baseline.json", import.meta.url), "utf8")) as Baseline;
@@ -35,6 +38,15 @@ test("design drift: selectors both define have the prototype's sizes, spacing an
   assert.deepEqual(fresh, [], "new or changed differences from the prototype: match the prototype, or record the difference in valueDiffs");
   const stale = Object.keys(base.valueDiffs).filter((k) => !now.has(k));
   assert.deepEqual(stale, [], "these match the prototype now: delete them from valueDiffs");
+});
+
+test("design drift: renamed pairs have the prototype's values (1.22.4)", () => {
+  const fresh = [...renamedDiffs(base.missingClasses)].map(([k, v]) => `${k}: ${v}`);
+  assert.deepEqual(fresh, [], "a renamed app class differs from the prototype class it stands for: match the prototype, or correct the reason if it names the wrong class");
+});
+
+test("design drift: every var(--x) the app uses is defined (1.22.4)", () => {
+  assert.deepEqual(undefinedVars(), [], "these tokens are defined nowhere in design/tokens.css or the app, so the declaration is dropped: use a defined token");
 });
 
 const REASON = /^(prototype-only|renamed|not in the app|false match|deliberate): \S/;

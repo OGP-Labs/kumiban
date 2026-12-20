@@ -221,25 +221,26 @@ export function Verify() {
   const { me, reload } = useSession();
   const [q] = useSearchParams();
   const token = q.get("token") ?? "";
-  const [state, setState] = useState<{ ok: boolean; msg?: string } | null>(null);
+  const [state, setState] = useState<{ ok: boolean } | null>(null);
   useTitle("Verify your email");
   useEffect(() => {
     if (!once.has(token)) once.set(token, verifyEmail({ token }));
-    once.get(token)!.then(() => { setState({ ok: true }); void reload(); }, (e) => setState({ ok: false, msg: e instanceof ApiErr ? e.message : "This link isn't valid. Ask for a new one." }));
+    once.get(token)!.then(() => { setState({ ok: true }); void reload(); }, () => setState({ ok: false }));
   }, [token, reload]);
   if (!state) return <Loading />;
+  // prototype system.js 'verified' / 'badlink': the centred system card (.acard.sys)
   return state.ok ? (
-    <AuthCard>
+    <AuthCard sys>
       <span className="aico"><Icon n="check" size={22} /></span>
       <h1>Email verified</h1>
       <p className="asub">Thanks. Your address is confirmed.</p>
       <Link className="btn pri big" to={me ? landing(me, null) : "/signin"}>{me ? "Continue" : "Sign in"}</Link>
     </AuthCard>
   ) : (
-    <AuthCard>
-      <span className="aico bad"><Icon n="alert" size={22} /></span>
+    <AuthCard sys>
+      <span className="aico bad"><Icon n="warn" size={22} /></span>
       <h1>This link doesn’t work</h1>
-      <p className="asub">{state.msg}</p>
+      <p className="asub">It was already used or it expired. Links in our emails work once, for a limited time.</p>
       {me ? <Link className="btn pri big" to="/check-email">Send a new link</Link> : <Link className="btn pri big" to="/signin">Sign in</Link>}
     </AuthCard>
   );
@@ -337,10 +338,10 @@ export function InvitePage() {
   if (me) {
     if (me.user.email !== inv.email) {
       const out = async () => { await signOutSession(); setMe(null); };
-      return <AuthCard>{head}<div className="note">This invite is for <b>{inv.email}</b>, but you’re signed in as <b>{me.user.email}</b>.</div><button type="button" className="btn pri big" onClick={out}>Sign out and continue</button></AuthCard>;
+      return <AuthCard sys>{head}<div className="note">This invite is for <b>{inv.email}</b>, but you’re signed in as <b>{me.user.email}</b>.</div><button type="button" className="btn pri big" onClick={out}>Sign out and continue</button></AuthCard>;
     }
     return (
-      <AuthCard>{head}
+      <AuthCard sys>{head}
         <Form form={f} onSubmit={() => void f.run({}, async () => joined(await acceptInvitation(encodeURIComponent(token))))}>
           <button className="btn pri big" disabled={f.busy}>Join {inv.workspace.name}</button>
         </Form>
@@ -348,7 +349,7 @@ export function InvitePage() {
     );
   }
   if (inv.account) return (
-    <AuthCard>{head}<p className="note">You already have an account for <b>{inv.email}</b>.</p><Link className="btn pri big" to={`/signin?next=${encodeURIComponent(next)}`}>Sign in to join</Link></AuthCard>
+    <AuthCard sys>{head}<p className="note">You already have an account for <b>{inv.email}</b>.</p><Link className="btn pri big" to={`/signin?next=${encodeURIComponent(next)}`}>Sign in to join</Link></AuthCard>
   );
   const submit = () => {
     const el = f.ref.current, name = val(el, "name"), password = raw(el, "password");

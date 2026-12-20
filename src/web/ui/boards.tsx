@@ -308,7 +308,7 @@ export function BoardTiles() {
   const starred = boards.filter((b) => b.starred);
   // Create board is the All boards grid's last cell, at tile height (1.22.3; the prototype puts it in a row of its own)
   const tiles = (l: BoardRef[], create?: boolean) => <div className="bgrid">{l.map((b, i) => <BoardTile key={b.id} b={b} stats={stats[b.id]} i={i} />)}
-    {create && <button type="button" className="btile new" onClick={() => setNewOpen(true)}><Icon n="plus" />Create board</button>}</div>;
+    {create && <button type="button" className="btile new" onClick={() => setNewOpen(true)}><Icon n="plus" size={15} />Create board</button>}</div>;
   return (<>
     {starred.length > 0 && <section className="stack" aria-labelledby="st-h"><h2 id="st-h" className="hsec">Starred boards</h2>{tiles(starred)}</section>}
     <section className="stack" aria-labelledby="ab-h"><h2 id="ab-h" className="hsec">All boards · {boards.length}</h2>{tiles(boards, ws.role !== "guest")}
@@ -363,10 +363,10 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="f"><span id="nb-tpl">Start from</span>
           <div className="tplpick" role="radiogroup" aria-labelledby="nb-tpl">{(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={tpl === k} onClick={() => { setTpl(k); setD({ ...d, lists: [...TEMPLATES[k].lists] }); }}>
-              <b>{TEMPLATES[k].name}</b><span className="tl">{TEMPLATES[k].lists.map((l) => <i key={l}>{l}</i>)}</span>
+              <b className="t2">{TEMPLATES[k].name}</b><span className="tl">{TEMPLATES[k].lists.map((l) => <i key={l}>{l}</i>)}</span>
             </button>
           ))}</div>
-          {templateNote(tpl) && <span className="small muted">{templateNote(tpl)}</span>}
+          {templateNote(tpl) && <span className="t1 muted">{templateNote(tpl)}</span>}
         </div>
         </>}>
           <div className="f"><span id="nb-col">Colour</span>
@@ -375,7 +375,7 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
         </BoardFields>
         {limitNote && <div className="note row" role="alert"><Icon n="info" size={15} /><span className="grow">{limitNote}</span><UpgradeButton ws={ws} /></div>}
         {err && <p className="ferr" role="alert">{err}</p>}
-        <div className="row propfoot"><span className="t1 muted grow">⌘/Ctrl+Enter creates it</span><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy} onClick={() => void submit()}>Create board</button></div>
+        <div className="row propfoot"><span className="t1 muted grow">⌘/Ctrl+Enter creates it</span><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy} onClick={() => void submit()}>Create board</button></div>
       </div>
     </Dialog>
   );

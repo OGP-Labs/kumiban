@@ -14,6 +14,7 @@ import { FREE_UPLOAD_MB, LOOKUP_KEYS, PAST_DUE_GRACE_DAYS, PRO_PRICE, PRO_UPLOAD
 import type { Interval } from "../shared/billing.ts";
 import type { StripeApi, Sub } from "./stripe.ts";
 import { downgradedFreeEmail, paymentFailedEmail, proStartedEmail } from "./email/account.ts";
+import { invoiceEmails } from "./email/invoice.ts";
 import { sendQuiet } from "./email/send.ts";
 import { log, safeError } from "./observe.ts";
 
@@ -264,6 +265,12 @@ export async function handleEvent(d: Deps, ev: Stripe.Event): Promise<"done" | "
         const now = d.now();
         if (ev.type === "invoice.paid") {
           if (w.billingStatus === "past_due") await tx.update(workspaces).set({ billingStatus: sub.cancelAtPeriodEnd ? "canceling" : "active", graceEnd: null, currentPeriodEnd: sub.periodEnd, updatedAt: now }).where(eq(workspaces.id, w.id));
+          // receipt, or switched-yearly for the monthly → yearly invoice; the first invoice is pro-started's (src/server/email/invoice.ts)
+          if (inv.billing_reason !== "subscription_create" && inv.amount_paid > 0) {
+            const to = await recipients(tx, w);
+            const card = await stripe.card(sub.customer).catch(() => null);
+            after.push(async () => { await sendQuiet(d.mailer, invoiceEmails(d.env.appUrl, to, { workspace: w.name, card: card ? `${card.brand} ending ${card.last4}` : "your card", invoice: inv, sub })); });
+          }
           return "done" as const;
         }
         // payment failed: past due with a grace period; Stripe keeps retrying, and ends the subscription if it stays unpaid

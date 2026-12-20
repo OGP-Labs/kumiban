@@ -30,7 +30,7 @@ export function useSlugCheck(slug: string, forId?: string, skip = false) {
 // a short name typed in: lowercase, spaces and underscores as dashes
 export const cleanSlug = (v: string) => v.toLowerCase().replace(/[\s_]+/g, "-");
 
-export function SlugField({ id, value, onChange, check, disabled, err }: { id: string; value: string; onChange: (v: string) => void; check: SlugCheck | null; disabled?: boolean; err?: string }) {
+export function SlugField({ id, value, onChange, check, disabled, err, note }: { id: string; value: string; onChange: (v: string) => void; check: SlugCheck | null; disabled?: boolean; err?: string; note?: string }) {
   const bad = err ?? (check && !check.ok ? (check.reason === "taken" ? `${check.slug} is taken` : check.message) : undefined);
   return (
     <div className="f">
@@ -45,6 +45,8 @@ export function SlugField({ id, value, onChange, check, disabled, err }: { id: s
       </span>
       {/* the preview shows when the name is fine; the host is the app's own (APP_URL), never a fixed domain */}
       <span id={`${id}-pv`} className="hint">{!bad && <>Links look like <span className="mono">{location.host}/w/{value || "…"}/decisions/D-16</span></>}</span>
+      {/* prototype slugField opt.note: a line under the field (Settings › Workspace) */}
+      {note && <span className="t1 muted" style={{ display: "block" }}>{note}</span>}
     </div>
   );
 }

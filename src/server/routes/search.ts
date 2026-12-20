@@ -86,6 +86,9 @@ export const RECENT_KEEP = 20, RECENT_SHOW = 8;
 export interface RecentOut { kind: RecentKind; id: string; label: string; hint: string; ref?: string; color?: string; boardId?: string; initials?: string; picture?: string | null; status?: string }
 type Viewer = { user: { id: string }; role: Role; workspaceId: string };
 
+// a board's line in Recent and in the Boards results (prototype search.js): private boards say so
+export const boardHint = (b: { visibility: string }): string => (b.visibility === "private" ? "Board · Private" : "Board");
+
 // the items this person can still see, in the order given; anything gone or out of sight is skipped
 async function resolveRecent(c: C, m: Viewer, rows: { kind: RecentKind; itemId: string }[], byId: Map<string, Board>): Promise<RecentOut[]> {
   const db = c.get("deps").db, ws = m.workspaceId;
@@ -99,7 +102,7 @@ async function resolveRecent(c: C, m: Viewer, rows: { kind: RecentKind; itemId: 
   const nm = await names(db, ws, ds.flatMap((d) => [{ type: d.fromType, id: d.fromId }, { type: "user", id: d.toId }]));
   const out: RecentOut[] = [];
   for (const r of rows) {
-    if (r.kind === "board") { const b = byId.get(r.itemId); if (b && !b.archivedAt) out.push({ kind: "board", id: b.id, label: b.name, hint: "Board", color: boardKey(b.color) }); }
+    if (r.kind === "board") { const b = byId.get(r.itemId); if (b && !b.archivedAt) out.push({ kind: "board", id: b.id, label: b.name, hint: boardHint(b), color: boardKey(b.color) }); }
     else if (r.kind === "card") {
       const k = ks.find((x) => x.id === r.itemId), b = k && byId.get(k.boardId);
       if (k && b) out.push({ kind: "card", id: k.id, label: k.title, hint: b.name, ref: `${b.prefix}-${k.number}`, boardId: b.id });

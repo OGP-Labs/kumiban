@@ -46,7 +46,7 @@ export function Welcome() {
   const submit = () => {
     const el = f.ref.current, name = val(el, "name");
     const decisionsOnly = (el?.elements.namedItem("decisionsOnly") as HTMLInputElement | null)?.checked ?? false;
-    void f.run({ name: !name && "Name your workspace.", slug: slug === "" ? "Pick a short name." : slug !== null && check && !check.ok && (check.reason === "taken" ? `${check.slug} is taken.` : check.message) }, async () => {
+    void f.run({ name: !name && "Enter a name for the workspace.", slug: slug === "" ? "Pick a short name." : slug !== null && check && !check.ok && (check.reason === "taken" ? `${check.slug} is taken.` : check.message) }, async () => {
       const r = await createWorkspace<{ workspace: { id: string } }>({ name, title: role, decisionsOnly, ...(slug ? { slug } : {}) });
       setCurrentWs(r.workspace.id);
       leaving.current = true;
@@ -93,7 +93,7 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
   const copy = (t: string) => void navigator.clipboard.writeText(t).then(() => toast("Copied"), () => toast("Couldn't copy. Select the address and copy it."));
   const sendInvites = () => {
     const emails = [0, 1, 2].map((i) => val(f.ref.current, `email${i}`));
-    const checks = Object.fromEntries(emails.map((e, i) => [`email${i}`, e && !EMAIL.test(e) ? "Enter a valid email address." : null]));
+    const checks = Object.fromEntries(emails.map((e, i) => [`email${i}`, e && !EMAIL.test(e) ? `“${e}” isn't a valid email.` : null]));
     void f.run(checks, async () => {
       let sent = 0;
       const unsent: string[] = [];
@@ -104,7 +104,7 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
       }
       // invites whose email failed still stand: Settings › Members › Pending invites › Resend sends them again
       if (unsent.length) toast(`Invited ${unsent.join(", ")}, but the email couldn't be sent. Resend it from Settings › Members.`);
-      else if (sent) toast(sent === 1 ? "Invite sent" : `${sent} invites sent`);
+      else if (sent) toast(`Invited ${sent} ${sent > 1 ? "people" : "person"}`); // prototype obInvite
       onStep(3);
     }, ["email0", "email1", "email2"]);
   };
@@ -114,7 +114,7 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
       <div className="dlgb obbody">
         {step === 2 ? (<>
           <h1>Invite your team</h1>
-          <p className="asub">{dev ? "Add the PMs and designers who'll answer your agents' questions." : "Add your developers. They connect their own agents, like Claude Code, after they join."} Agents and guests are never billed.</p>
+          <p className="asub">{dev ? "Add the PMs and designers who’ll answer your agents’ questions." : "Add your developers. They connect their own agents, like Claude Code, after they join."} Agents and guests are never billed.</p>
           <Form form={f} onSubmit={sendInvites} prefix="ob" className="stack obform">
             {[0, 1, 2].map((i) => (
               <div key={i} className="obrow">
@@ -123,7 +123,7 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
               </div>
             ))}
             <span className="sample">Admins can manage people, agents and settings. Add guests later from a board's Share menu.</span>
-            <button className="btn pri big" disabled={f.busy}>Send invites</button>
+            <button className="btn pri big" style={{ marginTop: 4 }} disabled={f.busy}>Send invites</button>
             <button type="button" className="btn ghost big" onClick={() => onStep(3)}>Skip for now</button>
           </Form>
           <Link to={`${wsBase()}/import`} className="obtrello" onClick={onClose}><Icon n="trello" size={16} />Bring your boards from Trello</Link>
@@ -134,12 +134,12 @@ export function OnboardingModal({ ws, step, onStep, onClose }: { ws: WorkspaceRe
             <button key={c.k} type="button" className={`obtile${client === c.k ? " on" : ""}`} aria-pressed={client === c.k} onClick={() => setClient(c.k)}><b>{c.label}</b><span>{tileHint(c.url?.file ?? c.tok.file)}</span></button>
           ))}</div>
           <button type="button" className="btn pri big" disabled={!client} onClick={() => { onClose(); nav(`${wsBase()}/agents?connect=${client}`); }}>Continue</button>
-          <button type="button" className="btn ghost big" onClick={onClose}>Skip for now</button>
+          <button type="button" className="btn ghost big" onClick={() => { onClose(); toast("You're all set"); }}>Skip for now</button>
         </>) : (<>
           <h1>Bring your developer’s agent</h1>
           <p className="asub">Your developers connect their own agents after they join. Nothing to install for you. Send them this address if they ask.</p>
           {address && <div className="obaddr"><code>{address}</code><button type="button" className="btn sm" onClick={() => copy(address)}>Copy</button></div>}
-          <button type="button" className="btn pri big" onClick={onClose}>Done</button>
+          <button type="button" className="btn pri big" onClick={() => { onClose(); toast("You're all set"); }}>Done</button>
           <button type="button" className="btn ghost big" onClick={() => setOwn(true)}>I’ll connect my own agent</button>
         </>)}
       </div>

@@ -87,19 +87,18 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
     <section className="box npbox" aria-label="Notification settings" id="notifications" style={{ gap: "var(--s-lg)" }}>
       {ws && me && onChanged && <MinimalMe ws={ws} me={me} onChanged={onChanged} />}
       {/* no Slack app on this server */}
-      {!d.slack.available && (onKumibanCom() ? <div className="npnoslack"><b>Slack isn’t available on kumiban.com yet</b><br />Notifications come by email and in Kumiban for now.</div> : <div className="npnoslack"><b>Slack isn’t set up on this server</b><br />{admin
+      {!d.slack.available && (onKumibanCom() ? <div className="npnoslack"><b>Slack isn’t available on kumiban.com yet</b><br />Notifications come by email and in Kumiban for now.</div> : <div className="row npnoslack" style={{ gap: "var(--s-md)" }}><span className="npslack muted" aria-hidden="true"><Icon n="slack" size={16} /></span><span className="grow"><b className="t2" style={{ display: "block" }}>Slack isn’t set up on this server</b><span className="t1 muted">{admin
         ? <>To send DMs in Slack, whoever runs this Kumiban server adds a Slack app (<code>SLACK_CLIENT_ID</code>, <code>SLACK_CLIENT_SECRET</code>, <code>SLACK_SIGNING_SECRET</code> and <code>ENCRYPTION_KEY</code>, all four). See the self-hosting guide.</>
-        : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</div>)}
-      {d.slack.available && <div className="npslack">
-        <span className="npslack-ic" aria-hidden="true"><Icon n="slack" size={16} /></span>
-        <span className="grow"><b className="t2">Slack</b>
-          <span className="t1 muted" aria-live="polite">{connecting ? "Finish in the Slack window: pick your Slack workspace and click Allow." : slackOn ? `Connected to ${d.slack.connected!.team}${d.slack.connected!.user ? ` as @${d.slack.connected!.user}` : ""} · Kumiban sends you DMs` : "Get questions for you, answers, mentions and reminders as DMs from the Kumiban app"}</span>
+        : "Ask whoever runs this Kumiban server to add the Slack app. Until then, notifications come by email and in Kumiban."}</span></span></div>)}
+      {d.slack.available && <div className="row wrap" style={{ gap: "var(--s-md)", justifyContent: "space-between" }}>
+        <span className="row" style={{ gap: "var(--s-md)" }}><span className="npslack" aria-hidden="true"><Icon n="slack" size={16} /></span>
+          <span><b className="t2" style={{ display: "block" }}>Slack</b><span className="t1 muted" aria-live="polite">{connecting ? "Finish in the Slack window: pick your Slack workspace and click Allow." : slackOn ? `Connected to ${d.slack.connected!.team}${d.slack.connected!.user ? ` as @${d.slack.connected!.user}` : ""} · Kumiban sends you DMs` : "Get questions for you, answers, mentions and reminders as DMs from the Kumiban app"}</span></span>
         </span>
         {connecting ? <span className="row t2 muted" style={{ gap: "var(--s-sm)" }}><span className="spin" aria-hidden="true" />Connecting…</span>
           : slackOn ? <span className="row" style={{ gap: "var(--s-xs)" }}><button type="button" className="btn ghost sm" onClick={() => void test()}>Send a test DM</button><button type="button" className="btn sm" onClick={() => void disconnect()}>Disconnect</button></span>
           : <button type="button" className="btn pri sm" onClick={() => { setConnecting(true); location.assign(slackInstallUrl(ws?.id)); }}>Connect Slack</button>}
       </div>}
-      {d.slack.available && !slackOn && !connecting && <p className="t1 muted npslackhint">You’ll pick your Slack workspace and allow the Kumiban app. It sends you DMs and answers the ones you send it; it can’t read your channels.</p>}
+      {d.slack.available && !slackOn && !connecting && <div className="npslackhint t1 muted">You’ll pick your Slack workspace and allow the Kumiban app. It sends you DMs and answers the ones you send it; it can’t read your channels.</div>}
       {!d.verified && <p className="t2 muted">Verify your email address to get emails. Until then Kumiban only sends the verification email.</p>}
       {/* the workspace's channels are a separate thing, in Settings › Slack */}
       {d.slack.available && ws && <p className="t1 muted npchan">{onSlackTab ? <>To post to Slack channels for the whole of {ws.name}, use <button type="button" className="lnk2" onClick={onSlackTab}>Settings › Slack</button>.</> : `Owners and admins can also post ${ws.name}’s events to Slack channels.`}</p>}
@@ -119,8 +118,8 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
           <Select small label="To" value={String(d.prefs.activeTo)} onChange={(v) => save({ ...d.prefs, activeTo: Number(v) })} options={HOUR_OPTS} />
           <label className="row" style={{ gap: "var(--s-xs)", fontSize: "var(--fs-sm)" }}><input type="checkbox" checked={d.prefs.weekdaysOnly} onChange={(e) => save({ ...d.prefs, weekdaysOnly: e.target.checked })} /> Weekdays only</label>
         </div>
-        <span className="sample">Email and Slack only go out inside your active hours. Anything that arrives outside them waits, and you get one summary when your hours start. Email also waits until you’ve been away from Kumiban for 10 minutes.</span>
         <span className="t1 muted">Hours and times in emails and Slack are in your time zone, {zone}. {onZone ? <button type="button" className="lnk2" onClick={onZone}>Change it under Time zone</button> : <a href="#time-zone">Change it under Time zone</a>}.</span>
+        <span className="sample">Email and Slack only go out inside your active hours. Anything that arrives outside them waits, and you get one summary when your hours start. Email also waits until you’ve been away from Kumiban for 10 minutes.</span>
       </div>
     </section>
     {ws && <MutedBoards ws={ws} />}

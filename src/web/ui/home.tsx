@@ -56,7 +56,7 @@ export function Home({ ws, me }: { ws: WorkspaceRef; me: Me }) {
   return (<>
     <div className="row wrap hhead">
       <div><div className="eyebrow">{ws.name}</div><h1>Home</h1></div>
-      {ws.role !== "guest" && <button type="button" className="btn pri" onClick={() => setNewOpen(true)}><Icon n="plus" />New board</button>}
+      {ws.role !== "guest" && <button type="button" className="btn pri" onClick={() => setNewOpen(true)}><Icon n="plus" size={15} />New board</button>}
     </div>
     {!hidden && home && ws.role !== "guest" && done < items.length && (
       <section className="box gs" aria-labelledby="gs-h">
@@ -93,7 +93,7 @@ export function Home({ ws, me }: { ws: WorkspaceRef; me: Me }) {
       </section>
     )}
     <BoardTiles />
-    {ws.role !== "guest" && <div><button type="button" className="addc harch" onClick={() => setArchived(true)}><Icon n="archive" size={15} />Archived boards</button></div>}
+    {ws.role !== "guest" && <div className="harchw"><button type="button" className="addc harch" onClick={() => setArchived(true)}><Icon n="archive" size={15} />Archived boards</button></div>}
     <ArchivedBoards ws={ws} open={archived} onClose={() => setArchived(false)} />
   </>);
 }
