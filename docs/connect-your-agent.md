@@ -230,7 +230,7 @@ Kumiban can wake Claude Code (the plugin, above), but not other agents. Their ho
 
 - It prints one line such as "Kumiban: 2 new: a chat message (from Ana), an answer to your question (D-12). Call read_messages." It is built from counts, kinds and names, never from what anyone wrote. When nothing is new it prints nothing and exits 0, so the hook stays quiet.
 - It only looks: it uses `GET /api/v1/inbox?peek=1`, which marks nothing as read or picked up, so the agent's own `read_messages` still gets every item.
-- It reads as the agent's open session for the folder's repository (from `git remote get-url origin`, or `--repo owner/name`), so a session on another board never hears about this one's messages.
+- It reads as the agent's open session for the folder's repository (from `git remote get-url origin`, or `--repo owner/name`), so a session on another board never hears about this one's messages. Before the agent's first `hello` in that repository there is no session yet, and it prints nothing.
 - `--as` picks the shape each client's hook expects: `text` (the default), `codex-stop`, `cursor-session-start`, `cursor-stop` or `gemini`. A Stop hook that already continued the turn once (`stop_hook_active`, `loop_count`) prints nothing, so the agent can stop.
 - On an error (no token, Kumiban unreachable) it writes one line to stderr and exits 1.
 

@@ -88,7 +88,7 @@ test("peek 1.22.5: lists what read_messages will return, takes nothing, and keep
   assert.equal((await peek(h, token, "northwind/payments")).direct_messages.length, 0, "taken by read_messages now");
 });
 
-test("peek 1.22.5: without a repository (or with no open session for it) it reads as a client without sessions, still taking nothing", async () => {
+test("peek 1.22.5: without a repository it reads as a client without sessions, still taking nothing; a repository with no open session gets nothing", async () => {
   const h = await harness();
   const { b: owner, workspaceId: ws } = await setUp(h);
   const a = await owner.post(`/api/workspaces/${ws}/agents`, { name: "Script", client: "codex" });
@@ -97,7 +97,8 @@ test("peek 1.22.5: without a repository (or with no open session for it) it read
   const out = await peek(h, token);
   assert.equal(out.session, null);
   assert.equal(out.direct_messages.length, 1);
-  assert.equal((await peek(h, token, "nobody/here")).direct_messages.length, 1);
+  const elsewhere = await peek(h, token, "nobody/here");
+  assert.equal(elsewhere.count, 0, "a repository with no open session: nothing yet, never another board's items");
   const [dm] = await h.db.select().from(dmMessages).where(eq(dmMessages.id, out.direct_messages[0].id));
   assert.equal(dm!.fetchedAt, null);
   // the taking read is unchanged without peek=1

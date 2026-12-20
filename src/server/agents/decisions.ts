@@ -422,7 +422,7 @@ const NEWS_WINDOW_MS = 3 * 86_400_000;
 // agent (`kumiban inbox --brief`). The same subset a tool result's `inbox` carries (sessionInbox), with take: false: no
 // chat is claimed or marked read, no decision is picked up, no handled_by and no receipt. With `repo`, it reads as the
 // agent's newest open session that said hello for that repository, so the session's board and session rules apply;
-// without one (or no such session), as a client without sessions, like the REST read_messages. Names, ids and times
+// with `repo` but no open session for it, nothing; without `repo`, as a client without sessions, like the REST read_messages. Names, ids and times
 // only: never message text.
 export async function peekInbox(ag: Ag, x: { repo?: string | null }) {
   const a = ag.agent, db = ag.d.db, now = ag.d.now();
@@ -433,6 +433,9 @@ export async function peekInbox(ag: Ag, x: { repo?: string | null }) {
     const rows = await db.select().from(agentSessions).where(and(eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId), eq(agentSessions.repo, repo), isNull(agentSessions.endedAt)))
       .orderBy(desc(agentSessions.lastSeenAt)).limit(10);
     session = rows.find((r) => isOpen(r, now)) ?? null;
+    // no open session for this repository: nothing is new for it yet (its first hello gets what waits); reading
+    // agent-wide here would name another board's messages that this session's read_messages never returns
+    if (!session) return { count: 0, session: null, direct_messages: [], decisions: [], mentions: [], decision_comments: [] };
   }
   const at: Ag = { ...ag, session };
   const { messages, answered, mentions, comments } = await sessionInbox(at, { take: false });
