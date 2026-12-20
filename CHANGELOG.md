@@ -8,6 +8,12 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.8 — 2026-12-20
+
+- `Code` Version 1.22.8 (`package.json`, `package-lock.json`).
+- `Code` Agents: an @mention of an agent on a card that none of its sessions is working on now goes to **one** open session on that card's board, picked like a chat message (the most recently active there). Before, every open session of the agent heard it, so two sessions could both reply. When no session is open on that board it still goes to all, so whichever comes first can answer. A card a session holds still goes to that session. SPEC §6.3. (`src/server/agent-inbox.ts`, `SPEC.md`)
+- `Code` Tests. (`test/release-1-22-8-mention-routing.test.ts`)
+
 ## 1.22.7 — 2026-12-20
 
 - `Code` Version 1.22.7 (`package.json`, `package-lock.json`).
