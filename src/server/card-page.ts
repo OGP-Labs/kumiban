@@ -36,7 +36,7 @@ h1{margin:0;font-family:var(--font-head);font-size:24px;line-height:var(--lh-tig
 .btn.plain{background:var(--card);border-color:var(--line2);color:var(--ink);font-weight:500;box-shadow:var(--sh1)}.btn.plain:hover{background:var(--card);border-color:var(--line-strong)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--acc-text);font-weight:500}.btn.ghost:hover{background:var(--hov)}
 .btn:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.row{display:flex;gap:var(--s-sm);justify-content:center}.row>*{flex:1}
+.row{display:flex;flex-direction:row;gap:var(--s-sm);justify-content:center}.row>*{flex:1;width:auto}
 form{margin:0;display:flex;flex-direction:column;gap:var(--s-xl)}
 a{color:var(--acc-text);text-decoration:none;font-weight:500}a:not(.btn):hover{text-decoration:underline}
 .sample{margin:0;font-size:var(--fs-xs);color:var(--mut)}
