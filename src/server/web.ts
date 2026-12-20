@@ -11,6 +11,7 @@ import { cookieName, ip } from "./http.ts";
 import { readSession } from "./auth/session.ts";
 import { users } from "./db/schema.ts";
 import { SERVICE_WORKER, offlineHtml } from "./offline.ts";
+import { APP_WEIGHTS, type Fonts, LANDING_WEIGHTS, fontHead } from "./fonts.ts";
 import { meFor, publicConfig } from "./routes/auth.ts";
 import { CF_BEACON_SCRIPT, TURNSTILE_ORIGIN, cspHeader } from "./csp.ts";
 import { inviteRequestsOn } from "./env.ts";
@@ -140,9 +141,10 @@ export function cfBeacon(token: string) {
 // the landing page as designed, with APP_URL/SOURCE_URL filled in, self-hosted fonts, real /privacy and /terms links, the
 // real app and MCP addresses in the mock-ups, CONTACT_EMAIL (or no contact links), sign-up links that match ALLOW_SIGNUP and
 // pricing that matches BILLING_ENABLED
-export function landingHtml(env: Deps["env"], fontsCss: string | null) {
+export function landingHtml(env: Deps["env"], fontsCss: Fonts | null) {
   const html = fs.readFileSync(path.join(LANDING, "index.html"), "utf8");
-  const fonts = fontsCss ? `<link rel="stylesheet" href="/${attr(fontsCss)}">` : "";
+  // the first screen's Inter files preloaded and its faces inline, then the full stylesheet (src/server/fonts.ts)
+  const fonts = fontsCss ? `${fontHead(fontsCss, LANDING_WEIGHTS)}\n<link rel="stylesheet" href="/${attr(fontsCss.file)}">` : "";
   const host = (() => { try { return new URL(env.appUrl).host; } catch { return env.appUrl; } })();
   // footer Developers / Security links: the repository's docs when SOURCE_URL is set, otherwise the design's on-page anchors
   const repo = env.sourceUrlSet ? env.sourceUrl.replace(/\/+$/, "") : null;
@@ -158,7 +160,8 @@ export function landingHtml(env: Deps["env"], fontsCss: string | null) {
   const beacon = cfBeacon(env.cfAnalyticsToken);
   return (beacon ? page.replace("</head>", () => `${beacon}\n</head>`) : page)
     .replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n?/, "")
-    .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, fonts)
+    .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, () => fonts)
+    .split("font-family: Inter, system-ui,").join("font-family: Inter, 'Inter Fallback', system-ui,") // fonts.css's matched stand-in
     .split("https://github.com/OGP-Labs/kumiban").join(attr(env.sourceUrl.replace(/\/+$/, "")))
     .split("app.kumiban.example").join(attr(host))
     .split("kumiban.example/mcp/your-team").join(attr(`${env.appUrl}/mcp`)) // SPEC §6.0: one address, /mcp
@@ -172,12 +175,15 @@ export function web(deps: Deps) {
   // a built app without its manifest is a broken build: fail startup rather than serve without the self-hosted fonts
   const manifest = dir && fs.existsSync(path.join(dir, "index.html")) ? JSON.parse(fs.readFileSync(path.join(dir, ".vite/manifest.json"), "utf8")) as Record<string, { file: string }> : {};
   const fontsFile = manifest["ui/styles/fonts.css"]?.file ?? null; // the build input src/web/ui/styles/fonts.css (vite.config.ts)
-  const landing = landingHtml(deps.env, fontsFile);
+  const fonts = dir && fontsFile ? { file: fontsFile, css: fs.readFileSync(path.join(dir, fontsFile), "utf8") } : null;
+  const landing = landingHtml(deps.env, fonts);
   // the landing page is the one public page: with analytics on, its policy also allows the beacon, and with the invite
   // request form on, Turnstile's script and frame (src/server/csp.ts)
   const turnstile = inviteRequestsOn(deps.env);
   const landingCsp = deps.env.cfAnalyticsToken || turnstile ? cspHeader(landing, storageOrigins(deps.env.storage), { analytics: !!deps.env.cfAnalyticsToken, turnstile }) : null;
-  const index = dir ? read(path.join(dir, "index.html"))?.toString("utf8") ?? null : null;
+  const built = dir ? read(path.join(dir, "index.html"))?.toString("utf8") ?? null : null;
+  // the app's page: its first screen's Inter files preloaded and faces inline too (src/server/fonts.ts)
+  const index = built && fonts ? built.replace("</head>", () => `${fontHead(fonts, APP_WEIGHTS)}\n</head>`) : built;
 
   // the app's page, with the boot block for this session (not while down for maintenance: the app fetches and shows that).
   // Static files, assets and the landing page are not rate limited.
