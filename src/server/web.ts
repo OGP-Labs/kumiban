@@ -143,6 +143,7 @@ export function cfBeacon(token: string) {
 // the landing page as designed, with APP_URL/SOURCE_URL filled in, self-hosted fonts, real /privacy and /terms links, the
 // real app and MCP addresses in the mock-ups, CONTACT_EMAIL (or no contact links), sign-up links that match ALLOW_SIGNUP and
 // pricing that matches BILLING_ENABLED
+const MANIFEST_LINK = '<link rel="manifest" href="site.webmanifest">';
 export function landingHtml(env: Deps["env"], fontsCss: Fonts | null) {
   const html = fs.readFileSync(path.join(LANDING, "index.html"), "utf8");
   // the first screen's Inter files preloaded and its faces inline, then the full stylesheet (src/server/fonts.ts)
@@ -162,9 +163,9 @@ export function landingHtml(env: Deps["env"], fontsCss: Fonts | null) {
   const signup = signupLinks(pricing(html, env.billingEnabled), env.allowSignup);
   const page = footer(contactLinks(inviteRequestForm(signup, inviteRequestsOn(env), env.turnstileSiteKey), env.contactEmail));
   const beacon = cfBeacon(env.cfAnalyticsToken);
-  // the iOS launch screens, as in the app's head: the manifest starts the installed app at / (1.22.3)
-  const head = `${splashLinks()}\n${beacon ? `${beacon}\n` : ""}</head>`;
-  return page.replace("</head>", () => head)
+  // the iOS launch screens after the manifest link, as in the app's head: the manifest starts the installed app at / (1.22.3)
+  return (beacon ? page.replace("</head>", () => `${beacon}\n</head>`) : page)
+    .replace(MANIFEST_LINK, () => `${MANIFEST_LINK}\n${splashLinks()}`)
     .replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n?/, "")
     .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, () => fonts)
     .split("font-family: Inter, system-ui,").join("font-family: Inter, 'Inter Fallback', system-ui,") // fonts.css's matched stand-in

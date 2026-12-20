@@ -69,8 +69,8 @@ test("splash: one startup image per device size and theme, each linked with an e
 
 test("splash: the landing page links the same launch screens, and the server serves them as PNGs", async () => {
   const page = landingHtml(readEnv({ APP_URL }), null);
-  assert.ok(page.includes(`${splashLinks()}\n</head>`));
-  assert.equal(page.split("</head>").length, 2);
+  assert.ok(page.includes(`<link rel="manifest" href="site.webmanifest">\n${splashLinks()}\n`), "right after the manifest link");
+  assert.equal(page.split('rel="apple-touch-startup-image"').length, SPLASH_FILES.length + 1);
   const app = web({ env: readEnv({ APP_URL }), webDir: null } as unknown as Deps);
   const res = await app.request(`/${SPLASH_FILES[0]}`);
   assert.equal(res.status, 200);
