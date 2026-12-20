@@ -6,6 +6,12 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.10 — 2026-12-20
+
+Hovering a chat message no longer makes the thread jump.
+
+- `Code` Chat: hovering a message showed its time and copy button by growing the message by 22 px, so every message below moved down and back up as the pointer passed (the prototype draws it that way). The row now floats over the gap under the message, on the panel colour with a light shadow, and only fades in (0.1 s); nothing moves (`ui/chat.css`). Recorded as a deliberate difference in the design baseline and sent to design as a gap.
+
 ## 1.21.9 — 2026-12-20
 
 App polish from a signed-in walk of the app: the decision detail scrolls on narrow screens, the decision header and the card dialog keep their room with the chat panel open, the Agents page no longer jumps, and checklist activity, comment notifications and dates read one way.

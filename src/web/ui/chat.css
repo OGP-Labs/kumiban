@@ -69,7 +69,7 @@
 .mrow:focus{outline:none}
 .avslot{width:26px;flex:none;padding-top:calc((var(--fs-md) * var(--lh-md) + 2 * var(--s-sm) - 26px) / 2)} /* centred on the first line of the bubble */
 .avslot .av.s30{width:26px;height:26px;font-size:10px}
-.mcol{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:calc(100% - 34px)}
+.mcol{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;max-width:calc(100% - 34px)}
 .mrow.me .mcol{align-items:flex-end;max-width:88%}
 .mcol>*{margin:0}
 .bb{padding:var(--s-sm) var(--s-lg);border-radius:18px;font-size:var(--fs-14-5);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bub-in);color:var(--ink);transition:background-color var(--fast),box-shadow var(--fast)}
@@ -79,9 +79,10 @@
 .mrow.me:not(.gtop) .bb{border-top-right-radius:6px}
 .mrow.me:not(.gbot) .bb{border-bottom-right-radius:6px}
 /* time and copy: hidden until the row is hovered or focused */
-.mmeta{display:flex;align-items:center;gap:var(--s-3xs);height:0;overflow:hidden;opacity:0;font-size:var(--fs-2xs);color:var(--mut);padding:0 var(--s-2xs);transition:opacity .15s,height .15s}
-.mrow:hover .mmeta,.mrow:focus-within .mmeta,.mrow:focus .mmeta{height:22px;opacity:1}
-.mrow.me .mmeta{flex-direction:row-reverse}
+/* time and copy float under the message on hover, over the gap, so the thread never moves (the prototype grows the row, which made it jump) */
+.mmeta{position:absolute;top:calc(100% + 1px);left:0;z-index:2;display:flex;align-items:center;gap:var(--s-3xs);height:22px;opacity:0;pointer-events:none;font-size:var(--fs-2xs);color:var(--mut);padding:0 var(--s-2xs);background:var(--panel);border-radius:var(--r-chip);box-shadow:var(--sh1);transition:opacity .1s ease-out}
+.mrow:hover .mmeta,.mrow:focus-within .mmeta,.mrow:focus .mmeta{opacity:1;pointer-events:auto}
+.mrow.me .mmeta{left:auto;right:0;flex-direction:row-reverse}
 .mcopy{width:22px;height:22px;border:0;background:none;border-radius:5px;display:grid;place-items:center;color:var(--mut);cursor:pointer;padding:0}
 .mcopy:hover{background:var(--hov2);color:var(--ink)}
 .mtime{font-size:var(--fs-2xs);color:var(--mut);padding:var(--s-3xs) var(--s-2xs) 0;line-height:1.3;transition:opacity .2s}
