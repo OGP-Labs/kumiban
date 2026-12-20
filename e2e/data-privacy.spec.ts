@@ -64,3 +64,25 @@ test("/privacy: numbered Contents that jump to sections, and the retention table
   await expect(p.getByRole("navigation", { name: "Contents" }).getByRole("link")).toHaveCount(11);
   await ctx.close();
 });
+
+// 1.22.0 (SPEC §11m): on a phone the title and date come first and Contents is a closed disclosure under them
+test("/privacy on a phone: Contents is a closed disclosure under the title", async ({ browser }) => {
+  const ctx = await context(browser);
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.goto("/privacy");
+  const h1 = p.getByRole("heading", { level: 1, name: "Privacy policy" });
+  await expect(h1).toBeVisible();
+  const sum = p.locator("details.lgtocm summary");
+  await expect(sum).toHaveText("Contents · 11 sections");
+  expect((await sum.boundingBox())!.y).toBeGreaterThan((await h1.boundingBox())!.y);
+  expect((await sum.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(p.locator("nav.lgtoc")).toBeHidden();
+  await expect(p.getByRole("navigation", { name: "Contents" })).toHaveCount(0);
+  await sum.click();
+  const toc = p.getByRole("navigation", { name: "Contents" });
+  await expect(toc.getByRole("link")).toHaveCount(11);
+  await toc.getByRole("link", { name: "6. How long we keep it" }).click();
+  await expect(p.getByRole("heading", { level: 2, name: "6. How long we keep it" })).toBeInViewport();
+  await ctx.close();
+});
