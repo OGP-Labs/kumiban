@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The signed-in app shell (SPEC §7 Top bar, Sidebar; §10 Layout; §7.1 Mobile). Later groups fill the placeholders.
+import { CardMissing, CardPeekHost } from "./card-peek.tsx";
 import { BillingBanner, planName } from "./billing.tsx";
 import type { BillingBack } from "./billing.tsx";
 import { isStaff } from "../../shared/access.ts";
@@ -189,6 +190,7 @@ export function Shell() {
   return (
     <BoardsProvider ws={ws}>
     <ChatProvider key={ws.id} ws={ws}>
+    <CardPeekHost />
     <div className={`shell${drawer ? " open" : ""}${noSide ? " noside" : ""}`}>
       <Sidebar ws={ws} me={me} onSwitch={switchTo} onSettings={() => setSettings("workspace")} onNewWs={() => setNewWs(true)} />
       {drawer && <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
@@ -398,13 +400,16 @@ function CardLink() {
   const [sp] = useSearchParams();
   const file = sp.get("file"); // a copied file link (?file=<name>) opens that file once the card is up
   const { ws } = useBoards();
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<"page" | "card" | null>(null);
   useEffect(() => {
-    if (isUuid(ref) || !/^[A-Za-z0-9]{1,5}-\d{1,9}$/.test(ref)) { setMissing(true); return; }
+    if (isUuid(ref) || !/^[A-Za-z0-9]{1,5}-\d{1,9}$/.test(ref)) { setMissing("page"); return; }
     resolveCard<{ card: { ref: string; board: { prefix: string; name: string } } }>(ws.id, encodeURIComponent(ref))
-      .then((r) => nav(boardHref(r.card.board, `?card=${encodeURIComponent(r.card.ref)}${file ? `&file=${encodeURIComponent(file)}` : ""}`), { replace: true }), () => setMissing(true));
+      .then((r) => nav(boardHref(r.card.board, `?card=${encodeURIComponent(r.card.ref)}${file ? `&file=${encodeURIComponent(file)}` : ""}`), { replace: true }), () => setMissing("card"));
   }, [ref, nav, ws.id, file]);
-  return missing ? <NotFoundBody inApp /> : <Loading />;
+  // 1.22.0 (SPEC §11m item 10): Card not found, one wording for deleted, not visible and mistyped; Close goes back
+  // a uuid or a malformed address stays the normal Page not found (1.3.2)
+  if (missing === "page") return <NotFoundBody inApp />;
+  return missing ? <CardMissing cardRef={ref.toUpperCase()} onClose={() => (window.history.state?.idx > 0 ? nav(-1) : nav(wsPath(""), { replace: true }))} /> : <Loading />;
 }
 
 // B · Switch board (SPEC §8 quick switcher; the earlier single-file prototype's switchModal): type to narrow, starred

@@ -8,6 +8,17 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.0 (card features)
+
+- `Code` Card ids in text (SPEC §11m item 2): links get the prototype's `.cref` styles, dashed `.cref-miss` when there is no such card and muted `.cref-arch` when archived, and the hover (400 ms) or keyboard-focus preview (`.cpeek`, role=tooltip: board and list, id, title with a done tick, the description's first words, owner, due, checklist n/m, open decisions, agents; Archived with who and when; "No card … on …"). No preview on touch, no fade with reduced motion. `src/web/ui/card-peek.tsx` (new), `links.tsx`, `lib/markdown.ts`, `links.css`, `shell.tsx`.
+- `Code` `API` `POST /api/workspaces/:id/resolve/cards` returns only what the preview shows, and only for cards on boards the viewer can see (`src/server/routes/short.ts`; SPEC "Short addresses"). The card-by-ref lookup is shared with `GET …/resolve/card/:ref`.
+- `Code` Card not found (§11m item 10): one dialog for deleted, not visible and mistyped (Close focused, "Go to <board>" when the prefix is a board you see), from a missing card's link, `/w/<ws>/card/<id>` and `?card=` on a board. Replaces the old "This card was deleted, moved…" wording. A uuid address stays Page not found.
+- `Code` Card dialog (§11m item 3): the id as a quiet mono copy-link button after the status menu (toast "Link to PAY-142 copied"); ⋯ › Copy ID under Copy link ("PAY-142 copied"). The hidden `.sr` id is gone (the button says it). `card-detail.tsx`, `.css`, `components/icons.tsx` (`hash` size).
+- `Code` Checklist item ⋯ menu (§11m item 4) replaces the ×: Edit, Convert to card…, Move up, Move down, Delete; hidden on read-only boards, always shown on touch. Convert to card dialog (Title, List, Owner, Due date); toast "Made PAY-153 from the item." with Undo. `card-detail.tsx`, `.css`.
+- `Code` `API` `POST /api/checklist-items/:id/convert`: one transaction, the card at the bottom of the list, "made this from a checklist item on PAY-142" (`card_created` with `fromItem`) and "converted “…” to PAY-153" (`checklist_item_converted`) in activity, the item's text becomes the new id and title. No MCP tool (§11m adds none). `src/server/routes/cards.ts`, `lib/activity-text.ts`.
+- `Test` `test/release-1-22-0-card-features.test.ts`: previews and visibility (private board, missing, archived, deleted, other workspace), convert (lists on other boards, owners who can't see the board, guests, positions, activity). `test/release-1-21-2.test.ts` expects the `cref` class.
+- `Docs` SPEC "Short addresses" (the two routes), `docs/web-structure.md` (cardpeek.js → card-peek.tsx), DECISIONS.md.
+
 ### Design update 2026-12-20
 
 The Build 16 gaps, drawn against main at v1.21.10. Full spec: SPEC §11m. Prototype: dev panel → **Design update 2026-12-20**.

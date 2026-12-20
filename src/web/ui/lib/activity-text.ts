@@ -35,7 +35,8 @@ function labelsText(p: Record<string, unknown>): string {
 export function describe(e: ActivityEvent, people: Person[] = []): string {
   const p = e.payload;
   switch (e.type) {
-    case "card_created": return s(p.copiedFrom) ? `copied this card from ${s(p.copiedFrom)}` : `created this card${s(p.title) ? ` “${s(p.title)}”` : ""}`;
+    // 1.22.0: Convert to card (prototype convGo: "Made from a checklist item on PAY-142")
+    case "card_created": return s(p.copiedFrom) ? `copied this card from ${s(p.copiedFrom)}` : s(p.fromItem) ? `made this from a checklist item on ${s(p.fromItem)}` : `created this card${s(p.title) ? ` “${s(p.title)}”` : ""}`;
     case "card_moved": return movedText(p);
     // prototype card-detail.js: "Moved from <board> to <board> (was PAY-142)"; events before 1.4.0 have no board names
     case "card_moved_board": return s(p.fromName) && s(p.toName) ? `moved this from ${s(p.fromName)} to ${s(p.toName)}${s(p.from) && s(p.from) !== s(p.to) ? ` (was ${s(p.from)})` : ""}` : `moved the card from ${s(p.from)} to ${s(p.to)}`;
@@ -61,6 +62,7 @@ export function describe(e: ActivityEvent, people: Person[] = []): string {
     // an agent's tick was stored as checklist_item_checked/unchecked before 1.21.9: those rows read the same
     case "checklist_item_done": case "checklist_item_checked": return `completed “${s(p.text)}”`;
     case "checklist_item_reopened": case "checklist_item_unchecked": return `reopened “${s(p.text)}”`;
+    case "checklist_item_converted": return `converted “${s(p.text)}” to ${s(p.ref)}`;
     case "checklist_item_edited": return `changed an item to “${s(p.to)}”`;
     case "checklist_item_moved": return "moved a checklist item";
     case "checklist_item_deleted": return `deleted checklist item “${s(p.text)}”`;

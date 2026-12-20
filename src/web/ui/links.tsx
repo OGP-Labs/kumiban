@@ -192,7 +192,7 @@ export function useRefClick() {
 export function RefText({ text, refs }: { text: string; refs: RefLinks | null }) {
   const nav = useNavigate();
   return <>{splitRefs(text, refs).map((p, i) => (typeof p === "string" ? p : (
-    <a key={i} href={p.href} data-ref={p.ref} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+    <a key={i} className="cref" href={p.href} data-ref={p.ref} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => { e.stopPropagation(); if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); nav(p.href); }}>{p.ref}</a>
   )))}</>;
 }

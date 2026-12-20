@@ -730,3 +730,7 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-20 (design update) Every chat message of yours shows its own state, not only the last.
 - 2026-12-20 (design update) No Back after an agent token is shown; settings change later in Manage.
 - 2026-12-20 (design update) On kumiban.com, unconfigured integrations say "isn't available on kumiban.com yet", never the self-hosting text.
+- 2026-12-20 (1.22.0 card features) Undo after Convert to card deletes the new card (soft, restorable) and puts the item's old text back; no extra server route.
+- 2026-12-20 (1.22.0 card features) The preview's "Archived" line names whoever wrote the card's latest card_archived activity; older rows without one show only the date.
+- 2026-12-20 (1.22.0 card features) Card previews are cached in the tab for a minute; a link's dashed/muted state can lag a change by that long.
+- 2026-12-20 (1.22.0 card features) A uuid or malformed /card/ address stays "Page not found"; only a well-formed id that doesn't resolve opens Card not found.

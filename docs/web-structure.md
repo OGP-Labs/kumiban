@@ -53,6 +53,7 @@ Business logic stays in `src/server`. Only `main.tsx` and `index.html` sit direc
 | `prototype/components/chips.js` | `ui/components/chips.tsx` (GitHub chip), `ui/components/id-link.tsx` (reference chips) |
 | `prototype/components/toasts.js` | `ui/components/toasts.tsx` |
 | `prototype/components/inputs.js` | `ui/components/inputs.tsx` |
+| `prototype/components/cardpeek.js` | `ui/card-peek.tsx` (link states, the preview and Card not found; styles in `ui/links.css`; the link itself is drawn by `ui/lib/card-refs.ts` via ui/links.tsx and ui/lib/markdown.ts) |
 
 Global styles: `ui/styles/base.css` (imports `design/tokens.css`), `ui/styles/fonts.css` (also linked by the landing page through the build manifest), `ui/styles/polish.css`.
 
