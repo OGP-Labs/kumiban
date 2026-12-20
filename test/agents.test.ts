@@ -74,7 +74,16 @@ test("MCP: initialize, tools/list, hello, create_card, update_card, comments, se
   assert.ok(m.sid.startsWith("s_"));
   assert.match(init.json.result.instructions, /You are Claude Code · Ana, an agent owned by Ana Ruiz/);
   assert.match(init.json.result.instructions, /call ask_person and wait; do not guess/);
-  const names = (await m.rpc("tools/list")).json.result.tools.map((t: { name: string }) => t.name);
+  const listed = (await m.rpc("tools/list")).json.result.tools as { name: string; title?: string; annotations?: Record<string, unknown> }[];
+  const names = listed.map((t) => t.name);
+  // 1.22.1: every tool carries a title and behaviour hints (directory review requirement)
+  for (const t of listed) {
+    assert.ok(t.title && t.annotations?.title === t.title, `${t.name} title`);
+    assert.equal(typeof t.annotations?.readOnlyHint, "boolean", `${t.name} readOnlyHint`);
+    if (!t.annotations?.readOnlyHint) assert.equal(typeof t.annotations?.destructiveHint, "boolean", `${t.name} destructiveHint`);
+  }
+  assert.equal(listed.find((t) => t.name === "get_card")?.annotations?.readOnlyHint, true);
+  assert.equal(listed.find((t) => t.name === "delete_comment")?.annotations?.destructiveHint, true);
   for (const t of ["hello", "list_my_cards", "get_card", "create_card", "update_card", "add_comment", "upload_file", "set_working"]) assert.ok(names.includes(t), t);
   assert.equal((await w.owner.get(`/api/agents/${w.agentId}`)).json.agent.status, "connected");
 

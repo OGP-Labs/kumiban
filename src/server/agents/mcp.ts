@@ -22,7 +22,7 @@ import type { Deps } from "../http.ts";
 import { ip } from "../http.ts";
 import { idemLookup, idemStore } from "./idempotency.ts";
 import type { Ag } from "./core.ts";
-import { AgentError, PLAYBOOK, PLAYBOOK_URI, TOOLS, agentForToken, endSession, promptsFor, streamMark, touchSession, instructionsFor, normRepo, openSession, parseInput, sha256, toolByName, touch, playbookText } from "./core.ts";
+import { AgentError, PLAYBOOK, PLAYBOOK_URI, TOOLS, agentForToken, endSession, promptsFor, streamMark, touchSession, instructionsFor, normRepo, openSession, parseInput, sha256, toolByName, toolAnnotations, touch, playbookText } from "./core.ts";
 import { log, safeError } from "../observe.ts";
 import { clearCap } from "./limit.ts";
 import { sessionInbox, toolInbox } from "./decisions.ts";
@@ -280,7 +280,7 @@ export function mcpRoutes(d: Deps) {
           if (!p) return { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: `Unknown prompt: ${String(m.params?.name)}` } };
           return ok({ description: p.description, messages: [{ role: "user", content: { type: "text", text: p.text } }] });
         }
-        case "tools/list": return ok({ tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
+        case "tools/list": return ok({ tools: TOOLS.map((t) => { const annotations = toolAnnotations(t.name); return { name: t.name, title: annotations.title, description: t.description, inputSchema: t.inputSchema, annotations }; }) });
         case "tools/call": {
           const t = toolByName(String(m.params?.name ?? ""));
           if (!t) return { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: `Unknown tool: ${String(m.params?.name)}` } };

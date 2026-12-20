@@ -1286,4 +1286,51 @@ export const TOOLS: Tool[] = [
 ];
 // an older name some clients use
 const ALIASES: Record<string, string> = { start_session: "hello", resolve_decision: "update_decision" };
+// 1.22.1: MCP tool annotations (spec 2025-06-18): a human title and behaviour hints for every tool in tools/list.
+// Clients and directories show them; they change nothing the server does. ro = reads only; destructive = may
+// overwrite, archive or delete what people made; idempotent = calling again with the same input changes nothing more;
+// openWorld = reaches outside Kumiban (only upload_file, which can fetch a public URL).
+type ToolMeta = { title: string; ro?: true; destructive?: true; idempotent?: true; openWorld?: true };
+export const TOOL_META: Record<string, ToolMeta> = {
+  hello: { title: "Start session", idempotent: true },
+  list_my_cards: { title: "List my cards", ro: true },
+  list_cards: { title: "List board cards", ro: true },
+  get_card: { title: "Get card", ro: true },
+  create_card: { title: "Create card" },
+  update_card: { title: "Update card", destructive: true },
+  copy_card: { title: "Copy card" },
+  add_comment: { title: "Add comment" },
+  update_comment: { title: "Edit comment", destructive: true, idempotent: true },
+  delete_comment: { title: "Delete comment", destructive: true, idempotent: true },
+  upload_file: { title: "Upload file", openWorld: true },
+  delete_attachment: { title: "Delete attachment", destructive: true, idempotent: true },
+  ask_person: { title: "Ask a person" },
+  get_decision: { title: "Get decision", ro: true },
+  send_message: { title: "Send message" },
+  update_decision: { title: "Update decision", destructive: true },
+  read_messages: { title: "Read messages", ro: true },
+  reply_progress: { title: "Show reply progress", idempotent: true },
+  report_limit: { title: "Report usage limit", idempotent: true },
+  propose_board: { title: "Propose board" },
+  list_memories: { title: "List memories", ro: true },
+  get_memory: { title: "Get memory", ro: true },
+  propose_memory: { title: "Propose memory" },
+  set_working: { title: "Set working card", idempotent: true },
+  create_list: { title: "Create list" },
+  rename_list: { title: "Rename list", idempotent: true },
+  move_list: { title: "Move list", idempotent: true },
+  archive_list: { title: "Archive list", destructive: true, idempotent: true },
+  sort_list: { title: "Sort list", destructive: true, idempotent: true },
+  move_list_cards: { title: "Move all cards in list", idempotent: true },
+  create_label: { title: "Create label" },
+  rename_label: { title: "Rename label", idempotent: true },
+  update_board: { title: "Update board description", destructive: true, idempotent: true },
+};
+export function toolAnnotations(name: string) {
+  const m = TOOL_META[name];
+  if (!m) throw new Error(`tool ${name} has no TOOL_META entry`);
+  return m.ro
+    ? { title: m.title, readOnlyHint: true, openWorldHint: false }
+    : { title: m.title, readOnlyHint: false, destructiveHint: !!m.destructive, idempotentHint: !!m.idempotent, openWorldHint: !!m.openWorld };
+}
 export const toolByName = (n: string) => TOOLS.find((t) => t.name === (ALIASES[n] ?? n));
