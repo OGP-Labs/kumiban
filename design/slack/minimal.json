@@ -1,5 +1,5 @@
 {
-  "_comment": "Minimal versions of the Slack DMs, used when Minimal email content is on. Same rule as the minimal emails: who did what, card ids, counts and a link; no titles, card or board names, quotes, answers, options or repositories. takeover.json and chat-session-switch.json are not sent at all in minimal mode (they would name repositories); test.json is unchanged.",
+  "_comment": "Minimal versions of the Slack DMs, used when Minimal notifications is on. Same rule as the minimal emails: who did what, card ids, counts and a link; no titles, card or board names, quotes, answers, options or repositories. takeover.json and chat-session-switch.json are not sent at all in minimal mode (they would name repositories); test.json is unchanged.",
   "messages": {
     "question-one": {
       "text": "Claude Code · Marek asked you a decision on PAY-142",

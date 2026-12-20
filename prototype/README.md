@@ -32,6 +32,7 @@ Many screens grew in layers, one per design update. A later layer wraps an earli
 | `components/dialogs.js` | Modal header/footer, confirm box, upgrade and card-limit boxes, small modals. |
 | `components/chips.js` | Labels, due, priority, reference and GitHub chips, label and checklist bars. |
 | `components/toasts.js` | Toast and undo. |
+| `components/cardpeek.js` | Card ids in text as links, and their preview (loads after the screens). |
 | `components/inputs.js` | Custom select, password field, swatches. |
 | `screens/shell.js` | Top bar (`topBar`), sidebar, main area switch, `render`. |
 | `screens/home.js` | Home: board tiles, cards waiting on you, getting started. |
@@ -79,6 +80,17 @@ Real data never waits in the prototype, so the dev panel (wrench) shows each sta
 | Notifications (`notifications.js`) | "You’re all caught up" | Instant (local) | — |
 | Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
 | Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
+
+## Additions for the 2026-12-20 design update
+
+Dev panel → **Design update 2026-12-20**: one demo per item (restored decision features, card id preview and Card not found, checklist item menu and Convert to card, Simple flow, chat states, hand to another session, line chart, loading shapes, settings lines, sign-in states, unsubscribe confirm, legal on phones, the landing in dark).
+- `components/cardpeek.js` (new, loads after the screens): `linkRefs`, `cardPeek`, the preview's hover/focus handling.
+- `screens/card-detail.js`: `.cidbtn`, `ciMenu`, `P10M.convItem`, `P10M.cardMissing`.
+- `screens/decisions.js`: the restored Build 12–14 layers; chart block (`barChart` draws bar or line); `dmeta2col`; empty pane.
+- `screens/chat.js`: per-message state, retention line, links and hidden refs, header count, `handModal` for `decsess`.
+- `screens/loading.js`: `skRows`, `skTable`, the sidebar skeleton (`ui.skel.sidebar`), `settings-<tab>` kinds.
+- `screens/auth.js`, `system.js`: Google error, reset lines, `invite-invalid`, unsubscribe `confirm`.
+- `screens/legal.js`: `.lgtocm`, `S.prefs.noContact`.
 
 ## Additions for the 2026-12-19 design update
 

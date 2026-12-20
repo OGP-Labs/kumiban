@@ -91,3 +91,13 @@
 /* Build 12 · bell marks: the spending limit is a problem (--bad-solid, with the alert icon); moved and due stay neutral slate */
 .nfic.t-limit{background:var(--bad-solid)}
 .nfic.t-card_moved,.nfic.t-due{background:var(--c-slate)}
+
+/* design update 2026-12-20 · shortcut caps */
+.kcaps{display:inline-flex;align-items:center;gap:var(--s-3xs);flex-wrap:wrap;justify-content:flex-end}
+.kcaps .kor{margin:0 var(--s-2xs);font-size:var(--fs-xs);color:var(--mut)}
+.kcaps kbd{min-width:22px;text-align:center}
+
+/* design update 2026-12-20 · the phone drawer's backdrop reads in Dark: black at 60% there (35% stays in light), and the drawer gets a hairline edge */
+@media (max-width:760px) and (prefers-color-scheme:dark){:root:not(.t-light) .mscrim{background:var(--scrim-drawer-dark)}}
+@media (max-width:760px){:root.t-dark .mscrim{background:var(--scrim-drawer-dark)}}
+@media (max-width:760px){.shell.mside .side{border-right:1px solid var(--line)}}

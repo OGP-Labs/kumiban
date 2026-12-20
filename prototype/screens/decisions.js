@@ -261,7 +261,80 @@ document.addEventListener('input',e=>{if(e.target.id==='dq'){ui.dq=e.target.valu
 document.addEventListener('keydown',e=>{if(e.target.id==='dq'&&e.key==='Escape'&&ui.dq){e.preventDefault();e.stopPropagation();act.dqClear()}},true);
 Object.assign(act,{dqClear(){ui.dq='';render();$('#dq')?.focus()}});
 // the detail: Withdrawn instead of deleting; no "Waiting on agent"; Hand to another agent in every agent question's ⋯; Links; no-options hint
+{const _dd=decDetail;decDetail=function(d){let h=_dd(d);if(!d)return h;const open=d.status==='open'&&!d.archived,fromAgent=d.from.type==='agent';
+ h=h.replace('<span class="dst ag">Waiting on agent</span>','');
+ if(d.status==='withdrawn')h=h.replace(/<span class="dst ok">(<svg[\s\S]*?<\/svg>)?(Resolved|Closed by the agent)<\/span>/g,'<span class="dst wd">Withdrawn</span>');
+ if(fromAgent&&open&&ui.pop==='decMore'&&!/data-v="dec:/.test(h.slice(h.indexOf('decMore'))))h=h.replace(/(<button class="it" data-a="copyDecLink" data-v="[^"]*">Copy link<\/button>)/,`$1<button class="it" data-a="handOpen" data-v="dec:${d.id}">Hand to another agent</button>`);
+ if((d.links||[]).length){const L=d.links.filter(l=>/^https?:\/\//i.test(l.url));if(L.length){const box=`<section class="dsec box declinks" aria-labelledby="dd-links-${d.id}"><h3 id="dd-links-${d.id}">Links · ${L.length}</h3><ul class="aglinks">${L.map(l=>`<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(l.url)}">${sv('<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>',14)}<span class="aglt">${esc(l.title)}</span><span class="aglh">${esc(CB_HOST(l.url))}</span></a></li>`).join('')}</ul></section>`;
+  const at=h.indexOf('<section class="box stack" style="gap:16px"><h3 style="margin:0">Discussion</h3>');h=at<0?h+box:h.slice(0,at)+box+h.slice(at)}}
+ if(open&&toMe(d)&&!d.options.length&&!/No options: reply below/.test(h)){const at=h.indexOf('<section class="box stack" style="gap:16px"><h3 style="margin:0">Discussion</h3>');const hint='<p class="t1 muted noopt">No options: reply below, then press Mark as answered. Your latest comment becomes the answer.</p>';h=at<0?h+hint:h.slice(0,at)+hint+h.slice(at)}
+ return h}}
+act.withdraw=function(v){const d=dec(v);if(!d)return;const s=snap();d.status='withdrawn';d.withdrawn={by:S.me,at:Date.now()};W.cards.forEach(c=>items(c).forEach(x=>{if(x.blocked===v)delete x.blocked}));ui.pop=null;commit();toast('Decision withdrawn',s)};
+
+/* ---------- Build 12 · Pass to someone else: a visible button instead of the borderless "asked Person ▾" select ---------- */
+// The rule is unchanged (SPEC §5): anyone who can see the board passes an open, unarchived decision to another person who can see it.
+// Where: the header line reads "<asker> asked <b>Person</b>" with a small "Pass on" button after it; the answer bar (the person it's
+// for) ends with "Not yours to decide? Pass it on"; the ⋯ menu has "Pass to someone else…". All three open one dialog.
+const canPass=d=>!!d&&d.status==='open'&&!d.archived&&d.to.type!=='agent';
+const passPeople=d=>W.users.filter(u=>!u.invited&&canSee(board(decBoardId(d)),u.id));
+{const _dd=decDetail;decDetail=function(d){let h=_dd(d);if(!d)return h;
+ h=h.replace(/<select class="in sm quiet" data-c="reassign"[\s\S]*?<\/select>/,`<b>${esc(who(d.to).name)}</b>`);
+ if(!canPass(d))return h;
+ {const s=h.indexOf('<div class="dmeta">'),e=s<0?-1:h.indexOf('</div>',s);if(e>0)h=h.slice(0,e)+`<button type="button" class="btn sm passbtn" data-a="passOpen" data-v="${d.id}" title="Pass this decision to someone else">${PASS_IC}Pass on</button>`+h.slice(e)}
+ if(toMe(d))h=h.replace(/(<button class="btn pri" data-a="answer" data-v="[^"]*"[^>]*>[^<]*<\/button>(?:<button class="btn ghost" data-a="letAgent"[^>]*>[^<]*<\/button>)?)<\/div>/,`$1<span class="grow"></span><button type="button" class="lnk2 passlnk" data-a="passOpen" data-v="${d.id}">Not yours to decide? Pass it on</button></div>`);
+ if(ui.pop==='decMore')h=h.replace(/(<button class="it" data-a="copyDecLink" data-v="[^"]*">Copy link<\/button>)/,`$1<button class="it" data-a="passOpen" data-v="${d.id}">Pass to someone else…</button>`);
+ return h}}
+const PASS_IC=sv('<path d="M4 12h13"/><path d="M13 7l5 5-5 5"/><path d="M20 5v14"/>',14);
+P10M.passDec=function(){const m=ui.p10m,d=dec(m.v);if(!d)return'';const b=board(decBoardId(d)),q=(m.q||'').toLowerCase();
+ const all=passPeople(d),list=all.filter(u=>!q||u.name.toLowerCase().includes(q)||(u.title||'').toLowerCase().includes(q));
+ const row=u=>{const now=u.id===d.to.id;return `<div class="handrow" role="radio" tabindex="${now?-1:0}" aria-checked="${m.pick===u.id}" ${now?'aria-disabled="true"':`data-a="passPick" data-v="${u.id}"`}>${av(u,'s30')}<span class="grow" style="min-width:0"><b class="t2 ell" style="display:block">${esc(u.name)}${u.id===S.me?' (you)':''}</b><span class="t1 muted">${now?'Asked now':esc([u.title,u.role==='Guest'?'Guest':''].filter(Boolean).join(' · ')||u.role)}</span></span></div>`};
+ const pick=m.pick&&user(m.pick);
+ return `<div class="modal narrow" role="dialog" aria-modal="true" aria-label="Pass to someone else">${mhead('Pass to someone else')}<div class="stack" style="padding:var(--s-xl) var(--s-2xl) var(--s-2xl);gap:var(--s-md)">
+ <p class="t2 muted" style="margin:0">${esc(who(d.from).name)} asked ${d.to.id===S.me?'you':esc(who(d.to).name)}. The person you pick is asked instead and told right away; the question, options and discussion stay as they are.${b?` Anyone who can see <b>${esc(b.name)}</b> can be picked.`:''}</p>
+ ${all.length>6?`<label class="dsearch"><span class="sr">Find a person</span>${sv('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',15)}<input class="in" type="search" placeholder="Find a person" value="${esc(m.q||'')}" data-c="passQ" autocomplete="off"></label>`:''}
+ <div class="stack passlist" role="radiogroup" aria-label="Pass to" style="gap:var(--s-xs)">${list.length?list.map(row).join(''):`<p class="t2 muted" style="margin:0">${all.length>1?`No one by that name can see ${esc(b?.name||'this board')}.`:`No one else can see ${esc(b?.name||'this board')}. Share the board first.`}</p>`}</div>
+ <div class="row" style="justify-content:flex-end;gap:var(--s-sm)"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="passGo" ${pick?'':'disabled'}>${pick?`Pass to ${esc(first(pick.name))}`:'Pass on'}</button></div></div></div>`};
+Object.assign(act,{
+ passOpen(v){ui.pop=null;ui.p10m={k:'passDec',v,pick:null,q:''};ui.modal='import';render()},
+ passPick(v){ui.p10m.pick=v;render()},
+ passGo(){const m=ui.p10m,d=dec(m.v),u=user(m.pick);if(!d||!u||!canPass(d))return;const s=snap();d.to=U(u.id);d.thread.push({by:U(S.me),text:`Passed to ${u.name}`,at:Date.now()});
+  notify(`${who(d.from).name} is waiting on you: ${d.title}`,d.id,null,{to:u.id,type:'ask',by:d.from});ui.modal=null;ui.p10m=null;commit();toast(`Passed to ${u.name}`,s)}});
+addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.c==='passQ'&&ui.p10m){ui.p10m.q=t.value;render();const i=document.querySelector('[data-c="passQ"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}});
+
 {const _dd=decDetail;decDetail=function(d){if(ui.decMiss&&!d)return `<div class="dmiss"><div class="dhd-top"><button class="mback" data-a="decBack" aria-label="Back to decisions">${I.back}</button></div>${emptyBox(I.decision,'Decision not available','This decision was deleted or isn’t visible to you. If someone shared the link, ask them to check who can see its board.')}<div class="row" style="justify-content:center"><button class="btn sm" data-a="decBack">Back to decisions</button></div></div>`;return _dd(d)}}
 {const _dv=decisionsView;decisionsView=function(){const h=_dv();return ui.decMiss&&!ui.dec?h.replace('split dsplit ','split dsplit has-sel '):h}}
 {const _od=act.openDec,_db=act.decBack;act.openDec=function(v){ui.decMiss=null;return _od.apply(this,arguments)};act.decBack=function(){ui.decMiss=null;return _db.apply(this,arguments)}}
 {const _go=act.go;act.go=function(){ui.decMiss=null;return _go.apply(this,arguments)}}
+
+/* ---------- design update 2026-12-20 · chart block: confirmed as the app draws it (dashed gridlines; bar or line) ---------- */
+// Value axis 0 · half · a rounded top (steps of 1, 2, 2.5 or 5 × 10ⁿ), dashed --line gridlines at those values, a solid
+// baseline; bars --line-strong with the highlighted one --ink; kind "line" draws a 2 px --mut line with 8 px points (the
+// highlighted point --ink, 10 px). Every bar or point carries its value; "Values in <unit> · <subtitle>" underneath.
+const chTop=vs=>{const max=Math.max(0,...vs);if(max<=0)return 1;let pow=10**Math.floor(Math.log10(max/5)),step=pow;for(let k=0;;k=(k+1)%4){step=[1,2,2.5,5][k]*pow;if(Math.ceil(max/step-1e-9)<=5)break;if(k===3)pow*=10}return +(Math.ceil(max/step-1e-9)*step).toPrecision(12)};
+barChart=function(b){const data=(b.data||[]).slice(0,60),u=b.unit||'',hl=b.highlight,top=chTop(data.map(d=>+d.y||0)),ticks=[0,+(top/2).toPrecision(12),top],pct=y=>`${y/top*100}%`,fv=v=>`${Number((+v).toPrecision(6)).toLocaleString('en-US')}${u}`,n=Math.max(1,data.length);
+ const plot=b.kind==='line'?`<svg viewBox="0 0 ${n*40} 100" preserveAspectRatio="none" class="line"><polyline fill="none" points="${data.map((p,i)=>`${(i+.5)*40},${100-(p.y/top)*100}`).join(' ')}"/></svg>${data.map((p,i)=>`<span class="lpt${p.x===hl?' hl':''}" style="left:${(i+.5)/n*100}%;bottom:${pct(p.y)}"><b class="bv">${esc(fv(p.y))}</b></span>`).join('')}`
+  :`<div class="bars">${data.map(p=>`<div class="bar1${p.x===hl?' hl':''}"><i style="height:${pct(p.y)}"><b class="bv">${esc(fv(p.y))}</b></i></div>`).join('')}</div>`;
+ return `<figure class="blk chart"><figcaption><b>${esc(b.title||'')}</b>${b.sub?' · '+esc(b.sub):''}</figcaption><div class="cplot" role="img" aria-label="${esc((b.title||'Chart')+': '+data.map(p=>p.x+' '+fv(p.y)).join(', '))}"><div class="yax" aria-hidden="true">${ticks.map(t=>`<span style="bottom:${pct(t)}">${esc(fv(t))}</span>`).join('')}</div><div class="carea" aria-hidden="true">${ticks.map(t=>`<i class="gl" style="bottom:${pct(t)}"></i>`).join('')}${plot}</div><span aria-hidden="true"></span><div class="xax" aria-hidden="true">${data.map(p=>`<span class="${p.x===hl?'hl':''}">${esc(p.x)}</span>`).join('')}</div></div>${u?`<span class="vunit">Values in ${u==='%'?'percent':esc(u.trim())}${b.sub?' · '+esc(b.sub):''}</span>`:''}</figure>`};
+
+/* ---------- design update 2026-12-20 · Hand to another session (built in the app) ---------- */
+// For a decision from an agent with more than one open session: ⋯ › "Hand to another session…" and, in the "no session has
+// picked this up" box, a second button. The dialog is the session hand-off one: the asking agent's other open sessions
+// (label, then status line), "The session you pick gets the question as if it had asked it; the first session is told."
+{const _dd=decDetail;decDetail=function(d){let h=_dd(d);if(!d||d.from.type!=='agent'||d.status!=='open')return h;
+ const others=allSess().filter(x=>x.a.id===d.from.id&&sessStatus(x.s)!=='ended');if(others.length<2)return h;
+ if(ui.pop==='decMore')h=h.replace(/(<button class="it" data-a="handOpen" data-v="dec:[^"]*">[^<]*<\/button>)/,`$1<button class="it" data-a="handOpen" data-v="decsess:${d.id}">Hand to another session…</button>`);
+ h=h.replace(/(<button class="btn sm pri" data-a="handOpen" data-v="dec:[^"]*">Hand to another agent<\/button>)/,`$1<button class="btn sm" data-a="handOpen" data-v="decsess:${d.id}">Hand to another session</button>`);
+ return h}}
+
+/* ---------- design update 2026-12-20 · the header meta line in a narrow pane ---------- */
+// The avatar keeps its own column; the sentence, time and status flow as one line of text beside it and wrap like text,
+// each separator staying at the end of the part before it (never starting a line). Pass on stays at the end.
+{const _dd=decDetail;decDetail=function(d){let h=_dd(d);return h.replace(/<div class="dmeta">(<span class="(?:ag|av)[^"]*"[^>]*>[\s\S]*?<\/span>)([\s\S]*?)(<button type="button" class="btn sm passbtn"[\s\S]*?<\/button>)?<\/div>/,(m,a,mid,pass)=>{
+ const parts=mid.split(/<span class="sep">·<\/span>/).map(s=>s.trim()).filter(Boolean);
+ return `<div class="dmeta dmeta2col">${a}<span class="dmtext">${parts.map((p,i)=>`<span class="dmpart">${p}${i<parts.length-1?'<span class="sep" aria-hidden="true">&nbsp;·</span>':''}</span>`).join(' ')}</span>${pass||''}</div>`})}}
+
+/* ---------- design update 2026-12-20 · the empty detail pane counts only what this list holds ---------- */
+// Open lists: "<n> unread decisions" (only open, unread ones in the list) or "Pick a decision". Resolved, Withdrawn and
+// Archived lists: "Pick a decision" / "Open one to see how it was settled." Never a count of decisions the list doesn't show.
+{const _dd=decDetail;decDetail=function(d){if(d||ui.decMiss||!W.decisions.some(x=>decVis(x)))return _dd(d);const L=decList(),open=L.filter(x=>x.status==='open'&&!x.archived),n=open.filter(decUnread).length;
+ return open.length?emptyBox(I.decision,n?pl(n,'unread decision'):'Pick a decision','Open one to see the context, options and attachments.'):emptyBox(I.decision,'Pick a decision',L.length?'Open one to see how it was settled.':'Nothing in this list.')}}

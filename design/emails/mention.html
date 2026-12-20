@@ -4,7 +4,7 @@ preheader: "{{#minimal}}Open Kumiban to read it.{{/minimal}}{{^minimal}}“{{exc
 footer: notify
 notify_for: "mentions and replies"
 ---
-{{! minimal: the workspace or person turned on "Minimal email content". No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
+{{! minimal: the workspace or person turned on "Minimal notifications" (for everyone, or for me). No titles, card names, board names, quotes or answers; only who did what, ids and a link. }}
 {{#minimal}}
 <h1>{{actorFirst}} {{#reply}}replied to you{{/reply}}{{^reply}}mentioned you{{/reply}}</h1>
 <p class="meta">On {{where}} in {{workspace}}.</p>

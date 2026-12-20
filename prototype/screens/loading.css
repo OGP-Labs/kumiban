@@ -23,3 +23,6 @@
 @media (max-width:760px){.sksplit>div+div{display:none}}
 @media (max-width:760px){.skwrap{padding:var(--s-xl)}}
 @media (max-width:760px){.skcol{flex-basis:84vw}}
+
+/* design update 2026-12-20 · sidebar boards while loading */
+.sknav{height:32px;padding:0 var(--s-md);gap:var(--s-sm)}

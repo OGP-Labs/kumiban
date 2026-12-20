@@ -84,3 +84,14 @@ Object.assign(act,{addToSlack(){if(!S.auth){ui.afterAuth='integrations-slack';lo
 
 /* design update 2026-12-17 · the signed-out 404 talks to a visitor, not to a signed-in user */
 {const _sb=sysBody;sysBody=function(r){if(r==='404'&&S.auth===false)return `<span class="aico">${sv('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',22)}</span><h1>Page not found</h1><p class="asub">This link may be old or mistyped. If it points into a workspace, sign in first.</p><a class="btn pri big" href="#signin">Sign in</a><p class="afoot"><a href="#landing">Go to the Kumiban home page</a></p>`;return _sb(r)}}
+
+/* ---------- design update 2026-12-20 · the unsubscribe page before you confirm ---------- */
+// Opening the link changes nothing (link scanners open links); the page asks, one button does it. Same card as sign-in.
+{const _sb=sysBody;sysBody=function(r){if(r!=='unsubscribe')return _sb(r);const u=ui.unsub||(ui.unsub={type:'mention',state:'confirm'});
+ if(u.state!=='confirm')return _sb(r);const what=(UNSUB[u.type]||UNSUB.mention).toLowerCase();
+ return `<span class="aico">${sv('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',22)}</span><h1>Stop these emails?</h1><p class="asub">No more emails about <b>${esc(what)}</b> in Northwind Labs for <b>ana@northwind.example</b>. You’ll still see them in Kumiban${notifPrefs().slack?' and Slack':''}.</p><button class="btn pri big" data-a="unsubGo">Unsubscribe</button><a class="btn big ghost" href="#settings">All notification settings</a><p class="sample" style="margin:0">Opening this link changed nothing. Security, billing and account emails can’t be turned off.</p>`}}
+Object.assign(act,{unsubGo(){ui.unsub.state='done';render()}});
+
+/* design update 2026-12-20 · invalid invite link (the app shows it) */
+{const _sb=sysBody;sysBody=function(r){if(r!=='invite-invalid')return _sb(r);return `<span class="aico bad">${sv('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',22)}</span><h1>This invite link isn’t valid</h1><p class="asub">Check the link in the email, or ask for a new invite.</p><a class="btn pri big" href="#signin">Sign in</a>`}}
+if(!AUTH_ROUTES.includes('invite-invalid'))AUTH_ROUTES.push('invite-invalid');

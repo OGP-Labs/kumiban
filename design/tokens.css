@@ -167,3 +167,11 @@
 }
 :root.th-warm{--fs-title:26px}
 @media (max-width:560px){:root{--fs-3xl:26px}}
+
+/* design update 2026-12-20: the dark dialog shadow is layered (a hairline ring and two soft shadows) so it doesn't band; light stays one shadow */
+:root{--sh3:0 20px 60px rgba(10,12,20,.35)}
+@media (prefers-color-scheme:dark){:root:not(.t-light){--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}}
+:root.t-dark{--sh3:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.32),0 12px 28px rgba(0,0,0,.44)}
+
+/* design update 2026-12-20: the phone drawer backdrop in Dark */
+:root{--scrim-drawer-dark:rgba(0,0,0,.6)}

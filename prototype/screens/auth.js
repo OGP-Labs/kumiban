@@ -166,3 +166,16 @@ const signupMode=()=>S.prefs.signupMode||(S.prefs.selfHost&&!S.prefs.openSignup?
  if(r==='signin'&&m!=='open')h=h.replace('<p class="afoot">New to Kumiban? <a href="#signup">Create an account</a></p>',m==='invite-form'?'<p class="afoot">No account yet? Kumiban is invite-only for now. <a href="#landing" data-a="toInviteForm">Request an invite</a></p>':'<p class="afoot">No account yet? Ask an admin of this Kumiban to invite you.</p>');
  return h}}
 Object.assign(act,{toInviteForm(v,e){e&&e.preventDefault&&e.preventDefault();ui.inviteJump=true;location.hash='landing'}});
+
+/* ---------- design update 2026-12-20 · sign-in states the app shows ---------- */
+// Google sign-in coming back with an error: a banner at the top of the card, above "Continue with Google" (role=alert,
+// --bad-bg, --bad-ink, alert icon); the three texts are the app's. Reset password: "For <email>." then "You’ll be signed in
+// here and signed out everywhere else." and, under the form, "Link not working? Ask for a new one". A bad reset link keeps
+// only the second line. Invalid invite: its own card (alert icon, "This invite link isn’t valid", Sign in).
+const GOOGLE_ERR={google_failed:'Signing in with Google didn’t work. Try again.',google_unverified:'Your Google account’s email address isn’t verified. Verify it with Google, or sign in with email.',signup_closed:'There’s no Kumiban account for that Google address. Sign-up is by invite: ask someone in your team to invite you.'};
+{const _av=authView;authView=function(){let h=_av();const r=ui.auth||(location.hash.slice(1).split('?')[0]);
+ if((r==='signin'||r==='signup')&&ui.gerr&&GOOGLE_ERR[ui.gerr])h=h.replace(/(<h1>(Sign in to Kumiban|Create your account)<\/h1>(<p class="asub">[\s\S]*?<\/p>)?)/,`$1<div class="abanner bad" role="alert">${sv('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',16)}<span>${esc(GOOGLE_ERR[ui.gerr])}</span></div>`);
+ if(r==='reset'){h=h.replace(/(<h1>Choose a new password<\/h1><p class="asub">)([\s\S]*?)(<\/p>)/,(m,a,b,z)=>a+(ui.resetBad?'':b+' ')+'You’ll be signed in here and signed out everywhere else.'+z);
+  if(!/Ask for a new one/.test(h))h=h.replace(/(<button class="btn pri big">Update password and sign in<\/button><\/form>)/,'$1<p class="afoot">Link not working? <a href="#forgot">Ask for a new one</a></p>')}
+ return h}}
+

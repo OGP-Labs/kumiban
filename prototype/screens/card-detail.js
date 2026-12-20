@@ -180,7 +180,7 @@ function cardAgentsField(c){const b=board(c.board),ags=c.agents.map(agent).filte
  ${isGuest()?'':`<span class="rel"><button type="button" class="chipbtn addag" data-a="pop" data-v="cm-agents" aria-haspopup="dialog" aria-expanded="${ui.pop==='cm-agents'}">${I.plus} ${ags.length?'Add':'Add an agent'}</button>${ui.pop==='cm-agents'?cardPops(c).agents:''}</span>`}</div></div>`}
 function agentPickHTML(c,b){const q=(ui.agq||'').toLowerCase(),all=vagents().filter(a=>!q||(a.name+' '+(user(a.owner)?.name||'')).toLowerCase().includes(q));
  const can=all.filter(a=>agentSees(a,b)),cant=all.filter(a=>!agentSees(a,b));
- const row=(a,ok)=>{const on=c.agents.includes(a.id);return `<button type="button" class="it agpick ${on?'on':''}" data-a="togAgent" data-v="${a.id}" aria-pressed="${on}" ${ok||on?'':'disabled'}>${av(A(a.id),'s22')}<span class="grow" style="min-width:0"><b class="t2 ell" style="display:block;font-weight:500">${esc(a.name)}</b><span class="t1 muted ell" style="display:block">${ok?`${esc(first(user(a.owner)?.name)||'Shared')}’s · ${agentOnline(a)?'online':'not running now'}`:`Can’t see ${esc(b.name)} · ask ${esc(first(user(a.owner)?.name)||'its owner')} to share it`}</span></span>${on?'<span class="ck">✓</span>':''}</button>`};
+ const row=(a,ok)=>{const on=c.agents.includes(a.id);return `<button type="button" class="it agpick ${on?'on':''}" data-a="togAgent" data-v="${a.id}" aria-pressed="${on}" ${ok||on?'':'disabled'}>${av(A(a.id),'s22')}<span class="grow" style="min-width:0"><b class="t2 ell" style="display:block;font-weight:500">${esc(a.name)}</b><span class="t1 muted ell" style="display:block">${ok?`${esc(first(user(a.owner)?.name)||'Shared')}’s · ${agentOnline(a)?'session open':'not running now'}`:`Can’t see ${esc(b.name)} · ask ${esc(first(user(a.owner)?.name)||'its owner')} to share it`}</span></span>${on?'<span class="ck">✓</span>':''}</button>`};
  return `<div style="padding:2px 6px 6px"><input class="in sm" id="agq" data-c="agq" value="${esc(ui.agq||'')}" placeholder="Find an agent" aria-label="Find an agent" style="width:100%"></div>
  ${can.length?`<div class="lbl">Can see ${esc(b.name)}</div>${can.map(a=>row(a,true)).join('')}`:''}${cant.length?`<div class="lbl">No access to this board</div>${cant.map(a=>row(a,false)).join('')}`:''}
  ${all.length?'':`<div class="lbl" style="padding:8px 10px">${vagents().length?'No agent matches.':'No agents in this workspace yet.'}</div>`}<hr><button class="it" data-a="connect">${I.plus} Connect an agent</button>
@@ -247,3 +247,47 @@ const RO_ACTS=['editDesc','addItem','togLabel','togAgent','tick','setPri','setOw
  h=h.replace(/(<div class="hd"><h3 class="grow">Description<\/h3><\/div>)\s*<\/div>/,'$1<p class="t2 muted">No description.</p></div>');
  return h.replace('<div class="mh">',why+'<div class="mh">')}}
 if(!act.askUpgrade)act.askUpgrade=function(){const n=W.users.filter(u=>u.role==='Owner'||u.role==='Admin').length;toast(`Asked ${n===1?'the owner':'the owner and admins'} to upgrade`)};
+
+/* ---------- design update 2026-12-20 · card id in the dialog, checklist item menu, Convert to card ---------- */
+// Card id: a quiet mono button after the status menu, "PAY-142" with a copy mark; click copies the card's link (toast
+// "Link to PAY-142 copied"). ⋯ also gets "Copy ID" under Copy link. Works the same in the installed app (no address bar).
+// Checklist item: the delete × becomes a ⋯ button (hover or focus on desktop, always on touch) with Edit, Convert to card,
+// Move up, Move down (the keyboard way to reorder) and Delete. Read-only boards draw none of it.
+// Convert to card (dialog): Title (the item's text), List (default: the list this card is in), Owner (none, or one person who
+// can see the board), Due date (optional). The new card goes to the bottom of that list, with "Made from a checklist item on
+// PAY-142" in its activity. The item stays where it was with its tick, its text replaced by the new card's id and title, so
+// the id links and previews; nothing ticks it automatically. Toast "Made PAY-153 from the item." with Undo.
+const COPY_IC=sv('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',13);
+{const _cm=cardModal;cardModal=function(c){let h=_cm(c);if(!c)return h;const b=board(c.board),ro=typeof isRO==='function'&&isRO(b);
+ h=h.replace(/(<div class="mh"><div class="rel">[\s\S]*?<\/div>)/,`$1<button type="button" class="cidbtn" data-a="copyCardId" data-v="${esc(c.id)}" aria-label="Copy link to ${esc(c.id)}" title="Copy link"><span class="mono">${esc(c.id)}</span>${COPY_IC}</button>`);
+ if(ui.pop==='cm-more')h=h.replace(/(<button class="it" data-a="cardLink"[^>]*>[^<]*<\/button>)/,`$1<button class="it" data-a="copyCardIdOnly" data-v="${esc(c.id)}">Copy ID</button>`);
+ h=h.replace(/(<span class="itxt"[^>]*>)([^<]*)(<\/span>)/g,(m,a,t,z)=>a+linkRefs(t)+z);
+ if(!ro)h=h.replace(/<button class="x" aria-label="Delete item" data-a="delItem" data-v="([^"]+)">[\s\S]*?<\/button>/g,(m,v)=>`<div class="rel ciact"><button type="button" class="btn ib ghost sm cimore" aria-label="Item actions" aria-haspopup="menu" aria-expanded="${ui.pop==='ci:'+v}" data-a="pop" data-v="ci:${v}">${I.more||'⋯'}</button>${ui.pop==='ci:'+v?ciMenu(c,v):''}</div>`);
+ return h}}
+function ciMenu(c,v){const [l,i]=v.split(':'),L=(c.checklists||[]).find(x=>x.id===l),n=L?L.items.length:0,ii=+i;
+ return `<div class="pop menu ciMenu" role="menu"><button class="it" role="menuitem" data-a="editItem" data-v="${v}">Edit</button><button class="it" role="menuitem" data-a="convOpen" data-v="${c.id}:${v}">Convert to card…</button><div class="sep"></div><button class="it" role="menuitem" data-a="ciMove" data-v="${v}:-1" ${ii===0?'disabled':''}>Move up</button><button class="it" role="menuitem" data-a="ciMove" data-v="${v}:1" ${ii>=n-1?'disabled':''}>Move down</button><div class="sep"></div><button class="it danger" role="menuitem" data-a="delItem" data-v="${v}">Delete</button></div>`}
+P10M.convItem=function(){const m=ui.p10m,c=card(m.c);if(!c)return'';const b=board(c.board),[l,i]=m.v.split(':'),x=((c.checklists||[]).find(y=>y.id===l)||{items:[]}).items[+i];if(!x)return'';
+ const ppl=W.users.filter(u=>!u.invited&&canSee(b,u.id));
+ return `<form class="modal narrow" data-f="convGo" role="dialog" aria-modal="true" aria-label="Convert to card">${mhead('Convert to card',1)}<div class="stack" style="padding:var(--s-xl) var(--s-2xl) var(--s-2xl);gap:var(--s-lg)">
+ <p class="t2 muted" style="margin:0">A new card on ${esc(b.name)}. The item stays on ${esc(c.id)} with a link to it.</p>
+ <label class="f">Title<input class="in" name="t" value="${esc(x.t)}" required maxlength="300"></label>
+ <label class="f">List<select class="in" name="col">${b.cols.map(k=>`<option value="${k.id}" ${k.id===c.col?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
+ <div class="row" style="gap:var(--s-md)"><label class="f grow">Owner<select class="in" name="owner"><option value="">No owner</option>${ppl.map(u=>`<option value="${u.id}">${esc(u.name)}${u.id===S.me?' (you)':''}</option>`).join('')}</select></label>
+ <label class="f grow">Due date<input class="in" type="date" name="due"></label></div>
+ <div class="row" style="justify-content:flex-end;gap:var(--s-sm)"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn pri">Convert</button></div></div></form>`};
+Object.assign(act,{
+ copyCardId(v){try{navigator.clipboard?.writeText(location.href.split('#')[0]+'#card-'+v)?.catch(()=>{})}catch(_){}toast(`Link to ${v} copied`)},
+ copyCardIdOnly(v){ui.pop=null;try{navigator.clipboard?.writeText(v)?.catch(()=>{})}catch(_){}toast(`${v} copied`)},
+ convOpen(v){const [cid,l,i]=v.split(':');ui.pop=null;ui.p10m={k:'convItem',c:cid,v:l+':'+i,back:ui.card};ui.modal='import';render()},
+ ciMove(v){const [l,i,d]=v.split(':'),c=card(ui.card),L=c&&(c.checklists||[]).find(x=>x.id===l);if(!L)return;const a=+i,z=a+(+d);if(z<0||z>=L.items.length)return;const s=snap();[L.items[a],L.items[z]]=[L.items[z],L.items[a]];ui.pop='ci:'+l+':'+z;commit()}});
+Object.assign(forms,{convGo(f){const m=ui.p10m,c=card(m.c);if(!c)return;const b=board(c.board),[l,i]=m.v.split(':'),L=(c.checklists||[]).find(y=>y.id===l),x=L&&L.items[+i];if(!x)return;const s=snap();
+ const t=f.t.value.trim()||x.t,n={id:nextId(b),board:b.id,col:f.col.value,title:t,owner:f.owner.value||null,due:f.due.value?new Date(f.due.value+'T17:00').getTime():null,labels:[],pri:null,st:null,desc:'',comments:[],log:[{t:`Made from a checklist item on ${c.id}`,at:Date.now(),by:S.me}],files:[],archived:false,agents:[],checklists:[],done:false,people:[]};
+ W.cards.push(n);x.t=`${n.id} ${t}`;(c.log=c.log||[]).push({t:`Converted “${t}” to ${n.id}`,at:Date.now(),by:S.me});ui.modal=null;ui.p10m=null;if(typeof ui.card!=='undefined')ui.card=m.back||c.id;commit();toast(`Made ${n.id} from the item.`,s)}});
+
+/* ---------- design update 2026-12-20 · "Card not found" ---------- */
+// A link or id to a card that doesn't exist, was deleted, or is on a board you can't see: a small dialog (the same words
+// for all three, so nothing leaks): "Card not found", "PAY-999 was deleted, is on a board you can’t see, or the link is
+// mistyped." and Close (focus), plus Go to <board> when the prefix is a board you can see.
+P10M.cardMissing=function(){const id=ui.p10m.v,p=id.split('-')[0],b=W.boards.find(x=>x.prefix===p&&canSee(x,S.me));
+ return `<div class="modal narrow" role="alertdialog" aria-modal="true" aria-labelledby="cmh">${mhead('<span id="cmh">Card not found</span>')}<div class="stack" style="padding:var(--s-xl) var(--s-2xl) var(--s-2xl);gap:var(--s-lg)"><p class="t2" style="margin:0"><span class="mono">${esc(id)}</span> was deleted, is on a board you can’t see, or the link is mistyped.</p><div class="row" style="justify-content:flex-end;gap:var(--s-sm)">${b?`<button class="btn" data-a="board" data-v="${b.id}">Go to ${esc(b.name)}</button>`:''}<button class="btn pri" data-a="close" autofocus>Close</button></div></div></div>`};
+{const _oc=act.openCard;act.openCard=function(v){if(v&&!card(v)){ui.pop=null;ui.p10m={k:'cardMissing',v:String(v)};ui.modal='import';render();return}return _oc.apply(this,arguments)}}

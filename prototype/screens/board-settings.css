@@ -13,7 +13,7 @@
 .mvlist{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-lg)}
 .mvlist ul{margin:var(--s-2xs) 0 0;padding-left:var(--s-xl);font-size:var(--fs-sm);display:grid;gap:var(--s-3xs)}
 @media (max-width:560px){.mvlist{grid-template-columns:1fr}}
-.tplpick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-sm)}
+.tplpick{display:grid;grid-template-columns:1fr;gap:var(--s-sm)}
 .tplpick button{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2xs);text-align:left;padding:var(--s-md) var(--s-lg);border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--panel);cursor:pointer;font:inherit;color:var(--ink)}
 .tplpick button[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .tplpick .tl{display:flex;flex-wrap:wrap;gap:3px}
@@ -59,3 +59,9 @@
 .wfsh{font-size:var(--fs-xs,11px);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 @media (max-width:560px){.wfstepcols{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.wfsteps summary svg{transition:none}}
+
+/* design update 2026-12-20 · Labels on phones: the colour button and the name carry the label, so the order number and the preview chip step aside and the name gets the room */
+@media (max-width:560px){.row:has(>.lswrap)>.mono,.row:has(>.lswrap)>.lbar{display:none}.row:has(>.lswrap) .in{min-width:0}.row:has(>.lswrap)>.sample{width:auto!important}}
+/* design update 2026-12-20 · an invite that hasn't been accepted shows a mail mark and the address, not initials */
+.avmail{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sunk);color:var(--sub);flex:none}
+.avmail svg{width:13px;height:13px}

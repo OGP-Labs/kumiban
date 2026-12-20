@@ -163,3 +163,32 @@
 .dmiss{display:flex;flex-direction:column;gap:var(--s-md);padding-bottom:var(--s-xl)}
 .dmiss .dhd-top{display:none}
 @media (max-width:760px){.dmiss .dhd-top{display:flex;padding:var(--s-sm) var(--s-md)}}
+
+/* design update 2026-12-20 · the chart block as the app draws it (src/web/ui/decisions.css) */
+.chart{margin:0;border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s-lg) var(--s-lg) var(--s-md);background:var(--soft)}
+/* chart block: value axis on the left (ticks carry the unit), gridlines, bars or a line; values sit above each bar
+   or point. Bars are neutral (--line-strong); the highlighted one is --ink, not the accent: charts stay neutral
+   (SPEC §10 Rules). The axis reads 0, half and top; "Values in <unit> · <subtitle>" sits under it */
+.cplot{display:grid;grid-template-columns:auto 1fr;grid-template-rows:160px auto;column-gap:var(--s-sm);row-gap:var(--s-xs);margin-top:var(--s-xl)}
+.yax{position:relative;min-width:24px;font-size:var(--fs-2xs);color:var(--mut);font-variant-numeric:tabular-nums}
+.yax span{position:absolute;right:0;transform:translateY(50%);line-height:1;white-space:nowrap}
+.carea{position:relative;min-width:0;border-bottom:1px solid var(--line-strong)}
+.carea .gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--line)}
+.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:var(--s-sm)}
+.bar1{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.bar1 i{position:relative;display:block;width:min(56px,100%);border-radius:var(--r-chip) var(--r-chip) 0 0;background:var(--line-strong)}.bar1.hl i{background:var(--ink)}
+.bv{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:var(--s-3xs);font-size:var(--fs-xs);font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;font-style:normal}
+.bar1.hl .bv,.lpt.hl .bv{color:var(--ink)}
+.chart svg.line{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.chart polyline{stroke:var(--mut);stroke-width:2;vector-effect:non-scaling-stroke}
+.lpt{position:absolute;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:50%;background:var(--card);box-shadow:0 0 0 2px var(--mut)}
+.lpt.hl{width:10px;height:10px;margin:0 0 -5px -5px;background:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.lpt .bv{padding-bottom:var(--s-xs)}
+.xax{display:flex;gap:var(--s-sm);min-width:0;font-size:var(--fs-2xs);color:var(--mut)}.xax span{flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xax span.hl{color:var(--ink);font-weight:600}
+.chart .vunit{display:block;margin-top:var(--s-sm);font-size:var(--fs-2xs);color:var(--mut)}
+
+/* design update 2026-12-20 · meta line wraps as text beside the avatar */
+.dmeta.dmeta2col{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:var(--s-sm)}
+.dmeta2col .dmtext{line-height:22px;min-width:0}
+.dmeta2col .dmpart{display:inline;white-space:normal}
+.dmeta2col .dmpart>.dst{display:inline-flex;vertical-align:middle}
+.dmeta2col .passbtn{margin-left:0;align-self:start}

@@ -167,3 +167,14 @@
 .cardro [data-a="pop"][data-v^="cm-"]:not([data-v="cm-more"]){pointer-events:none}
 .cardro .field:not(:has(.ownbtn,.lbar,.av,.agchip,.pchip,img)){display:none}
 .cardro .robar .btn{flex:none}
+
+/* design update 2026-12-20 · card id button; checklist item menu */
+.cidbtn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;margin-left:var(--s-xs);border:0;border-radius:var(--r-ctl);background:none;color:var(--sub);font:inherit;font-size:12px;cursor:pointer}
+.cidbtn svg{color:var(--mut)}
+.cidbtn:hover{background:var(--hov);color:var(--ink)}
+.cidbtn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ciact{flex:none;margin-left:auto}
+.ci .cimore{opacity:0;width:28px;height:28px}
+.ci:hover .cimore,.ci:focus-within .cimore,.cimore[aria-expanded="true"]{opacity:1}
+@media (hover:none){.ci .cimore{opacity:1}}
+.ciMenu{right:0;left:auto;width:200px;min-width:0}

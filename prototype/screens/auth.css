@@ -54,3 +54,8 @@
 
 /* design update 2026-12-17 · system page headings read as headings (the card's muted colour made them lighter than the body) */
 .acard.sys h1{color:var(--ink)}
+
+/* design update 2026-12-20 · Google sign-in error banner */
+.abanner{display:flex;align-items:flex-start;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);border-radius:var(--r-ctl);font-size:var(--fs-sm);line-height:1.45;text-align:left}
+.abanner svg{flex:none;margin-top:2px}
+.abanner.bad{background:var(--bad-bg);color:var(--bad-ink)}

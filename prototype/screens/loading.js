@@ -43,3 +43,25 @@ skLabel.memory='memory';
 
 /* Build 11 · a list inside a dialog that didn't load (Share, Archived boards) */
 {const _se2=skError;skError=function(k){return k==='rows'?_se2('x').replace('Couldn’t load this page','Couldn’t load this list'):_se2(k)}}
+
+/* ---------- design update 2026-12-20 · loading states the app shows ---------- */
+// rows: one skeleton for any list of rows (search results, archived cards, audit log, exports): avatar or icon, two lines.
+// Agents and Memory: the real page header (eyebrow, title, intro, buttons) stays; only the body is skeleton.
+// Sidebar: the Boards section shows four short skeleton rows (dot + bar) from the first frame until boards arrive, then
+// all boards appear at once; the section's header and New board button are real from the start. Starred and recents too.
+// Settings: each tab draws its own shape: forms (Account, Workspace, Notifications), a table (Members, Audit log: avatar,
+// name, role, action columns), a list (Webhooks, Recent exports, Agents: icon + two lines + a button). An empty state
+// ("Webhooks aren’t set up") shows only once the data says it's empty, never while loading.
+// Chat: opening a chat draws the message skeleton (alternating bubbles, composer real) in the first frame, never a blank
+// area first; reopening a chat already loaded in this session shows its messages at once and refreshes quietly.
+const skRows=(n=6,ic=28)=>`<div class="skbox" style="padding:0">${Array.from({length:n},(_,i)=>`<div class="skrow" style="padding:var(--s-md) var(--s-lg);border-top:${i?'1px solid var(--line)':'0'}">${SKC(ic)}<div style="flex:1;display:flex;flex-direction:column;gap:6px">${SK(['52%','40%','61%','35%','48%','44%'][i%6])}${SK(['28%','22%','31%','19%','26%','24%'][i%6])}</div>${SK('60px')}</div>`).join('')}</div>`;
+const skTable=(n=5)=>`<div class="skbox" style="padding:0"><div class="skrow" style="padding:var(--s-sm) var(--s-lg)">${SK('80px')}<span style="flex:1"></span>${SK('50px')}${SK('70px')}</div>${Array.from({length:n},(_,i)=>`<div class="skrow" style="padding:var(--s-md) var(--s-lg);border-top:1px solid var(--line)">${SKC(28)}<div style="flex:1;display:flex;flex-direction:column;gap:6px">${SK(['30%','24%','36%','28%','22%'][i%5])}${SK(['40%','34%','44%','30%','38%'][i%5])}</div>${SK('64px','sk','height:26px;border-radius:8px')}${SK('22px')}</div>`).join('')}</div>`;
+{const _sb=skBody;skBody=function(k){
+ if(k==='rows')return `<div class="skwrap">${SK('120px','skline lg')}${skRows(7)}${skSlow()}</div>`;
+ if(k==='agents'||k==='memory'){const hd=k==='agents'?`<div><div class="eyebrow">${esc(curWs().name)}</div><h1 style="margin-top:4px">Agents</h1><p class="t2 muted" style="margin:6px 0 0">Everyone's agents in this workspace. Message any of them to ask what they're doing.</p></div>`:`<div><div class="eyebrow">${esc(curWs().name)}</div><h1 style="margin-top:4px">Memory</h1><p class="t2 muted" style="margin:6px 0 0">What agents are told about this workspace and its boards.</p></div>`;
+  return `<div class="skwrap">${hd}${k==='agents'?`<div class="skbox">${SK('140px','skline md')}${SK('100%','sk','height:40px;border-radius:8px')}${SK('80%')}</div>`:''}${skRows(4,30)}${skSlow()}</div>`}
+ if(typeof k==='string'&&k.startsWith('settings-')){const tab=k.slice(9),title={members:'Members and roles',webhooks:'Webhooks',audit:'Audit log',exports:'Recent exports'}[tab]||'Settings';
+  const body=tab==='members'||tab==='audit'?skTable():tab==='webhooks'||tab==='exports'?skRows(3,32):'';
+  return body?`<div style="display:flex;flex-direction:column;gap:var(--s-lg);padding:var(--s-2xl)"><h2 style="margin:0">${title}</h2>${body}${skSlow()}</div>`:_sb('settings')}
+ return _sb(k)}}
+{const _r=render;render=function(){const out=_r.apply(this,arguments);if(ui.skel&&ui.skel.sidebar){const z=document.querySelector('.side [data-zone="boards"]');if(z)z.innerHTML=[0,1,2,3].map(i=>`<div class="skrow sknav" aria-hidden="true">${SK('8px','sk','height:8px;border-radius:2px')}${SK(['62%','48%','70%','54%'][i])}</div>`).join('')+'<span class="sr" role="status">Loading boards</span>'}return out}}

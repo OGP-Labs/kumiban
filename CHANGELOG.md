@@ -6,14 +6,47 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
-## 1.21.11 — 2026-12-20
+## Unreleased
 
-The chat's To picker follows what you share: sharing a board, card or decision, only that board's sessions can be picked.
+### Design update 2026-12-20
 
-- `Code` Chat: the line above the composer said the agent sees one board while **To** named a session on another board, kept from a pick made earlier. Cause: the picked session (`to` in `ui/chat.tsx`) won in `chatTarget` (`ui/lib/chat-to.ts`) before anything about the page in view was looked at, and nothing cleared it until the chat closed, so a pick made once followed the person to every board. Now, while sharing, a pick on another board is dropped (not kept for later), and the picker lists every session but disables the ones on other boards (new `pickable`, the shared `toSessionAllowed` in `src/shared/chat-route.ts`). Sharing off (×), any session can be picked as before. A disabled row uses the prototype's `.it[disabled]` look (`opacity:.4`, `ui/chat.css`); no new copy.
-- `Code` Server: `POST /api/workspaces/:id/chat/:agentId/messages` with a `context` and a `sessionId` on another board than the context's is refused with 400 `session_not_on_board` and reaches no session (`routes/chat.ts`). Refused rather than rerouted, so a message never lands somewhere the person didn't pick; the web shows the error. A send without a context (older clients) routes as before.
-- `Spec` §6.3a "Which session gets it" rule 4 and §11b "To: <session>": the rule above.
-- `Code` Tests: `test/release-1-21-11-to-follows-share.test.ts` (the rule and the picker, pure); `release-1-21-3-routing` end to end (refused on a shared card and board, an explicit pick on the shared board wins, sharing off still reaches any session); `release-1-19-1-chat-to` picks with nothing shared.
+The Build 16 gaps, drawn against main at v1.21.10. Full spec: SPEC §11m. Prototype: dev panel → **Design update 2026-12-20**.
+
+- `Prototype` **Restored `screens/decisions.js`.** The 2026-12-19 export cut about 35 lines (Pass on and its dialog, "Not yours? Pass it on", Hand to another agent, Links, the no-options hint, Withdrawn). Cause: a script that replaced one block cut the file at the first matching wrapper. Nothing was removed on purpose; the README was right.
+- `Prototype` Card ids in text link to the card, with a hover/focus preview, and the states for archived and missing cards. New `components/cardpeek.js` (loaded after the screens); styles in `design/shared.css`. Pasted web addresses keep their chips (`components/chips.js` skips typed ids).
+- `Prototype` Card dialog: the id as a copy-link button after the status menu; ⋯ › Copy ID. `screens/card-detail.js`, `.css`.
+- `Prototype` Checklist item ⋯ menu (Edit, Convert to card, Move up, Move down, Delete) and the Convert to card dialog. `screens/card-detail.js`, `.css`.
+- `Prototype` Card not found dialog, used by any card link or id that doesn't resolve. `screens/card-detail.js`.
+- `Prototype` Card face: due soon neutral ("Today"/"Tomorrow"), matching §11l (was amber in `screens/board.js`). The title row always keeps room for the edit button. `screens/board.js`, `board.css`.
+- `Design` `--lh-tight` is 1.2 in `design/shared.css` too (tokens.css value).
+- `Design` Dark `--sh3` is the layered shadow the app uses, recorded in `design/tokens.css` and `design/shared.css`.
+- `Prototype` New board: Simple flow first and default, one-column template picker, its hint. `screens/board-settings.js`, `.css`.
+- `Landing` `Prototype` "OGP Labs Pte. Ltd." in the landing footer and legal pages (was "PTE. LTD.").
+- `Prototype` `Landing` `Design` Words: session states open/Working/Listening/Idle (no "live"/"Online"), "Hand to …", "Picked up", "Decisions" on the landing, "Minimal notifications for everyone / for me" (settings, toasts, email template comments, `design/slack/`), "Shows once it connects". `screens/chat.js`, `agents.js`, `board.js`, `card-detail.js`, `settings.js`, `emails.js`, `design/emails/*.html` (comments only), `design/emails/README.md`, `design/slack/README.md`, `minimal.json`.
+- `Prototype` Chat hover confirmed as built in 1.21.10 and drawn the same way (`.mmeta` floats; `screens/chat.css`).
+- `Landing` Hover and focus states, phone screenshot crop with working markers, 44 px tap targets (nav, footer, FAQ rows), dark mode via `--l-*` variables, copy fixes, ↗ on external footer links. `design/landing-page/index.html`; `screens/landing-source.js` regenerated.
+- `Prototype` Legal pages on phones: Contents as a disclosure under the title; "Questions on GitHub" with no contact address. `screens/legal.js`, `.css`.
+- `Prototype` First paint follows the system theme (`prototype/index.html`).
+- `Prototype` Unsubscribe page before confirming. `screens/system.js`.
+- `Prototype` Sign-in: Google error banner, reset password lines, invalid invite card. `screens/auth.js`, `auth.css`, `system.js`.
+- `Prototype` Loading: rows skeleton, Agents/Memory keep their header, sidebar boards skeleton, per-tab Settings skeletons. `screens/loading.js`, `.css`, `shell.js`.
+- `Prototype` Board: archived cards show their list; labels on phones; invites with a mail mark. `screens/board.js`, `board-settings.js`, `.css`; `I.mail`, `I.check` in `components/icons.js`.
+- `Prototype` Decisions: chart block as the app draws it (dashed gridlines, line chart), Hand to another session, narrow-pane meta line, the empty pane's count. `screens/decisions.js`, `.css`, `chat.js`.
+- `Prototype` Chat: retention line, "Not visible to you", agent links, a state under every message of yours, waits for the next session on a board, header count once, plugin-woken sessions, touch meta line, unselectable system lines. `screens/chat.js`, `.css`, `agents.js`.
+- `Prototype` Agents: Manage header chips, wizard board hint. `screens/agents.js`, `.css`.
+- `Prototype` Settings: job title line, Google-only password line, Recent exports, kumiban.com wording for GitHub and Slack, swatch ring. `screens/settings.js`, `.css`.
+- `Prototype` Keyboard shortcuts: one key per cap. `screens/shell.js`, `shell.css`.
+- `Design` `Prototype` Phone drawer backdrop in Dark (`--scrim-drawer-dark`) and a hairline edge. `design/tokens.css`, `shared.css`, `screens/shell.css`.
+- `Spec` §11m. `Docs` DECISIONS.md, `prototype/README.md`, dev panel section.
+
+**Not done / for code:**
+- Port list (design drift): `.cref`, `.cpeek` and `.cpk-*`, `.cidbtn`, `.ciact`, `.cimore`, `.ciMenu`, `.tplpick` one column, `.arcmeta`, `.avmail`, `.abanner`, `.sknav`, `.lgtocm`, `.chart`/`.cplot`/`.carea`/`.lpt`/`.bar1` (already in the app), `.dmeta2col`/`.dmtext`/`.dmpart`, `.pushl`, `.aglinks` (already in the app), `.mref.nope`, `.mgchips`, `.exlist`/`.exrow`, `.kcaps`/`.kor`, `.robar` (from 12-19), and the changed `.card .ctop`, `.mmeta`, `.sw`, `.mscrim` rules.
+- Card ids in text need the preview: the app links them (`lib/card-refs.ts`) but has no preview yet; it also needs the dashed/archived link styles and Card not found.
+- Server: add `target="_blank" rel="noopener"` when rewriting the footer docs links (`src/server/web.ts`); restyle the unsubscribe pages (`src/server/routes/notifications.ts`) to the sign-in card with the new confirm wording.
+- Test run: 1028 tests, 2 failures, both the design drift tests (the new classes above, and the changed sizes: `.card .ctop` padding, `.tplpick` columns, `.mmeta`); email snapshots pass (template changes are comments only); `test/landing-source.test.ts` passes after the regeneration.
+- The "Owner" rule (never alone in copy) is a rule for new copy; existing strings weren't swept.
+- A dark product screenshot for the landing isn't drawn.
+- Per-item assignees and due dates on checklist items are not added (out of v1 scope).
 
 ## 1.21.10 — 2026-12-20
 
