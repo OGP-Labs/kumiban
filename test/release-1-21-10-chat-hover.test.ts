@@ -10,7 +10,7 @@ const css = readFileSync(join(import.meta.dirname, "..", "src/web/ui/chat.css"),
 const rule = (sel: string) => {
   const m = css.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\{([^}]*)\\}`));
   assert.ok(m, `${sel} has a rule`);
-  return m[2];
+  return m[2] ?? "";
 };
 
 test("1.21.10: the hover time row is out of the flow, so showing it moves nothing", () => {
