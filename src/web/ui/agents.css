@@ -320,3 +320,13 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 /* design update 2026-12-20 · Manage header chips */
 .mgchips{gap:var(--s-xs);margin-top:var(--s-xs);flex-wrap:wrap}
 .mgchips .signend{margin:0}
+/* 1.22.6: session rows on phones. The status line could not wrap (.stline nowrap), so it ran under the card cell and the
+   Message button fell to a row of its own outside the list. Status and card stack in the first column with the buttons
+   beside them, the layout the prototype gives its phone agent rows (.sagtbl: cells in column 1, actions in column 2) */
+@media (max-width:760px){
+  .agss>li:not(.agssend){grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s-md);row-gap:2px}
+  .agss>li .agsst,.agss>li .agssc{grid-column:1}
+  .agss>li .srowacts{grid-column:2;grid-row:1/span 2;align-self:center}
+  .agss .stline{white-space:normal}
+  .agss>li.ssub{padding-left:var(--s-xl)}
+}

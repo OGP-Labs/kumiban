@@ -8,6 +8,13 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.6 — 2026-12-20
+
+- `Code` Version 1.22.6 (`package.json`, `package-lock.json`).
+- `Code` Agents page on phones: a session's status line ("Listening · Woken when something arrives") ran under its card or task line, and its Message button fell to a row of its own outside the list. Status and card now stack in the first column with the buttons beside them, as the prototype lays out its phone agent rows (`.sagtbl`), and the status line wraps. (`src/web/ui/agents.css`)
+- `Code` Installed app launch screen on iPhone and iPad: 1.22.3's startup images never showed, because iOS uses them only when the page declares itself a home-screen web app (`<meta name="apple-mobile-web-app-capable" content="yes">`); the manifest's `display: standalone` isn't enough. The tag now leads the launch-screen links in the app's and the landing page's heads. The images also cover current and older iPhones and iPads (20 portrait sizes, light and dark, about 300 KB), so a phone outside the first six sizes no longer gets a blank screen. Delete the home-screen app and add it again: iOS reads the launch screen only when the app is added. (`src/server/splash.ts`, `src/web/index.html`, `design/landing-page/splash/`)
+- `Code` Tests for both. (`test/release-1-22-3-home-splash.test.ts`, `test/release-1-22-6-phone-sessions.test.ts`)
+
 ## 1.22.5 — 2026-12-20
 
 - `Code` The Claude Code plugin tells the user when its wakes aren't reaching the session. Without channels, the plugin's monitor prints each wake and Claude Code turns the line into a notification; a Claude Code version without plugin monitors, or one that runs the watcher as a background shell, keeps the lines in a log and the session is never woken. Claude Code gives no signal that tells the two apart, so the bridge watches tool calls: when 2 wakes in a row get no tool call within 5 minutes each, it writes one line to the MCP log and leaves a note that the plugin's new UserPromptSubmit hook (`kumiban.ts prompt-check`) shows once, the next time the user types: push isn't reaching this session; update Claude Code and restart it. Not in `claude -p`, which runs no monitors, and not with channels. (`bridge/lib/delivery.ts` new, `bridge/lib/proxy.ts` `onToolCall`, `bridge/lib/handoff.ts` `printMode`, `bridge/kumiban.ts`; no change to tool replies or the MCP API)
