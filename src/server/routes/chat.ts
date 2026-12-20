@@ -21,6 +21,7 @@ import type { Resolved } from "../chat.ts";
 import { agentKeys, beforeMessage, busyFor, isLive, isOpen, lastChatted, messageBoard, resolveRef, routeChat, wakeAgent } from "../chat.ts";
 import { hasHello, sessionNow } from "../sessions.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
+import { toSessionAllowed } from "../../shared/chat-route.ts";
 import type { Session } from "../agents/core.ts";
 import { readNotesFor, sendWake } from "../decisions.ts";
 import { emit } from "../live.ts";
@@ -148,6 +149,10 @@ async function sendChat(c: C, m: Viewer, a: Agent, v: Omit<z.infer<typeof msgIn>
   } else if (v.sessionId) {
     const [s] = await db.select().from(agentSessions).where(and(eq(agentSessions.id, v.sessionId), eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId)));
     if (!s) return notFound("session");
+    // 1.21.11 (SPEC §6.3a): sharing a board, card or decision, "To" must be a session on that board; refused, not
+    // rerouted, so the message never lands somewhere the person didn't pick. No shared context: any session, as before.
+    const shared = context ? cache.get(`${context.type}:${context.id}`)?.board.id ?? null : null;
+    if (!toSessionAllowed(s.boardId, shared)) fail(400, "session_not_on_board", "That session works on another board than the one you're sharing. Pick a session on that board, or stop sharing to send it elsewhere.", "sessionId");
     sessionId = isOpen(s, now) ? s.id : null; // an ended session: the message waits on its board instead (an idle one keeps it)
     boardId ??= s.boardId;
   }

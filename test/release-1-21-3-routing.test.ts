@@ -52,7 +52,8 @@ test("chat To 1.21.3: preselects the session the message will go to", () => {
   assert.equal(pick([...ts, t("doc-ended", "DOC", 1e3, { open: false })], { board: "DOC" }), "doc-ended", "its ended session (goes to the next session there)");
   assert.equal(pick(ts, { last: "pay-card" }), "pay-card", "no board in view: the session last chatted with");
   assert.equal(pick(ts), "ops", "else the most recently active");
-  assert.equal(pick(ts, { board: "PAY", to: "ops" }), "ops", "a session picked in To wins");
+  assert.equal(pick(ts, { to: "ops" }), "ops", "a session picked in To wins");
+  assert.equal(pick(ts, { board: "PAY", to: "ops" }), "pay", "1.21.11: but not one on another board than the one shared");
 });
 
 /* ---------- wake label, status, hint ---------- */
@@ -134,8 +135,18 @@ test("routing 1.21.3: messages reach the right session end to end", async () => 
   const d1 = await session(h, token, "northwind/docs", "DOC");
   assert.deepEqual(await d1.texts(), ["Docs question"]);
 
-  // an explicit To wins, even for a session on another board
-  await send({ body: "For ops", sessionId: o1.id, context: { type: "card", id: card.id } });
+  // 1.21.11: sharing a card on PAY, an explicit To on another board is refused and reaches no one
+  const refused = await owner.post(`/api/workspaces/${ws}/chat/${agentId}/messages`, { body: "For ops", sessionId: o1.id, context: { type: "card", id: card.id } });
+  assert.equal(refused.status, 400);
+  assert.equal(refused.json.error.code, "session_not_on_board");
+  assert.equal((await owner.post(`/api/workspaces/${ws}/chat/${agentId}/messages`, { body: "Board, explicit", sessionId: o1.id, context: { type: "board", id: pay } })).status, 400, "sharing the board refuses too");
+  for (const s of [none, p1, p2, o1, d1]) assert.deepEqual(await s.texts(), []);
+  // an explicit To on the shared board wins over the routing rule (p2, though p1 works on the card)
+  await send({ body: "For p2", sessionId: p2.id, context: { type: "card", id: card.id } });
+  assert.deepEqual(await p1.texts(), []);
+  assert.deepEqual(await p2.texts(), ["For p2"]);
+  // sharing off (no context): an explicit To wins, even for a session on another board
+  await send({ body: "For ops", sessionId: o1.id });
   assert.deepEqual(await p1.texts(), []);
   assert.deepEqual(await o1.texts(), ["For ops"]);
 

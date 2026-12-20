@@ -6,6 +6,15 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.21.11 — 2026-12-20
+
+The chat's To picker follows what you share: sharing a board, card or decision, only that board's sessions can be picked.
+
+- `Code` Chat: the line above the composer said the agent sees one board while **To** named a session on another board, kept from a pick made earlier. Cause: the picked session (`to` in `ui/chat.tsx`) won in `chatTarget` (`ui/lib/chat-to.ts`) before anything about the page in view was looked at, and nothing cleared it until the chat closed, so a pick made once followed the person to every board. Now, while sharing, a pick on another board is dropped (not kept for later), and the picker lists every session but disables the ones on other boards (new `pickable`, the shared `toSessionAllowed` in `src/shared/chat-route.ts`). Sharing off (×), any session can be picked as before. A disabled row uses the prototype's `.it[disabled]` look (`opacity:.4`, `ui/chat.css`); no new copy.
+- `Code` Server: `POST /api/workspaces/:id/chat/:agentId/messages` with a `context` and a `sessionId` on another board than the context's is refused with 400 `session_not_on_board` and reaches no session (`routes/chat.ts`). Refused rather than rerouted, so a message never lands somewhere the person didn't pick; the web shows the error. A send without a context (older clients) routes as before.
+- `Spec` §6.3a "Which session gets it" rule 4 and §11b "To: <session>": the rule above.
+- `Code` Tests: `test/release-1-21-11-to-follows-share.test.ts` (the rule and the picker, pure); `release-1-21-3-routing` end to end (refused on a shared card and board, an explicit pick on the shared board wins, sharing off still reaches any session); `release-1-19-1-chat-to` picks with nothing shared.
+
 ## 1.21.10 — 2026-12-20
 
 Hovering a chat message no longer makes the thread jump.
