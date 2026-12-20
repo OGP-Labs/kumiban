@@ -109,7 +109,7 @@
 @media (hover:none){.tmore,.smore{opacity:1}.tstar,.sboards .staron{opacity:0}}
 .tfoot{margin-top:auto;padding-top:var(--s-sm);display:flex;flex-direction:column;gap:var(--s-sm);font-weight:400}
 .tline{gap:var(--s-sm);min-height:22px}
-.twork{display:flex;align-items:center;gap:var(--s-xs);color:var(--ok-ink)}.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--ok-dot);flex:none}
+.twork{display:flex;align-items:center;gap:var(--s-xs);color:var(--ok-ink)}.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--work);flex:none}
 .tavs{display:inline-flex}.tavs>*{margin-left:-5px;box-shadow:0 0 0 2px var(--panel)}.tavs>:first-child{margin-left:0}
 .badge2{display:inline-flex;align-items:center;gap:var(--s-2xs);height:22px;white-space:nowrap}
 .badge2.b-dec{background:var(--dec-bg);color:var(--sub);border-radius:var(--r-chip);padding:0 var(--s-xs);font-weight:500}.badge2.b-dec svg{color:var(--dec-ic)}
