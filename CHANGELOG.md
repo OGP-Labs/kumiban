@@ -8,6 +8,33 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+### Design update 2026-12-21
+
+The Build 17 gaps, drawn against main at v1.22.10. Full spec: SPEC §11n. Prototype: dev panel → **Design update 2026-12-21**.
+
+- `Prototype` Home: tiles in a row are one height and Create board is the next grid cell, as built in 1.22.3. `screens/home.js`, `home.css`.
+- `Prototype` Installed app launch screen confirmed as built (mark 128 px on `#F7F7F5` / `#111214`); the dev panel draws it.
+- `Prototype` Agents page: session rows lead with the session's title (task, else card); phone rows stack status and title with the actions beside them, as built in 1.22.6. `screens/agents.js`, `agents.css`.
+- `Prototype` Chat panel: the list groups each agent's session chats under a "Session chats" label, led by their titles; one conversation opens straight in with no back button; the session chat header gets "Session chat", a "Main chat" link and the title line; the empty states and composer say which chat it is; back from a session chat goes where you came from (1.22.10); the To picker leads with titles. `screens/chat.js`, `chat.css`.
+- `Prototype` "All sessions on <board>" in To: the item (2+ open sessions), the To button, "To all N sessions" above the sent message, "Picked up by n of N", and replies quoting it with their session. `screens/chat.js`, `chat.css`.
+- `Landing` Fresh `design/landing-page/product-board.webp` from the prototype (current card face, nothing cut off) and the three markers placed on what their captions name. `screens/landing-source.js` regenerated.
+- `Design` Tokens for the last raw colours: WIP limit `--bad-ink`, status dots `--idle`, the bell dot `--acc` (`design/shared.css`, `screens/shell.js`); `screens/settings.css` `.slugin.bad` used an undefined `--bad`, now `--bad-ink`.
+- `Design` The active board filter keeps the accent (removed the neutral override in `design/shared.css`), as SPEC §10 and the app.
+- `Prototype` Home working dot `--work` (`screens/home.css`).
+- `Design` `.aglinks` defined once in `design/shared.css` (removed from `decisions.css` and `chat.css`).
+- `Design` Text links use `--acc-text` for AA contrast (`design/shared.css`).
+- `Spec` "Waiting since" carries the date when it isn't today (§11n item 8).
+- `Prototype` A card held by an idle session: "is idle on this · since …" with Chat and Release. `screens/card-detail.js`.
+- `Prototype` Read-only card: decisions still expand and "Show N more" works; the answer controls go (`screens/card-detail.js`), as in the app.
+- `Spec` §11n, which also records items 20 and 21 as done (finished in the 2026-12-20 update and in the app). `Docs` DECISIONS.md, `prototype/README.md`, dev panel section.
+
+**Not done / for code:**
+- Port list (design drift): `.sthlbl`, `.schmain`, `.schtitle`, `.chwhich`, `.toall`/`.toallic`, `.bcline`, `.bcquote`/`.bcqi`, `.bcfrom`, `.bcpick`, `.sttl`, the phone `.srow` rules, `.tworkx`, and the changed `.bgrid`, `.twork`, `.btn.fon`, `a`, `.d-idle`/`.d-paused`/`.d-offline`, `.colm.wipx`.
+- "All sessions on this board" needs the server side (one message delivered to every open session on the board, each reply tagged with it); the prototype only draws it.
+- The app's base link colour (`src/web/ui/styles/base.css` `a{color:var(--acc)}`) should become `--acc-text`.
+- The "Waiting since" date rule in `src/web/ui/decisions.tsx` (and any other "since" tooltip).
+- Test run: 1137 tests, 2 failures, both the design drift tests (the classes and changed rules above); everything else passes, landing tests included.
+
 ## 1.22.10 — 2026-12-21
 
 - `Code` Version 1.22.10 (`package.json`, `package-lock.json`).

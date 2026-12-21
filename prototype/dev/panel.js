@@ -534,3 +534,31 @@ act.dev1220=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;
  case'legal':S.prefs.noContact=true;save();go('privacy');break;
  case'landing':go('landing');break;
  }};
+
+/* ---------- design update 2026-12-21 demos ---------- */
+{const _d=devTools;devTools=function(){const h=_d();if(!curWs())return h;const it=(v,l)=>`<button class="it" data-a="dev1221" data-v="${v}">${I.list} ${l}</button>`;
+ return h.replace('<div class="dlbl">Design update 2026-12-20</div>',`<div class="dlbl">Design update 2026-12-21</div>${[
+  ['tiles','Home · tiles one height, Create board in the grid'],['splash','Installed app · launch screen, light and dark'],['agentsPhone','Agents · session rows with titles (try phone width)'],
+  ['chatList','Chat · list with session chats'],['chatSolo','Chat · only one conversation'],['sessChat','Chat · session chat, empty'],['mainEmpty','Chat · main chat, empty'],['toAll','Chat · To: All sessions on this board'],['bcSent','Chat · sent to all sessions, two replies'],
+  ['idleHold','Card · held by an idle session'],['filter','Board · active filter (accent)'],['landing','Landing · new screenshot and markers']].map(([v,l])=>it(v,l)).join('')}<div class="dlbl">Design update 2026-12-20</div>`)}}
+act.dev1221=function(v){ui.devOpen=false;ui.pop=null;ui.modal=null;ui.p10m=null;
+ const go=h=>{location.hash=h},later=(f,ms=250)=>setTimeout(f,ms),a=agent('cc'),twoSess=()=>{const s1=a.sessions.find(s=>s.id==='s1');if(s1&&!a.sessions.some(s=>s.id==='s1b'))a.sessions.push({...s1,id:'s1b',st:'listening',task:'PAY-149 · dead-letter page',cards:['PAY-149'],startedAt:Date.now()-40*60e3})};
+ S.prefs.tipDone=Object.assign(S.prefs.tipDone||{},{chat:1});
+ switch(v){
+ case'tiles':go('home');break;
+ case'splash':ui.p10m={k:'splash1221'};ui.modal='import';render();break;
+ case'agentsPhone':go('agents');later(()=>{ui.view='agentpage';ui.editAgent='cc';render()});break;
+ case'chatList':ui.chatOpen=true;ui.dmOpen=false;ui.dmSess={};save();render();later(()=>{act.sessChat('cc:s2');later(()=>act.sessBack('cc'),120)});break;
+ case'chatSolo':W.agents=W.agents.filter(x=>x.id==='cc');W.dms.cc=(W.dms.cc||[]).filter(m=>!m.sess);ui.dmSess={};ui.chatOpen=true;ui.dmOpen=false;save();render();break;
+ case'sessChat':act.dm('cc');act.sessChat('cc:s2');W.dms.cc=(W.dms.cc||[]).filter(m=>m.sess!=='s2');render();break;
+ case'mainEmpty':W.dms.cc=[];ui.dmSess={};act.dm('cc');break;
+ case'toAll':twoSess();ui.dmSess={};act.dm('cc');later(()=>{ui.pop='chatTo';render()});break;
+ case'bcSent':twoSess();ui.dmSess={};act.dm('cc');act.chatToAll('cc:pay');later(()=>{const f=document.querySelector('form[data-f=dmSend]');if(f){f.elements.m.value='Status? Please stop after the current test run.';forms.dmSend(f)}});break;
+ case'idleHold':card('PAY-151').idleHold={agent:'cc',since:Date.now()-26*3600e3};save();act.openCard('PAY-151');break;
+ case'filter':go('board-pay');later(()=>{ui.filt={q:'',labels:[(card('PAY-142').labels||[])[0]].filter(Boolean)};render()});break;
+ case'landing':go('landing');break;
+ }};
+
+/* the iOS launch screen as built in 1.22.3: the mark (128 px, as large as the home-screen icon) centred on the first paint's background */
+P10M.splash1221=function(){const ph=(bg,cls,lbl)=>`<figure style="margin:0;display:flex;flex-direction:column;gap:8px;align-items:center"><div class="${cls}" style="width:195px;height:422px;border-radius:28px;background:${bg};color-scheme:${cls==='t-dark'?'dark':'light'};display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line)"><span style="display:inline-grid;transform:scale(2.9)">${LOGO.replace('width="22" height="22"','width="22" height="22"')}</span></div><figcaption class="t1 muted">${lbl}</figcaption></figure>`;
+ return `<div class="modal" role="dialog" aria-modal="true" aria-label="Launch screen">${mhead('Installed app · launch screen (iPhone, iPad)')}<div class="row" style="gap:var(--s-2xl);justify-content:center;padding:var(--s-xl) var(--s-2xl) var(--s-2xl)">${ph('#F7F7F5','t-light','Light · #F7F7F5')}${ph('#111214','t-dark','Dark · #111214')}</div></div>`};

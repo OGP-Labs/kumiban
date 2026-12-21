@@ -62,9 +62,9 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:var(--t2);color:var
 .badge{font-size:11px;font-weight:600;background:var(--warn-dot);color:#111522;padding:1px 7px;border-radius:10px;line-height:16px}
 .badge.b{background:var(--acc);color:var(--acc-ink)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
-.d-idle{background:#A3AAB6}
-.d-paused{border:2px solid #A3AAB6}
-.d-offline{border:2px dashed #A3AAB6}
+.d-idle{background:var(--idle)}
+.d-paused{border:2px solid var(--idle)}
+.d-offline{border:2px dashed var(--idle)}
 .pill{font-size:10px;font-weight:600;color:var(--acc);background:var(--acc-bg);padding:0 5px;border-radius:3px;letter-spacing:.03em}
 .rel{position:relative}
 .pop{position:absolute;right:0;top:calc(100% + 6px);width:300px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r3);box-shadow:var(--sh2);z-index:40;padding:6px;text-align:left;font-weight:400;color:var(--ink)}
@@ -120,7 +120,7 @@ kbd{font-family:'JetBrains Mono',monospace;font-size:11px;border:1px solid var(-
 @media (max-width:760px){.split{margin:-16px -14px -32px}}
 .cols{overflow-x:auto;padding-bottom:10px}
 .colm{width:272px;display:flex;flex-direction:column;gap:var(--s2);background:var(--sunk);border-radius:var(--r3);padding:10px;min-height:120px}
-.colm.wipx{box-shadow:inset 0 3px 0 #DC2626}
+.colm.wipx{box-shadow:inset 0 3px 0 var(--bad-ink)}
 .colh{display:flex;align-items:center;gap:6px;padding:2px 2px 4px;font-size:var(--t2);font-weight:600;color:var(--sub);cursor:grab}
 .colh .c{color:var(--mut);font-weight:500}
 .colh .c.x{color:var(--bad-ink);font-weight:700}
@@ -425,7 +425,7 @@ body{background:var(--bg)}
 .ag .st{position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
 .st-waiting{background:#F59E0B}
 .st-running{background:#16A34A}
-.st-idle,.st-paused,.st-offline{background:#A3AAB6}
+.st-idle,.st-paused,.st-offline{background:var(--idle)}
 .addc:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 @media (max-width:760px){.shell.noside .side,.side{top:0;height:100vh;z-index:60}}
 @media (max-width:760px){.shell .top .tlogo{display:flex!important}}
@@ -1144,8 +1144,7 @@ a.btn:hover{text-decoration:none}
 .men{color:var(--ink);background:var(--hov2);font-weight:600}
 .mref b,.cmx,.typingtxt,.badge2.b-call svg,.bbanner>svg,.mdrec-h,.mdrec-h svg{color:var(--sub)}
 .rec{color:var(--ok-ink)}
-.btn.fon{background:var(--hov2);color:var(--ink);border-color:var(--line-strong)}
-.btn.fon:hover{background:var(--hov2)}
+/* design update 2026-12-21: the active filter keeps the accent tint (SPEC §10, as built): a filtered board hides cards, so it must read as a state you set. The neutral override that stood here is gone */
 .obdots span.on{background:var(--ink)}
 .card.sel,.qecard{outline-color:var(--ink)}
 .mfile:hover,.file:hover,.obtile:hover,.mref:hover,.sug:hover,.cbx:hover,.gtile:hover,.ctxsug:hover{border-color:var(--line-strong);color:inherit;background:inherit}
@@ -1315,3 +1314,15 @@ a.cref.cref-arch{color:var(--sub)}
 
 /* design update 2026-12-20: the phone drawer backdrop in Dark */
 :root{--scrim-drawer-dark:rgba(0,0,0,.6)}
+
+/* design update 2026-12-21: links an agent sends (decisions and chat) — one definition, as the app has it (src/web/ui/links.css); the copies in decisions.css and chat.css are gone */
+.aglinks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-3xs);max-width:340px}
+.aglinks a{display:flex;align-items:center;gap:var(--s-sm);max-width:100%;padding:var(--s-xs) var(--s-sm);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--panel);color:var(--ink);text-decoration:none;font-size:var(--fs-sm)}
+.aglinks a:hover{background:var(--hov);border-color:var(--line-strong)}
+.aglinks svg{flex:none;color:var(--mut)}
+.aglt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aglh{flex:none;color:var(--sub);font-size:var(--fs-xs)}
+.mrow.me .aglinks{align-items:flex-end}
+
+/* design update 2026-12-21: text links use --acc-text (#C62D33 on white ≈ 5.5:1, AA for small text; #FF8A8E in Dark). --acc stays for buttons, dots and unread marks, where it isn't body-size text */
+a{color:var(--acc-text)}

@@ -1427,6 +1427,47 @@ The gaps collected since the 2026-12-19 update, drawn against main at v1.21.10. 
 16. **Keyboard shortcuts.** One key per cap; keys pressed together side by side; alternatives joined by a muted "or" ("← ↑ → ↓ or J K", "⌘ K or /"); previous / next "`,` / `.`"; a range "1 – 9" with the dash outside the caps.
 17. **Phone drawer in Dark:** the backdrop is black at 60% (`--scrim-drawer-dark`; light keeps 35%) and the drawer has a hairline right edge.
 
+## 11n. Design update (2026-12-21)
+
+The gaps collected since the 2026-12-20 update, drawn against main at v1.22.10. Prototype: dev panel → **Design update 2026-12-21**.
+
+1. **Confirmed as built** (now drawn in the prototype):
+   - **Home tiles** (1.22.3): every tile in a row is the same height and keeps the room of the "<agent> is working here" line (empty when no agent works there). **Create board** is the next cell of All boards, at tile height.
+   - **iOS launch screen** (1.22.3/1.22.6): the brand mark, 128 px wide (as large as the home-screen icon), centred on the first paint's background: light `#F7F7F5` with `kumiban-mark.svg`, dark `#111214` with `kumiban-mark-dark-bg.svg`, for the 20 portrait iPhone and iPad sizes. Nothing else on it. Android and desktop Chrome build theirs from the manifest. (This replaces §11m item 7's "the splash stays light".)
+   - **Agents page session rows on a phone** (1.22.6): status and title stack in the left column; the actions sit to their right, spanning both lines (Message, then Release under it).
+   - **Back from a session chat** (1.22.10): to the main chat when the session chat was opened from it, otherwise to the chat list. The "Main chat" link in the session chat header always goes to the main chat.
+   - **Landing in Dark**: the 1 px outline is on the product frame (`.lframe`) only, not around the legend.
+2. **Session titles everywhere.** A session's title is its task (the short line it gave when it connected), else the card it's working on ("PAY-12 · Refund flow"). It leads: the chat list's session row ("<title> · <board> · <status>", as built in 1.22.9), the session chat header (on its own line under the name and the "Session chat" chip), the **Agents page** session row (the card cell becomes the title, with "Working on PAY-12 · PAY-13" or "No card" under it), and the **To picker** (title, then "<board> · <branch>"). A session with neither shows its board and repository as before.
+3. **The chat panel's list.**
+   - Each agent is a group: its row is its **main chat** (name, last message, time, unread). The session chats a person has opened sit under it after a small "SESSION CHATS" label (11 px, `--mut`), indented, each led by its title.
+   - **Only one conversation** (one agent, no session chat opened): the panel skips the list and opens that main chat; its header has no back button.
+   - **One agent with a few session chats:** the list shows that one group: main chat, the label, the session rows.
+   - **Phone:** the panel is the whole screen; the same rules (one conversation opens straight in; otherwise the list first).
+4. **Main chat or session chat: which one am I in?**
+   - **Main chat header:** the name, then "Main chat · 1 working · 2 listening" (the count once, no status after it).
+   - **Session chat header:** the name and a "Session chat" chip, a "Main chat" link at the right of that line, the session's title, then the status and "Working on …" lines.
+   - **Empty main chat:** "The main chat with <agent>. Each message goes to one open session; its replies, proposals and hand-offs come back here." (in the existing empty block, under the agent's name).
+   - **Empty session chat:** "Only this session sees this chat. It’s for this piece of work; for anything <agent> as a whole should know, use the main chat." with "main chat" as a link.
+   - **Composer:** "Message <agent>" in the main chat; "Message this session only" in a session chat.
+5. **"All sessions on <board>" in To.**
+   - **Where:** the first item of the To picker, above that board's sessions, when the board being shared has **two or more open sessions** (subagents don't count): broadcast icon in a `--sunk` circle, "All sessions on Payments v2", "3 open sessions · for “stop” or “status”, not for tasks". A separator follows.
+   - **One open session:** no such item (that session is the choice). **None:** no item; the To row says the message waits for the next session on that board.
+   - **Picked:** the To button reads "To · <broadcast icon> All 3 sessions on Payments v2". Picking a single session clears it.
+   - **Sent:** a line above the bubble, "<broadcast icon> To all 3 sessions on Payments v2" (11 px, `--sub`); under the bubble "Picked up by 2 of 3" (one line, replacing the per-session receipt), "Sent to 3 sessions" until the first picks it up.
+   - **Replies:** each reply comes into the main chat with a quote line ("↩ To all sessions: stop after this test", left rule) and the session it came from (status dot and title) above its bubble, so several replies read as a stack of answers to the one message.
+6. **Landing screenshot.** A fresh `product-board.webp` (2880 × 1300, the 1440 × 650 view at 2×) from the prototype's Payments v2 board with the current card face, nothing cut off at the right (the add-list column isn't in the shot), no tips. Markers: **1** right after the webhook card's "Writing tests · 7 of 12 files" line (50.1% / 49.5%), **2** on the left of its decision chip (38.75% / 42%), **3** on the left of its pull request chip #488 (38.75% / 38%). They stay inside the phone crop.
+7. **Tokens:** the WIP limit line is `--bad-ink`; agent status dots (idle, paused, offline) use `--idle`; the bell's unread dot is `--acc`. Brand mark colours stay as they are (brand, not UI).
+8. **Settled:**
+   - **Active board filter:** the accent tint (`--acc-bg`, `--acc-text`, `--acc-line`), as §10 and the app have it; the prototype's neutral override is removed. A filtered board hides cards, so the button has to read as a state you set.
+   - **Home working dot:** `--work` (theme-aware), as §11e item 21; `--ok-dot` is no longer used there.
+   - **`.aglinks`:** one definition, in `design/shared.css`, as the app's `links.css` (the copies in decisions.css and chat.css are gone).
+   - **Text links** use `--acc-text` (`#C62D33` ≈ 5.5:1 on white, `#FF8A8E` in Dark), AA for small text; `--acc` stays for buttons, dots and unread marks.
+   - **"Waiting since"** (the decision row's tooltip): "Waiting since 14:05" today; "Waiting since Dec 18, 14:05" on an earlier day this year; "Waiting since Dec 18, 2025, 14:05" in an earlier year. The same rule for every "since" time.
+   - **A card held by an idle session:** the line where "is working on this" was, on the quiet `.relline` background: the avatar without the working ring, "<b>name</b> is idle on this · since 10:24" (dated by the rule above), then Chat, and Release for the card's owner, workspace owners and admins (Undo). Its face reads "Idle" as §6.2a says.
+   - **Read-only card:** decisions on the card still expand and "Show N more" still works (reading); only the answer controls go. The prototype now matches the app.
+   - **`--lh-tight` 1.2 and the layered dark `--sh3`:** done in `design/tokens.css` and `design/shared.css` since 2026-12-20, and in the app.
+   - **Installed app title bar and icon:** done: `theme-color` follows the theme's `--panel` (light `#FFFFFF`, dark `#17181B`), the manifest's `theme_color` is `#FFFFFF`, and the icons in `design/brand/` have the larger mark (scale .76; maskable .64; apple-touch .72). The app serves those files; nothing is open.
+
 ## 12. Suggested stack (non-binding)
 Next.js (App Router) + TypeScript (strict) · Postgres + Drizzle or Prisma · Auth.js (or Clerk) · Realtime via a managed service (Ably/Pusher/Liveblocks) or a small ws server · S3-compatible storage · `@modelcontextprotocol/sdk` for the MCP server · `dnd-kit` for drag and drop · `fractional-indexing` for ordering · Tailwind with the tokens above · Playwright for end-to-end tests · Vitest for unit tests.
 

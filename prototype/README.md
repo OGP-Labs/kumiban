@@ -81,6 +81,14 @@ Real data never waits in the prototype, so the dev panel (wrench) shows each sta
 | Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
 | Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
 
+## Additions for the 2026-12-21 design update
+
+Dev panel → **Design update 2026-12-21**: Home tiles, the launch screen, Agents session rows, the chat list with session chats, one conversation, empty main and session chats, To: All sessions, a message sent to all sessions with two replies, a card held by an idle session, the active filter, the landing screenshot.
+- `screens/chat.js`: `sessTitle`, `bcSessions`, the list/header/empty-state layer, `chatToAll`, back to where you came from, the broadcast rendering.
+- `screens/agents.js`: the title cell in session rows; phone rules in `agents.css`.
+- `screens/card-detail.js`: `c.idleHold` line and `releaseIdle`.
+- `screens/home.js`: Create board inside the grid; `.tworkx` keeps the line's room.
+
 ## Additions for the 2026-12-20 design update
 
 Dev panel → **Design update 2026-12-20**: one demo per item (restored decision features, card id preview and Card not found, checklist item menu and Convert to card, Simple flow, chat states, hand to another session, line chart, loading shapes, settings lines, sign-in states, unsubscribe confirm, legal on phones, the landing in dark).
