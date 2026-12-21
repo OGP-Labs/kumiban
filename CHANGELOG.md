@@ -8,6 +8,13 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.22.10 — 2026-12-21
+
+- `Code` Version 1.22.10 (`package.json`, `package-lock.json`).
+- `Code` Dependencies: 14 minor and patch updates (Dependabot group): `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` 3.1193.0, `@fontsource/inter` 5.3.2, `@hono/node-server` 2.1.13, `hono` 5.0.3, `inngest` 4.28.0, `markdown-it` 15.1.0, `nodemailer` 10.6.7, `react-router` 8.5.5, `stripe` 23.4.0, `@playwright/test` 1.66.1, `@types/react` 19.3.4, `typescript` 7.1.2, `vite` 8.4.4.
+- `Code` Chat: Back from a session chat goes to the view the person came from. Opened from the chat list (or from outside the panel, such as the Agents page or a board), it goes back to the list; opened from the agent's main chat, back to the main chat. Before, it always went to the main chat, so reaching the list took two taps. (`src/web/ui/lib/chat-back.ts`, `src/web/ui/chat.tsx`)
+- `Code` Tests. (`test/release-1-22-10-chat-back.test.ts`)
+
 ## 1.22.9 — 2026-12-21
 
 - `Code` Version 1.22.9 (`package.json`, `package-lock.json`).

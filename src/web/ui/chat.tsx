@@ -4,6 +4,8 @@
 // context, # references, files, "To: <session>", day separators, honest delivery states. Text is plain text.
 import { agentHref, cardHref } from "../integration/paths.ts";
 import { IdLink } from "./components/id-link.tsx";
+import { sessionBack } from "./lib/chat-back.ts";
+import type { ChatView } from "./lib/chat-back.ts";
 import type { IdKind } from "./components/id-link.tsx";
 import { InlineLoad, LoadError, Pending, Skeleton, useDelayedLoading } from "./loading.tsx";
 import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -131,6 +133,10 @@ export function ChatProvider({ ws, children }: { ws: WorkspaceRef; children: Rea
 const MIN = 320, DEF = 400;
 export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
   const chat = useChat();
+  // Back from a session chat returns to the view the person came from (lib/chat-back.ts)
+  const lastView = useRef<ChatView>({ agentId: null, sessionId: null }), backTo = useRef<"list" | "main">("list");
+  const view: ChatView = { agentId: chat.agentId, sessionId: chat.sessionId ?? null };
+  backTo.current = sessionBack(lastView.current, view, backTo.current); lastView.current = view;
   const [w, setW] = useState(() => Number(store.get("kb-chat-w")) || DEF);
   const setWidth = (v: number) => { const n = Math.round(Math.max(MIN, Math.min(window.innerWidth * 0.6, v))); setW(n); store.set("kb-chat-w", String(n)); };
   useLayoutEffect(() => {
@@ -176,7 +182,7 @@ export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
     <aside className={`chatp${enter ? " enter" : ""}`} aria-label="Chat" style={{ width: w }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEnter(false); }} onKeyDown={(e) => { if (e.key === "Escape" && !(e.target as HTMLElement).closest("textarea,input,select,.refpop")) chat.close(); }}>
       <div className="chgrip" role="separator" aria-orientation="vertical" aria-label="Resize chat" aria-valuenow={w} aria-valuemin={MIN} aria-valuemax={Math.round(window.innerWidth * 0.6)} tabIndex={0}
         onPointerDown={drag} onDoubleClick={() => setWidth(DEF)} onKeyDown={(e) => { if (e.key === "ArrowLeft") setWidth(w + 24); if (e.key === "ArrowRight") setWidth(w - 24); }} />
-      {chat.agentId ? <Conversation key={`${chat.agentId}:${chat.sessionId ?? ""}`} ws={ws} agentId={chat.agentId} sessionId={chat.sessionId} onBack={() => chat.show(null)} onMain={() => chat.show(chat.agentId)} onClose={chat.close} /> : <ConvList onPick={(id, sid) => chat.show(id, undefined, sid)} onClose={chat.close} />}
+      {chat.agentId ? <Conversation key={`${chat.agentId}:${chat.sessionId ?? ""}`} ws={ws} agentId={chat.agentId} sessionId={chat.sessionId} onBack={() => chat.show(null)} onMain={() => chat.show(chat.agentId)} backToMain={backTo.current === "main"} onClose={chat.close} /> : <ConvList onPick={(id, sid) => chat.show(id, undefined, sid)} onClose={chat.close} />}
     </aside>
   );
   return host ? createPortal(panel, host) : panel;
@@ -264,7 +270,7 @@ const idKind = (t: string): IdKind => (t === "card" ? "card" : t === "board" ? "
 // chat (v1.3.0): no To row, the session in the header, read-only once it has ended
 // 1.22.0 (SPEC §11m.9): a chat loaded in this session reopens with its messages at once and refreshes quietly
 const convCache = new Map<string, Conv>();
-function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; onClose: () => void }) {
+function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; backToMain: boolean; onClose: () => void }) {
   const sess0 = useSession(), keepDays = sess0.config.chatKeepDays;
   const toast = useToast();
   const chat = useChat();
@@ -394,7 +400,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
   // Keep waiting on the unpicked alert: remembered in this browser for the last message
   const lastMineId = conv ? [...conv.messages].reverse().find((m) => m.sender === "user")?.id ?? "" : "";
   const [waited, keepWaiting] = useKeepWaiting(`chat.${agentId}.${lastMineId}`);
-  if (phase !== "done" || !conv) return (<><div className="chead"><button type="button" className="mback" aria-label={sessionId ? "Back to the main chat" : "Back to chats"} onClick={sessionId ? onMain : onBack}><Icon n="back" size={15} /></button><span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{/* 1.22.0: the message skeleton from the first frame, never a blank area */}{phase !== "done" ? <Skeleton kind="chat" phase={phase === "wait" ? "skeleton" : phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
+  if (phase !== "done" || !conv) return (<><div className="chead"><button type="button" className="mback" aria-label={sessionId && backToMain ? "Back to the main chat" : "Back to chats"} onClick={sessionId && backToMain ? onMain : onBack}><Icon n="back" size={15} /></button><span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{/* 1.22.0: the message skeleton from the first frame, never a blank area */}{phase !== "done" ? <Skeleton kind="chat" phase={phase === "wait" ? "skeleton" : phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
   const a = conv.agent;
   // what the agent sees: the open card, else the decision, else the board (only if the agent can see that board)
   const ctx: Viewing | null = viewing && noShare !== `${viewing.type}:${viewing.id}` ? viewing : null;
@@ -505,8 +511,8 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, onClose }: { ws:
     {handing === "session" && sess && <HandOffDialog kind="session" from={a.name} onClose={() => setHanding(null)} load={() => sessionTargets(ws.id, agentId, sess.id, a, sess.board?.name ?? null, (id) => (myBoards ?? []).find((b) => b.id === id)?.name ?? null)}
       send={(to) => handSession(ws.id, agentId, sess.id, to)} onDone={() => { setHanding(null); void load(); chat.loadRows(); }} />}
     {sess ? <div className="chead">
-      {/* a session chat: back to the main chat; name + Session chip; status · board · repository; its cards */}
-      <button type="button" className="mback" aria-label={`Back to the main chat with ${a.name}`} title="Main chat" onClick={onMain}><Icon n="back" size={15} /></button>
+      {/* a session chat: back to where the person came from (main chat or the list); name + Session chip; status · board · repository; its cards */}
+      <button type="button" className="mback" aria-label={backToMain ? `Back to the main chat with ${a.name}` : "Back to chats"} title={backToMain ? "Main chat" : "Chats"} onClick={backToMain ? onMain : onBack}><Icon n="back" size={15} /></button>
       <AgentAv a={a} />
       <div className="grow schead">
         <span className="scname"><b className="ell chname">{a.name}</b><span className="chip c-n">Session</span></span>
