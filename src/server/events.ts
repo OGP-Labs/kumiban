@@ -13,7 +13,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { SlackEvent, WebhookEvent } from "./db/schema.ts";
-import { agentSessions, agents, boards, cards, comments, decisionMessages, decisions, dmMessages, events, lists, workspaceMembers } from "./db/schema.ts";
+import { agentSessions, agents, boards, cards, comments, decisionMessages, decisions, dmMessages, dmRecipients, events, lists, workspaceMembers } from "./db/schema.ts";
 import { sessionState } from "../shared/session-status.ts";
 import { boardAccess, commentRecipients, names, notify, peopleWhoSee } from "./decisions.ts";
 import { agentEvent, cardChangedTo, decisionEventTo, memoryUpdatedTo, mentionEventsTo } from "./agent-inbox.ts";
@@ -301,7 +301,10 @@ const ROUTES: { [T in EventType]: (db: DB | Tx, e: Ev<T>) => Promise<Delivery[]>
     if (!m) throw new Error("an event's chat message is missing");
     const hook = (sender: "user" | "agent"): Delivery => ({ to: "webhook", ws: e.ws, event: "message.created", data: { message: { id: m.id, agent_id: m.agentId, user_id: m.userId, sender, board_id: m.boardId, created_at: m.createdAt.toISOString() } } });
     const dm = live({ type: "dm", ws: e.ws, agent: m.agentId, users: [m.userId] });
-    if (m.sender === "user") return [dm, hook("user"), ...toAgents([{ ws: e.ws, agentId: m.agentId, sessionId: m.targetSessionId, type: "chat", messageId: m.id, actor: e.actor, now: e.now }])];
+    // 1.23.1: a broadcast reaches each of its recipient sessions (an ended one's event goes agent-wide, where the stream
+    // check wakes only sessions whose inbox has it)
+    const to = m.sender === "user" && m.broadcast ? (await db.select({ s: dmRecipients.sessionId }).from(dmRecipients).where(and(eq(dmRecipients.messageId, m.id), eq(dmRecipients.workspaceId, e.ws)))).map((r) => r.s) : [m.targetSessionId];
+    if (m.sender === "user") return [dm, hook("user"), ...toAgents(to.map((sessionId) => ({ ws: e.ws, agentId: m.agentId, sessionId, type: "chat" as const, messageId: m.id, actor: e.actor, now: e.now })))];
     return [
       person({ workspaceId: e.ws, userIds: [m.userId], type: "reply", actor: who(e.actor), text: `${await nameOf(db, e.ws, e.actor)} replied to you: ${m.body.slice(0, 120)}`, excerpt: m.body, agentId: m.agentId, now: e.now }),
       dm, hook("agent"),

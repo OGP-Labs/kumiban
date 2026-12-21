@@ -92,7 +92,7 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // aria-haspopup="listbox"; ↑/↓ move, Enter/Space pick, Esc closes, a typed letter jumps.
 // group: a heading shown above the first option of each run with that group (like an <optgroup>); disabled: shown, not pickable (1.4.0)
 // className: extra classes on the option row (1.21.1: the To picker's subagent rows, .tosub)
-export interface SelectOption<T extends string> { value: T; label: string; sub?: ReactNode; lead?: ReactNode; group?: string; disabled?: boolean; className?: string }
+export interface SelectOption<T extends string> { value: T; label: string; sub?: ReactNode; lead?: ReactNode; group?: string; disabled?: boolean; className?: string; sep?: boolean }
 export function Select<T extends string>({ value, options, onChange, label, disabled, small, bare, trigger, heading, footer, className = "", title, invalid, describedBy }: {
   value: T; options: SelectOption<T>[]; onChange: (v: T) => void; label: string; disabled?: boolean; small?: boolean; bare?: boolean
   trigger?: ReactNode; heading?: string; footer?: ReactNode; className?: string; title?: string; invalid?: boolean; describedBy?: string
@@ -142,6 +142,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
               <li id={`${id}-${i}`} data-i={i} role="option" aria-selected={o.value === value} aria-disabled={o.disabled || undefined} className={`${i === act ? "act" : ""}${o.disabled ? " off" : ""}${o.className ? ` ${o.className}` : ""}`} onMouseEnter={() => setAct(i)} onMouseDown={(e) => { e.preventDefault(); pick(i); }}>
                 {o.lead}{o.sub ? <span className="xtx"><b>{o.label}</b>{o.sub}</span> : o.label}{o.value === value && <span className="end"><Icon n="check" size={14} /></span>}
               </li>
+              {o.sep && <li role="separator" className="sep" />}
             </Fragment>))}
           </ul>
           {footer && <div className="xfoot">{footer}</div>}

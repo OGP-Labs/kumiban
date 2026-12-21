@@ -8,6 +8,16 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.1 — 2026-12-22
+
+- `Spec` SPEC §6.3a: "To: all sessions on a board" (approved): a person may send a main-chat message to every open session of the agent on the board they're sharing, offered with two or more (subagents don't count); each receives it, each reply names its session; for coordination ("stop", "status"), not for work. §11n item 5 is built. (`SPEC.md`)
+- `Code` Version 1.23.1 (`package.json`, `package-lock.json`).
+- `Code` Broadcast in chat: `POST /api/workspaces/:id/chat/:agentId/messages` takes `allOnBoard: <board id>`. The recipients are fixed at send time (open, said hello, not a subagent, on that board) in the new `dm_recipients` table, each with its own receipt; the message is marked `dm_messages.broadcast`. Refused with 400 `too_few_sessions` under two open sessions, `session_not_on_board` when sharing another board, `invalid` with a `sessionId` too or a board the agent can't see; 404 for a board the person can't see. Each recipient gets its own `chat` event (live wake and the 1.22.2 replay check), reads it in `read_messages` once (`to: "all_sessions"`, `broadcast: {sessions, note}`), and the one-session rule and orphan re-offer don't apply to it. A reply with `reply_to` the broadcast carries `quote` and `fromSession` in the chat, without a "Now replying from" line. The person's message carries `toAll: {n, picked}`. (`src/server/chat.ts`, `src/server/routes/chat.ts`, `src/server/events.ts`, `src/server/agents/decisions.ts`, `src/server/db/schema.ts`)
+- `Code` Migration `0055_release_1_23_1_chat_broadcast`: `dm_messages.broadcast`, table `dm_recipients`. (`drizzle/`)
+- `Code` The To picker's first item "All sessions on <board>" ("N open sessions · for “stop” or “status”, not for tasks", separator after) when the shared board has two or more open sessions; picked, the To button reads "To <icon> All N sessions on <board>"; picking one session clears it. A sent broadcast shows "To all N sessions on <board>" above the bubble and "Sent to N sessions" / "Picked up by n of N" under it; each reply shows "↩ To all sessions: …" and its session (status dot, title). `.toall`, `.toallic`, `.bcline`, `.bcquote`, `.bcqi`, `.bcfrom` ported verbatim and removed from `test/design-css-baseline.json`; the broadcast icon added; `Select` options can carry a separator. (`src/web/ui/chat.tsx`, `src/web/ui/chat.css`, `src/web/ui/lib/chat-all.ts`, `src/web/ui/components/icons.tsx`, `src/web/ui/components/inputs.tsx`)
+- `Agents/MCP` The `read_messages` description and the playbook say a message marked `to: "all_sessions"` went to every open session on the board: answer for this session, briefly, with `reply_to`. (`src/server/agents/core.ts`, `docs/agent-playbook.md`)
+- `Code` Tests. (`test/release-1-23-1-broadcast.test.ts`; `test/release-1-23-0-design.test.ts` no longer expects it unbuilt)
+
 ## 1.23.0 — 2026-12-22
 
 - `Code` Version 1.23.0 (`package.json`, `package-lock.json`).

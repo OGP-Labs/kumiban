@@ -10,7 +10,7 @@ import { uploadLimitMb } from "./billing.ts";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import type { ChatRef } from "./db/schema.ts";
-import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, lists, sessionCards, users, workspaceMembers } from "./db/schema.ts";
+import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, dmRecipients, lists, sessionCards, users, workspaceMembers } from "./db/schema.ts";
 import type { Ag, Session } from "./agents/core.ts";
 import { STREAM_GONE_MS, hasHello } from "./sessions.ts";
 import { holdsTo } from "../shared/session-status.ts";
@@ -80,6 +80,14 @@ export async function routeChat(db: DB | Tx, o: { ws: string; agentId: string; u
     { boardId: o.boardId, cardId: o.cardId, lastChatted: o.boardId ? null : await lastChatted(db, o.ws, o.agentId, o.userId) });
 }
 
+// 1.23.1 (SPEC §6.3a "To: all sessions on a board"): who a broadcast goes to, read when it is sent: every open session
+// of the agent on that board that said hello, subagents left out
+export async function boardSessions(db: DB | Tx, o: { ws: string; agentId: string; boardId: string; now: Date }) {
+  const ss = await db.select().from(agentSessions).where(and(eq(agentSessions.agentId, o.agentId), eq(agentSessions.workspaceId, o.ws), eq(agentSessions.boardId, o.boardId), isNull(agentSessions.endedAt), isNull(agentSessions.parentSessionId), gt(agentSessions.lastSeenAt, new Date(o.now.getTime() - ENDED_MS))));
+  return ss.filter((s) => isOpen(s, o.now) && hasHello(s));
+}
+export const BROADCAST_NOTE = "Sent to every open session of yours on this board, this one included. Answer for this session only, briefly, with send_message reply_to.";
+
 /* ---------- the agent's side: read_messages and send_message ---------- */
 async function names(db: DB, ids: string[]) {
   const u = [...new Set(ids)];
@@ -106,6 +114,7 @@ async function messagesOut(ag: Ag, ms: Dm[]) {
   const db = ag.d.db, vis = new Map((await boardsFor(ag)).map((b) => [b.id, b])), cache = new Map<string, Resolved | null>();
   const nm = await people(db, ms.map((m) => m.userId));
   const files = ms.length ? await db.select().from(attachments).where(and(inArray(attachments.dmMessageId, ms.map((m) => m.id)), eq(attachments.workspaceId, ag.agent.workspaceId), isNull(attachments.deletedAt), eq(attachments.status, "ready"))) : [];
+  const bc = await recipientCounts(db, ag.agent.workspaceId, ms);
   const out = [];
   for (const m of ms) {
     const b = m.boardId ? vis.get(m.boardId) : undefined;
@@ -115,6 +124,8 @@ async function messagesOut(ag: Ag, ms: Dm[]) {
       ...(m.sender === "user" ? { time_zone: nm.get(m.userId)?.tz ?? null } : {}), text: m.body, at: m.createdAt.toISOString(), at_ms: m.createdAt.getTime(),
       // sent in this session's own chat: only this session gets it, and a reply_to reply stays there
       ...(m.threadSessionId ? { thread: "session" as const } : {}),
+      // 1.23.1: sent to all of this agent's open sessions on the board
+      ...(m.broadcast ? { to: "all_sessions" as const, broadcast: { sessions: bc.get(m.id)?.n ?? 0, note: BROADCAST_NOTE } } : {}),
       ...(b ? { board: { id: b.prefix, name: b.name } } : {}),
       ...(m.context ? { context: { ...(await agentRef(ag, vis, m.context, cache)), note: "sent while the person was viewing this" } } : {}),
       ...(m.refs.length ? { refs: await Promise.all(m.refs.map((r) => agentRef(ag, vis, r, cache))) } : {}),
@@ -156,8 +167,11 @@ const openSessionSql = (id: typeof dmMessages.claimedSessionId, now: Date) =>
 // person messages this session may take now (and, with take, takes them: one session per message)
 export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
   const db = ag.d.db, a = ag.agent, sess = ag.session, now = ag.d.now();
-  const base = and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "user"), isNull(dmMessages.handedToId),
+  const recent = and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.sender, "user"), isNull(dmMessages.handedToId),
     gt(dmMessages.createdAt, new Date(now.getTime() - CLAIM_DAYS * 86400e3)));
+  // 1.23.1: a broadcast goes to its recipients only (below), never by the one-session rules
+  const base = and(recent, eq(dmMessages.broadcast, false));
+  const bc = await broadcastInbox(ag, since, recent);
   // 1.19.1: unread messages are read on their own, so messages already read can never push them past the 300 rows
   // (before, every message a session had taken this week was in the same oldest-first window, and a busy agent's new
   // message, even one sent "To" a live session, waited until older ones aged out of it)
@@ -170,7 +184,7 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
     and(sql`${dmMessages.claimedSessionId} is not null`, isNull(dmMessages.threadSessionId), sql`not ${openSessionSql(dmMessages.claimedSessionId, now)}`, sql`not ${answeredSql}`),
   ))).orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(300);
   const rows = [...fresh, ...read].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime() || x.seq - y.seq);
-  if (!rows.length) return [];
+  if (!rows.length && !bc.length) return [];
   const sids = [...new Set(rows.flatMap((m) => [m.targetSessionId, m.claimedSessionId]).filter((x): x is string => !!x))];
   const ss = sids.length ? await db.select().from(agentSessions).where(and(inArray(agentSessions.id, sids), eq(agentSessions.agentId, a.id))) : [];
   const live = (id: string | null) => !!id && isOpen(ss.find((s) => s.id === id), now);
@@ -197,7 +211,10 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
     const orphan = !!m.claimedSessionId && !mine(m) && !live(m.claimedSessionId) && !answered(m);
     return isNew || orphan;
   });
-  if (!ok.length || !o.take) return ok;
+  const order = <T extends Dm>(xs: T[]) => xs.sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime() || x.seq - y.seq);
+  if (!o.take) return order([...ok, ...bc.map((r) => r.m)]);
+  const bcTaken = await takeBroadcast(ag, bc);
+  if (!ok.length) return bcTaken;
   const ids = ok.map((m) => m.id);
   // 1.6.3: fetched_at is the receipt's one column; a message taken for the first time (unread until now) is
   // the one that gets "Picked up" noted (pickUpChat)
@@ -207,7 +224,35 @@ export async function chatInbox(ag: Ag, since: number, o: { take: boolean }) {
       .where(and(inArray(dmMessages.id, ids), eq(dmMessages.workspaceId, a.workspaceId), sql`(${dmMessages.claimedSessionId} is null or ${dmMessages.claimedSessionId} = ${sess.id} or not ${openSessionSql(dmMessages.claimedSessionId, now)})`)).returning()
     : await db.update(dmMessages).set({ fetchedAt: sql`coalesce(${dmMessages.fetchedAt}, ${now.toISOString()}::timestamptz)` }).where(and(inArray(dmMessages.id, ids), eq(dmMessages.workspaceId, a.workspaceId))).returning();
   if (taken.length) for (const u of new Set(taken.map((m) => m.userId))) await emit(db, { type: "dm", ws: a.workspaceId, agent: a.id, users: [u] });
-  return taken.map((m) => ({ ...m, firstRead: unread.has(m.id) })).sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime() || x.seq - y.seq);
+  return order([...taken.map((m) => ({ ...m, firstRead: unread.has(m.id) })), ...bcTaken]);
+}
+
+// 1.23.1: broadcasts this session is a recipient of and hasn't picked up, plus (like its own claims) the ones it picked up
+// after `since`
+async function broadcastInbox(ag: Ag, since: number, recent: ReturnType<typeof and>) {
+  const sess = ag.session;
+  if (!sess || !hasHello(sess)) return [];
+  return ag.d.db.select({ m: dmMessages, at: dmRecipients.fetchedAt }).from(dmRecipients).innerJoin(dmMessages, eq(dmMessages.id, dmRecipients.messageId))
+    .where(and(eq(dmRecipients.sessionId, sess.id), eq(dmRecipients.workspaceId, ag.agent.workspaceId), recent, eq(dmMessages.broadcast, true), or(isNull(dmRecipients.fetchedAt), gt(dmMessages.createdAt, new Date(since)))))
+    .orderBy(asc(dmMessages.createdAt), asc(dmMessages.seq)).limit(100);
+}
+// takes them for this session: its own receipt (dm_recipients.fetched_at), and the message's fetched_at on the first
+// pick-up of all, which is the one that gets "Picked up" noted (pickUpChat): one note per message, not one per session
+async function takeBroadcast(ag: Ag, bc: { m: Dm; at: Date | null }[]) {
+  if (!bc.length) return [];
+  const db = ag.d.db, a = ag.agent, now = ag.d.now(), ids = bc.map((r) => r.m.id);
+  const got = await db.update(dmRecipients).set({ fetchedAt: now }).where(and(eq(dmRecipients.sessionId, ag.session!.id), eq(dmRecipients.workspaceId, a.workspaceId), inArray(dmRecipients.messageId, ids), isNull(dmRecipients.fetchedAt))).returning({ id: dmRecipients.messageId });
+  const first = got.length ? new Set((await db.update(dmMessages).set({ fetchedAt: now }).where(and(inArray(dmMessages.id, got.map((g) => g.id)), eq(dmMessages.workspaceId, a.workspaceId), isNull(dmMessages.fetchedAt))).returning({ id: dmMessages.id })).map((x) => x.id)) : new Set<string>();
+  if (got.length) for (const u of new Set(bc.filter((r) => got.some((g) => g.id === r.m.id)).map((r) => r.m.userId))) await emit(db, { type: "dm", ws: a.workspaceId, agent: a.id, users: [u] });
+  return bc.map((r) => ({ ...r.m, fetchedAt: r.m.fetchedAt ?? now, firstRead: first.has(r.m.id) }));
+}
+
+// a broadcast's recipients and how many of them picked it up, per message
+export async function recipientCounts(db: DB | Tx, ws: string, ms: Pick<Dm, "id" | "broadcast">[]) {
+  const ids = ms.filter((m) => m.broadcast).map((m) => m.id);
+  const rows = ids.length ? await db.select({ id: dmRecipients.messageId, n: sql<number>`count(*)::int`, picked: sql<number>`(count(*) filter (where ${dmRecipients.fetchedAt} is not null))::int` }).from(dmRecipients)
+    .where(and(inArray(dmRecipients.messageId, ids), eq(dmRecipients.workspaceId, ws))).groupBy(dmRecipients.messageId) : [];
+  return new Map(rows.map((r) => [r.id, { n: r.n, picked: r.picked }]));
 }
 
 // read_messages' chat part: new messages, then the conversation with each person who wrote
@@ -295,7 +340,8 @@ export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; us
   await storeFiles(ag, blobs);
   // "Now replying from …" when another session answered before and has gone idle or ended (SPEC §6.2a)
   let line: string | null = null;
-  if (sess && !thread) {
+  // 1.23.1: replies to a broadcast come from several sessions by design, each tagged with its session, so no takeover line
+  if (sess && !thread && !q?.broadcast) {
     const [prev] = await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.userId, to), eq(dmMessages.sender, "agent"), isNull(dmMessages.threadSessionId), sql`${dmMessages.fromSessionId} is not null`)).orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(1);
     if (prev?.fromSessionId && prev.fromSessionId !== sess.id) {
       const [ps] = await db.select().from(agentSessions).where(and(eq(agentSessions.id, prev.fromSessionId), eq(agentSessions.agentId, a.id)));
@@ -307,7 +353,8 @@ export async function chatSend(ag: Ag, x: { body: string; reply_to?: unknown; us
     if (a.replyNote) await tx.update(agents).set({ replyNote: null, replyNoteAt: null }).where(and(eq(agents.id, a.id), eq(agents.workspaceId, a.workspaceId)));
     const [m] = await tx.insert(dmMessages).values({ workspaceId: a.workspaceId, agentId: a.id, userId: to, sender: "agent", body: x.body, links, boardId: board, fromSessionId: sess?.id ?? null, threadSessionId: thread, replyToId: q?.id ?? null, createdAt: now }).returning();
     for (const f of blobs) await tx.insert(attachments).values({ workspaceId: a.workspaceId, boardId: fileBoard!.id, dmMessageId: m!.id, purpose: "chat", uploaderType: "agent", uploaderId: a.id, fileName: f.name, mime: f.mime, size: f.bytes.byteLength, storageKey: f.key, status: "ready", createdAt: now });
-    // a reply means the person's earlier messages were read
+    // a reply means the person's earlier messages were read (1.23.1: and a broadcast it answers, by this session)
+    if (q?.broadcast && sess) await tx.update(dmRecipients).set({ fetchedAt: now }).where(and(eq(dmRecipients.messageId, q.id), eq(dmRecipients.sessionId, sess.id), isNull(dmRecipients.fetchedAt)));
     await tx.update(dmMessages).set({ fetchedAt: now }).where(and(eq(dmMessages.workspaceId, a.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.userId, to), eq(dmMessages.sender, "user"), isNull(dmMessages.fetchedAt), lt(dmMessages.createdAt, now)));
     // the person (bell, then email or Slack), the chat tabs, workspace webhooks (src/server/events.ts "chat.message")
     await publish(tx, { type: "chat.message", ws: a.workspaceId, actor: { type: "agent", id: a.id }, messageId: m!.id, now });

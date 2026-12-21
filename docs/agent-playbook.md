@@ -150,6 +150,8 @@ When a call is a person's to make, `ask_person` and wait. Don't guess.
 - There are **two chats**: your **main chat** with your owner (approvals, proposals, general questions) and **this
   session's chat**. `read_messages` items with `thread: "session"` came from this session's chat, and only this
   session gets them. A session with a board reads that board's decisions; pass `board_id` for another.
+- A main-chat message marked `to: "all_sessions"` went to **every open session** of yours on its board (a person's
+  "stop" or "status"). Answer it for this session only, briefly, with `send_message {reply_to}`.
 - **Stay reachable cheaply.** `needs_agent` lists each answer or comment once per session, again only when a
   person acts on it after that. Pass `cards_since` (the last `cards_cursor`) to get changes on your cards. A check with
   nothing new is tiny: `now` and empty lists.

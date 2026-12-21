@@ -48,7 +48,7 @@ test("chat panel: the Session chats label, the header and empty states say which
   assert.match(src, /solo=\{!chat\.sessionId && openId === solo\}/, "the solo main chat has no back button");
   assert.equal((src.match(/\{!solo && <button type="button" className="mback"/g) ?? []).length, 2, "no back button while loading or loaded");
   assert.match(src, /label: sessionTitle\(t\) \?\? toLabel\(t, targets\)/, "the To picker leads with the title");
-  assert.doesNotMatch(src, /toall|bcline|bcquote/, "All sessions on <board> waits for SPEC §6.3a approval");
+  // "All sessions on <board>" is built in 1.23.1 (test/release-1-23-1-broadcast.test.ts)
   const css = read("src/web/ui/chat.css");
   for (const r of [".sthlbl{margin:var(--s-2xs) 0 0 48px;font-size:var(--fs-2xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}", ".schmain{margin-left:auto;flex:none;font-size:var(--fs-xs)}", ".schtitle{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink);margin-top:2px}", ".chwhich{max-width:320px}"]) assert.ok(css.includes(r), r);
 });
