@@ -9,3 +9,9 @@ export function sessionBack(prev: ChatView, next: ChatView, current: "list" | "m
   if (prev.agentId === next.agentId && prev.sessionId === next.sessionId) return current;
   return prev.agentId === next.agentId && !prev.sessionId ? "main" : "list";
 }
+
+// 1.23.0 (SPEC §11n item 3): with only one conversation (one agent, no session chat opened) the panel skips the list and
+// opens that agent's main chat, with no back button. Returns that agent's id, or null when the list should show.
+export function soloChat(rows: { id: string; threads?: unknown[] | null }[] | null): string | null {
+  return rows?.length === 1 && !rows[0]!.threads?.length ? rows[0]!.id : null;
+}

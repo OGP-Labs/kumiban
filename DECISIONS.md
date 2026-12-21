@@ -747,3 +747,7 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-21 (design update) Text links use --acc-text for AA contrast; --acc stays for buttons, dots and unread.
 - 2026-12-21 (design update) "Since" times carry the date when not today, and the year when not this year.
 - 2026-12-21 (design update) The iOS launch screen as built (mark on the theme background) is the design.
+- 2026-12-22 (1.23.0) "Since" times keep the app's one clock format (12-hour, 1.21.9) with the date rule from SPEC §11n: "2:05 PM" today, "Dec 18, 2:05 PM", "Dec 18, 2025, 2:05 PM"; the SPEC's "14:05" examples come from the prototype's 24-hour clock.
+- 2026-12-22 (1.23.0) An idle session's "since" is its last work or read_messages call, else its last-seen time (an open stream bumps last-seen without the session doing anything).
+- 2026-12-22 (1.23.0) Undo of a card Release puts the hold back without telling the session again (it heard the release as a card change); if the session ended or another session took the card in the Undo window, Undo says so and nothing changes.
+- 2026-12-22 (1.23.0) Chat on the idle line opens the agent's main chat, as the prototype's Chat (data-a="dm"); Message on the working line still opens the session's chat.

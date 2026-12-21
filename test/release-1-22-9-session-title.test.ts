@@ -15,6 +15,8 @@ test("session title: task first, then the card it works on, else null", () => {
 test("session title: the chat list row leads with it and the session header shows the task", () => {
   const ui = fs.readFileSync(new URL("../src/web/ui/chat.tsx", import.meta.url), "utf8");
   assert.match(ui, /\{t\.title \?\? sessProject\(boardName\(t\.boardId\), t\.repo\)\}/);
-  assert.match(ui, /\{sess\.task\?\.trim\(\) && <span className="scmeta"><span className="ell" title=\{sess\.task\}>\{sess\.task\}<\/span><\/span>\}/);
+  // 1.23.0 (SPEC §11n item 2): the header shows the title (task, else card) on its own line under the name and chip
+  assert.match(ui, /const sessTitle = sess \? sessionTitle\(sess\) : null;/);
+  assert.match(ui, /\{sessTitle && <span className="schtitle ell" title=\{sessTitle\}>\{sessTitle\}<\/span>\}/);
   assert.match(fs.readFileSync(new URL("../src/server/routes/chat.ts", import.meta.url), "utf8"), /title: sessionTitle\(\{ task: s\.task, cards: s\.working \}\)/);
 });

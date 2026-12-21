@@ -38,7 +38,8 @@ test("1.22.4: Agents small items: chip order, session row board link, No card, '
   const tsx = read("src/web/ui/agents.tsx");
   assert.match(tsx, /<span className="t1 muted">\{a\.clientLabel\}<\/span><EndedChip a=\{a\} \/>\s*\{a\.sessions\.length > 0 && <button type="button" className="agsn"[\s\S]{0,300}\{a\.capped && <CapChip c=\{a\.capped\} \/>\}<\/div>/);
   assert.match(tsx, /<IdLink kind="board" id=\{b\.id\} className="ctxlink">\{b\.name\}<\/IdLink> : <span className="t1 muted">No board linked<\/span>/);
-  assert.match(tsx, /: <span className="t1 muted">No card<\/span>\}<\/span>/);
+  // 1.23.0: the card line sits under the session's title (SPEC §11n item 2)
+  assert.match(tsx, /: <span className="t1 muted">No card<\/span>;/);
   assert.match(tsx, /to a card under Agents\./);
   assert.doesNotMatch(tsx, /under Members/);
 });

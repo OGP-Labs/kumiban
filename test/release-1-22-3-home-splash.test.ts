@@ -22,13 +22,14 @@ test("Home: Create board renders inside the All boards grid, and a tile with no 
   assert.ok(src.includes('{tiles(boards, ws.role !== "guest")}'), "All boards gets it, guests don't");
   assert.equal((src.match(/className="btile new"/g) ?? []).length, 1, "no second Create board row");
   assert.ok(!src.includes("bnew"), "the separate Create board grid is gone");
-  assert.ok(src.includes(': <span className="small twork tidle" aria-hidden="true">{"\\u00a0"}</span>}'), "an idle tile renders the working line empty and hidden");
+  assert.ok(src.includes(': <span className="small twork tworkx" aria-hidden="true">{"\\u00a0"}</span>}'), "an idle tile renders the working line empty and hidden");
 
   const css = read("src/web/ui/shell.css");
   assert.match(css, /\.bgrid\{[^}]*grid-auto-rows:1fr[^}]*\}/, "every grid row is as tall as the tallest tile");
   assert.ok(!css.includes(".bgrid.bnew"));
-  assert.match(css, /\.twork\.tidle\{visibility:hidden\}/, "the empty line takes space but shows nothing");
-  assert.match(css, /\.btile\.new\{[^}]*min-height:118px/, "Create board keeps the prototype's minimum height when it is the only cell");
+  assert.match(css, /\.twork\.tworkx\{visibility:hidden\}/, "the empty line takes space but shows nothing");
+  // 1.23.0: the design update 2026-12-21 (prototype home.css) sets Create board to min-height:0;height:auto, a grid cell sized by its row
+  assert.match(css, /\.btile\.new\{[^}]*min-height:0;height:auto/, "Create board takes its row's height, as the prototype's home.css");
 });
 
 test("splash: the manifest's background_color is the light first-paint background (--bg), as Chrome draws its launch screen from it", () => {

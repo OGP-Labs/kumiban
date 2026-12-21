@@ -330,3 +330,8 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
   .agss .stline{white-space:normal}
   .agss>li.ssub{padding-left:var(--s-xl)}
 }
+/* 1.23.0 (design update 2026-12-21, SPEC §11n item 2): the session row's card cell is its title cell (prototype .sttl):
+   the title, then "Working on PAY-12 · PAY-13" or "No card"; on phones it sits under the status, indented past the dot */
+.agss .sttl{min-width:0}
+.agss .sttl>b,.agss .sttl>span{display:block}
+@media (max-width:760px){.agss>li>.sttl{padding-left:14px}}

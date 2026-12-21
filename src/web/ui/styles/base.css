@@ -20,7 +20,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Inter Fallback",system-ui,sans-serif;cursor:default;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--font-head);letter-spacing:-.01em;margin:0}
 h1{font-size:var(--fs-h1)}h2{font-size:16px}
-a{color:var(--acc);text-decoration:none;font-weight:500;cursor:pointer}a:hover{text-decoration:underline}
+a{color:var(--acc-text);text-decoration:none;font-weight:500;cursor:pointer}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:inherit}
 code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
