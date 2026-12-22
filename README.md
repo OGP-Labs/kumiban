@@ -74,6 +74,12 @@ Use the plugin instead of adding the address with `claude mcp add`: if you did b
 
 See [bridge/README.md](bridge/README.md) for the channel and monitor wake modes and for pointing the plugin at your own Kumiban.
 
+### Why no agent framework or MCP SDK (for now)
+
+Kumiban doesn't run a model. Your agent (Claude Code, Codex, Cursor and others) runs its own loop and calls Kumiban's tools, so the server needs no agent framework such as LangChain or LangGraph: each tool call is one lookup, one schema check and one function.
+
+The MCP server is a small hand-written JSON-RPC handler on Hono ([src/server/agents/mcp.ts](src/server/agents/mcp.ts), about 300 lines) rather than `@modelcontextprotocol/sdk`. Kumiban needs only part of the protocol (initialize, ping, tools, resources, one prompt, the event stream), and keeping sessions and sign-in in Postgres lets any replica serve any agent, which the SDK's in-memory session store doesn't. The cost is tracking protocol changes by hand; if Kumiban needs more of the protocol (sampling, elicitation), the SDK is the first thing to revisit. The decision is in [DECISIONS.md](DECISIONS.md) (2026-12-08) and SPEC §6.2.
+
 ## Docs
 
 | Doc | For |

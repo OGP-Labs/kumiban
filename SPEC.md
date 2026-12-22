@@ -274,7 +274,7 @@ Kumiban does not run agents. Agents run wherever they already run (laptop, CI, s
 - Rate limit per token: 120 requests a minute, 429 with `Retry-After` (§11d item 17). Log all writes to `activity_events`; token create/rotate/revoke to `audit_log`.
 
 ### 6.2 MCP server (primary)
-- Endpoint: `POST/GET https://<host>/mcp` (one address for every workspace; the workspace comes from the OAuth grant or token), **Streamable HTTP** transport, with MCP OAuth 2.1 (§6.1). Use the official TypeScript SDK (`@modelcontextprotocol/sdk`).
+- Endpoint: `POST/GET https://<host>/mcp` (one address for every workspace; the workspace comes from the OAuth grant or token), **Streamable HTTP** transport, with MCP OAuth 2.1 (§6.1). The server is a small hand-written JSON-RPC handler, not `@modelcontextprotocol/sdk`: the SDK's transport expects Node req/res and keeps sessions in its own in-memory store, while Kumiban keeps sessions and auth in Postgres so any replica can serve any agent (DECISIONS 2026-12-08).
 - **Tool annotations** (1.22.1): every tool in `tools/list` has a `title` and `annotations` (`readOnlyHint`; for tools that write, also `destructiveHint`, `idempotentHint` and `openWorldHint`), as MCP 2025-06-18 defines them and connector directories require. Read-only: the `get_`, `list_` and `read_` tools. Destructive: the tools that delete, archive or overwrite what people made. Open-world: only `upload_file`, which can fetch a public URL. Hints describe behaviour; they change nothing the server does or allows.
 - Server `instructions`: who the agent is, its owner, its boards, its permission flags and its `instructions`, and: *"When you need a human decision, call ask_person and wait; do not guess."* and *"If no board is linked to this repo, propose one with propose_board; don’t ask the person to create it."* (§11d item 30)
 - The server instructions also say (1.2.1; reworded in 1.3.0): *"Put a card's steps on its checklist (add_items; checklist_title gives separate phases their own) and tick each with update_card check_items once done and tested; never tick what isn't done."*
@@ -1470,6 +1470,8 @@ The gaps collected since the 2026-12-20 update, drawn against main at v1.22.10. 
    - **Installed app title bar and icon:** done: `theme-color` follows the theme's `--panel` (light `#FFFFFF`, dark `#17181B`), the manifest's `theme_color` is `#FFFFFF`, and the icons in `design/brand/` have the larger mark (scale .76; maskable .64; apple-touch .72). The app serves those files; nothing is open.
 
 ## 12. Suggested stack (non-binding)
+The original suggestion, kept for reference. What was built: Node + Hono, React + Vite + React Router, Postgres + Drizzle (PGlite for local runs), its own sign-in (argon2 passwords, OAuth 2.1 for agents), real-time hints over Postgres LISTEN/NOTIFY to a server-sent event stream, S3-compatible storage, a hand-written MCP handler (§6.2), `dnd-kit`, `fractional-indexing`, plain CSS with the tokens above, Playwright for end-to-end tests and `node:test` for unit tests.
+
 Next.js (App Router) + TypeScript (strict) · Postgres + Drizzle or Prisma · Auth.js (or Clerk) · Realtime via a managed service (Ably/Pusher/Liveblocks) or a small ws server · S3-compatible storage · `@modelcontextprotocol/sdk` for the MCP server · `dnd-kit` for drag and drop · `fractional-indexing` for ordering · Tailwind with the tokens above · Playwright for end-to-end tests · Vitest for unit tests.
 
 ---
