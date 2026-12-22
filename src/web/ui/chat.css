@@ -289,3 +289,9 @@ a.kbchip:hover{background:var(--hov)}
 .chatsys.keep{justify-content:center}
 .mstat svg{flex:none;vertical-align:-2px;margin-right:var(--s-3xs)}
 @media (hover:none){.mmeta{position:static;opacity:1;pointer-events:auto;box-shadow:none;background:none;height:auto;padding:0}.mmeta .mcopy{display:none}.mrow.me .mctx,.mrow.me .pickst,.mrow.me .mstat{display:inline-flex}.mrow.me .mcol>.mctx+.mmeta,.mrow.me .mcol>.mmeta+.pickst{margin-top:0}}
+/* 1.23.0 (design update 2026-12-21, SPEC §11n items 3-4): the list's "Session chats" label, the session chat header's
+   "Main chat" link and title line, the empty states that say which chat it is (prototype chat.css, verbatim) */
+.sthlbl{margin:var(--s-2xs) 0 0 48px;font-size:var(--fs-2xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.schmain{margin-left:auto;flex:none;font-size:var(--fs-xs)}
+.schtitle{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink);margin-top:2px}
+.chwhich{max-width:320px}

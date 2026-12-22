@@ -233,7 +233,7 @@ function agLogSplit(l){const a=agent(l.by.id),n=a?a.name:'';if(!l.t.startsWith(n
 // Everything stays readable and copyable (text, files open and download, links, activity). What changes something is gone:
 // no editors, add buttons, delete or remove buttons, no status or field menus, no comment box; checkboxes show but are
 // disabled. A line under the header says why, with Upgrade (owner and admins) or Ask to upgrade (everyone else).
-const RO_ACTS=['editDesc','addItem','togLabel','togAgent','tick','setPri','setOwner','setDue','releaseOne','pinX','pinAll','pick','mdFmt','labelsModal','editItem','dupCard','doneCard','descSave','delList','delLink','delItem','delFile','delComment','delCard','clearDue','cardCol','cardAgentRm','archiveCard','editCmt','replyTo','pplTog'];
+const RO_ACTS=['answer','editDesc','addItem','togLabel','togAgent','tick','setPri','setOwner','setDue','releaseOne','pick','mdFmt','labelsModal','editItem','dupCard','doneCard','descSave','delList','delLink','delItem','delFile','delComment','delCard','clearDue','cardCol','cardAgentRm','archiveCard','editCmt','replyTo','pplTog'];
 {const _cm=cardModal;cardModal=function(c){let h=_cm(c);const b=c&&board(c.board);if(!b||!isRO(b))return h;
  h=h.replace('class="modal cardm"','class="modal cardm cardro"');
  for(const a of RO_ACTS)h=h.replace(new RegExp(`<button([^>]*)data-a="${a}"[^>]*>[\\s\\S]*?<\\/button>`,'g'),'');
@@ -291,3 +291,15 @@ Object.assign(forms,{convGo(f){const m=ui.p10m,c=card(m.c);if(!c)return;const b=
 P10M.cardMissing=function(){const id=ui.p10m.v,p=id.split('-')[0],b=W.boards.find(x=>x.prefix===p&&canSee(x,S.me));
  return `<div class="modal narrow" role="alertdialog" aria-modal="true" aria-labelledby="cmh">${mhead('<span id="cmh">Card not found</span>')}<div class="stack" style="padding:var(--s-xl) var(--s-2xl) var(--s-2xl);gap:var(--s-lg)"><p class="t2" style="margin:0"><span class="mono">${esc(id)}</span> was deleted, is on a board you can’t see, or the link is mistyped.</p><div class="row" style="justify-content:flex-end;gap:var(--s-sm)">${b?`<button class="btn" data-a="board" data-v="${b.id}">Go to ${esc(b.name)}</button>`:''}<button class="btn pri" data-a="close" autofocus>Close</button></div></div></div>`};
 {const _oc=act.openCard;act.openCard=function(v){if(v&&!card(v)){ui.pop=null;ui.p10m={k:'cardMissing',v:String(v)};ui.modal='import';render();return}return _oc.apply(this,arguments)}}
+
+/* ---------- design update 2026-12-21 · a card held by an idle session ---------- */
+// The session keeps the card while idle (SPEC "One source of truth"). The line stays where "is working on this" was, on
+// the quiet .relline background: the agent's avatar without the working ring, "<b>name</b> is idle on this · since 10:24"
+// (date when not today), then Chat, and Release for the card's owner, workspace owners and admins (frees the card for
+// another session; Undo). Its face reads "Idle" (neutral, no dot, no ring).
+{const _cm=cardModal;cardModal=function(c){let h=_cm(c);if(!c||!c.idleHold)return h;const a=agent(c.idleHold.agent);if(!a)return h;
+ const at=new Date(c.idleHold.since),today=new Date().toDateString()===at.toDateString(),t=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),since=today?t:at.toLocaleDateString('en',{month:'short',day:'numeric'})+', '+t;
+ const line=`<div class="wkline relline">${av(A(a.id),'s22')}<span class="ell"><b>${esc(a.name)}</b> is idle on this · since ${esc(since)}</span><button type="button" class="ctxlink" data-a="dm" data-v="${a.id}">Chat</button>${isAdmin()||c.owner===S.me?`<button type="button" class="ctxlink" data-a="releaseIdle" data-v="${esc(c.id)}">Release</button>`:''}</div>`;
+ const re=new RegExp(`<div class="wkline">[\\s\\S]*?<b>${esc(a.name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</b> is working on this[\\s\\S]*?</div>`);
+ if(re.test(h))return h.replace(re,line);if(/<div class="wkline/.test(h))return h.replace(/(<div class="wkline)/,line+'$1');return h.replace(/(<div class="(?:cfields|fields))/,line+'$1')}}
+act.releaseIdle=function(v){const c=card(v);if(!c)return;const s=snap();const nm=agent(c.idleHold.agent)?.name||'the agent';delete c.idleHold;commit();toast(`Released ${v} from ${nm}.`,s)};

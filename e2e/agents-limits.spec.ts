@@ -34,8 +34,8 @@ test("spending limit: chip on the Agents page row, header and note in the chat; 
   await page.goto("/app/agents");
   await expect(page.getByText(`Spending limit · back ${hm}`)).toBeVisible();
 
+  // 1.23.0 (SPEC §11n item 3): the only conversation opens straight in, no list
   await page.goto("/app/chat");
-  await page.locator(".crow", { hasText: "Claude Code · e2e" }).click();
   await expect(page.getByText(`Spending limit reached · back around ${hm}`)).toBeVisible();
   await expect(page.getByText(/reached the daily spending limit Ana set where it runs \(not in Kumiban\)\. It expects to carry on around/)).toBeVisible();
   await expect(page.getByText("“Daily budget of $20 used”")).toBeVisible();
@@ -54,8 +54,8 @@ test("a link an agent sends shows as a link in the chat", async ({ browser }) =>
   expect((await m.call("hello", { repo: "northwind/payments", board_id: "PAY" })).error).toBeNull();
   expect((await m.call("send_message", { body: "The design is here", user_id: owner.id, links: [{ title: "Checkout design", url: "https://design.example.test/file/1" }] })).error).toBeNull();
   const page = await owner.page();
+  // 1.23.0 (SPEC §11n item 3): the only conversation opens straight in, no list
   await page.goto("/app/chat");
-  await page.locator(".crow", { hasText: "Claude Code · e2e" }).click();
   const link = page.getByRole("link", { name: /Checkout design/ });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", "https://design.example.test/file/1");

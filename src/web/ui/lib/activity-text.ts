@@ -103,6 +103,8 @@ export function describe(e: ActivityEvent, people: Person[] = []): string {
     case "agent_removed": return "removed an agent from the card";
     // names the session ("Claude Code · Payments"); older events have the agent's name only
     case "hold_released": return s(p.session) ? `released the card from ${s(p.session)}` : s(p.name) ? `released the card from ${s(p.name)}` : "released the card from an agent";
+    // 1.23.0: Undo on that Release
+    case "hold_restored": return "put the card back with its session";
     case "person_added": return s(p.name) ? `added ${s(p.name)} to the card` : "added someone to the card";
     case "person_removed": return s(p.name) ? `removed ${s(p.name)} from the card` : "removed someone from the card";
     case "member_added": return "added someone to the board";

@@ -26,3 +26,14 @@ export const dayName = (w: When, o: { long?: boolean; year?: boolean; timeZone?:
 
 // a calendar date with no time ("2026-12-20", a due date): "Dec 20" wherever the viewer is
 export const calendarDate = (ymd: string) => shortDate(`${ymd.slice(0, 10)}T12:00:00Z`, "UTC");
+
+// 1.23.0 (SPEC §11n item 8): every "since" time ("Waiting since …", "idle on this · since …"): the clock today, the
+// date and clock on an earlier day this year ("Dec 18, 2:05 PM"), and the year too when it is an earlier year
+// ("Dec 18, 2025, 2:05 PM"). The clock is the app's one format (clockTime above)
+export function sinceTime(w: When, now: When = new Date(), timeZone?: string): string {
+  const d = at(w), n = at(now);
+  const ymd = (x: Date) => x.toLocaleDateString("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...zone(timeZone) });
+  const t = clockTime(d, timeZone);
+  if (ymd(d) === ymd(n)) return t;
+  return `${ymd(d).slice(0, 4) === ymd(n).slice(0, 4) ? shortDate(d, timeZone) : longDate(d, timeZone)}, ${t}`;
+}

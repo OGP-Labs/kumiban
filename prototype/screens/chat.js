@@ -328,3 +328,73 @@ act.handGoSess=function(){const m=ui.p10m,[,id]=m.v.split(':'),d=dec(id),[aid,si
  return h}}
 
 {const _cv=chatView;chatView=function(){return _cv().replace('<div class="msgs2" id="dmmsgs"><div class="cin">','<div class="msgs2" id="dmmsgs"><div class="cin"><div class="chatsys keep" role="note"><span>Messages older than 90 days are deleted.</span></div>')}}
+
+/* ---------- design update 2026-12-21 · the chat panel: list, main chat vs session chat, "All sessions on this board" ---------- */
+// LIST. Each agent is a group: its row is the MAIN CHAT (name, last message); its opened session chats sit under a small
+// "Session chats" label, indented, each led by the session's title (its task, else its card "PAY-12 · Refund flow"), then
+// "board · status" (as built in 1.22.9). With exactly one conversation (one agent, no session chat opened) the panel skips
+// the list and opens that main chat; its header has no back button. On a phone the panel is the whole screen, same rules.
+// HEADERS. Main chat: "Main chat · 1 working · 2 listening" under the name. Session chat: a "Session chat" chip, the
+// session's title on its own line, then "Working on PAY-142 · board · repo", and a "Main chat" link at the right of the
+// chip line. EMPTY STATES say which to use: main chat "Ask anything. Each message goes to one open session of <agent>;
+// its replies, proposals and hand-offs come back here." / session chat "Only this session sees this chat. It's for this
+// piece of work; for anything the agent as a whole should know, use the main chat." Composer placeholders: "Message
+// <agent>" / "Message this session only".
+// BACK. From a session chat, back goes where the person came from: the main chat if they opened it from there, else the list
+// (as built in 1.22.10).
+// TITLES elsewhere: the Agents page session row and the To picker lead with the same title (task, else card), the board and
+// branch on the second line.
+// ALL SESSIONS. In To, when the board being shared has 2+ open sessions, the first item of that board's group is
+// "All sessions on <board>" with "<n> open sessions · for “stop” or “status”, not for tasks". Picked, the To row reads
+// "To all 3 sessions on Payments v2". The sent message carries a line above the bubble "To all 3 sessions on Payments v2"
+// (broadcast icon); under it "Picked up by 2 of 3". Each reply quotes it ("↩ To all sessions: stop after this test") and
+// names its session, so several replies read as a stack of answers to one message. One open session: no "All sessions"
+// item (the session is the choice); none: the item isn't there and the To row says the message waits for the next session.
+const sessTitle=s=>{if(!s)return '';if(s.task&&s.task.trim())return s.task.trim();const c=(s.cards||[]).map(card).find(Boolean);return c?`${c.id} · ${c.title}`:''};
+const BC_IC=sv('<path d="M4 10v4"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10v4"/>',13);
+function bcSessions(a,bid){return (a.sessions||[]).filter(s=>sessLive(s)&&sessBoardId(s)===bid&&!s.parent)}
+{const _cv=chatView;chatView=function(){
+ // one conversation: open it
+ if(!ui.dmOpen){const h0=_cv(),rows=(h0.match(/data-a="dm" data-v="/g)||[]).length,ths=(h0.match(/class="sthread/g)||[]).length;
+  if(rows===1&&!ths){const id=(h0.match(/data-a="dm" data-v="([^"]+)"/)||[])[1];if(id&&agent(id)){ui.dm=id;ui.dmOpen=true;ui.dmSolo=true;return chatView()}}
+  ui.dmSolo=false}
+ let h=_cv();const a=agent(ui.dm),s=a&&sessChat(a);
+ // list: titles first, grouped under a label
+ h=h.replace(/(<button class="sthread[^"]*" data-a="sessChat" data-v="([^":]+):([^"]+)">)([\s\S]*?)(<\/button>)/g,(m,open,aid,sid,_in,close)=>{const ag=agent(aid),x=ag&&(ag.sessions||[]).find(y=>y.id===sid);if(!x)return m;const ti=sessTitle(x),st=sessStatus(x);
+  return `${open}${stDot(st)}<span class="grow ell t2" title="${esc(ti)}">${esc(ti||sessProject(x))}<span class="t1"> · ${ti?esc(sessProject(x))+' · ':''}${esc(SST[st][0])}</span></span>${close}`});
+ h=h.replace(/(<\/button>)((?:<button class="sthread[\s\S]*?<\/button>)+)/g,(m,end,group)=>`${end}<div class="sthlbl" aria-hidden="true">Session chats</div>${group}`);
+ if(ui.dmOpen&&a){
+  h=h.replace(/(Main chat · [^<]*?) · <span class="stline">[\s\S]*?<\/span>(<\/span><\/div>)/,'$1$2');
+  if(ui.dmSolo)h=h.replace(/<button class="mback"[^>]*data-a="dmBack"[\s\S]*?<\/button>/,'');
+  if(s){const ti=sessTitle(s);
+   h=h.replace(/(<span class="chip c-n" style="flex:none">)Session(<\/span>)(<\/span>)/,`$1Session chat$2<button type="button" class="ctxlink schmain" data-a="sessBack" data-v="${a.id}">Main chat</button>$3`);
+   if(ti)h=h.replace(/(<div class="grow schead">[\s\S]*?<\/span><\/span>)/,`$1<span class="schtitle ell" title="${esc(ti)}">${esc(ti)}</span>`);
+   h=h.replace(/placeholder="Message [^"]*"/,'placeholder="Message this session only"')}
+  const n=dmMsgs(a).length;
+  if(!n){const line=s?`<span class="t2 muted chwhich"><b>Only this session sees this chat.</b> It’s for this piece of work; for anything ${esc(a.name)} as a whole should know, use the <button type="button" class="ctxlink" data-a="sessBack" data-v="${a.id}">main chat</button>.</span>`
+    :`<span class="t2 muted chwhich"><b>The main chat with ${esc(a.name)}.</b> Each message goes to one open session; its replies, proposals and hand-offs come back here.</span>`;
+   h=h.replace(/(<div class="chatempty">[\s\S]*?<span class="t2 muted">[^<]*<\/span>)<span class="t2 muted">[^<]*<\/span>/,`$1${line}`)}
+  // broadcast: the To row
+  const bt=(ui.toAll||{})[a.id];if(bt&&!s){const L=bcSessions(a,bt);if(L.length>1)h=h.replace(/(<button type="button" class="tosel"[^>]*>)<span class="muted">To<\/span><b class="ell">[\s\S]*?<\/b>/,`$1<span class="muted">To</span>${BC_IC}<b class="ell">All ${L.length} sessions on ${esc(board(bt)?.name||'')}</b>`)}}
+ return h}}
+// the To picker: "All sessions on <board>" first in each board group with 2+ open sessions
+{const _tp=toPop;toPop=function(a,L,cur){let h=_tp(a,L,cur);const byB={};(L||[]).forEach(s=>{const b=sessBoardId(s);if(b&&sessLive(s)&&!s.parent)(byB[b]=byB[b]||[]).push(s)});
+ const items=Object.entries(byB).filter(([,v])=>v.length>1).map(([b,v])=>`<button type="button" class="it toall ${(ui.toAll||{})[a.id]===b?'on':''}" role="menuitemradio" aria-checked="${(ui.toAll||{})[a.id]===b}" data-a="chatToAll" data-v="${a.id}:${b}"><span class="toallic" aria-hidden="true">${BC_IC}</span><span class="grow" style="min-width:0"><b class="t2 ell" style="display:block">All sessions on ${esc(board(b)?.name||'')}</b><span class="t1 muted" style="display:block">${v.length} open sessions · for “stop” or “status”, not for tasks</span></span></button>`).join('');
+ h=h.replace(/(data-a="chatToPick" data-v="([^":]+):([^"]+)"[^>]*>[\s\S]*?)<b class="t2 ell" style="display:block">([\s\S]*?)<\/b>/g,(m,pre,aid,sid,lbl)=>{const x=(agent(aid)?.sessions||[]).find(y=>y.id===sid),ti=sessTitle(x);return ti?`${pre}<b class="t2 ell" style="display:block" title="${esc(ti)}">${esc(ti)}</b><span class="t1 muted ell" style="display:block">${lbl}</span>`:m});
+ return items?h.replace(/(<div class="dlbl">[^<]*<\/div>)/,`$1${items}<div class="sep"></div>`):h}}
+Object.assign(act,{chatToAll(v){const [aid,b]=v.split(':');ui.toAll=ui.toAll||{};ui.toAll[aid]=b;ui.pop=null;render();$('#dmIn')?.focus()}});
+{const _pk=act.chatToPick;act.chatToPick=function(v){const aid=v.split(':')[0];if(ui.toAll)delete ui.toAll[aid];return _pk.apply(this,arguments)}}
+// back from a session chat: where you came from
+{const _sc=act.sessChat;act.sessChat=function(v){const aid=v.split(':')[0];ui.sessFrom=ui.sessFrom||{};ui.sessFrom[aid]=(ui.dmOpen&&ui.dm===aid&&!sessChat(agent(aid)||{}))?'main':'list';return _sc.apply(this,arguments)}}
+{const _sb=act.sessBack;act.sessBack=function(v){const from=(ui.sessFrom||{})[v];if(from==='list'&&!document.activeElement?.classList?.contains('schmain')&&!document.activeElement?.closest?.('.chempty')){(ui.dmSess||{})[v]=null;ui.dmOpen=false;render();return}return _sb.apply(this,arguments)}}
+// sending to all: mark the message; the demo answers from two sessions
+{const _snd=forms.dmSend;forms.dmSend=function(f){const a=agent(ui.dm),bt=a&&(ui.toAll||{})[a.id],L=bt?bcSessions(a,bt):[],before=a?(W.dms[a.id]||[]).length:0;const r=_snd.apply(this,arguments);
+ if(a&&bt&&L.length>1){const arr=W.dms[a.id]||[],m=arr[before];if(m&&m.by&&m.by.type==='user'){m.toAll={board:bt,n:L.length};delete m.picked;const q=m.text;
+  setTimeout(()=>{L.slice(0,2).forEach((s,i)=>arr.push({by:A(a.id),text:i?'Stopping after this test run. Nothing half-written.':'Stopped. The queue worker change is on the branch, tests pass.',at:Date.now()+i,fromSess:s.id,re:{text:q,all:true}}));m.toAll.picked=2;commit()},900)}}
+ return r}}
+{const _cv=chatView;chatView=function(){let h=_cv();const a=agent(ui.dm);if(!a||!ui.dmOpen)return h;const all=dmMsgs(a);
+ return h.split('<div tabindex="-1" class="mrow').map((row,i)=>{if(!i)return row;const k=(row.match(/data-a="copyMsg" data-v="[^:"]+:(\d+)"/)||[])[1];const m=k!=null&&all[+k];if(!m)return row;
+  if(m.toAll){const bn=board(m.toAll.board)?.name||'';row=row.replace(/(<div class="mcol">)/,`$1<div class="bcline">${BC_IC}<span>To all ${m.toAll.n} sessions on ${esc(bn)}</span></div>`);
+   const pk=m.toAll.picked||0;row=row.replace(/<div class="mtime mstat[^"]*">[\s\S]*?<\/div>/,'').replace(/(<div class="mmeta">)/,`<div class="pickst bcpick">${sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>',12)}<span>${pk?`Picked up by ${pk} of ${m.toAll.n}`:'Sent to '+m.toAll.n+' sessions'}</span></div>$1`)}
+  if(m.re&&m.re.all){const x=m.fromSess&&(a.sessions||[]).find(s=>s.id===m.fromSess);row=row.replace(/(<div class="mcol">)/,`$1<div class="bcquote"><span class="bcqi" aria-hidden="true">↩</span><span class="ell">To all sessions: ${esc(m.re.text)}</span></div>${x?`<div class="bcfrom">${stDot(sessStatus(x))}<span class="ell">${esc(sessTitle(x)||sessProject(x))}</span></div>`:''}`)}
+  return '<div tabindex="-1" class="mrow'+row}).join('')}}

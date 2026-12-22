@@ -183,11 +183,17 @@
 .chatsys,.chatsys *{-webkit-user-select:none;user-select:none}
 .mref.nope{color:var(--mut);cursor:default;border-style:dashed}
 .mref.nope .mri{color:var(--mut)}
-.aglinks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-3xs);max-width:340px}
-.aglinks a{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-xs) var(--s-sm);border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--panel);color:var(--ink);text-decoration:none;font-size:var(--fs-sm)}
-.aglinks a:hover{border-color:var(--line-strong)}
-.aglinks svg{flex:none;color:var(--mut)}
-.aglinks .aglt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.aglinks .aglh{flex:none;font-size:var(--fs-xs);color:var(--mut)}
 .chatsys.keep{justify-content:center}
 @media (hover:none){.mmeta{position:static;opacity:1;pointer-events:auto;box-shadow:none;background:none;height:auto;padding:0}.mmeta .mcopy{display:none}.mrow.me .mctx,.mrow.me .pickst,.mrow.me .mstat{display:inline-flex}.mrow.me .mcol>.mctx+.mmeta,.mrow.me .mcol>.mmeta+.pickst{margin-top:0}}
+
+/* design update 2026-12-21 · chat panel: list groups, session chat header, empty states, All sessions */
+.sthlbl{margin:var(--s-2xs) 0 0 48px;font-size:var(--fs-2xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.schmain{margin-left:auto;flex:none;font-size:var(--fs-xs)}
+.schtitle{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink);margin-top:2px}
+.chwhich{max-width:320px}
+.toall .toallic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--sunk);color:var(--sub);flex:none}
+.bcline{display:inline-flex;align-items:center;gap:var(--s-3xs);align-self:flex-end;font-size:var(--fs-2xs);color:var(--sub);margin-bottom:2px}
+.bcline svg{color:var(--mut)}
+.bcquote{display:flex;align-items:center;gap:var(--s-3xs);max-width:100%;font-size:var(--fs-2xs);color:var(--sub);padding:2px var(--s-xs);border-left:2px solid var(--line-strong);margin-bottom:2px}
+.bcqi{color:var(--mut)}
+.bcfrom{display:flex;align-items:center;gap:var(--s-3xs);font-size:var(--fs-2xs);color:var(--sub);margin-bottom:2px;min-width:0}

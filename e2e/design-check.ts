@@ -161,6 +161,8 @@ export async function seed(browser: Browser): Promise<Sample> {
   }
   const marek = await invite(browser, owner, ws, "member", { name: "Marek Novak" }).catch((e: unknown) => { console.warn(`design-check seed: invite: ${String(e).slice(0, 200)}`); return null; });
   const a = await tokenAgent(owner, ws, "Claude Code · Marek");
+  // 1.23.0 (SPEC §11n item 3): a second agent, so the chat panel shows its list (one conversation opens straight in)
+  await tokenAgent(owner, ws, "Spec writer");
   const m = mcp(owner.ctx.request, a.token);
   await m.init();
   const titles: [number, string][] = [[0, "Support partial refunds on split payments"], [0, "Receipt email redesign"], [0, "Payout reconciliation job"], [1, "Migrate webhook retries to queue-based worker"], [1, "Checkout: saved cards list"], [2, "3-D Secure challenge modal"], [3, "Currency rounding per ISO 4217"]];

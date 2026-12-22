@@ -8,6 +8,45 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.0 — 2026-12-22
+
+- `Code` Version 1.23.0 (`package.json`, `package-lock.json`).
+- `Code` Design update 2026-12-21 ported (SPEC §11n). Port list: `.sthlbl`, `.schmain`, `.schtitle`, `.chwhich` (`src/web/ui/chat.css`), `.sttl` and its phone indent (the app's session rows are `.agss`, `src/web/ui/agents.css`), `.tworkx` (the empty working line on a home tile, was `.tidle`) and `.twork{min-height:18px}`, `.btile.new{min-height:0;height:auto}` (`src/web/ui/shell.css`, `src/web/ui/boards.tsx`), and `a{color:var(--acc-text)}` (`src/web/ui/styles/base.css`). Already as drawn, checked: `.bgrid` (one row height, Create board in the grid), `.twork .wdot` `--work` (its baseline entry is gone now the prototype says the same), the active filter's accent (`.bfilter.on`, the app's `.btn.fon`), status dots on `--idle`, the WIP line on `--bad-ink` (`.colm.wipx`), the bell dot on `--acc`, and the main chat header "Main chat · 1 working · 2 listening".
+- `Code` Chat panel: an agent's session chats sit under a "Session chats" label; with only one conversation (one agent, no session chat opened) the panel opens that main chat straight away with no back button, on phones too. The session chat header reads "Session chat" with a "Main chat" link at the right of that line and the session's title on its own line (it replaces the task line from 1.22.9). Empty main chat: "The main chat with <agent>. Each message goes to one open session; its replies, proposals and hand-offs come back here."; empty session chat: "Only this session sees this chat. It's for this piece of work; for anything <agent> as a whole should know, use the main chat." with "main chat" as a link. Composer: "Message this session only" in a session chat. The To picker leads each session with its title, then board and branch. Back from a session chat still goes where you came from (1.22.10). (`src/web/ui/chat.tsx`, `src/web/ui/lib/chat-back.ts`)
+- `Code` Agents page: a session row's card cell is its title (task, else card), with "Working on PAY-12 · PAY-13" or "No card" under it. (`src/web/ui/agents.tsx`)
+- `Code` "Since" times carry the date when not today and the year when not this year: "Waiting since 2:05 PM", "Dec 18, 2:05 PM", "Dec 18, 2025, 2:05 PM", in the app's one clock format. (`src/shared/dates.ts` `sinceTime`, `src/web/ui/decisions.tsx`)
+- `Code` A card held by an idle session: the line reads "<name> is idle on this · since 10:24" on the quiet background, the avatar without the working ring, with Chat and, for the card's owner and workspace owners and admins, Release at once with Undo. Release on a card now returns an Undo (the existing removals window); Undo puts the hold back while the session is still open and no other session has taken the card, and records `hold_restored` in the card's activity. (`src/web/ui/agents.tsx`, `src/shared/session-status.ts` `idleSince`, `src/server/routes/agents.ts`, `src/server/removals.ts`, `src/server/db/schema.ts`, `src/web/ui/lib/activity-text.ts`)
+- `Landing` The new `design/landing-page/product-board.webp` and marker positions are served as exported (the app serves `design/landing-page/` directly).
+- `Code` Not built yet: "All sessions on <board>" in To (SPEC §11n item 5) is drawn in the prototype but needs a SPEC §6.3a change that isn't approved; its classes (`.toall`, `.toallic`, `.bcline`, `.bcquote`, `.bcqi`, `.bcfrom`) are recorded in `test/design-css-baseline.json` as waiting for it.
+- `Code` Tests. (`test/release-1-23-0-design.test.ts`; updated for the design: `test/release-1-22-3-home-splash.test.ts`, `test/release-1-22-4-agents.test.ts`, `test/release-1-22-9-session-title.test.ts`, `test/release-1-3-0-review-fixes.test.ts`, `e2e/agents-limits.spec.ts`, `e2e/release-1-3-0-sessions.spec.ts`, and a second agent in the design-check seed so the chat list shows, `e2e/design-check.ts`)
+
+### Design update 2026-12-21
+
+The Build 17 gaps, drawn against main at v1.22.10. Full spec: SPEC §11n. Prototype: dev panel → **Design update 2026-12-21**.
+
+- `Prototype` Home: tiles in a row are one height and Create board is the next grid cell, as built in 1.22.3. `screens/home.js`, `home.css`.
+- `Prototype` Installed app launch screen confirmed as built (mark 128 px on `#F7F7F5` / `#111214`); the dev panel draws it.
+- `Prototype` Agents page: session rows lead with the session's title (task, else card); phone rows stack status and title with the actions beside them, as built in 1.22.6. `screens/agents.js`, `agents.css`.
+- `Prototype` Chat panel: the list groups each agent's session chats under a "Session chats" label, led by their titles; one conversation opens straight in with no back button; the session chat header gets "Session chat", a "Main chat" link and the title line; the empty states and composer say which chat it is; back from a session chat goes where you came from (1.22.10); the To picker leads with titles. `screens/chat.js`, `chat.css`.
+- `Prototype` "All sessions on <board>" in To: the item (2+ open sessions), the To button, "To all N sessions" above the sent message, "Picked up by n of N", and replies quoting it with their session. `screens/chat.js`, `chat.css`.
+- `Landing` Fresh `design/landing-page/product-board.webp` from the prototype (current card face, nothing cut off) and the three markers placed on what their captions name. `screens/landing-source.js` regenerated.
+- `Design` Tokens for the last raw colours: WIP limit `--bad-ink`, status dots `--idle`, the bell dot `--acc` (`design/shared.css`, `screens/shell.js`); `screens/settings.css` `.slugin.bad` used an undefined `--bad`, now `--bad-ink`.
+- `Design` The active board filter keeps the accent (removed the neutral override in `design/shared.css`), as SPEC §10 and the app.
+- `Prototype` Home working dot `--work` (`screens/home.css`).
+- `Design` `.aglinks` defined once in `design/shared.css` (removed from `decisions.css` and `chat.css`).
+- `Design` Text links use `--acc-text` for AA contrast (`design/shared.css`).
+- `Spec` "Waiting since" carries the date when it isn't today (§11n item 8).
+- `Prototype` A card held by an idle session: "is idle on this · since …" with Chat and Release. `screens/card-detail.js`.
+- `Prototype` Read-only card: decisions still expand and "Show N more" works; the answer controls go (`screens/card-detail.js`), as in the app.
+- `Spec` §11n, which also records items 20 and 21 as done (finished in the 2026-12-20 update and in the app). `Docs` DECISIONS.md, `prototype/README.md`, dev panel section.
+
+**Not done / for code:**
+- Port list (design drift): `.sthlbl`, `.schmain`, `.schtitle`, `.chwhich`, `.toall`/`.toallic`, `.bcline`, `.bcquote`/`.bcqi`, `.bcfrom`, `.bcpick`, `.sttl`, the phone `.srow` rules, `.tworkx`, and the changed `.bgrid`, `.twork`, `.btn.fon`, `a`, `.d-idle`/`.d-paused`/`.d-offline`, `.colm.wipx`.
+- "All sessions on this board" needs the server side (one message delivered to every open session on the board, each reply tagged with it); the prototype only draws it.
+- The app's base link colour (`src/web/ui/styles/base.css` `a{color:var(--acc)}`) should become `--acc-text`.
+- The "Waiting since" date rule in `src/web/ui/decisions.tsx` (and any other "since" tooltip).
+- Test run: 1137 tests, 2 failures, both the design drift tests (the classes and changed rules above); everything else passes, landing tests included.
+
 ## 1.22.10 — 2026-12-21
 
 - `Code` Version 1.22.10 (`package.json`, `package-lock.json`).

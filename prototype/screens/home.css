@@ -26,7 +26,7 @@
 .newtag{white-space:nowrap}
 .btile .tfoot{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:8px}
 .twork{gap:6px;color:var(--ok-ink)}
-.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--ok-dot);flex:none}
+.twork .wdot{width:7px;height:7px;border-radius:50%;background:var(--work);flex:none}
 .tavs>*{margin-left:-5px;box-shadow:0 0 0 2px var(--panel)}
 .tavs>*:first-child{margin-left:0}
 /* ===== Build 10 · Cards that need you ===== */
@@ -49,3 +49,9 @@
 .arlist .arli{display:flex;align-items:center;gap:var(--s-md);padding:10px 0;border-bottom:1px solid var(--line)}
 .arlist .arli:last-child{border-bottom:0}
 .arlist .who{flex:1;min-width:0;font-weight:500}
+
+/* design update 2026-12-21 · confirmed as built in 1.22.3: tiles in a row are one height (each keeps the working line's
+   room, empty when no agent works there) and Create board is the next cell of All boards at tile height */
+.bgrid{grid-auto-rows:1fr}
+.twork{min-height:18px}
+.btile.new{min-height:0;height:auto}

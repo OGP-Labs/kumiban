@@ -551,3 +551,9 @@ sessList=function(a){const L=listedSess(a),open=orderSess(L.filter(s=>sessStatus
   if(chips)h=h.replace(/(<div class="grow"><h2>[\s\S]*?<\/h2><div class="t2 muted row">[\s\S]*?<\/div>)/,`$1<div class="row mgchips">${chips}</div>`)}}
  h=h.replace(/(<form data-f="connCreate"[\s\S]*?<label class="f">Boards it can see<select[\s\S]*?<\/select>)/,`$1<span class="t1 muted">It only ever sees boards its owner can see. Pick one board to keep it there.</span>`);
  return h}}
+
+/* ---------- design update 2026-12-21 · session rows lead with the session's title; phone layout as built in 1.22.6 ---------- */
+// The card cell becomes the title cell: the title (task, else card) in ink, "Working on PAY-142 · PAY-137" under it (or
+// "No card"). Phone: status and title stack in the left column, Message sits to the right spanning both lines; repo hides.
+{const _sr=sessRow;sessRow=function(a,s){let h=_sr(a,s);const ti=sessTitle(s);if(!ti)return h;
+ return h.replace(/(<\/span><span class="hide-m">[\s\S]*?<\/span><\/span>)<span>([\s\S]*?)<\/span>(<span class="row srowacts"|<button class="btn sm" data-a="sessChat")/,(m,pre,cell,btn)=>`${pre}<span class="sttl"><b class="t2 ell" style="display:block" title="${esc(ti)}">${esc(ti)}</b><span class="t1 mut ell" style="display:block">${/Working on/.test(cell)?cell:'No card'}</span></span>${btn}`)}}

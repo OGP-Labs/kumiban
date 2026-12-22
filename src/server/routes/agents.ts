@@ -516,7 +516,9 @@ export const agentRoutes = new Hono<AppEnv>()
     await publish(d.db, { type: "card.released", ws, actor: { type: "user", id: k.user.id }, cardId: k.card.id, payload: { agentId: h.agentId, sessionId: h.sessionId }, now });
     await emit(d.db, { type: "agents", ws, agent: h.agentId });
     await emit(d.db, { type: "board", ws, board: k.board.id, card: k.card.id });
-    return c.json({ ok: true, released: true });
+    // 1.23.0 (SPEC §11n item 8): Undo puts the hold back (POST /removals/:id/undo, src/server/removals.ts)
+    const undo = await recordUndo(d.db, ws, k.card.id, k.user, { kind: "card_hold", sessionId: h.sessionId, agentId: h.agentId, note: h.note, since: h.since.toISOString() }, now);
+    return c.json({ ok: true, released: true, undo });
   })
   // Release on a session row frees every card that session holds. Workspace owners and
   // admins only (a card's owner releases their card on the card). One activity per card; the session hears each.

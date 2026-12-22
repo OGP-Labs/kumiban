@@ -174,7 +174,7 @@ function TileFoot({ t }: { t: TileStats | undefined }) {
   const n = t.working.length;
   return <span className="tfoot">
     {n > 0 ? <span className="small twork"><i className="wdot" aria-hidden="true" />{n === 1 ? `${t.working[0]} is working here` : `${n} agents working here`}</span>
-      : <span className="small twork tidle" aria-hidden="true">{"\u00a0"}</span>}
+      : <span className="small twork tworkx" aria-hidden="true">{"\u00a0"}</span>}
     <span className="row tline"><span className="small muted grow ell">{t.cards === 0 ? "No cards yet" : t.updatedAt ? `Updated ${ago(t.updatedAt)}` : "No activity yet"}</span>
       {t.avatars.length > 0 && <span className="tavs" role="img" aria-label={t.avatars.map((a) => a.name).join(", ")}>{t.avatars.map((a, i) => <Avatar key={i} agent={a.type === "agent"} u={{ initials: a.initials, avatarColor: a.avatarColor ?? "var(--agent-bg)", name: a.name, picture: a.picture ?? null }} size={22} />)}</span>}</span>
   </span>;

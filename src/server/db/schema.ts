@@ -1054,6 +1054,8 @@ export type RemovalData =
   | { kind: "decision_withdrawn"; items: string[]; notifications: string[] }
   | { kind: "agent_picture"; key: string }
   | { kind: "webhook"; active: boolean }
+  // 1.23.0 (SPEC §11n item 8): a person released a card from the session holding it; subject_id is the card
+  | { kind: "card_hold"; sessionId: string; agentId: string; note: string | null; since: string }
   // a board moved to another workspace; subject_id is the board, workspace_id the one it went to.
   // Undo moves it back and puts back what the move changed, where nothing changed since.
   | { kind: "board_move"; from: string; prefix: string; position: string; repo: string | null; members: string[]; owners: [string, string][]; deciders: [string, string][]; cardAgents: [string, string][]; withdrawn: string[]; invites: string[] };

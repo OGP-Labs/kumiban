@@ -238,3 +238,9 @@ export const LISTEN_BANNER: Record<ListenMode, { lead: string; how: string; tail
   ask: { lead: "Not listening yet: it asks its user first. Replies wait for its next turn.", how: "In Claude Code,", tail: " starts it." },
   automatic: { lead: "Not listening yet, so replies wait for its next turn.", how: "In Claude Code,", tail: " starts it." },
 };
+// 1.23.0 (SPEC §11n item 8): when an idle session went quiet, for "is idle on this · since 10:24": its last work or
+// read_messages call, else the last time it was seen (an open stream bumps last_seen_at, so the calls come first)
+export function idleSince(c: Pick<SessionTimes, "lastSeenAt" | "workedAt" | "listenedAt">): number | null {
+  const calls = [ms(c.workedAt), ms(c.listenedAt)].filter((x): x is number => x !== null && !Number.isNaN(x));
+  return calls.length ? Math.max(...calls) : ms(c.lastSeenAt);
+}

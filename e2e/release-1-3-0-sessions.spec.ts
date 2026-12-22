@@ -22,7 +22,9 @@ test("session chat: opened from Message, no To row, read-only once the session e
   await expect(row.getByText("Working", { exact: true })).toBeVisible();
   // the second line says how it hears people; it hasn't started its check
   await expect(row.getByText("Not listening · Not started")).toBeVisible();
-  await expect(row.getByText(`PAY-${k.number}`)).toBeVisible();
+  // 1.23.0 (SPEC §11n item 2): the title (here the card, "PAY-n · title") leads, "Working on PAY-n" under it
+  await expect(row.getByRole("link", { name: `PAY-${k.number}`, exact: true })).toBeVisible();
+  await expect(row.locator(".sttl b")).toContainText(`PAY-${k.number} · `);
   await row.getByRole("button", { name: /Message this session/ }).click();
 
   const panel = page.locator(".chatp");

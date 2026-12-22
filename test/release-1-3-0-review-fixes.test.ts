@@ -118,7 +118,9 @@ test("hold: Release by the card's owner or staff (audit, activity, the holder he
   assert.equal(view.holder.agentId, w.ana.id);
   const r = await w.owner.del(`/api/cards/${w.k1.id}/hold`);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json, { ok: true, released: true });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.released, true);
+  assert.equal(typeof r.json.undo?.id, "string", "1.23.0: Release offers Undo");
   assert.equal((await holds(w.h, w.k1.id)).length, 0);
   assert.equal((await w.owner.get(`/api/cards/${w.k1.id}/agents`)).json.holder, null);
   const [ev] = await w.h.db.select().from(activityEvents).where(and(eq(activityEvents.cardId, w.k1.id), eq(activityEvents.type, "hold_released")));

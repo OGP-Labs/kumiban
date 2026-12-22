@@ -19,6 +19,7 @@ import { activityEvents, agentSessions, agentTokens, agents, boardMembers, board
 import { can, canSee } from "./access.ts";
 import { decisionKeys, logDecision, sendWake, wakeDecision } from "./decisions.ts";
 import { publish } from "./events.ts";
+import { emit } from "./live.ts";
 import { agentRemovedEmail, agentRestoredEmail, removedFromWorkspaceEmail } from "./email/account.ts";
 import type { Email } from "./email/index.ts";
 import { sendQuiet } from "./email/send.ts";
@@ -197,6 +198,21 @@ async function restoreOther(tx: Tx, x: Removal, data: Other, user: { id: string 
     }
     // a board moved to another workspace: undone through POST /boards/:id/move/undo (src/server/routes/board-move.ts)
     case "board_move": return notFound();
+    // 1.23.0 (SPEC §11n item 8) Release on a card: the card's owner, or a workspace owner or admin, on a board they can
+    // see. The hold comes back only while its session is still open and no other session has taken the card since.
+    case "card_hold": {
+      const [k] = await tx.select({ id: cards.id, boardId: cards.boardId, ownerId: cards.ownerId, deletedAt: cards.deletedAt }).from(cards).where(and(eq(cards.id, sid), eq(cards.workspaceId, ws)));
+      if (!k || k.deletedAt || !(await boardSeen(k.boardId))) return notFound();
+      if (role !== "owner" && role !== "admin" && k.ownerId !== user.id) forbid();
+      const [s] = await tx.select({ endedAt: agentSessions.endedAt }).from(agentSessions).where(and(eq(agentSessions.id, data.sessionId), eq(agentSessions.workspaceId, ws)));
+      if (!s || s.endedAt) return fail(409, "gone", "That session has ended, so the card can't go back to it.");
+      const put = await tx.insert(sessionCards).values({ cardId: k.id, sessionId: data.sessionId, agentId: data.agentId, workspaceId: ws, note: data.note, since: new Date(data.since) }).onConflictDoNothing().returning();
+      if (!put.length) return fail(409, "gone", "Another session took the card since.");
+      await tx.insert(activityEvents).values({ workspaceId: ws, boardId: k.boardId, cardId: k.id, actorType: "user", actorId: user.id, type: "hold_restored", payload: { agentId: data.agentId, sessionId: data.sessionId, undo: true }, createdAt: now });
+      await emit(tx, { type: "agents", ws, agent: data.agentId });
+      await emit(tx, { type: "board", ws, board: k.boardId, card: k.id });
+      return null;
+    }
     // Delete endpoint: the owner and admins
     case "webhook": {
       if (role !== "owner" && role !== "admin") forbid();

@@ -30,7 +30,7 @@ import { agentHref } from "../integration/paths.ts";
 import { useAgentRef } from "../integration/short-routes.tsx";
 import { ago as agoAt } from "./lib/activity-text.ts";
 import { agentBoards, splitSessions, subagentOf } from "./lib/session-rows.ts";
-import { CONNECTED_HINT, CONNECTED_WORD, PUSH_LINE, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, isOpen, sessCountText, sessProject, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
+import { CONNECTED_HINT, CONNECTED_WORD, PUSH_LINE, STARTING_LINE, STATUS_WORD, agentTop, connectedIdle, restatus, restatusAgent, idleSince, isOpen, sessCountText, sessProject, listenSub, saidHello, sessCount, statusOf } from "../../shared/session-status.ts";
 import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { PushIcon, StDot, StLine } from "./chat.tsx";
@@ -42,7 +42,8 @@ import { addCardAgent, createAgent, deleteAgent, deleteAgentCallback, deleteAgen
 import { undoRemoval } from "../integration/undo.ts";
 import { loadMembers } from "../integration/members.ts";
 import { putAgentPicture } from "../integration/agents.ts";
-import { dateTime, dayName, longDate } from "../../shared/dates.ts";
+import { dateTime, dayName, longDate, sinceTime } from "../../shared/dates.ts";
+import { sessionTitle } from "../../shared/session-title.ts";
 export { sessCount };
 
 export interface Perms { create: boolean; move: boolean; edit: boolean; post: boolean; archive: boolean; lists?: boolean }
@@ -198,7 +199,11 @@ function SessionRow({ a, s, parent, staff, onChanged }: { a: AgentRow; s: Sessio
     <span className="agssm hide-m">{b ? <IdLink kind="board" id={b.id} className="ctxlink">{b.name}</IdLink> : <span className="t1 muted">No board linked</span>}
       {/* the repository from hello, branch on hover; "No repository" only while it hasn't said hello */}
       {s.repo ? <span className="code ell" title={s.branch ? `Branch ${s.branch}` : undefined}>{s.repo}</span> : <span className="t1 muted">No repository</span>}</span>
-    <span className="agssc">{cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : s.task ? <span className="t2 ell" title={s.task}>{s.task}</span> : <span className="t1 muted">No card</span>}</span>
+    {/* 1.23.0 (SPEC §11n item 2): the card cell is the title cell (prototype .sttl): the session's title (task, else card),
+        then "Working on PAY-12 · PAY-13" or "No card"; a session with neither keeps the card line alone */}
+    {(() => { const working = cards.length ? <span className="t1">Working on {cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span> : <span className="t1 muted">No card</span>;
+      const ti = sessionTitle({ task: s.task, cards });
+      return ti ? <span className="agssc sttl"><b className="t2 ell" title={ti}>{ti}</b><span className="ell">{working}</span></span> : <span className="agssc">{working}</span>; })()}
     {/* opens this session's own chat (read-only history once it has ended); Release before it (prototype releaseSess) */}
     <span className="row srowacts">
       {staff && cards.length > 0 && isOpen(s) && <button type="button" className="btn sm ghost" disabled={busy} title={`Free ${cards.length > 1 ? "these cards" : "this card"} so another session or agent can work on ${cards.length > 1 ? "them" : "it"}`} onClick={() => void release()}>Release</button>}
@@ -824,6 +829,30 @@ export function CardWorking({ cardId, cardRef, d, reload }: { cardId: string; ca
     setBusy(true);
     try { await releaseCardHold(cardId); setAsk(false); toast(`${ref} released. Another session can pick it up.`); await reload(); } catch (e) { toast(errMsg(e, "Couldn't release the card.")); } finally { setBusy(false); }
   };
+  // 1.23.0 (SPEC §11n item 8): a card held by an idle session: on the quiet .relline background, the avatar without
+  // the working ring, "<b>name</b> is idle on this · since 10:24" (dated by the since rule), Chat, and Release for the
+  // card's owner, workspace owners and admins, at once with Undo (the server keeps the hold for the Undo window)
+  if (h && h.status === "idle") {
+    const a = d?.agents.find((x) => x.id === h.agentId) ?? d?.picker?.find((x) => x.id === h.agentId);
+    const t = h.clock ? idleSince(h.clock) : null;
+    const releaseIdle = async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const r = await releaseCardHold<{ undo?: UndoRef | null }>(cardId);
+        undoToast(toast, `Released ${ref} from ${h.name}.`, r.undo, () => reload(), `${ref} is back with ${h.name}.`);
+        await reload();
+      } catch (e) { toast(errMsg(e, "Couldn't release the card.")); } finally { setBusy(false); }
+    };
+    return (
+      <p className="wkline relline" title={h.hint}>
+        <Avatar u={{ initials: a?.initials ?? h.name.slice(0, 2).toUpperCase(), avatarColor: "", name: h.name, picture: a?.picture ?? null }} size={22} agent />
+        <span className="ell"><b>{h.name}</b> is idle on this{t !== null ? ` · since ${sinceTime(t, now)}` : ""}</span>
+        <button type="button" className="ctxlink" onClick={() => chat.show(h.agentId)}>Chat</button>
+        {d?.canRelease && <button type="button" className="ctxlink" disabled={busy} title="Free this card so another session or agent can work on it" onClick={() => void releaseIdle()}>Release</button>}
+      </p>
+    );
+  }
   // "Being worked on by <agent · board> · ● Working · also PAY-9" with Message, which opens that session's chat, and
   // Release (card owner, workspace owners and admins), which confirms first
   if (h) {
@@ -851,7 +880,7 @@ export function CardWorking({ cardId, cardRef, d, reload }: { cardId: string; ca
     const w = restatus(w0, now), on = w.status === "working" || w.status === "listening";
     const a = d.agents.find((x) => x.id === w.id) ?? d.picker?.find((x) => x.id === w.id);
     const pic = <Avatar u={{ initials: a?.initials ?? w.name.slice(0, 2).toUpperCase(), avatarColor: "", name: w.name, picture: a?.picture ?? null }} size={22} agent />;
-    return <p key={w.id} className={`wkline${on ? "" : " relline"}`}>{on ? <span className="wkav">{pic}</span> : pic}<span className="ell"><b>{w.name}</b> {on ? `is working on this${w.note ? ` · ${w.note}` : ""}` : "is idle on this"}</span><button type="button" className="ctxlink" onClick={() => chat.show(w.id)}>Chat</button></p>;
+    return <p key={w.id} className={`wkline${on ? "" : " relline"}`}>{on ? <span className="wkav">{pic}</span> : pic}<span className="ell"><b>{w.name}</b> {on ? `is working on this${w.note ? ` · ${w.note}` : ""}` : `is idle on this${w.clock && idleSince(w.clock) !== null ? ` · since ${sinceTime(idleSince(w.clock)!, now)}` : ""}`}</span><button type="button" className="ctxlink" onClick={() => chat.show(w.id)}>Chat</button></p>;
   })}</>;
 }
 const firstName = (s: string | null) => (s ?? "").split(/\s+/)[0] || null;

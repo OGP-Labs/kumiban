@@ -164,3 +164,12 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
 @media (max-width:720px){.sessbox9{grid-template-columns:max-content 1fr auto}}
 /* design update 2026-12-20 · Manage header chips */
 .mgchips{gap:var(--s-xs);margin-top:var(--s-xs);flex-wrap:wrap}
+
+/* design update 2026-12-21 · session title cell; phone rows (as built in 1.22.6) */
+.srow .sttl{min-width:0}
+@media (max-width:760px){.sessbox9 .srow{grid-template-columns:minmax(0,1fr) auto!important;column-gap:var(--s-md);row-gap:2px}
+ .sessbox9 .srow>span:first-child,.sessbox9 .srow>.sttl{grid-column:1}
+ .sessbox9 .srow>.btn,.sessbox9 .srow>.srowacts{grid-column:2;grid-row:1/span 2;align-self:center;flex-wrap:nowrap}
+ .sessbox9 .srow .stline{white-space:normal;display:flex;flex-wrap:wrap;column-gap:4px}
+ .sessbox9 .srow>.srowacts{flex-direction:column;align-items:stretch;gap:var(--s-3xs)}
+ .sessbox9 .srow>.sttl,.sessbox9 .srow>span:nth-child(3){padding-left:14px}}

@@ -4,7 +4,7 @@
 // context, # references, files, "To: <session>", day separators, honest delivery states. Text is plain text.
 import { agentHref, cardHref } from "../integration/paths.ts";
 import { IdLink } from "./components/id-link.tsx";
-import { sessionBack } from "./lib/chat-back.ts";
+import { sessionBack, soloChat } from "./lib/chat-back.ts";
 import type { ChatView } from "./lib/chat-back.ts";
 import type { IdKind } from "./components/id-link.tsx";
 import { InlineLoad, LoadError, Pending, Skeleton, useDelayedLoading } from "./loading.tsx";
@@ -43,6 +43,7 @@ import { loadFileUrl } from "../integration/cards.ts";
 import { loadDecisionRefs } from "../integration/decisions.ts";
 import { searchWorkspace } from "../integration/workspace.ts";
 import { clockTime, dateTime, dayName } from "../../shared/dates.ts";
+import { sessionTitle } from "../../shared/session-title.ts";
 
 type State = "online" | "connected" | "idle" | "offline" | "paused" | "not_connected" | "capped";
 // the spending limit its owner set where it runs stopped it
@@ -137,6 +138,8 @@ export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
   const lastView = useRef<ChatView>({ agentId: null, sessionId: null }), backTo = useRef<"list" | "main">("list");
   const view: ChatView = { agentId: chat.agentId, sessionId: chat.sessionId ?? null };
   backTo.current = sessionBack(lastView.current, view, backTo.current); lastView.current = view;
+  // 1.23.0 (SPEC §11n item 3): one conversation opens straight in, with no back button (phone too)
+  const solo = soloChat(chat.rows), openId = chat.agentId ?? solo;
   const [w, setW] = useState(() => Number(store.get("kb-chat-w")) || DEF);
   const setWidth = (v: number) => { const n = Math.round(Math.max(MIN, Math.min(window.innerWidth * 0.6, v))); setW(n); store.set("kb-chat-w", String(n)); };
   useLayoutEffect(() => {
@@ -182,7 +185,7 @@ export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
     <aside className={`chatp${enter ? " enter" : ""}`} aria-label="Chat" style={{ width: w }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEnter(false); }} onKeyDown={(e) => { if (e.key === "Escape" && !(e.target as HTMLElement).closest("textarea,input,select,.refpop")) chat.close(); }}>
       <div className="chgrip" role="separator" aria-orientation="vertical" aria-label="Resize chat" aria-valuenow={w} aria-valuemin={MIN} aria-valuemax={Math.round(window.innerWidth * 0.6)} tabIndex={0}
         onPointerDown={drag} onDoubleClick={() => setWidth(DEF)} onKeyDown={(e) => { if (e.key === "ArrowLeft") setWidth(w + 24); if (e.key === "ArrowRight") setWidth(w - 24); }} />
-      {chat.agentId ? <Conversation key={`${chat.agentId}:${chat.sessionId ?? ""}`} ws={ws} agentId={chat.agentId} sessionId={chat.sessionId} onBack={() => chat.show(null)} onMain={() => chat.show(chat.agentId)} backToMain={backTo.current === "main"} onClose={chat.close} /> : <ConvList onPick={(id, sid) => chat.show(id, undefined, sid)} onClose={chat.close} />}
+      {openId ? <Conversation key={`${openId}:${chat.sessionId ?? ""}`} ws={ws} agentId={openId} sessionId={chat.sessionId} onBack={() => chat.show(null)} onMain={() => chat.show(openId)} backToMain={backTo.current === "main"} solo={!chat.sessionId && openId === solo} onClose={chat.close} /> : <ConvList onPick={(id, sid) => chat.show(id, undefined, sid)} onClose={chat.close} />}
     </aside>
   );
   return host ? createPortal(panel, host) : panel;
@@ -239,7 +242,8 @@ function ConvList({ onPick, onClose }: { onPick: (id: string, sessionId?: string
             </span>
           </button>
           {/* v1.3.0: this agent's session chats, indented under it (dot, board, status); 1.22.9: led by the session's
-              title (its task, else its card) when it has one */}
+              title (its task, else its card) when it has one; 1.23.0 (SPEC §11n item 3): under a "Session chats" label */}
+          {(a.threads?.length ?? 0) > 0 && <div className="sthlbl" aria-hidden="true">Session chats</div>}
           {(a.threads ?? []).map((t) => (
             <button key={t.sessionId} type="button" className="sthread" onClick={() => onPick(a.id, t.sessionId)} aria-label={`Session chat with ${a.name}${t.title ? `: ${t.title},` : ""} on ${sessProject(boardName(t.boardId), t.repo)}, ${STATUS_WORD[t.status]}${t.unread ? `, ${t.unread} unread` : ""}`}>
               <StDot st={t.status} /><span className="grow ell t2" title={t.title ?? undefined}>{t.title ?? sessProject(boardName(t.boardId), t.repo)}<span className="t1"> · {t.title ? `${sessProject(boardName(t.boardId), t.repo)} · ` : ""}{STATUS_WORD[t.status]}</span></span>
@@ -270,7 +274,7 @@ const idKind = (t: string): IdKind => (t === "card" ? "card" : t === "board" ? "
 // chat (v1.3.0): no To row, the session in the header, read-only once it has ended
 // 1.22.0 (SPEC §11m.9): a chat loaded in this session reopens with its messages at once and refreshes quietly
 const convCache = new Map<string, Conv>();
-function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; backToMain: boolean; onClose: () => void }) {
+function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo, onClose }: { ws: WorkspaceRef; agentId: string; sessionId: string | null; onBack: () => void; onMain: () => void; backToMain: boolean; solo?: boolean; onClose: () => void }) {
   const sess0 = useSession(), keepDays = sess0.config.chatKeepDays;
   const toast = useToast();
   const chat = useChat();
@@ -400,7 +404,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onCl
   // Keep waiting on the unpicked alert: remembered in this browser for the last message
   const lastMineId = conv ? [...conv.messages].reverse().find((m) => m.sender === "user")?.id ?? "" : "";
   const [waited, keepWaiting] = useKeepWaiting(`chat.${agentId}.${lastMineId}`);
-  if (phase !== "done" || !conv) return (<><div className="chead"><button type="button" className="mback" aria-label={sessionId && backToMain ? "Back to the main chat" : "Back to chats"} onClick={sessionId && backToMain ? onMain : onBack}><Icon n="back" size={15} /></button><span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{/* 1.22.0: the message skeleton from the first frame, never a blank area */}{phase !== "done" ? <Skeleton kind="chat" phase={phase === "wait" ? "skeleton" : phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
+  if (phase !== "done" || !conv) return (<><div className="chead">{!solo && <button type="button" className="mback" aria-label={sessionId && backToMain ? "Back to the main chat" : "Back to chats"} onClick={sessionId && backToMain ? onMain : onBack}><Icon n="back" size={15} /></button>}<span className="grow" /><button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button></div>{/* 1.22.0: the message skeleton from the first frame, never a blank area */}{phase !== "done" ? <Skeleton kind="chat" phase={phase === "wait" ? "skeleton" : phase} /> : <LoadError kind="chat" onRetry={() => { setFailed(false); void load(); }} />}</>);
   const a = conv.agent;
   // what the agent sees: the open card, else the decision, else the board (only if the agent can see that board)
   const ctx: Viewing | null = viewing && noShare !== `${viewing.type}:${viewing.id}` ? viewing : null;
@@ -499,6 +503,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onCl
   // 1.6.0: the agent's sessions with the Agents page's filter (the same rows, recomputed on the tick)
   const convSessions = (a.sessions ?? conv.targets).map((s) => restatus(s, now)).filter(saidHello);
   const mainLine = sess ? null : mainChatLine(convSessions);
+  const sessTitle = sess ? sessionTitle(sess) : null;
   // 1.6.3: the set_working note shows only while that session works or listens (the shared status rule)
   const wst = a.working ? restatus(a.working, now).status : undefined, workNote = a.working?.note && (!wst || wst === "working" || wst === "listening") ? a.working.note : null;
   // "Not listening" only for an open Claude Code session that doesn't check, by reason
@@ -515,14 +520,15 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onCl
       <button type="button" className="mback" aria-label={backToMain ? `Back to the main chat with ${a.name}` : "Back to chats"} title={backToMain ? "Main chat" : "Chats"} onClick={backToMain ? onMain : onBack}><Icon n="back" size={15} /></button>
       <AgentAv a={a} />
       <div className="grow schead">
-        <span className="scname"><b className="ell chname">{a.name}</b><span className="chip c-n">Session</span></span>
+        {/* 1.23.0 (SPEC §11n item 4): "Session chat" chip, the "Main chat" link at the right of that line, then the session's title */}
+        <span className="scname"><b className="ell chname">{a.name}</b><span className="chip c-n">Session chat</span><button type="button" className="ctxlink schmain" onClick={onMain}>Main chat</button></span>
+        {sessTitle && <span className="schtitle ell" title={sessTitle}>{sessTitle}</span>}
         <span className="scmeta"><StLine st={sess.status} />{sess.woken && sess.status === "listening" && <span className="pushl"><span className="sthint">·</span><PushIcon />{PUSH_LINE}</span>}{sess.board && <span className="ell">{sess.board.name}</span>}{sess.repo && <span className="mono ell" title={sess.branch ? `Branch ${sess.branch}` : undefined}>{sess.repo}</span>}</span>
-        {sess.task?.trim() && <span className="scmeta"><span className="ell" title={sess.task}>{sess.task}</span></span>}
         {sess.cards.length > 0 && <span className="scmeta"><span className="ell">Working on {sess.cards.map((k, i) => <Fragment key={k.cardId}>{i > 0 && " · "}<Link className="ctxlink mono" to={cardHref(k.ref)} title={k.title}>{k.ref}</Link></Fragment>)}</span></span>}
       </div>
       <button type="button" className="btn ghost icon sm" aria-label="Close chat" title="Close chat" onClick={onClose}><Icon n="x" size={15} /></button>
     </div> : <div className="chead">
-      <button type="button" className="mback" aria-label="Back to chats" onClick={onBack}><Icon n="back" size={15} /></button>
+      {!solo && <button type="button" className="mback" aria-label="Back to chats" onClick={onBack}><Icon n="back" size={15} /></button>}
       <AgentAv a={a} dot={a.state} />
       <div className="grow chwho">
         <b className="ell chname">{a.name}</b>
@@ -535,7 +541,9 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onCl
       {conv.messages.length === 0 && <div className="chatempty">
         <AgentAv a={a} s={36} /><b className="t4">{a.name}</b>
         <span className="t2 muted">{ownerLine(a.owner)} · {a.clientLabel}</span>
-        <span className="t2 muted">{a.state === "online" ? "A session is open. Ask what it’s working on, or press # to talk about a card or board." : "It reads messages the next time it runs. You can write now; it answers then."}</span>
+        {/* 1.23.0 (SPEC §11n item 4): which chat this is */}
+        {sess ? <span className="t2 muted chwhich"><b>Only this session sees this chat.</b> It’s for this piece of work; for anything {a.name} as a whole should know, use the <button type="button" className="ctxlink" onClick={onMain}>main chat</button>.</span>
+          : <span className="t2 muted chwhich"><b>The main chat with {a.name}.</b> Each message goes to one open session; its replies, proposals and hand-offs come back here.</span>}
         <div className="starters">{STARTERS.map((t) => <button key={t} type="button" className="chipbtn" onClick={() => { setText(t); ta.current?.focus(); }}>{t}</button>)}</div>
       </div>}
       {/* the start of what is kept: older messages are deleted */}
@@ -609,7 +617,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, onCl
           <button type="button" className="attach" title="Attach files" aria-label="Attach files" onClick={() => fileIn.current?.click()}><Icon n="clip" size={16} /></button>
           <button type="button" className="attach" title="Add a card or board ( # )" aria-label="Add a card or board" aria-expanded={picker} onClick={() => setPicker((v) => !v)}><Icon n="hash" size={16} /></button>
           <input ref={fileIn} type="file" multiple hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
-          <textarea ref={ta} rows={1} aria-label={`Message ${a.name}`} placeholder={`Message ${a.name}`} value={text} maxLength={10000}
+          <textarea ref={ta} rows={1} aria-label={`Message ${a.name}`} placeholder={sess ? "Message this session only" : `Message ${a.name}`} value={text} maxLength={10000}
             onChange={(e) => { const v = e.target.value; if (v.endsWith("#") && (v.length === 1 || /\s#$/.test(v))) { setText(v.slice(0, -1)); setPicker(true); return; } setText(v); }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
           <button type="button" className="send" aria-label="Send" data-empty={hasSomething ? undefined : ""} disabled={!hasSomething} aria-disabled={!canSend || undefined} onClick={() => void send()}><Icon n="send" size={16} /></button>
@@ -656,11 +664,12 @@ function ToPicker({ a, targets, cur, now, sharedBoardId, onPick }: { a: Conv["ag
         heading={`Send to a session of ${a.name}`} footer={`Sessions on boards ${a.name} can see. A message to a session that has ended goes to the next session on that board.`}
         trigger={<><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
         options={[...ordered.open, ...ordered.ended].map((t) => ({
-          value: t.sessionId, label: toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,
+          // 1.23.0 (SPEC §11n item 2): the session's title leads, then "<board> · <branch>"
+          value: t.sessionId, label: sessionTitle(t) ?? toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,
           // 1.21.11: while sharing, sessions on other boards are listed but can't be picked (prototype .it[disabled])
           disabled: !pickable(t, sharedBoardId),
           // 1.21.0 prototype toPop: the Agents page order; "On PAY-142 · started 10:24", then "Status · last seen … · hint"
-          sub: <><span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span><ChatStatus s={t} now={now} /></span></>,
+          sub: <>{sessionTitle(t) && <span>{toLabel(t, targets)}</span>}<span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span><ChatStatus s={t} now={now} /></span></>,
         }))} />
       <StDot st={dot} /><span className="ell">{note}</span>
     </div>

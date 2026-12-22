@@ -52,7 +52,7 @@ import { loadInlineFileUrl } from "../integration/cards.ts";
 import { decisionImageUrl } from "../integration/urls.ts";
 import { decisionAction } from "../integration/decisions.ts";
 import { usePrStatus } from "../integration/pr-status.ts";
-import { clockTime, dateTime } from "../../shared/dates.ts";
+import { dateTime, sinceTime } from "../../shared/dates.ts";
 
 export const av = (p: { initials: string; avatarColor: string | null; name?: string; picture?: string | null }) => ({ initials: p.initials, avatarColor: p.avatarColor ?? "var(--agent-bg)", ...(p.name ? { name: p.name } : {}), picture: p.picture ?? null });
 const sess = (s: SessionRef | null) => (s?.repo ? [s.repo, s.branch].filter(Boolean).join(" · ") : "");
@@ -144,7 +144,7 @@ export function HomeDecisions({ ws, me }: { ws: WorkspaceRef; me: string }) {
             {r.unread ? <span className="udot" aria-label="New" /> : <span className="udot off" aria-hidden="true" />}
             <Avatar u={av(r.from)} size={26} agent={r.from.type === "agent"} />
             <span className="grow dtx"><span className="dtl">{r.title}</span><span className="dmeta"><span className="ell">{r.from.name} · <span className="mono">{r.card?.ref ?? r.board.prefix}</span> · {r.board.name}</span></span></span>
-            <span className="small muted wage" title={`Waiting since ${clockTime(waitedFrom(r))}`}>{ago(waitedFrom(r))}</span>
+            <span className="small muted wage" title={`Waiting since ${sinceTime(waitedFrom(r))}`}>{ago(waitedFrom(r))}</span>
           </Link></li>
         ))}</ul>}
         {mine.length > 0 && <div className="wfoot">

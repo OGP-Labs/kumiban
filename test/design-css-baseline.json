@@ -20,6 +20,10 @@
   "b-call": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
   "b-wait": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
   "band": "renamed: app uses .bmini, the board preview on the tile (src/web/ui/shell.css)",
+  "bcfrom": "not in the app: broadcast: waits for SPEC §6.3a approval (\"All sessions on <board>\" in To, SPEC §11n item 5; drawn in prototype/screens/chat.js, not built in 1.23.0)",
+  "bcline": "not in the app: broadcast: waits for SPEC §6.3a approval (\"All sessions on <board>\" in To, SPEC §11n item 5; drawn in prototype/screens/chat.js, not built in 1.23.0)",
+  "bcqi": "not in the app: broadcast: waits for SPEC §6.3a approval (\"All sessions on <board>\" in To, SPEC §11n item 5; drawn in prototype/screens/chat.js, not built in 1.23.0)",
+  "bcquote": "not in the app: broadcast: waits for SPEC §6.3a approval (\"All sessions on <board>\" in To, SPEC §11n item 5; drawn in prototype/screens/chat.js, not built in 1.23.0)",
   "before": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
   "bh": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
   "blk-call": "renamed: app uses .blk.callout (src/web/ui/decisions.css)",
@@ -213,6 +217,8 @@
   "tcdot": "renamed: app uses the top-bar chat dot, .chtop .adot (src/web/ui/chat.css)",
   "tipanchor": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
   "tlogo": "renamed: app uses .top .mlogo (src/web/ui/shell.css)",
+  "toall": "not in the app: broadcast: waits for SPEC §6.3a approval (\"All sessions on <board>\" in To, SPEC §11n item 5; drawn in prototype/screens/chat.js, not built in 1.23.0)",
+  "toallic": "not in the app: broadcast: waits for SPEC §6.3a approval (\"All sessions on <board>\" in To, SPEC §11n item 5; drawn in prototype/screens/chat.js, not built in 1.23.0)",
   "top2": "prototype-only: z-order for a second modal over a first; the app's native <dialog>s stack in the top layer (components/dialogs.tsx)",
   "topchat": "renamed: app uses .snchat, the sidebar Chat item (src/web/ui/shell.css)",
   "tosel-w": "renamed: app uses .tosel (src/web/ui/chat.css)",
@@ -240,10 +246,6 @@
   "xhid": "prototype-only: hides the native select behind the custom menu (prototype/components/inputs.js); the app's Select renders no native select"
  },
  "valueDiffs": {
-  "|.twork .wdot background": {
-   "diff": "prototype #16A34A, app light-dark(#16A34A,#3CCB75)",
-   "reason": "deliberate: SPEC §11e item 21 gives an agent working on a card the --work dot (test/css-tokens.test.ts); prototype home.css still says --ok-dot, the same in light and brighter in dark"
-  },
   "|.colh .n font-size": {
    "diff": "prototype 13.5px, app 12.5px",
    "reason": "false match: the prototype's board.js sets font-size:var(--t2) inline on the list name, which overrides the 13.5px rule; the app matches the rendered 12.5px (the measured design check compares it)"
