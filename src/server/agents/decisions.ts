@@ -409,7 +409,7 @@ export async function toolInbox(ag: Ag) {
   const { messages: taken, answered, mentions: news, comments } = await sessionInbox(ag, { take: true });
   const ids = [...new Set([...taken.map((m) => m.userId), ...comments.map((m) => m.authorId).filter((v): v is string => !!v)])];
   const people = ids.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids)) : [];
-  const direct_messages = taken.map((m) => ({ id: m.id, from: people.find((p) => p.id === m.userId)?.name ?? "Someone", text: m.body.slice(0, 1000), at: m.createdAt.toISOString(), ...(m.threadSessionId ? { thread: "session" as const } : {}) }));
+  const direct_messages = taken.map((m) => ({ id: m.id, from: people.find((p) => p.id === m.userId)?.name ?? "Someone", text: m.body.slice(0, 1000), at: m.createdAt.toISOString(), ...(m.threadSessionId ? { thread: "session" as const } : {}), ...(m.broadcast ? { to: "all_sessions" as const } : {}) }));
   const decs = answered.map((d) => ({ decision_id: d.id, ref: d.number ? `D-${d.number}` : null, status: d.status, answer_label: optionLabel(d) ?? d.answerNote?.slice(0, 200) ?? null }));
   const mentions = news.map((m) => ({ event_id: m.event_id, ...("decision_id" in m ? { decision_id: m.decision_id } : {}), ...("card_id" in m ? { card_id: m.card_id } : {}), board: m.board, from: m.from, text: String(m.text).slice(0, 300), at: m.at }));
   const decision_comments = comments.map((m) => ({ decision_id: m.decisionId, from: people.find((p) => p.id === m.authorId)?.name ?? "Someone", text: m.body.slice(0, 300), at: m.at.toISOString() }));

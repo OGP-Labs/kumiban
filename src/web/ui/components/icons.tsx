@@ -86,6 +86,8 @@ const P: Record<string, string> = {
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
   hash: "M5 9h14M5 15h14M10 3 8 21M16 3l-2 18",
   send: "M4 12l16-8-6 16-2-7z",
+  // 1.23.1 prototype chat.js BC_IC: "All sessions on <board>"
+  broadcast: "M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4",
   // board, card face and card detail icons from the prototype (board fidelity; the sizes are in SIZE below)
   users: "M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M17 11h5M19.5 8.5v5",
   tagi: "M3 12V4h8l10 10-8 8zM6 7.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0",

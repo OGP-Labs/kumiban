@@ -28,6 +28,7 @@ import { useSession } from "../integration/session.ts";
 import { chatGoneLine } from "./lib/legal.ts";
 import { MemoryProposalCard, ProposalCard } from "./proposal.tsx";
 import { chatTarget, pickable } from "./lib/chat-to.ts";
+import { ALL_PREFIX, allLabel, allSessionsItem, allSub, allTrigger, bcLine, bcQuote, bcReceipt } from "./lib/chat-all.ts";
 import type { ToHeld } from "./lib/chat-to.ts";
 import { HandOffDialog, UnpickedBox, chatTargets, handSession, sessionTargets, useKeepWaiting } from "./hand-off.tsx";
 import { useBoards } from "./boards.tsx";
@@ -55,7 +56,7 @@ interface Working { cardId: string; ref: string; title: string; boardId: string;
 interface Thread { sessionId: string; boardId: string | null; repo: string | null; branch: string | null; title?: string | null; status: SessionStatus; hint: string; lastAt: string; unread: number }
 interface AgentRow { id: string; name: string; initials: string; picture?: string | null; clientLabel: string; owner: string | null; state: State; working: Working | null; typing?: boolean; last: { body: string; sender: string; at: string; shared?: string | null } | null; unread: number; threads?: Thread[] }
 type Ref = { type: "card" | "board" | "decision"; id: string; label: string; code: string; boardId: string } | { type: string; hidden: true };
-interface Msg { id: string; sender: "user" | "agent" | "system"; body: string; at: string; fetched: boolean; pickedUp?: string | null; pickedWhere?: string | null; handed?: boolean; board: { id: string; name: string } | null; context: Ref | null; refs: Ref[]; attachments: Attachment[]; links?: { title: string; url: string }[]; pending?: boolean; proposal?: ProposalView | MemoryProposalView }
+interface Msg { id: string; sender: "user" | "agent" | "system"; body: string; at: string; fetched: boolean; pickedUp?: string | null; pickedWhere?: string | null; handed?: boolean; board: { id: string; name: string } | null; context: Ref | null; refs: Ref[]; attachments: Attachment[]; links?: { title: string; url: string }[]; pending?: boolean; proposal?: ProposalView | MemoryProposalView; toAll?: { n: number; picked: number }; quote?: { all: boolean; text: string }; fromSession?: { id: string; title: string | null } }
 interface Target { clock?: SessionClock | null; sessionId: string; parentId?: string | null; boardId: string; boardName: string; repo: string | null; branch: string | null; task: string | null; live: boolean; state?: "live" | "idle" | "ended"; status?: SessionStatus; hint?: string; checks?: boolean; lastSeenAt?: string; startedAt?: string; label: string; cards?: { cardId: string; ref: string; title: string }[] }
 // a session chat's session (GET …/chat/:agentId/sessions/:sid)
 interface SessView { clock?: SessionClock | null; id: string; status: SessionStatus; hint: string; checks?: boolean; woken?: boolean; board: { id: string; name: string; prefix: string } | null; repo: string | null; branch: string | null; task: string | null; lastSeenAt: string; endedAt: string | null; cards: { cardId: string; ref: string; title: string }[] }
@@ -292,6 +293,8 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
   const [handing, setHanding] = useState<"agent" | "session" | null>(null);
   const [noShare, setNoShare] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
+  // 1.23.1: "All sessions on <board>" picked in To (the board's id); picking one session clears it
+  const [toAll, setToAll] = useState<string | null>(null);
   // 1.19.1: every session seen in this conversation and the default To held per board in view (lib/chat-to.ts)
   const toKnown = useRef(new Map<string, Target>()), toHeld = useRef<ToHeld>(null);
   const { boards: myBoards } = useBoards();
@@ -418,6 +421,10 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
   // 1.21.11: a pick on another board than the one shared is dropped, not kept for later (lib/chat-to.ts)
   if (to !== null && toPick.to === null) setTo(null);
   const target = toPick.target && restatus(toPick.target, now);
+  // 1.23.1 (SPEC §6.3a): offered for the board being shared when it has two or more open sessions; gone, it's dropped
+  const allItem = allSessionsItem(conv.targets.map((t) => restatus(t, now)), ctxBoard?.id ?? null);
+  const allOn = !!allItem && toAll === allItem.boardId;
+  if (toAll !== null && !allOn) setToAll(null);
   const refBoard = refs.find((r) => r.type === "board")?.id ?? null;
   // the message goes to the board of the session in the To row (prototype chatBoardId), else the one in view
   const boardId = target?.boardId ?? ctxBoard?.id ?? refBoard ?? fileBoard ?? null;
@@ -444,7 +451,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
     try {
       const msg = { body, refs: refs.map((r) => ({ type: r.type, id: r.id })), attachmentIds: files.flatMap((f) => (f.att ? [f.att.id] : [])), context: ctx && ctxSeen ? { type: ctx.type, id: ctx.id } : null };
       // a session chat sends to that session only (409 once it has ended); the main chat to the session picked in To
-      await (sessionId ? sendSessionMessage(ws.id, agentId, sessionId, msg) : sendChatMessage(ws.id, agentId, { ...msg, boardId, ...(target && (isOpen(target) || target.sessionId === to) ? { sessionId: target.sessionId } : {}) }));
+      await (sessionId ? sendSessionMessage(ws.id, agentId, sessionId, msg) : sendChatMessage(ws.id, agentId, allOn ? { ...msg, boardId: allItem.boardId, allOnBoard: allItem.boardId } : { ...msg, boardId, ...(target && (isOpen(target) || target.sessionId === to) ? { sessionId: target.sessionId } : {}) }));
       await load();
     } catch (e) {
       setConv((c) => c && { ...c, messages: c.messages.filter((m) => m.id !== tmp.id) });
@@ -563,6 +570,10 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
           <div tabIndex={-1} className={`mrow${me ? " me" : ""}${top ? " gtop" : ""}${bot ? " gbot" : ""}${enter}`}>
             {!me && <span className="avslot">{top && <AgentAv a={a} />}</span>}
             <div className="mcol">
+              {/* 1.23.1 prototype chat.js: a broadcast's line above the bubble; a reply to one quotes it and names its session */}
+              {me && m.toAll && <div className="bcline"><Icon n="broadcast" size={13} /><span>{bcLine(m.toAll.n, m.board?.name ?? "")}</span></div>}
+              {!me && m.quote && <div className="bcquote"><span className="bcqi" aria-hidden="true">↩</span><span className="ell">{bcQuote(m.quote.text)}</span></div>}
+              {!me && m.quote && m.fromSession && <BcFrom from={m.fromSession} sessions={a.sessions ?? []} now={now} />}
               {m.body && <div className="bb"><MarkdownText text={m.body} /></div>}
               {m.refs.length > 0 && <div className="mrefs">{m.refs.map((r, j) => ("hidden" in r
                 ? <span key={j} className="mref nope"><span className="mri"><Icon n="lock" size={14} /></span><span className="ell">Not visible to you</span></span>
@@ -572,7 +583,9 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
               {(m.links?.length ?? 0) > 0 && <AgentLinks links={m.links ?? []} />}
               <div className="mmeta"><time dateTime={m.at} title={dateTime(m.at)}>{time(m.at)}</time>{m.body && <button type="button" className="mcopy" title="Copy" aria-label="Copy message" onClick={() => { void navigator.clipboard?.writeText(m.body).then(() => toast("Copied"), () => {}); }}><Icon n="copy" size={13} /></button>}</div>
               {/* 1.21.6 prototype chatView: "Picked up by …" under each of your messages a session picked up; the status only under the last */}
-              {me && m.pickedUp && !m.pending
+              {me && m.toAll && !m.pending
+                ? <div className="mtime mstat pickst bcpick" aria-live={m === lastMine ? "polite" : undefined}><Icon n="check" size={12} /><span>{bcReceipt(m.toAll.picked, m.toAll.n)}</span></div>
+                : me && m.pickedUp && !m.pending
                 ? <div className="mtime mstat pickst" aria-live={m === lastMine ? "polite" : undefined} title={m.pickedWhere ?? undefined}><Icon n="check" size={12} /><span className="ell">{m.pickedUp}</span></div>
                 : me && <div className={`mtime mstat${m.pending ? " sending" : ""}`} aria-live={m === lastMine ? "polite" : undefined}>{status(m)}</div>}
             </div>
@@ -606,7 +619,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
         ? <div className="ctxauto" title={`${a.name} gets a link to what you're viewing with your message, so it knows what you mean`}><Icon n="eye" size={13} /><span className="ell">{a.name} sees <b>{ctxName}</b></span><button type="button" className="ctxx" aria-label="Don't share what you're viewing" onClick={() => setNoShare(`${ctx.type}:${ctx.id}`)}><Icon n="x" size={12} /></button></div>
         : <div className="ctxauto off" title={`${a.name} has no access to this board, so it isn't shared`}><Icon n="eye" size={13} /><span className="ell">{a.name} can't see {ctxName}</span></div>)
         : <div className="ctxauto off"><Icon n="eye" size={13} /><span className="ell">Not sharing what you're viewing</span><button type="button" className="ctxlink" onClick={() => setNoShare(null)}>Share</button></div>)}
-      {!sess && target && <ToPicker a={a} targets={conv.targets.map((t) => restatus(t, now))} cur={target} now={conv.serverNow} sharedBoardId={ctxBoard?.id ?? null} onPick={(id) => { setTo(id); ta.current?.focus(); }} />}
+      {!sess && target && <ToPicker a={a} targets={conv.targets.map((t) => restatus(t, now))} cur={target} now={conv.serverNow} sharedBoardId={ctxBoard?.id ?? null} all={allItem} allOn={allOn} onPickAll={(b) => { setToAll(b); ta.current?.focus(); }} onPick={(id) => { setToAll(null); setTo(id); ta.current?.focus(); }} />}
       {sess && <div className={`ansline${isActive(sess) ? " live" : ""}`}><StDot st={sess.status} /><span className="ell"><ChatStatus s={sess} now={conv.serverNow} /></span></div>}
       {listenWhy && <ListenHint why={listenWhy} plugin={!!(sess ?? target)?.clock?.push} manage={listenWhy === "off" && a.mine ? agentHref({ slug: a.slug ?? null }) : null} />}
       {needBoard && <div className="filenote" role="note"><Icon n="clip" size={15} /><span className="grow">Files in chat are kept on a board, so people on it can open them. Which board is this about?</span>
@@ -650,7 +663,7 @@ function ListenHint({ why, plugin, manage }: { why: ListenMode; plugin: boolean;
 // ones first, as "<agent> · <project>" with branch and task, and "Live now" / "Ended · last seen 2h". The line beside it
 // says where the message goes. Project = the board linked to the session's repository.
 // v1.3.0: the four statuses and their hints, busiest first.
-function ToPicker({ a, targets, cur, now, sharedBoardId, onPick }: { a: Conv["agent"]; targets: Target[]; cur: Target; now?: string; sharedBoardId: string | null; onPick: (id: string) => void }) {
+function ToPicker({ a, targets, cur, now, sharedBoardId, all, allOn, onPickAll, onPick }: { a: Conv["agent"]; targets: Target[]; cur: Target; now?: string; sharedBoardId: string | null; all: { boardId: string; boardName: string; n: number } | null; allOn: boolean; onPickAll: (boardId: string) => void; onPick: (id: string) => void }) {
   const st = statusOf(cur);
   const next = st !== "ended" ? null : targets.find((t) => isActive(t) && t.boardId === cur.boardId && t.sessionId !== cur.sessionId) ?? null;
   // 1.21.6: the session chat's line, so a session the plugin wakes reads as it does on the Agents page
@@ -660,20 +673,28 @@ function ToPicker({ a, targets, cur, now, sharedBoardId, onPick }: { a: Conv["ag
   const ordered = splitSessions(targets);
   return (
     <div className={`ansline${isActive(cur) || next ? " live" : ""}`}>
-      <Select label="Which session gets this message" value={cur.sessionId} onChange={onPick} className="tosel" title={`${a.name} · ${cur.boardName}${cur.branch ? ` · ${cur.branch}` : ""}`}
+      <Select label="Which session gets this message" value={all && allOn ? `${ALL_PREFIX}${all.boardId}` : cur.sessionId} onChange={(v) => (v.startsWith(ALL_PREFIX) ? onPickAll(v.slice(ALL_PREFIX.length)) : onPick(v))} className="tosel" title={`${a.name} · ${cur.boardName}${cur.branch ? ` · ${cur.branch}` : ""}`}
         heading={`Send to a session of ${a.name}`} footer={`Sessions on boards ${a.name} can see. A message to a session that has ended goes to the next session on that board.`}
-        trigger={<><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
-        options={[...ordered.open, ...ordered.ended].map((t) => ({
+        trigger={all && allOn ? <><span className="muted">To</span><Icon n="broadcast" size={13} /><b className="ell">{allTrigger(all.n, all.boardName)}</b></> : <><span className="muted">To</span><b className="ell">{toLabel(cur, targets)}</b></>}
+        // 1.23.1 (SPEC §11n item 5): "All sessions on <board>" first, then a separator
+        options={[...(all ? [{ value: `${ALL_PREFIX}${all.boardId}`, label: allLabel(all.boardName), lead: <span className="toallic" aria-hidden="true"><Icon n="broadcast" size={13} /></span>, className: "toall", sep: true, sub: <span>{allSub(all.n)}</span> }] : []), ...[...ordered.open, ...ordered.ended].map((t) => ({
           // 1.23.0 (SPEC §11n item 2): the session's title leads, then "<board> · <branch>"
           value: t.sessionId, label: sessionTitle(t) ?? toLabel(t, targets), lead: <StDot st={statusOf(t)} />, className: ordered.parent.has(t) ? "tosub" : undefined,
           // 1.21.11: while sharing, sessions on other boards are listed but can't be picked (prototype .it[disabled])
           disabled: !pickable(t, sharedBoardId),
           // 1.21.0 prototype toPop: the Agents page order; "On PAY-142 · started 10:24", then "Status · last seen … · hint"
           sub: <>{sessionTitle(t) && <span>{toLabel(t, targets)}</span>}<span>{toSub(t, now ? Date.parse(now) : Date.now(), (iso) => ago(iso, now))}</span><span><ChatStatus s={t} now={now} /></span></>,
-        }))} />
+        }))]} />
       <StDot st={dot} /><span className="ell">{note}</span>
     </div>
   );
+}
+
+// 1.23.1 prototype chat.js .bcfrom: the session a reply to a broadcast came from (status dot, title); one no longer
+// listed reads as ended
+function BcFrom({ from, sessions, now }: { from: { id: string; title: string | null }; sessions: (StatusIn & { id?: string })[]; now: number }) {
+  const s = sessions.find((x) => x.id === from.id);
+  return <div className="bcfrom"><StDot st={s ? statusOf(restatus(s, now)) : "ended"} /><span className="ell">{from.title ?? ""}</span></div>;
 }
 
 // one session's status in the chat (shared chatStatus): "Listening · ⚡ Woken when something arrives" for a session the

@@ -853,11 +853,22 @@ export const dmMessages = pgTable("dm_messages", {
   unpickedAlertAt: timestamp("unpicked_alert_at", { withTimezone: true }),
   handedToId: uuid("handed_to_id"),
   seenAt: timestamp("seen_at", { withTimezone: true }),
+  // 1.23.1 (SPEC §6.3a "To: all sessions on a board"): sent to every open session on its board; who got it and who
+  // picked it up are its dm_recipients rows (claimed_session_id stays empty)
+  broadcast: boolean("broadcast").notNull().default(false),
   // 1.10.1: the stored order. Lists order by (created_at, seq) and older pages page by that pair, so messages
   // written in the same millisecond keep the order they were written in (ids are random)
   seq: bigserial("seq", { mode: "number" }).notNull(),
   createdAt: created(),
 }, (t) => [index("dm_messages_ws_idx").on(t.workspaceId), index("dm_messages_agent_idx").on(t.agentId, t.createdAt), index("dm_messages_thread_idx").on(t.agentId, t.userId, t.threadSessionId, t.createdAt), index("dm_messages_order_idx").on(t.agentId, t.userId, t.createdAt, t.seq)]);
+// 1.23.1: a broadcast message's recipients, fixed when it was sent (a session that opens later isn't one), each with
+// its own receipt ("Picked up by n of N")
+export const dmRecipients = pgTable("dm_recipients", {
+  messageId: uuid("message_id").notNull().references(() => dmMessages.id, { onDelete: "cascade" }),
+  sessionId: uuid("session_id").notNull().references(() => agentSessions.id, { onDelete: "cascade" }),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+}, (t) => [primaryKey({ columns: [t.messageId, t.sessionId] }), index("dm_recipients_session_idx").on(t.sessionId), index("dm_recipients_ws_idx").on(t.workspaceId)]);
 export type Role = (typeof roleEnum.enumValues)[number];
 
 // Import from Trello (SPEC "Import from Trello"). A draft holds the parsed boards (payload) while the person picks boards

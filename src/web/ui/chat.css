@@ -295,3 +295,10 @@ a.kbchip:hover{background:var(--hov)}
 .schmain{margin-left:auto;flex:none;font-size:var(--fs-xs)}
 .schtitle{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink);margin-top:2px}
 .chwhich{max-width:320px}
+/* 1.23.1 prototype chat.css (design update 2026-12-21, SPEC §11n item 5): "All sessions on <board>" in To, a broadcast's line, a reply's quote and session */
+.toall .toallic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--sunk);color:var(--sub);flex:none}
+.bcline{display:inline-flex;align-items:center;gap:var(--s-3xs);align-self:flex-end;font-size:var(--fs-2xs);color:var(--sub);margin-bottom:2px}
+.bcline svg{color:var(--mut)}
+.bcquote{display:flex;align-items:center;gap:var(--s-3xs);max-width:100%;font-size:var(--fs-2xs);color:var(--sub);padding:2px var(--s-xs);border-left:2px solid var(--line-strong);margin-bottom:2px}
+.bcqi{color:var(--mut)}
+.bcfrom{display:flex;align-items:center;gap:var(--s-3xs);font-size:var(--fs-2xs);color:var(--sub);margin-bottom:2px;min-width:0}

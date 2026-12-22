@@ -8,7 +8,7 @@ import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { AppEnv, C } from "../http.ts";
 import { audit, body, fail, limit, pictureUrl } from "../http.ts";
 import type { ChatRef, Role } from "../db/schema.ts";
-import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, users, workspaceMembers, workspaces } from "../db/schema.ts";
+import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, dmRecipients, users, workspaceMembers, workspaces } from "../db/schema.ts";
 import { canSee, can } from "../access.ts";
 import { membership } from "./workspaces.ts";
 import { visibleBoards } from "./boards.ts";
@@ -19,7 +19,7 @@ import { boardAccess } from "../decisions.ts";
 import { boardsFor } from "../agents/core.ts";
 import type { Agent } from "../agents/core.ts";
 import type { Resolved } from "../chat.ts";
-import { agentKeys, beforeMessage, busyFor, isLive, isOpen, lastChatted, messageBoard, resolveRef, routeChat, wakeAgent } from "../chat.ts";
+import { agentKeys, beforeMessage, boardSessions, busyFor, isLive, isOpen, lastChatted, messageBoard, recipientCounts, resolveRef, routeChat, wakeAgent } from "../chat.ts";
 import { hasHello, sessionNow } from "../sessions.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { toSessionAllowed } from "../../shared/chat-route.ts";
@@ -37,6 +37,8 @@ const refIn = z.object({ type: z.enum(["card", "board", "decision"]), id: z.stri
 const msgIn = z.object({
   body: z.string().max(10000), refs: z.array(refIn).max(10).default([]), context: refIn.nullable().optional(),
   boardId: z.string().uuid().nullable().optional(), sessionId: z.string().uuid().nullable().optional(), attachmentIds: z.array(z.string().uuid()).max(10).default([]),
+  // 1.23.1 (SPEC §6.3a "To: all sessions on a board"): every open session of the agent on this board
+  allOnBoard: z.string().uuid().nullable().optional(),
 });
 
 async function agentFor(c: C, wsId: string, agentId: string) {
@@ -99,9 +101,16 @@ async function messagesFor(c: C, m: Viewer, ms: (typeof dmMessages.$inferSelect)
   // "Picked up by <agent> · <repo · branch>" from the session that took the message
   const sids = [...new Set(ms.map((x) => x.claimedSessionId).filter((x): x is string => !!x))];
   const sess = sids.length ? await db.select({ id: agentSessions.id, repo: agentSessions.repo, branch: agentSessions.branch, boardId: agentSessions.boardId, name: agents.name }).from(agentSessions).innerJoin(agents, eq(agents.id, agentSessions.agentId)).where(and(inArray(agentSessions.id, sids), eq(agentSessions.workspaceId, m.workspaceId))) : [];
+  // 1.23.1: a broadcast's "Sent to N sessions" / "Picked up by n of N"; a reply to one quotes it and names its session
+  const bc = await recipientCounts(db, m.workspaceId, ms);
+  const qids = [...new Set(ms.filter((x) => x.sender === "agent" && x.replyToId).map((x) => x.replyToId!))];
+  const quoted = qids.length ? await db.select({ id: dmMessages.id, body: dmMessages.body }).from(dmMessages).where(and(inArray(dmMessages.id, qids), eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.userId, m.user.id), eq(dmMessages.broadcast, true))) : [];
+  const fids = [...new Set(ms.filter((x) => quoted.some((q) => q.id === x.replyToId) && x.fromSessionId).map((x) => x.fromSessionId!))];
+  const froms = fids.length ? await db.select({ id: agentSessions.id, task: agentSessions.task, repo: agentSessions.repo, branch: agentSessions.branch }).from(agentSessions).where(and(inArray(agentSessions.id, fids), eq(agentSessions.workspaceId, m.workspaceId))) : [];
   const out = [];
   for (const x of ms) {
     const picked = !!x.fetchedAt && !!x.claimedSessionId && x.sender === "user"; // 1.6.3: derived from the one receipt column
+    const q = x.sender === "agent" ? quoted.find((y) => y.id === x.replyToId) : undefined, fs = q && x.fromSessionId ? froms.find((y) => y.id === x.fromSessionId) : undefined;
     const ps = picked ? sess.find((s) => s.id === x.claimedSessionId) : undefined;
     const b = x.boardId ? await personRef(c, m, { type: "board", id: x.boardId }, cache, seen) : null;
     // "✓ Picked up by <agent> · <board>", the session's board only when this person can see it
@@ -116,6 +125,9 @@ async function messagesFor(c: C, m: Viewer, ms: (typeof dmMessages.$inferSelect)
       links: x.links,
       attachments: await Promise.all(files.filter((f) => f.dmMessageId === x.id).map((f) => attachmentOut(c, f))),
       ...(x.decisionId && props.has(x.decisionId) ? { proposal: props.get(x.decisionId) } : {}),
+      ...(x.broadcast ? { toAll: { n: bc.get(x.id)?.n ?? 0, picked: bc.get(x.id)?.picked ?? 0 } } : {}),
+      ...(q ? { quote: { all: true, text: q.body } } : {}),
+      ...(fs ? { fromSession: { id: fs.id, title: sessionTitle({ task: fs.task }) ?? ([fs.repo, fs.branch].filter(Boolean).join(" · ") || null) } } : {}),
     });
   }
   return out;
@@ -127,7 +139,7 @@ async function messagesFor(c: C, m: Viewer, ms: (typeof dmMessages.$inferSelect)
 const agentState = (a: { status: string; paused: boolean; online: boolean; presence?: string; capped?: unknown }, checks: boolean) => (a.paused ? "paused" : a.status !== "connected" ? "not_connected" : a.capped ? "capped" : checks ? "online" : a.online ? "connected" : a.presence === "idle" ? "idle" : "offline");
 
 // a person's message: the main chat (thread null; "To" one session with its fallback) or one session's own chat
-async function sendChat(c: C, m: Viewer, a: Agent, v: Omit<z.infer<typeof msgIn>, "sessionId" | "boardId"> & { sessionId?: string | null; boardId?: string | null }, thread: Session | null) {
+async function sendChat(c: C, m: Viewer, a: Agent, v: Omit<z.infer<typeof msgIn>, "sessionId" | "boardId" | "allOnBoard"> & { sessionId?: string | null; boardId?: string | null; allOnBoard?: string | null }, thread: Session | null) {
   await limit(c, `chat:${m.user.id}`, 120, 60e3);
   const text = v.body.trim();
   if (!text && !v.attachmentIds.length && !v.refs.length) fail(400, "invalid", "Write a message first.", "body");
@@ -144,6 +156,21 @@ async function sendChat(c: C, m: Viewer, a: Agent, v: Omit<z.infer<typeof msgIn>
   const context = ctxP && !("hidden" in ctxP) ? v.context! : null;
   let boardId = v.boardId ?? null, sessionId: string | null = null;
   if (boardId) { const p = await personRef(c, m, { type: "board", id: boardId }, cache, seen); if (!p || "hidden" in p) return notFound("board"); }
+  let recipients: Session[] = [];
+  if (v.allOnBoard && !thread) {
+    // 1.23.1 (SPEC §6.3a "To: all sessions on a board"): every open session of the agent on the board being shared,
+    // fixed now (one that opens later doesn't get it); offered with two or more, so fewer is refused
+    if (v.sessionId) fail(400, "invalid", "Send it to all sessions or to one session, not both.", "allOnBoard");
+    const p = await personRef(c, m, { type: "board", id: v.allOnBoard }, cache, seen);
+    if (!p || "hidden" in p) return notFound("board");
+    if (!(await agentBoards(c, a)).has(v.allOnBoard)) fail(400, "invalid", `${a.name} can't see that board.`, "allOnBoard");
+    const shared = context ? cache.get(`${context.type}:${context.id}`)?.board.id ?? null : null;
+    if (shared && shared !== v.allOnBoard) fail(400, "session_not_on_board", "Those sessions work on another board than the one you're sharing. Pick that board's sessions, or stop sharing.", "allOnBoard");
+    recipients = await boardSessions(db, { ws: a.workspaceId, agentId: a.id, boardId: v.allOnBoard, now });
+    const bname = "label" in p ? p.label : "that board";
+    if (recipients.length < 2) fail(400, "too_few_sessions", `${a.name} has ${recipients.length ? "only one open session" : "no open session"} on ${bname}, so there is no “all sessions” to send to. Send it to ${recipients.length ? "that session" : "the board; the next session there gets it"}.`, "allOnBoard");
+    boardId = v.allOnBoard;
+  }
   if (thread) {
     sessionId = thread.id; boardId = thread.boardId;
     if (boardId) { const p = await personRef(c, m, { type: "board", id: boardId }, cache, seen); if (!p || "hidden" in p) boardId = null; }
@@ -160,14 +187,15 @@ async function sendChat(c: C, m: Viewer, a: Agent, v: Omit<z.infer<typeof msgIn>
   boardId = messageBoard(boardId, [context ? cache.get(`${context.type}:${context.id}`) ?? null : null, ...refs]);
   // 1.21.3 (SPEC §6.3a "Which session gets it"): not sent "To" an open session, it goes to one by the routing rule
   // (an open session on its board, that card's first; none: it waits for the next one there)
-  if (!thread && !sessionId) {
+  if (!thread && !sessionId && !recipients.length) {
     const cardId = context?.type === "card" ? context.id : refs.find((r) => r.card && r.board.id === boardId)?.card?.id ?? null;
     sessionId = await routeChat(db, { ws: a.workspaceId, agentId: a.id, userId: m.user.id, boardId, cardId, now });
   }
   const files = v.attachmentIds.length ? await db.select().from(attachments).where(and(inArray(attachments.id, v.attachmentIds), eq(attachments.workspaceId, m.workspaceId), eq(attachments.purpose, "chat"), eq(attachments.uploaderType, "user"), eq(attachments.uploaderId, m.user.id), isNull(attachments.dmMessageId), eq(attachments.status, "ready"))) : [];
   if (files.length !== v.attachmentIds.length) fail(400, "invalid", "A file isn't uploaded yet. Wait for it, then send.", "attachmentIds");
   const msg = await db.transaction(async (tx) => {
-    const [x] = await tx.insert(dmMessages).values({ workspaceId: m.workspaceId, agentId: a.id, userId: m.user.id, sender: "user", body: text, refs: refs.map((r) => r.ref), context, boardId, targetSessionId: sessionId, threadSessionId: thread?.id ?? null, createdAt: now }).returning();
+    const [x] = await tx.insert(dmMessages).values({ workspaceId: m.workspaceId, agentId: a.id, userId: m.user.id, sender: "user", body: text, refs: refs.map((r) => r.ref), context, boardId, targetSessionId: sessionId, threadSessionId: thread?.id ?? null, broadcast: recipients.length > 0, createdAt: now }).returning();
+    if (recipients.length) await tx.insert(dmRecipients).values(recipients.map((r) => ({ messageId: x!.id, sessionId: r.id, workspaceId: m.workspaceId })));
     if (files.length) await tx.update(attachments).set({ dmMessageId: x!.id }).where(and(inArray(attachments.id, files.map((f) => f.id)), eq(attachments.workspaceId, m.workspaceId)));
     await sendWake(tx, agentKeys(a.id));
     // the chat tabs, workspace webhooks, and the agent: a session's own chat, or "To" one session, goes to that session's
@@ -292,7 +320,7 @@ export const chatRoutes = new Hono<AppEnv>()
     const { m, a } = await agentFor(c, c.req.param("id"), c.req.param("agentId"));
     const s = await sessionOf(c, m, a, c.req.param("sid"));
     if (sessionNow(s, c.get("deps").now()).status === "ended") return fail(409, "session_ended", "This session has ended and won't read new messages here. Continue in the main chat or hand it to another session.");
-    return sendChat(c, m, a, await body(c, msgIn.omit({ sessionId: true, boardId: true })), s);
+    return sendChat(c, m, a, await body(c, msgIn.omit({ sessionId: true, boardId: true, allOnBoard: true })), s);
   })
   // the hand-off dialog's session rows: this agent's other open sessions (they see what it sees: a session has no
   // permissions of its own)
