@@ -436,7 +436,7 @@ export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?:
   out.prompts = promptsFor(a).map((p) => ({ name: p.name, description: p.description }));
   out.how_to = HOW_TO;
   out.note = note || (b ? `${made ? `Your board ${b.prefix} was created; add your cards there. ` : ""}You are working on ${b.name}. People see that, and create_card defaults to it.`
-    : `No board is linked to ${repo}. Pass board_id to work on one (${visible.map((v) => `${v.prefix} (${v.name})`).join(", ") || "none visible"}), or propose a new one with propose_board; don't ask the person to create it.`);
+    : `No board is linked to ${repo}. Pass board_id to work on one (${visible.map((v) => `${v.prefix} (${v.name})`).join(", ") || "none visible"}), or propose a new one with propose_board; don't ask the person to create it. Started outside a repository, such as a folder holding several? Propose nothing: you join the board of each card you call set_working on.`);
   return out;
 }
 

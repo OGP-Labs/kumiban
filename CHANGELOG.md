@@ -12,7 +12,7 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 - `Spec` SPEC §6 "A session's board", way 3 (approved by the owner): a session whose board didn't come from its repository (no board, `picked` or `working`) follows the card it calls `set_working` on from board to board. Why: people often start their agent in a folder that holds several repositories; that session joined the first card's board and stayed there, so the boards it moved on to didn't see it or route their chat to it. A session on its repository's board (`repo`) still never moves.
 - `Code` `set_working` moves such a session to the card's board (`src/server/agents/core.ts` `workingBoard`). Nothing else moves with it: its cards, decisions and session chat stay put.
-- `Agents/MCP` Server instructions: one line telling a session started outside a repository that it joins the board of each card it works on, so it proposes no board (`src/server/agents/playbook.ts`).
+- `Agents/MCP` `hello`'s note for a repository linked to no board now also tells a session started outside a repository that it joins the board of each card it works on, so it proposes no board (`src/server/agents/core.ts`). It goes there, not in the server instructions, which stay within their 650-word limit.
 - `Code` Tests: a no-repository session follows cards across two boards and gets the new board's chat, a `hello` `board_id` session follows too, a repository's session stays (`test/release-1-23-2-follow-card.test.ts`); the 1.21.5 test now checks the repository case (`test/release-1-21-5-session-board.test.ts`).
 
 ## 1.23.1 — 2026-12-22

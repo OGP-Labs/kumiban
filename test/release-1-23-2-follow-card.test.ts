@@ -49,6 +49,7 @@ test("1.23.2: a session with no repository follows the card it works on across b
   const w = await world();
   const s = await session(w.h, w.token, "someone/company-folder");
   assert.equal(s.hi.board, null);
+  assert.match(JSON.stringify(s.hi), /Started outside a repository, such as a folder holding several\? Propose nothing: you join the board of each card you call set_working on\./);
   await s.call("set_working", { card_id: w.payCard.ref });
   assert.deepEqual([(await s.row()).boardId, (await s.row()).boardFrom], [w.pay, "working"]);
   await s.call("set_working", { card_id: w.opsCard.ref });
