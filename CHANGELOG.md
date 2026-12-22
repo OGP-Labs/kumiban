@@ -8,6 +8,9 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+- `Spec` SPEC §6.2: the MCP server is a hand-written JSON-RPC handler, not `@modelcontextprotocol/sdk`, matching the 2026-12-08 decision and the code (the line still said to use the SDK). SPEC §12: notes what was actually built next to the original suggested stack.
+- `Docs` README: "Why no agent framework or MCP SDK (for now)" under Connecting agents.
+
 ## 1.23.1 — 2026-12-22
 
 - `Spec` SPEC §6.3a: "To: all sessions on a board" (approved): a person may send a main-chat message to every open session of the agent on the board they're sharing, offered with two or more (subagents don't count); each receives it, each reply names its session; for coordination ("stop", "status"), not for work. §11n item 5 is built. (`SPEC.md`)
