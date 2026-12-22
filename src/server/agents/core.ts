@@ -146,11 +146,14 @@ export async function endSession(d: Deps, a: Agent, key: string) {
   await emit(d.db, { type: "agents", ws: a.workspaceId, agent: a.id });
 }
 // 1.21.5 (SPEC §6 "Sessions, repositories and boards"): a session's board comes only from its repository's linked board,
-// hello board_id, or set_working on a card (this, and only while it has none). Creating, editing, commenting on or
-// copying a card gives no board.
+// hello board_id, or set_working on a card (this). Creating, editing, commenting on or copying a card gives no board.
+// 1.23.2: a session whose board didn't come from its repository (none, "picked" or "working") follows the card it works
+// on from board to board, so a session started outside a repository shows on the board it's working on now. A session
+// on its repository's board ("repo", or an older row with no source) stays put.
 async function workingBoard(ag: Ag, b: Board) {
   const s = ag.session;
-  if (!s || s.boardId) return;
+  if (!s || s.boardId === b.id) return;
+  if (s.boardId && s.boardFrom !== "picked" && s.boardFrom !== "working") return;
   await ag.d.db.update(agentSessions).set({ boardId: b.id, boardFrom: "working" }).where(and(eq(agentSessions.id, s.id), eq(agentSessions.workspaceId, s.workspaceId)));
   s.boardId = b.id; s.boardFrom = "working";
 }
@@ -433,7 +436,7 @@ export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?:
   out.prompts = promptsFor(a).map((p) => ({ name: p.name, description: p.description }));
   out.how_to = HOW_TO;
   out.note = note || (b ? `${made ? `Your board ${b.prefix} was created; add your cards there. ` : ""}You are working on ${b.name}. People see that, and create_card defaults to it.`
-    : `No board is linked to ${repo}. Pass board_id to work on one (${visible.map((v) => `${v.prefix} (${v.name})`).join(", ") || "none visible"}), or propose a new one with propose_board; don't ask the person to create it.`);
+    : `No board is linked to ${repo}. Pass board_id to work on one (${visible.map((v) => `${v.prefix} (${v.name})`).join(", ") || "none visible"}), or propose a new one with propose_board; don't ask the person to create it. Started outside a repository, such as a folder holding several? Propose nothing: you join the board of each card you call set_working on.`);
   return out;
 }
 

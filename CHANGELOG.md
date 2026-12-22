@@ -8,6 +8,12 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.2 — 2026-12-22
+
+- `Spec` SPEC §6 "A session's board", way 3 (approved by the owner): a session whose board didn't come from its repository (no board, `picked` or `working`) follows the card it calls `set_working` on from board to board. Why: people often start their agent in a folder that holds several repositories; that session joined the first card's board and stayed there, so the boards it moved on to didn't see it or route their chat to it. A session on its repository's board (`repo`) still never moves.
+- `Code` `set_working` moves such a session to the card's board (`src/server/agents/core.ts` `workingBoard`). Nothing else moves with it: its cards, decisions and session chat stay put.
+- `Agents/MCP` `hello`'s note for a repository linked to no board now also tells a session started outside a repository that it joins the board of each card it works on, so it proposes no board (`src/server/agents/core.ts`). It goes there, not in the server instructions, which stay within their 650-word limit.
+- `Code` Tests: a no-repository session follows cards across two boards and gets the new board's chat, a `hello` `board_id` session follows too, a repository's session stays (`test/release-1-23-2-follow-card.test.ts`); the 1.21.5 test now checks the repository case (`test/release-1-21-5-session-board.test.ts`).
 - `Spec` SPEC §6.2: the MCP server is a hand-written JSON-RPC handler, not `@modelcontextprotocol/sdk`, matching the 2026-12-08 decision and the code (the line still said to use the SDK). SPEC §12: notes what was actually built next to the original suggested stack.
 - `Docs` README: "Why no agent framework or MCP SDK (for now)" under Connecting agents.
 
