@@ -75,10 +75,11 @@ test("1.21.5: a session's board comes from its linked repository, hello board_id
   const free = await session(w.h, w.token, "someone/notes");
   await free.call("set_working", { card_id: w.card.ref });
   assert.deepEqual([(await free.row()).boardId, (await free.row()).boardFrom], [w.pay, "working"]);
-  // set_working never moves a session off the board it already has
-  const ocard = (await w.owner.post(`/api/lists/${(await w.owner.get(`/api/boards/${w.ops}`)).json.lists[0].id}/cards`, { title: "Rotate keys" })).json.card as { ref: string };
-  await picked.call("set_working", { card_id: ocard.ref });
-  assert.deepEqual([(await picked.row()).boardId, (await picked.row()).boardFrom], [w.pay, "picked"]);
+  // set_working never moves a session off its repository's board (1.23.2: a picked or working board follows the card,
+  // test/release-1-23-2-follow-card.test.ts)
+  const pcard = (await w.owner.post(`/api/lists/${(await w.owner.get(`/api/boards/${w.pay}`)).json.lists[0].id}/cards`, { title: "Payout report" })).json.card as { ref: string };
+  await linked.call("set_working", { card_id: pcard.ref });
+  assert.deepEqual([(await linked.row()).boardId, (await linked.row()).boardFrom], [w.ops, "repo"]);
   await w.h.close();
 });
 
