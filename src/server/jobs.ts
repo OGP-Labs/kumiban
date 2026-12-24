@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Scheduled jobs on timers (the inline and worker drivers, src/server/job-events.ts). Every minute each process tries to claim each due job by moving its
-// job_runs.last_run_at forward in one UPDATE; only the process whose UPDATE matched runs it, so a job runs once per
+// job_runs.last_run_at forward in one UPDATE (1.23.3: only once the job can be due, see runDue); only the process whose UPDATE matched runs it, so a job runs once per
 // interval however many processes there are.
 import type { SealKey } from "./secrets-key.ts";
 import { and, eq, lt, sql } from "drizzle-orm";
@@ -52,17 +52,39 @@ export function defaultJobs(db: DB, storage?: Storage, hooks?: { sender: Webhook
   ];
 }
 
-// true when this process claimed the job for this run
+// true when this process claimed the job for this run. 1.23.3: the job's row is made once per process and database,
+// not before every claim
+const made = new WeakMap<DB, Set<string>>();
 export async function claim(db: DB, name: string, everyMs: number, now: Date): Promise<boolean> {
-  await db.insert(jobRuns).values({ name, lastRunAt: new Date(0) }).onConflictDoNothing();
+  const has = made.get(db) ?? new Set<string>();
+  if (!has.has(name)) {
+    await db.insert(jobRuns).values({ name, lastRunAt: new Date(0) }).onConflictDoNothing();
+    has.add(name); made.set(db, has);
+  }
   const r = await db.update(jobRuns).set({ lastRunAt: now }).where(and(eq(jobRuns.name, name), lt(jobRuns.lastRunAt, sql`${new Date(now.getTime() - everyMs).toISOString()}::timestamptz`))).returning({ name: jobRuns.name });
   return r.length > 0;
 }
 
+// 1.23.3: when this process may next try to claim each job (per database). A job with no interval (everyMs 0: its rows
+// are claimed with SKIP LOCKED, so every tick may sweep) runs on every tick with no claim. After a claim this process
+// won, the job isn't due here until its interval has passed; after one it lost (another process ran it), it tries
+// again after the interval, at most 15 minutes, so a job whose last runner went away is picked up by the next.
+const nextTry = new WeakMap<DB, Map<string, number>>();
+const RETRY_MAX_MS = 15 * 60e3;
 export async function runDue(db: DB, jobs: Job[], now: Date) {
   const ran: string[] = [];
+  const next = nextTry.get(db) ?? new Map<string, number>();
+  nextTry.set(db, next);
+  const t = now.getTime();
   for (const j of jobs) {
-    if (!(await claim(db, j.name, j.everyMs, now))) continue;
+    if (j.everyMs > 0) {
+      const at = next.get(j.name);
+      // a clock that went back (tests set it) tries again
+      if (at !== undefined && t < at && at - t <= j.everyMs) continue;
+      const won = await claim(db, j.name, j.everyMs, now);
+      next.set(j.name, t + (won ? j.everyMs : Math.min(j.everyMs, RETRY_MAX_MS)));
+      if (!won) continue;
+    }
     ran.push(j.name);
     try {
       const out = await j.run(now);

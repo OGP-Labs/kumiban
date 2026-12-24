@@ -391,7 +391,8 @@ export async function sessionInbox(ag: Ag, o: { take: boolean }) {
   const taken = await chatInbox(ag, ag.d.now().getTime(), o);
   if (o.take) await pickUpChat(who(ag), taken);
   const vis = await sessionBoards(ag);
-  const answered = vis.length ? (await db.select().from(decisions).where(and(eq(decisions.workspaceId, a.workspaceId), eq(decisions.fromType, "agent"), eq(decisions.fromId, a.id), eq(decisions.status, "resolved"), eq(decisions.answeredByType, "user"),
+  // 1.23.3: only what the inbox shows (id, D- number, status, the answer's label) and mayTake needs; every tool result reads it
+  const answered = vis.length ? (await db.select({ id: decisions.id, number: decisions.number, status: decisions.status, ownerSessionId: decisions.ownerSessionId, boardId: decisions.boardId, options: decisions.options, answerOption: decisions.answerOption, answerNote: decisions.answerNote }).from(decisions).where(and(eq(decisions.workspaceId, a.workspaceId), eq(decisions.fromType, "agent"), eq(decisions.fromId, a.id), eq(decisions.status, "resolved"), eq(decisions.answeredByType, "user"),
     isNull(decisions.pickedUpAt), isNull(decisions.archivedAt), inArray(decisions.boardId, vis.map((b) => b.id)), ownedBySession(ag))).limit(20)).filter((d) => mayTake(ag, d)) : [];
   const since = sess ? Math.max(sess.listenedAt?.getTime() ?? 0, sess.startedAt.getTime()) : null;
   const mentions = since === null ? [] : (await inboxNews(ag, since, vis, await boardsFor(ag))).mentions.slice(-5);

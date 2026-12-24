@@ -171,7 +171,7 @@ Kumiban sends verification, reset, invite and notification emails through `SMTP_
 ## Health checks, logs and monitoring
 
 - `GET /health` answers `{"ok":true}` when the server is up; the image's `HEALTHCHECK` and Railway use it.
-- Logs go to standard output (`docker compose logs app`) as one JSON object per line: every request has a `requestId` (also sent back as `X-Request-Id`; a sane `X-Request-Id` from your proxy is kept), method, path (tokens masked), status, time in ms and the user or agent id. `LOG_REQUESTS=false` turns the request lines off.
+- Logs go to standard output (`docker compose logs app`) as one JSON object per line: every request has a `requestId` (also sent back as `X-Request-Id`; a sane `X-Request-Id` from your proxy is kept), method, path (tokens masked), status, time in ms, the user or agent id, and the number of database queries it ran and rows they returned (`queries`, `rows`; an MCP request also names its tools in `tool`). `LOG_REQUESTS=false` turns the request lines off.
 - Errors: set `SENTRY_DSN` to send unhandled errors to Sentry or any Sentry-compatible service (GlitchTip, for example). It is empty by default, and Kumiban sends no telemetry anywhere.
 - Per-agent request metrics (calls, failures, rate-limited calls and average time for the last 7 days) show on each agent's page to its owner and admins.
 - Owners and admins see the workspace's audit log in Settings › Workspace: invites, role changes, sharing, repository links, agent tokens and exports.

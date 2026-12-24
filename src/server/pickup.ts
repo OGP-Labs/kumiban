@@ -192,10 +192,13 @@ export async function handedAway(db: DB, agent: { id: string; workspaceId: strin
 // first session to get there takes each one. hello (1.3.3) asks for the same repository too; read_messages (1.10.0)
 // takes them for any session of the agent on that board. Live sessions keep theirs.
 const unpicked = () => or(eq(decisions.status, "open"), and(eq(decisions.status, "resolved"), eq(decisions.answeredByType, "user"), isNull(decisions.pickedUpAt)));
-export async function adoptEndedOwn(w: Who, b: Board, rows: Decision[] | null, o: { sameRepo: boolean }): Promise<Decision[]> {
+// 1.23.3: read_messages runs this on every call, so it reads only the columns it decides with (not a decision's context
+// and options); the rows it moves come back whole from the UPDATE
+type AdoptRow = Pick<Decision, "id" | "workspaceId" | "fromId" | "ownerSessionId">;
+export async function adoptEndedOwn(w: Who, b: Board, rows: AdoptRow[] | null, o: { sameRepo: boolean }): Promise<Decision[]> {
   const s = w.session;
   if (!s || !b.adoptSameOwner) return [];
-  const all = rows ?? await w.db.select().from(decisions).where(and(eq(decisions.workspaceId, b.workspaceId), eq(decisions.boardId, b.id), eq(decisions.kind, "card"), eq(decisions.fromType, "agent"), eq(decisions.fromId, w.agent.id),
+  const all = rows ?? await w.db.select({ id: decisions.id, workspaceId: decisions.workspaceId, fromId: decisions.fromId, ownerSessionId: decisions.ownerSessionId }).from(decisions).where(and(eq(decisions.workspaceId, b.workspaceId), eq(decisions.boardId, b.id), eq(decisions.kind, "card"), eq(decisions.fromType, "agent"), eq(decisions.fromId, w.agent.id),
     isNull(decisions.archivedAt), ne(decisions.ownerSessionId, s.id), unpicked())).limit(200);
   const theirs = all.filter((d) => d.fromId === w.agent.id && d.ownerSessionId && d.ownerSessionId !== s.id);
   if (!theirs.length) return [];

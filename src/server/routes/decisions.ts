@@ -159,6 +159,15 @@ export function groupComments<R extends { id: string; type: string; cardId: stri
   return out;
 }
 
+// the bell's Unread count (1.2.0: grouped comments count once, like groupComments), over the newest 1,000 unread rows
+export async function unreadCount(db: DB, workspaceId: string, userId: string): Promise<{ n: number }> {
+  const newest = db.select({ type: notifications.type, cardId: notifications.cardId, decisionId: notifications.decisionId }).from(notifications)
+    .where(and(eq(notifications.workspaceId, workspaceId), eq(notifications.userId, userId), isNull(notifications.readAt))).orderBy(desc(notifications.createdAt)).limit(1000).as("u");
+  const grouped = sql`${newest.type} = 'comment' and (${newest.decisionId} is not null or ${newest.cardId} is not null)`;
+  const [r] = await db.select({ n: sql<number>`(count(*) filter (where not (${grouped})) + count(distinct case when ${newest.decisionId} is not null then 'd:' || ${newest.decisionId}::text else 'c:' || ${newest.cardId}::text end) filter (where ${grouped}))::int` }).from(newest);
+  return { n: Number(r?.n ?? 0) };
+}
+
 // a question's bell row once it no longer waits (1.2.0): "is waiting on you" only while it is open
 export function askText(text: string, status: string | undefined) {
   if (!status || status === "open") return text;
@@ -450,9 +459,9 @@ export const decisionRoutes = new Hono<AppEnv>()
     const unreadOnly = c.req.query("unread") === "1";
     const rows = await db.select().from(notifications).where(and(eq(notifications.workspaceId, m.workspaceId), eq(notifications.userId, m.user.id), unreadOnly ? isNull(notifications.readAt) : undefined)).orderBy(desc(notifications.createdAt)).limit(30);
     // the Unread count is the number of unread rows the bell shows: grouped comments count once (1.2.0)
-    const unreadRows = await db.select({ id: notifications.id, type: notifications.type, cardId: notifications.cardId, decisionId: notifications.decisionId, readAt: notifications.readAt }).from(notifications)
-      .where(and(eq(notifications.workspaceId, m.workspaceId), eq(notifications.userId, m.user.id), isNull(notifications.readAt))).orderBy(desc(notifications.createdAt)).limit(1000);
-    const u = { n: groupComments(unreadRows).length };
+    // 1.23.3: counted in the database (one row back, not up to 1,000), the same as groupComments over the newest 1,000
+    // unread rows: a comment on a decision or a card counts once per decision or card, every other row once
+    const u = await unreadCount(db, m.workspaceId, m.user.id);
     const nm = await names(db, m.workspaceId, rows.map((r) => ({ type: r.actorType, id: r.actorId })));
     // a board proposal's bell row opens the chat with that agent, not Decisions
     const decIds = rows.map((r) => r.decisionId).filter((x): x is string => !!x);
