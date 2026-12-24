@@ -8,6 +8,22 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.3 — 2026-12-24
+
+Fewer and smaller database queries per request. Nothing people or agents see changes.
+
+- `Code` Database pool (`src/server/db/index.ts`): an idle connection stays open for a minute instead of 10 s, with TCP keepalive, and is replaced after 30 minutes. Why: agent streams ping every 25 s and the job runners tick every 10 s, so almost every burst opened a new connection (a TLS handshake and a login, and a session reset when it closed).
+- `Code` The bell's Unread count is counted in the database (`unreadCount` in `src/server/routes/decisions.ts`) instead of fetching up to 1,000 unread rows; it counts the same way (comments on one card or decision count once, over the newest 1,000).
+- `Code` Notification delivery (`src/server/notify/deliver.ts`): for a person outside their active hours, a sweep whose pending rows are all ones it already held checks their ids only, instead of reading every held row with its text every 30 s. What is held is still decided when the hours start.
+- `Code` Decisions read only the columns used: hello and `read_messages` adoption of this agent's decisions whose session ended (`adoptEndedOwn` in `src/server/pickup.ts`) and every tool result's inbox (answered decisions, `sessionInbox` in `src/server/agents/decisions.ts`) no longer read a decision's context.
+- `Code` `boardsFor` (`src/server/agents/core.ts`): one MCP or REST request reads the agent's boards once (a per-request cache on the agent context; `update_board` reads them again), and board members as two columns. Long-lived streams never cache.
+- `Code` Agent sign-in on every MCP request and stream ping is one query (token, agent and the owner's membership) instead of three (`agentForToken`).
+- `Code` Stream pings write a session's `last_seen_at` and `stream_seen_at` at most once a minute (every third ping, at most 75 s apart, inside the 90 s that count a stream as open), and an agent's `last_seen_at` at most once a minute (was 30 s). Opening and closing a stream always write (`touchSession`, `streamMark`, `touch`).
+- `Code` Timer jobs (`src/server/jobs.ts`, inline and worker drivers; Inngest is unchanged): a job with no interval (webhooks, removals, Slack channel posts, exports) runs on every tick without a claim; a job's `job_runs` row is made once per process instead of before every claim; and after a claim, a process doesn't try the job again until its interval has passed (after a lost claim, the interval or at most 15 minutes).
+- `Code` Every request's log line (`LOG_REQUESTS`) now has `queries` and `rows`: how many database queries it ran and the rows they returned, and `tool` for an MCP request (the tools it called). Counted in-process (`src/server/db/meter.ts`); nothing leaves the server.
+- `Code` Tests: `test/release-1-23-3-queries.test.ts`.
+- `Docs` `docs/self-hosting.md` "Logs": the request line's query and row counts.
+
 ## 1.23.2 — 2026-12-22
 
 - `Spec` SPEC §6 "A session's board", way 3 (approved by the owner): a session whose board didn't come from its repository (no board, `picked` or `working`) follows the card it calls `set_working` on from board to board. Why: people often start their agent in a folder that holds several repositories; that session joined the first card's board and stayed there, so the boards it moved on to didn't see it or route their chat to it. A session on its repository's board (`repo`) still never moves.

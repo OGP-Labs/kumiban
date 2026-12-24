@@ -12,7 +12,7 @@ import type { SortBy } from "../routes/boards.ts";
 import { can } from "../access.ts";
 import { UUID_RE } from "../../shared/ids.ts";
 import { LABEL_KEYS, paletteKey } from "../../shared/palette.ts";
-import { AgentError, boardRef, boardsFor, log, notPaused, perm } from "./core.ts";
+import { AgentError, boardRef, boardsFor, forgetBoards, log, notPaused, perm } from "./core.ts";
 import type { Ag } from "./core.ts";
 
 type Board = typeof boards.$inferSelect;
@@ -205,6 +205,7 @@ export async function updateBoard(ag: Ag, x: { board_id?: unknown; description?:
       await tx.update(boards).set({ description, updatedAt: ag.d.now() }).where(and(eq(boards.id, b.id), eq(boards.workspaceId, ag.agent.workspaceId)));
       await log(ag, tx, b, null, "board_updated", { description });
     });
+    forgetBoards(ag);
   }
   return { ok: true, board: { id: b.id, prefix: b.prefix, name: b.name, description } };
 }

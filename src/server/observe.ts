@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Observability: a request id on every request (X-Request-Id, kept when a proxy sends a sane one), one JSON
-// log line per request, per-agent request metrics in Postgres, and opt-in error tracking. Nothing leaves the server
+// log line per request (with its query and row counts), per-agent request metrics in Postgres, and opt-in error tracking. Nothing leaves the server
 // unless SENTRY_DSN is set: no telemetry by default.
 import crypto from "node:crypto";
 import type { Context, MiddlewareHandler } from "hono";
@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import type { DB } from "./db/index.ts";
 import { agentRequestStats } from "./db/schema.ts";
 import { UUID_RE as UUID } from "../shared/ids.ts";
+import { type Meter, metered, newMeter } from "./db/meter.ts";
 
 // paths go to the log without their query, and long opaque segments (invite and sign-in tokens) are masked
 export const logPath = (p: string) => p.split("/").map((s) => s.length >= 24 && !UUID.test(s) ? ":token" : s).join("/").slice(0, 200);
@@ -51,16 +52,19 @@ export function observe(o: Obs): MiddlewareHandler {
     const inId = c.req.header("x-request-id");
     const id = inId && /^[A-Za-z0-9._-]{8,64}$/.test(inId) ? inId : crypto.randomUUID();
     c.set("requestId" as never, id as never);
-    const t0 = performance.now();
-    await next();
+    const t0 = performance.now(), m = newMeter();
+    await metered(m, next);
     c.header("x-request-id", id);
     const ms = Math.round(performance.now() - t0), status = c.res.status;
     const agent = c.get("agent" as never) as { id: string; workspaceId: string } | undefined;
     const user = c.get("user" as never) as { id: string } | null | undefined;
     if (agent) await recordAgentRequest(o.db, agent, o.now(), ms, status).catch((e) => log("error", "agent metrics write failed", { requestId: id, error: safeError(e) }));
-    if (o.logRequests && c.req.path !== "/health") log(status >= 500 ? "error" : "info", "request", { requestId: id, method: c.req.method, path: logPath(c.req.path), status, ms, ...(user ? { userId: user.id } : {}), ...(agent ? { agentId: agent.id } : {}) });
+    if (o.logRequests && c.req.path !== "/health") log(status >= 500 ? "error" : "info", "request", { requestId: id, method: c.req.method, path: logPath(c.req.path), status, ms, ...(user ? { userId: user.id } : {}), ...(agent ? { agentId: agent.id } : {}), ...meterFields(m) });
   };
 }
+
+// the request's database use on its log line: queries run, rows returned, and for an MCP request the tools it called
+export const meterFields = (m: Meter) => ({ queries: m.queries, rows: m.rows, ...(m.tool ? { tool: m.tool } : {}) });
 
 export async function recordAgentRequest(db: DB, a: { id: string; workspaceId: string }, now: Date, ms: number, status: number) {
   const err = status >= 500 ? 1 : 0, rl = status === 429 ? 1 : 0;

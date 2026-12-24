@@ -24,6 +24,7 @@ import { idemLookup, idemStore } from "./idempotency.ts";
 import type { Ag } from "./core.ts";
 import { AgentError, PLAYBOOK, PLAYBOOK_URI, TOOLS, agentForToken, endSession, promptsFor, streamMark, touchSession, instructionsFor, normRepo, openSession, parseInput, sha256, toolByName, toolAnnotations, touch, playbookText } from "./core.ts";
 import { log, safeError } from "../observe.ts";
+import { meterTool } from "../db/meter.ts";
 import { clearCap } from "./limit.ts";
 import { sessionInbox, toolInbox } from "./decisions.ts";
 import { endedSessionSql } from "../agent-inbox.ts";
@@ -243,7 +244,7 @@ export function mcpRoutes(d: Deps) {
       .orderBy(desc(agentSessions.lastSeenAt)).limit(20));
     // v1.3.0 statuses: read_messages stamps listened_at, any other tool call worked_at, in the same upsert
     const session = await openSession(d, a, key, first.method === "initialize" ? String(first.params?.clientInfo?.name ?? "").slice(0, 80) || null : null, stampsOf(all.map((m) => ({ method: m.method, name: m.params?.name }))));
-    const ag: Ag = { ...found, session };
+    const ag: Ag = { ...found, session, cache: {} };
 
     // Idempotency-Key on a POST of tool calls: a retry with the same key and the same calls gets the first answers back
     // (ids follow the retry); the same key with different calls is refused
@@ -295,6 +296,7 @@ export function mcpRoutes(d: Deps) {
           if (!t) return { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: `Unknown tool: ${String(m.params?.name)}` } };
           try {
             // any call but report_limit means it runs again: the spending-limit mark clears
+            meterTool(t.name);
             if (t.name !== "report_limit") await clearCap(d, ag.agent);
             const args = m.params?.name === "resolve_decision" ? { ...(m.params.arguments as object ?? {}), status: "resolved" } : m.params?.arguments;
             const out = await withInbox(ag, t.name, await t.run(ag, parseInput(t.name, args)));

@@ -31,7 +31,7 @@ export function restRoutes(d: Deps) {
     await touch(found);
     // any call but reporting the limit means it runs again
     if (!/\/agents\/me\/limit$/.test(new URL(c.req.url).pathname)) await clearCap(d, found.agent);
-    c.set("ag", { ...found, session: null });
+    c.set("ag", { ...found, session: null, cache: {} });
     // base64 uploads are the biggest bodies: the file limit plus base64 overhead, nothing larger is read
     const maxBody = Math.ceil(d.env.maxUploadMb * 1048576 * 1.37) + 65536;
     if (Number(c.req.header("content-length") ?? 0) > maxBody) return c.json({ error: { code: "file_too_large", message: `The request is over the ${d.env.maxUploadMb} MB file limit. Upload big files by url.` } }, 413);

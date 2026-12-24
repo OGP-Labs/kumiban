@@ -6,6 +6,7 @@ import * as schema from "./schema.ts";
 import { poolSsl } from "./ssl.ts";
 import type { DatabaseEnv } from "../env.ts";
 import { log, safeError } from "../observe.ts";
+import { meterClient } from "./meter.ts";
 
 export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
 export { schema };
@@ -33,14 +34,21 @@ export async function connect(cfg: DatabaseEnv): Promise<{ db: DB; close: () => 
     // pg waits forever for a free connection by default; a request gets an error after 10 s instead (pool exhausted or
     // the database unreachable)
     connectionTimeoutMillis: 10_000,
-    // pg's default, stated: an idle connection is closed after 10 s
-    idleTimeoutMillis: 10_000,
+    // an idle connection stays open for a minute (pg's default is 10 s). Agent streams ping every 25 s and the job
+    // runners tick every 10 s, so with 10 s nearly every burst opened a new connection: a TLS handshake and login
+    // to the database (or its pooler) and a session reset when it closed. TCP keepalive keeps the open ones from being
+    // dropped silently by a NAT or load balancer, and a connection is replaced after 30 minutes so none lives forever.
+    idleTimeoutMillis: 60_000,
+    keepAlive: true,
+    maxLifetimeSeconds: 1800,
     // no request query runs longer than a minute (Postgres cancels it); the default is no limit
     statement_timeout: 60_000,
   });
   // an idle connection that fails (the database restarted, a network drop) is emitted here; with no listener Node would
   // crash the process. The pool has already discarded it and opens a new one on the next query, so log and carry on.
   pool.on("error", (e) => log("error", "idle database connection failed", { error: safeError(e) }));
+  // per-request query and row counts (src/server/db/meter.ts): every pooled connection's queries are counted
+  pool.on("connect", (client) => meterClient(client));
   const db = drizzle(pool, { schema });
   let stopped = false;
   const listen: Listen = async (cb, reconnected) => {

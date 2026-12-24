@@ -253,17 +253,30 @@ export async function deliverPending(d: D, now: Date, page = DELIVER_PAGE) {
   return { emails, dms };
 }
 
+// 1.23.3: per person outside their active hours, the pending rows the last sweep already went through and held. The
+// sweep runs every 30 s; while nothing new arrives and the hours haven't started, it checks the pending ids only, instead
+// of reading every held row (text and all) again. Anything new, the hours starting, or another process: the full pass.
+// What is held is decided when the hours start either way (read in the app, still open, still visible).
+const heldIds = new WeakMap<object, Map<string, Set<string>>>();
 async function deliverFor(d: D, userId: string, now: Date) {
   const [user] = await d.db.select({ id: users.id, email: users.email, verified: users.emailVerifiedAt, initials: users.initials }).from(users).where(eq(users.id, userId));
   if (!user) return { emails: 0, dms: 0 };
   const { prefs, row: pr } = await prefsOf(d.db, userId);
+  const active = isActive(prefs, now);
+  const held = heldIds.get(d.db) ?? new Map<string, Set<string>>();
+  if (!heldIds.has(d.db)) heldIds.set(d.db, held);
+  if (active) held.delete(userId);
+  else {
+    const was = held.get(userId);
+    if (was && (await d.db.select({ id: notifications.id }).from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.emailAt), isNull(notifications.slackAt))))).every((r) => was.has(r.id))) return { emails: 0, dms: 0 };
+  }
   const seen = await lastSeen(d.db, userId);
   const slack = await slackTarget(d, userId);
-  const active = isActive(prefs, now);
   let emails = 0, dms = 0;
   await d.db.transaction(async (tx) => {
     const rows = await tx.select().from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.emailAt), isNull(notifications.slackAt)))).orderBy(asc(notifications.createdAt)).for("update", { skipLocked: true });
     if (!rows.length) return;
+    if (!active) held.set(userId, new Set(rows.map((r) => r.id)));
     const ctx = await context(tx, d.env.appUrl, rows, userId);
     const mark = async (ids: string[], ch: "email" | "slack") => { if (ids.length) await tx.update(notifications).set(ch === "email" ? { emailAt: now } : { slackAt: now }).where(and(inArray(notifications.id, ids), eq(notifications.userId, userId))); };
     const email: { r: Row; x: Ctx; ev: NotifyEvent }[] = [], dm: { r: Row; x: Ctx; ev: NotifyEvent }[] = [];

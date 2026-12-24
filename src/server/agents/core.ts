@@ -65,7 +65,10 @@ export class AgentError extends Error {
 }
 const need: (ok: unknown, status: AgentError["status"], msg: string) => asserts ok = (ok, status, msg) => { if (!ok) throw new AgentError(status, msg); };
 
-export interface Ag { d: Deps; agent: Agent; owner: { userId: string; role: Role; name: string; title: string | null }; session: Session | null }
+// cache: set on the Ag of one MCP or REST request (never on a long-lived stream's), so the request reads the agent's
+// boards once (boardsFor); spreads of the Ag share it
+export interface AgCache { boards?: Promise<Board[]> }
+export interface Ag { d: Deps; agent: Agent; owner: { userId: string; role: Role; name: string; title: string | null }; session: Session | null; cache?: AgCache }
 
 /* ---------- tokens ---------- */
 const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -80,27 +83,24 @@ export function newAgentToken() {
 export async function agentForToken(d: Deps, token: string | undefined): Promise<Omit<Ag, "session"> | null> {
   if (!token || token.length > 200) return null;
   const now = d.now(), h = sha256(token);
-  let agentId: string | null = null;
-  if (token.startsWith("kbn_")) {
-    const [t] = await d.db.select({ a: agentTokens.agentId }).from(agentTokens).where(and(eq(agentTokens.tokenHash, h), isNull(agentTokens.revokedAt)));
-    agentId = t?.a ?? null;
-  } else {
-    const [t] = await d.db.select({ a: oauthTokens.agentId }).from(oauthTokens).where(and(eq(oauthTokens.id, h), eq(oauthTokens.kind, "access"), gt(oauthTokens.expiresAt, now)));
-    agentId = t?.a ?? null;
-  }
-  if (!agentId) return null;
-  const [a] = await d.db.select().from(agents).where(and(eq(agents.id, agentId), isNull(agents.removedAt)));
-  if (!a) return null;
-  const [m] = await d.db.select({ role: workspaceMembers.role, title: workspaceMembers.title, name: users.name }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId))
-    .where(and(eq(workspaceMembers.workspaceId, a.workspaceId), eq(workspaceMembers.userId, a.ownerId)));
-  if (!m) return null; // the owner left the workspace: the agent goes with them
-  return { d, agent: a, owner: { userId: a.ownerId, role: m.role, name: m.name, title: m.title } };
+  // 1.23.3: one query (token, agent, owner's membership) instead of three; every MCP request and stream ping runs it
+  const tok = token.startsWith("kbn_")
+    ? d.db.select({ a: agentTokens.agentId }).from(agentTokens).where(and(eq(agentTokens.tokenHash, h), isNull(agentTokens.revokedAt)))
+    : d.db.select({ a: oauthTokens.agentId }).from(oauthTokens).where(and(eq(oauthTokens.id, h), eq(oauthTokens.kind, "access"), gt(oauthTokens.expiresAt, now)));
+  const [r] = await d.db.select({ a: agents, role: workspaceMembers.role, title: workspaceMembers.title, name: users.name }).from(agents)
+    // the owner left the workspace: the agent goes with them
+    .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, agents.workspaceId), eq(workspaceMembers.userId, agents.ownerId)))
+    .innerJoin(users, eq(users.id, workspaceMembers.userId))
+    .where(and(inArray(agents.id, tok), isNull(agents.removedAt))).limit(1);
+  if (!r) return null;
+  return { d, agent: r.a, owner: { userId: r.a.ownerId, role: r.role, name: r.name, title: r.title } };
 }
 
-// first call flips the agent to connected; last_seen_at is written at most every 30 s
+// first call flips the agent to connected; last_seen_at is written at most once a minute (1.23.3; was 30 s)
+export const SEEN_WRITE_MS = 60e3;
 export async function touch(ag: Omit<Ag, "session">) {
   const now = ag.d.now(), a = ag.agent;
-  if (a.status === "connected" && a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < 30e3) return;
+  if (a.status === "connected" && a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < SEEN_WRITE_MS) return;
   const set = a.status === "connected" ? { lastSeenAt: now } : { lastSeenAt: now, status: "connected" as const, connectedAt: now };
   await ag.d.db.update(agents).set(set).where(and(eq(agents.id, a.id), eq(agents.workspaceId, a.workspaceId)));
   const first = a.status !== "connected";
@@ -132,13 +132,24 @@ export async function openSession(d: Deps, a: Agent, key: string, client: string
 }
 // an open GET stream's ping keeps its session live too, so the session and the agent never disagree; stream_seen_at says
 // the stream is still open (1.5.0: a push session checks while it is)
+// 1.23.3: a ping writes at most once a minute per session (pings come every 25 s, so every third one writes, at most
+// 75 s apart): stream_seen_at stays inside the 90 s that count a stream as open (PUSH_STREAM_MS), last_seen_at well
+// inside the 5 minutes of Live. streamMark (open, close) always writes and restarts the minute.
+const pinged = new WeakMap<object, Map<string, number>>();
+const pingKey = (a: Pick<Agent, "id">, key: string) => `${a.id}\n${key}`;
 export async function touchSession(d: Deps, a: Pick<Agent, "id" | "workspaceId">, key: string) {
-  const now = d.now();
+  const now = d.now(), seen = pinged.get(d.db) ?? new Map<string, number>(), k = pingKey(a, key), last = seen.get(k);
+  if (last !== undefined && now.getTime() - last >= 0 && now.getTime() - last < SEEN_WRITE_MS) return;
+  if (!pinged.has(d.db)) pinged.set(d.db, seen);
+  if (seen.size >= 10_000) seen.clear(); // streams whose close was never marked: forgetting them only costs a write
+  seen.set(k, now.getTime());
   await d.db.update(agentSessions).set({ lastSeenAt: now, streamSeenAt: now }).where(and(eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId), eq(agentSessions.mcpSessionId, key), isNull(agentSessions.endedAt)));
 }
 // an MCP GET stream opened (streamed_at) or closed for this session; both count as seen now
 export async function streamMark(d: Deps, a: Pick<Agent, "id" | "workspaceId">, key: string, open: boolean) {
-  const now = d.now();
+  const now = d.now(), seen = pinged.get(d.db);
+  if (open) { if (seen) seen.set(pingKey(a, key), now.getTime()); else pinged.set(d.db, new Map([[pingKey(a, key), now.getTime()]])); }
+  else seen?.delete(pingKey(a, key));
   await d.db.update(agentSessions).set({ lastSeenAt: now, ...(open ? { streamedAt: now, streamSeenAt: now } : { streamSeenAt: null }) }).where(and(eq(agentSessions.agentId, a.id), eq(agentSessions.workspaceId, a.workspaceId), eq(agentSessions.mcpSessionId, key), isNull(agentSessions.endedAt)));
 }
 export async function endSession(d: Deps, a: Agent, key: string) {
@@ -159,11 +170,22 @@ async function workingBoard(ag: Ag, b: Board) {
 }
 
 /* ---------- what the agent can see ---------- */
-export async function boardsFor(ag: Pick<Ag, "d" | "agent" | "owner">, o: { ids?: string[] } = {}) {
+// 1.23.3: with ag.cache (one request) the visible boards are read once and o.ids filters them; the same rows in the same
+// order as reading by ids (the ids query has the same conditions and order)
+export async function boardsFor(ag: Pick<Ag, "d" | "agent" | "owner" | "cache">, o: { ids?: string[] } = {}): Promise<Board[]> {
+  if (!ag.cache) return readBoardsFor(ag, o);
+  const all = await (ag.cache.boards ??= readBoardsFor(ag).catch((e: unknown) => { delete ag.cache!.boards; throw e; }));
+  if (!o.ids) return all;
+  const ids = new Set(o.ids);
+  return all.filter((b) => ids.has(b.id));
+}
+// a write to a board's row in this request (update_board): the next boardsFor reads them again
+export function forgetBoards(ag: Pick<Ag, "cache">) { if (ag.cache) delete ag.cache.boards; }
+async function readBoardsFor(ag: Pick<Ag, "d" | "agent" | "owner">, o: { ids?: string[] } = {}) {
   const db = ag.d.db, a = ag.agent;
   const rows = await db.select().from(boards).where(and(eq(boards.workspaceId, a.workspaceId), isNull(boards.deletedAt), isNull(boards.archivedAt), o.ids ? inArray(boards.id, o.ids.length ? o.ids : ["00000000-0000-0000-0000-000000000000"]) : undefined))
     .orderBy(sql`${boards.position} collate "C", ${boards.id}`);
-  const mem = rows.length ? await db.select().from(boardMembers).where(inArray(boardMembers.boardId, rows.map((b) => b.id))) : [];
+  const mem = rows.length ? await db.select({ boardId: boardMembers.boardId, userId: boardMembers.userId }).from(boardMembers).where(inArray(boardMembers.boardId, rows.map((b) => b.id))) : [];
   return rows.filter((b) => agentSees({ visibility: b.visibility, memberIds: mem.filter((m) => m.boardId === b.id).map((m) => m.userId) }, ag.owner, a.boardScope, b.id));
 }
 
