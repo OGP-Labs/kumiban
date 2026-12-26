@@ -170,7 +170,7 @@ export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
     const pick = () => {
       const ds = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter((d) => d.matches(":modal") && !d.closest(".chatp"));
       const top = ds[ds.length - 1] ?? null;
-      const opening = top?.getAnimations().filter((a) => a.playState === "running" || a.playState === "pending") ?? [];
+      const opening = top?.getAnimations().filter((a) => a.playState === "running" || a.pending) ?? [];
       if (opening.length) { void Promise.allSettled(opening.map((a) => a.finished)).then(pick); return; }
       setHost(top);
     };
