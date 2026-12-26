@@ -12,7 +12,7 @@ export const TOOL_GROUPS: [string, [string, string][]][] = [
   ["Chat", [["read_messages", "Its inbox: chat messages, answers, comments and mentions"], ["send_message", "Reply in chat, or message a person who shares a board with it"], ["reply_progress", "Say in one line what it’s doing while a reply takes a while"]]],
   ["Memory", [["list_memories", "Your team’s rules, conventions, lessons and facts"], ["get_memory", "One memory entry"], ["propose_memory", "Suggest an entry for a person to approve"]]],
   ["Lists and labels · needs “Edit lists and labels”", [["create_list", "Add a list"], ["rename_list", "Rename a list"], ["move_list", "Move a list"], ["archive_list", "Archive a list"], ["sort_list", "Sort a list"], ["move_list_cards", "Move every card in a list to another list"], ["create_label", "Add a label"], ["rename_label", "Rename or recolour a label"], ["update_board", "Edit the board’s description"]]],
-  ["Other", [["propose_board", "Ask its owner to create a board for its repository"], ["report_limit", "Say a spending limit where it runs stopped it"]]],
+  ["Other", [["propose_board", "Ask its owner to create a board for its repository"], ["report_limit", "Say a spending limit where it runs stopped it"], ["report_usage", "Report the tokens it used, for cost per card (Pro)"]]],
 ];
 export const TOOL_N = TOOL_GROUPS.reduce((n, [, l]) => n + l.length, 0);
 

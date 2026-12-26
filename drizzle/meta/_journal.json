@@ -393,6 +393,13 @@
       "when": 1797880000000,
       "tag": "0055_release_1_23_1_chat_broadcast",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797970000000,
+      "tag": "0056_release_1_24_0_agent_usage",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,19 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.24.0 — 2026-12-27
+
+Agent usage and cost per card: the engine, without a screen. Hosted Pro only.
+
+- `Spec` New §6.2g "Usage and cost per card" and a `report_usage` row in the §6.2 tool table: what is stored, the delta rule, card attribution, the cost estimate, hosted Pro only, who sees it, and the people API. Draft for approval.
+- `Agents/MCP` New optional tool `report_usage {run?, models:[{model, input/output/cache write/1-hour cache write/cache read tokens}], tool_calls?, subagents?, effort?}`. Clients send running totals per conversation; Kumiban stores only the growth since that agent's last report for the conversation (one `agent_usage` row per model; a repeat, a lower total or the same conversation on a new session stores nothing), against the card the session named last with `set_working`. It doesn't mark the session as working, isn't counted in its calls, and doesn't clear the spending-limit mark. Without billing or on Free it answers `stored: false` and keeps nothing. (`src/server/usage.ts`, `src/server/agents/core.ts`, `src/server/agents/mcp.ts`, `src/server/sessions.ts`)
+- `Code` Cost estimate: tokens x list price per million tokens (input, 5-minute and 1-hour cache writes, cache reads, output) from the Claude API pricing page, checked 2026-12-27, in one table. Model ids match without provider prefixes, snapshot dates or version suffixes; a model without a price keeps its tokens with no cost. (`src/server/usage-prices.ts`)
+- `Code` People API: `GET /api/workspaces/{id}/usage?by=card|board|agent&from=&to=&board=` and `GET /api/cards/{id}/usage` (one card by session). Owners and admins see every agent, members their own agents, guests nothing; card and board views cover only boards the viewer can see. 404 while billing is off, 403 `not_pro` on Free. (`src/server/routes/usage.ts`, `src/server/app.ts`)
+- `Code` Migration `0056_release_1_24_0_agent_usage`: the `agent_usage` table (indexes on agent + run + model, workspace + time, card, agent + time) and `session_cards.set_at`, the session's last `set_working` on a card. (`drizzle/`, `src/server/db/schema.ts`)
+- `Agents/MCP` Kumiban plugin 1.8.0: Stop and SessionEnd hooks run `kumiban.ts usage-report`, which hands the transcript path to the bridge over a local socket and exits. The bridge sums the transcript (per model, once per message id; tool calls; subagent transcripts) and sends `report_usage` on its own session at most every 5 minutes, at once at the end, and only when the totals changed. (`bridge/lib/usage.ts`, `bridge/lib/proxy.ts`, `bridge/kumiban.ts`, `bridge/.claude-plugin/plugin.json`, `bridge/package.json`, `bridge/README.md`)
+- `Code` The connect wizard's tool list names `report_usage`, since it lists every server tool. (`src/web/ui/lib/agent-tools.ts`)
+- `Code` Tests. (`test/release-1-24-0-analytics.test.ts`)
+
 ## 1.23.8 — 2026-12-26
 
 Settings › Account: Name and Job title line up.

@@ -295,9 +295,10 @@ export function mcpRoutes(d: Deps) {
           const t = toolByName(String(m.params?.name ?? ""));
           if (!t) return { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: `Unknown tool: ${String(m.params?.name)}` } };
           try {
-            // any call but report_limit means it runs again: the spending-limit mark clears
+            // any call but report_limit means it runs again: the spending-limit mark clears. 1.24.0: report_usage
+            // neither (the plugin sends it from a hook, also after a capped turn ends)
             meterTool(t.name);
-            if (t.name !== "report_limit") await clearCap(d, ag.agent);
+            if (t.name !== "report_limit" && t.name !== "report_usage") await clearCap(d, ag.agent);
             const args = m.params?.name === "resolve_decision" ? { ...(m.params.arguments as object ?? {}), status: "resolved" } : m.params?.arguments;
             const out = await withInbox(ag, t.name, await t.run(ag, parseInput(t.name, args)));
             return ok({ content: [{ type: "text", text: JSON.stringify(out, null, 1) }], structuredContent: out });

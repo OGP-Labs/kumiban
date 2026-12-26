@@ -25,8 +25,9 @@ export function sessionNow(s: ClockIn & { listenEvery?: number | null }, now: Da
 export { STATUS_HINT, STATUS_WORD, statusHint } from "../shared/session-status.ts";
 // what an MCP POST stamps on its session: read_messages listens, any other tool call works; initialize, ping, prompts,
 // resources and the GET stream stamp neither
+// 1.24.0: report_usage stamps neither and isn't counted: the plugin sends it from a hook when a turn ends
 export function stampsOf(calls: { method?: string; name?: string }[]) {
-  const tools = calls.filter((c) => c.method === "tools/call");
+  const tools = calls.filter((c) => c.method === "tools/call" && c.name !== "report_usage");
   return { listened: tools.some((c) => c.name === "read_messages"), worked: tools.some((c) => c.name !== "read_messages"), calls: tools.length };
 }
 

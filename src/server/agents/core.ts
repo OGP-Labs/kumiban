@@ -29,6 +29,8 @@ import { BLOCKED, extOf } from "../routes/cards.ts";
 import { replyProgress } from "../chat.ts";
 import { askPerson, getDecision, openDecisionsOf, readMessages, sendMessage, sessionInbox, updateDecision } from "./decisions.ts";
 import { reportLimit } from "./limit.ts";
+import { reportUsage, TOKENS_MAX, USAGE_MODELS_MAX } from "../usage.ts";
+import type { UsageReport } from "../usage.ts";
 import { proposeBoard } from "../proposals.ts";
 import { getMemory, listMemories, memoriesFor, proposeMemory } from "../memory.ts";
 import { checkedAddress, pinnedFetch } from "../netsafe.ts";
@@ -1060,8 +1062,8 @@ async function holdCard(ag: Ag, b: Board, k: Card, note: string | null) {
     }
   }
   const prev = h?.hold.sessionId ?? null;
-  const got = await db.insert(sessionCards).values({ cardId: k.id, sessionId: s.id, agentId: a.id, workspaceId: a.workspaceId, note, since: now })
-    .onConflictDoUpdate({ target: sessionCards.cardId, set: { sessionId: s.id, agentId: a.id, note, ...(prev === s.id ? {} : { since: now }) }, setWhere: prev ? inArray(sessionCards.sessionId, [prev, s.id]) : eq(sessionCards.sessionId, s.id) }).returning();
+  const got = await db.insert(sessionCards).values({ cardId: k.id, sessionId: s.id, agentId: a.id, workspaceId: a.workspaceId, note, since: now, setAt: now })
+    .onConflictDoUpdate({ target: sessionCards.cardId, set: { sessionId: s.id, agentId: a.id, note, setAt: now, ...(prev === s.id ? {} : { since: now }) }, setWhere: prev ? inArray(sessionCards.sessionId, [prev, s.id]) : eq(sessionCards.sessionId, s.id) }).returning();
   // another session took it between the check and the write
   if (!got.length) throw new AgentError(409, holdRefusal(ref(b, k), "another session", b.name));
   return resumed;
@@ -1212,6 +1214,8 @@ export const INPUT: Record<string, z.ZodType<Json>> = {
     why: text(WHY_MAX).optional(), scope: z.enum(["workspace", "board"]).optional(), board_id: id.optional() }),
   read_messages: z.object({ since: z.union([z.number(), z.string().max(40)]).optional(), cards_since: z.union([z.number(), z.string().max(40)]).optional(), wait: z.number().min(0).max(50).optional(), board_id: id.optional(), history_before: id.optional(), person_id: id.optional() }),
   report_limit: z.object({ resets_at: text(40).nullable().optional(), note: text(120).nullable().optional() }),
+  report_usage: z.object({ run: text(200).optional(), effort: text(20).nullable().optional(), tool_calls: z.number().int().min(0).max(1e7).optional(), subagents: z.number().int().min(0).max(1e5).optional(),
+    models: z.array(z.object({ model: text(100), ...Object.fromEntries(["input_tokens", "output_tokens", "cache_write_tokens", "cache_write_1h_tokens", "cache_read_tokens"].map((k) => [k, z.number().int().min(0).max(TOKENS_MAX).optional()])) })).min(1).max(USAGE_MODELS_MAX) }),
   // lists, labels and the board description (1.2.0, permission "Edit lists and labels")
   create_list: z.object({ board_id: id.optional(), name: text(80).refine((v) => v.trim().length > 0, "name is required"), after_list: id.optional() }),
   rename_list: z.object({ board_id: id.optional(), list_id: id, name: text(80).refine((v) => v.trim().length > 0, "name is required") }),
@@ -1281,6 +1285,12 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({ note: str("one line, max 80 characters; empty clears it") }), run: (ag, x) => replyProgress(ag, x) },
   { name: "report_limit", description: "Call this when the spending limit your owner set where you run (your provider's daily cap, not Kumiban) stops you. People see that you're capped and, with resets_at, when you expect to carry on; their messages wait. Any other call clears it; without resets_at it clears after 24 hours.",
     inputSchema: obj({ resets_at: str("ISO time with a zone when the limit resets, e.g. 2026-12-10T18:08:00Z"), note: str("one line, max 120 characters, e.g. \"Daily budget of $20 used\"") }), run: (ag, x) => reportLimit(ag, x) },
+  { name: "report_usage", description: "Optional: report the tokens this conversation has used so far, per model, so people see what each card cost (an estimate from list prices). Send running totals since the conversation started, not the change: a repeat stores nothing new. Usage counts for the card you set_working on. Kept on hosted Pro workspaces only; elsewhere the call succeeds and stores nothing. The Kumiban plugin for Claude Code sends this itself.",
+    inputSchema: obj({ run: str("an id for this conversation, max 200; totals are per run (default: one run per session)"),
+      models: { type: "array", description: `totals per model (max ${USAGE_MODELS_MAX})`, items: obj({ model: str("model id, e.g. claude-sonnet-5-5"), input_tokens: { type: "integer", minimum: 0 }, output_tokens: { type: "integer", minimum: 0 },
+        cache_write_tokens: { type: "integer", minimum: 0, description: "all cache writes" }, cache_write_1h_tokens: { type: "integer", minimum: 0, description: "the part of cache_write_tokens cached for 1 hour" }, cache_read_tokens: { type: "integer", minimum: 0 } }, ["model"]) },
+      tool_calls: { type: "integer", minimum: 0, description: "tool calls so far" }, subagents: { type: "integer", minimum: 0, description: "subagents started so far" }, effort: str("reasoning effort, if your client has one (e.g. low, medium, high)") }, ["models"]),
+    run: (ag, x) => reportUsage(ag, x as unknown as UsageReport) },
   { name: "propose_board", description: "Ask your owner to create a board, when no board is linked to your repository (hello says so). Agents can't create boards: your owner gets the proposal in their chat with you and creates it, edits it first or declines. Returns {status:'pending', proposal_id} at once (or {status:'exists', board_id} when the repository already has a board you can see). Pick up the outcome with get_decision {decision_id: proposal_id, wait_seconds}: resolved with answer 'created' (board_id, prefix) or 'declined' (note), expired after 7 days, or closed. One pending proposal at a time.",
     inputSchema: obj({ name: str("board name, max 60"), prefix: str("card id prefix, 2-5 letters or digits; default: the name's initials"), lists: { type: "array", description: `list names (max ${MAX_LISTS}, each max 40); default ${DEFAULT_BOARD_LISTS.join(", ")} (with its Agent workflow)`, items: str() },
       repo: str("git remote or owner/name to link; default: this session's repository"), reason: str("one line for the person, max 200") }, ["name"]), run: proposeBoard },
@@ -1339,6 +1349,7 @@ export const TOOL_META: Record<string, ToolMeta> = {
   read_messages: { title: "Read messages", ro: true },
   reply_progress: { title: "Show reply progress", idempotent: true },
   report_limit: { title: "Report usage limit", idempotent: true },
+  report_usage: { title: "Report token usage", idempotent: true },
   propose_board: { title: "Propose board" },
   list_memories: { title: "List memories", ro: true },
   get_memory: { title: "Get memory", ro: true },

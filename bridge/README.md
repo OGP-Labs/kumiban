@@ -8,6 +8,7 @@ The plugin runs a small local program, the bridge (`kumiban.ts`). Claude Code st
 - signs in for you in the browser the first time (once per machine, however many sessions are open), and keeps the sign-in fresh;
 - keeps Kumiban's event stream open and turns each wake into one short line, such as "2 new in Kumiban: an answer to your question, a chat message. Call read_messages." The line is built from counts, kinds and ids only, never from what anyone wrote, and comes at most once every 30 seconds;
 - tells Kumiban the session can be woken (`hello` gets `push`), so the session doesn't need a recurring check;
+- on a hosted Pro workspace, sends the conversation's token usage (`report_usage`) so people see what each card cost: see "Token usage" below;
 - when Claude Code restarts it, or you resume a conversation, says the conversation's `hello` again on the new Kumiban session (with `resume_session`, so its cards and decisions follow), since Claude won't.
 
 It needs **Node.js 24 or later** on your `PATH` as `node`. It has no npm packages and no build step.
@@ -68,9 +69,16 @@ Then restart Claude Code. Your server must be reachable from your machine and al
 
 - `~/.config/kumiban/run/<pid>.push-check` (file `0600`): only after wakes went unanswered (above), the message the UserPromptSubmit hook shows once. Removed when it is shown or the session ends.
 - `~/.config/kumiban/run/<pid>.conversation` (file `0600`): written by the plugin's SessionStart hook, the id of the conversation that Claude Code process is in, so the bridge knows a restart from a new conversation. Removed once that process is gone.
+- `~/.config/kumiban/run/<pid>.usage.sock` (socket `0600`): the plugin's Stop and SessionEnd hooks hand the conversation's transcript path to the bridge over it (below). Removed when the session ends.
 - `~/.config/kumiban/hellos/<hash>.json` (file `0600`): per conversation and Kumiban address, the last `hello` (repository, branch, folder, task, board) and the session it opened, so a new session can say it again. Kept 30 days.
 
-Nothing else is written. The bridge sends no telemetry.
+Nothing else is written. The bridge sends no telemetry: token usage (below) goes only to the Kumiban you signed in to, as your agent.
+
+## Token usage
+
+From plugin 1.8.0, the plugin's **Stop** and **SessionEnd** hooks run `kumiban.ts usage-report`. The hook passes the conversation's id, transcript path and effort to the bridge and exits at once; it prints nothing and never fails the session. The bridge reads the transcript on your machine and sends only totals: per model, the input, output, cache write and cache read tokens of each assistant message (once per message), the number of tool calls, and the number of subagents (their own transcripts count too). Nothing you or Claude wrote is sent. It sends at most every 5 minutes while the conversation goes on, at once when it ends, and only when the totals changed.
+
+Kumiban keeps it only on hosted Pro workspaces, where it counts for the card the session is working on (`set_working`) with an estimated cost from list prices. A self-hosted Kumiban, or a Free workspace, answers and stores nothing.
 
 ## Sign out
 
