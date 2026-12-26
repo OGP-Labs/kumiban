@@ -8,6 +8,13 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.5 — 2026-12-26
+
+Dropdowns inside dialogs are no longer cut off.
+
+- `Code` `Select` (`src/web/ui/components/inputs.tsx`) measures the dialog it sits in as well as the window (`menuRoom` in `src/web/ui/lib/menu-room.ts`): it opens upward when there is more room above, and caps the list's height to the room on its side so it scrolls instead of being cut off at the dialog's edge. Why: in Add to memory the Type list opened down and lost Fact and Preference below the dialog. Every Select in a dialog gets it; nothing changes outside dialogs.
+- `Code` Tests: `test/release-1-23-5-select-in-dialog.test.ts`.
+
 ## 1.23.4 — 2026-12-26
 
 Memory form alignment.
