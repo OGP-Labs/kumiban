@@ -20,6 +20,7 @@ import { visibility, minimalIn } from "../notify/deliver.ts";
 import { cardLink, chatLink, decisionLink, wsLink } from "../addresses.ts";
 import { PgRateLimiter } from "../ratelimit.ts";
 import { safeError } from "../observe.ts";
+import { secretMessage } from "../secret-scan.ts";
 
 export const MAX_ITEMS = 10;
 export const MAX_TEXT = 4000; // longer DMs are cut before they are stored; commands are a few words
@@ -52,6 +53,14 @@ export async function workspaceFor(db: DB, userId: string, linkWorkspaceId: stri
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId)).where(eq(workspaceMembers.userId, userId)).orderBy(asc(workspaceMembers.createdAt), asc(workspaces.id));
   return rows.find((w) => w.id === linkWorkspaceId) ?? rows[0] ?? null;
 }
+
+/* ---------- secrets (1.23.7) ---------- */
+// A DM that looks like it holds a secret is stored as this marker (the kind only, never the text) and answered with
+// secretMessage. Slack escapes "<" in what people type (as &lt;), so a DM's own text can never start with it.
+const SECRET_MARK = "<secret:";
+export const secretMarker = (kind: string) => `${SECRET_MARK}${kind}>`;
+export const secretKind = (text: string) => (text.startsWith(SECRET_MARK) && text.endsWith(">") ? text.slice(SECRET_MARK.length, -1) : null);
+export const secretReply = (kind: string): SlackMessage => msg(mx(secretMessage(kind)));
 
 /* ---------- commands ---------- */
 export type Command = "help" | "decisions" | "cards" | "mentions" | "unread";
@@ -181,7 +190,9 @@ async function replyTo(d: InboundDeps, teamId: string, slackUserId: string, text
   const token = people[0]?.botToken ?? (await teamToken(d.db, d.env, teamId));
   if (!token) return "skipped";
   let reply: SlackMessage;
-  if (!people.length) reply = connectReply(d.env.appUrl);
+  const kind = secretKind(text);
+  if (kind) reply = secretReply(kind);
+  else if (!people.length) reply = connectReply(d.env.appUrl);
   else if (people.length > 1) reply = ambiguousReply(d.env.appUrl);
   else {
     const p = people[0] as Linked, ws = await workspaceFor(d.db, p.userId, p.linkWorkspaceId);

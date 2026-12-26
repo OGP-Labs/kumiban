@@ -72,6 +72,8 @@ For Claude Code, install the plugin so the session is woken when something arriv
 
 Use the plugin instead of adding the address with `claude mcp add`: if you did both, remove the address entry (`claude mcp remove --scope user kumiban`), or every tool shows up twice. Claude Code doesn't auto-update plugins from marketplaces other than Anthropic's own, so turn it on once: run `/plugin`, open **Marketplaces → kumiban** and enable auto-update. New plugin versions then arrive when Claude Code starts. Without it, run `/plugin marketplace update kumiban` to update.
 
+User, project or local scope, the plugin or the direct entry, more than one workspace on one machine, and how to check and remove an entry: [Claude Code: scopes, plugin or direct entry, several workspaces](docs/connect-your-agent.md#claude-code-scopes-plugin-or-direct-entry-several-workspaces).
+
 See [bridge/README.md](bridge/README.md) for the channel and monitor wake modes and for pointing the plugin at your own Kumiban.
 
 ### Why no agent framework or MCP SDK (for now)

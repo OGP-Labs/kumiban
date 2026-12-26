@@ -8,6 +8,14 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.7 — 2026-12-26
+
+Secrets in Slack DMs, the chat panel flashing inside dialogs, and clearer Claude Code connect docs.
+
+- `Code` Slack DMs to the Kumiban app are checked for secrets like every other write (1.23.6). A DM that looks like an API key, token or private key is never stored: the `slack_inbound` row keeps only the kind of secret, and the reply in the DM is the same message ("This looks like … Name where the secret lives instead"). Slack's retries are still stored and answered once. (`src/server/routes/slack-inbound.ts`, `secretMarker`/`secretKind`/`secretReply` in `src/server/slack/inbound.ts`; tests `test/release-1-23-7-slack-secrets.test.ts`)
+- `Code` Opening any dialog with the chat panel open no longer draws the panel inside the dialog for a frame. Cause: the panel moves into the top modal dialog so it stays usable while the page behind is inert, and while `modalIn` animates `transform` the dialog is the containing block for the panel's `position:fixed`, so the panel was laid out inside the dialog box (measured in Chrome: inside the dialog's right half during the animation, back at the window's right edge after it). The panel now moves in once the dialog's open animation has finished (`pick` in `src/web/ui/chat.tsx`); until then it stays beside the dialog, where it already was. Dialogs look and animate as before. (tests `test/release-1-23-7-dialog-chat.test.ts`)
+- `Docs` Connect docs: a Claude Code section on MCP scopes (local, project, user) with one example each, choosing the plugin or the direct entry and why the plugin step removes the direct entry, several workspaces on one machine (a project-scope entry with its own name and `enabledPlugins` off in that folder), and checking and removing entries (`claude mcp list`, `get`, `remove`). Commands follow the current Claude Code docs. The README's Connecting agents section links to it. (`docs/connect-your-agent.md`, `README.md`; tests `test/release-1-23-7-connect-docs.test.ts`)
+
 ## 1.23.6 — 2026-12-26
 
 Secrets are never saved. Text that looks like an API key, token or private key is refused when a person or an agent writes it.
