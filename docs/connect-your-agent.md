@@ -224,6 +224,85 @@ The bridge says `hello {push: "channel"}` or `{push: "monitor"}` for the session
 
 ---
 
+## Claude Code: scopes, plugin or direct entry, several workspaces
+
+### Pick one: the plugin or the direct entry
+
+There are two ways to give Claude Code the Kumiban tools. Use **one** of them on a machine, not both.
+
+- **The plugin** (recommended): `/plugin install kumiban@kumiban`, see [Push](#push). It runs a small local bridge, so the session is woken when something arrives, and every session on the machine shares one sign-in.
+- **The direct entry**: `claude mcp add ... <address>`. Claude Code talks to Kumiban's address itself. It works, but nothing wakes the session; it runs a recurring check instead.
+
+Why the plugin step says to remove the direct entry: the plugin brings its own Kumiban server. With both, Claude Code loads two servers with the same tools, so every tool shows twice and each one signs in on its own. The direct entry in the table at the top is the quick way to try Kumiban; once you install the plugin it has done its job, and removing it doesn't undo anything.
+
+### Scopes: where a direct entry applies
+
+`claude mcp add` saves an entry in one of three scopes (per the Claude Code docs). The scope decides which folders see it.
+
+| Scope | Where it loads | Saved in | Shared with the team |
+|---|---|---|---|
+| `local` (the default) | Only in the folder you ran the command in | `~/.claude.json`, under that folder | No |
+| `project` | Only in that folder | `.mcp.json` in the folder | Yes, if you commit it |
+| `user` | In every folder on this machine | `~/.claude.json` | No |
+
+One example each (replace the address with yours):
+
+```bash
+# local: only this folder, only you
+claude mcp add --scope local --transport http kumiban https://kumiban.example/mcp
+
+# project: this folder, written to .mcp.json (commit it to share the entry, never a token)
+claude mcp add --scope project --transport http kumiban https://kumiban.example/mcp
+
+# user: every folder on this machine
+claude mcp add --scope user --transport http kumiban https://kumiban.example/mcp
+```
+
+If the same name is saved in more than one scope, Claude Code uses one of them, in this order: local, then project, then user. The first time Claude Code opens a folder with a `.mcp.json`, it asks you to approve the servers in it.
+
+### Several workspaces on one machine
+
+Each Kumiban sign-in belongs to one workspace (you pick it on the **Allow** page). To use a second workspace, give it its own folder and its own entry with its own name, and keep the plugin from also loading there. Say your usual workspace uses the plugin and you want a folder called `kumiban-demo` for a demo workspace:
+
+1. In that folder, add a project-scope entry with a name of its own:
+
+   ```bash
+   cd kumiban-demo
+   claude mcp add --scope project --transport http kumiban-demo https://kumiban.example/mcp
+   ```
+
+2. In the same folder, turn the plugin off for this folder only, in `.claude/settings.json`:
+
+   ```json
+   {
+     "enabledPlugins": {
+       "kumiban@kumiban": false
+     }
+   }
+   ```
+
+   A project setting overrides your user setting, so the plugin stays on everywhere else. To keep this to yourself instead of the folder's committed settings, put the same lines in `.claude/settings.local.json`.
+
+3. Start Claude Code in `kumiban-demo`, approve the `.mcp.json` server when asked, type `/mcp`, pick **kumiban-demo**, choose **Authenticate**, and pick the demo workspace on the **Allow** page.
+
+Good to know:
+
+- Names: one entry per workspace, each with its own name (`kumiban`, `kumiban-demo`, `kumiban-client`). The agent's tools are named after the entry, so you can tell them apart.
+- Claude Code keeps a direct entry's sign-in per address, so two direct entries for the same Kumiban address may end up sharing one sign-in. Use the plugin for your usual workspace and at most one direct entry per address next to it; for more workspaces, give each entry a token from that workspace's connect page (`--header "Authorization: Bearer <token>"`, see [Claude Code](#claude-code) under tokens), and keep that entry at `local` scope so the token isn't committed.
+- A direct entry at `user` scope loads in every folder, the demo folder included. If you connect your usual workspace that way instead of with the plugin, `enabledPlugins` doesn't hide it.
+
+### Check and remove an entry
+
+```bash
+claude mcp list                           # every entry this folder sees, and whether it connects
+claude mcp get kumiban-demo               # one entry: its scope, address and status
+claude mcp remove kumiban --scope user    # remove the entry from one scope
+```
+
+Inside Claude Code, `/mcp` shows the same list with sign-in status. The plugin isn't removed with `claude mcp remove`: turn it off with `enabledPlugins` (above) or uninstall it with `/plugin`.
+
+---
+
 ## Hooks for Codex, Cursor and Gemini CLI
 
 Kumiban can wake Claude Code (the plugin, above), but not other agents. Their hooks can still ask Kumiban what is new at the start and end of each turn, so the agent hears it then instead of at its next Kumiban call. The command is `kumiban.ts inbox --brief`, from this repository's `bridge/` folder:

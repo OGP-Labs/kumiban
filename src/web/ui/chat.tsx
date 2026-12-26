@@ -163,7 +163,17 @@ export function ChatPanel({ ws }: { ws: WorkspaceRef }) {
   const [enter, setEnter] = useState(true);
   if (!chat.open && !enter) setEnter(true);
   useEffect(() => {
-    const pick = () => { const ds = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter((d) => d.matches(":modal") && !d.closest(".chatp")); setHost(ds[ds.length - 1] ?? null); };
+    // 1.23.7: move in only once the dialog's own open animation (modalIn) has finished. While a transform is animating,
+    // the dialog is the containing block for position:fixed, so the panel was laid out inside the dialog box (its right
+    // half) for the length of the animation: the one-frame "chat inside the dialog" flash. Until then it stays where it
+    // is, beside the dialog (chat.css keeps open dialogs clear of it).
+    const pick = () => {
+      const ds = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter((d) => d.matches(":modal") && !d.closest(".chatp"));
+      const top = ds[ds.length - 1] ?? null;
+      const opening = top?.getAnimations().filter((a) => a.playState === "running" || a.pending) ?? [];
+      if (opening.length) { void Promise.allSettled(opening.map((a) => a.finished)).then(pick); return; }
+      setHost(top);
+    };
     pick();
     const mo = new MutationObserver(pick);
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });

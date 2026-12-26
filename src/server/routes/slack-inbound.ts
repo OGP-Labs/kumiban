@@ -7,7 +7,8 @@
 //     POST /api/decisions/:id/answer (src/server/decision-answer.ts). The message is then updated through its
 //     response_url: the buttons become the answered line. A second click changes nothing and shows the answer.
 //   POST /api/slack/events: url_verification, and message.im (a DM to the Kumiban app). Each DM is stored once per
-//     event_id (Slack retries) and answered by the slack-inbound job (src/server/slack/inbound.ts).
+//     event_id (Slack retries) and answered by the slack-inbound job (src/server/slack/inbound.ts). 1.23.7: a DM that
+//     looks like it holds a secret is stored as its kind only, and answered with the secret message.
 import { Hono } from "hono";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -18,7 +19,8 @@ import type { Decision } from "../decisions.ts";
 import { answerDecision, decisionAccess } from "../decision-answer.ts";
 import type { SlackResponse } from "../notify/slack.ts";
 import { answeredLine, answeredMessage, ephemeral, isResponseUrl, mx, verifySlack } from "../notify/slack.ts";
-import { MAX_TEXT, connectReply, linkedPeople } from "../slack/inbound.ts";
+import { MAX_TEXT, connectReply, linkedPeople, secretMarker } from "../slack/inbound.ts";
+import { findSecret } from "../secret-scan.ts";
 import { jobEvent } from "../job-events.ts";
 import { log, safeError } from "../observe.ts";
 
@@ -131,8 +133,12 @@ export function slackInboundRoutes(deps: Deps) {
     const [inst] = await d.db.select({ bot: slackInstallations.botUserId }).from(slackInstallations).where(eq(slackInstallations.teamId, e.data.team_id));
     if (!inst || ev.user === inst.bot) return c.body(null, 200);
     const now = d.now();
+    // 1.23.7: a DM that looks like it holds a secret is never stored: the row keeps only the kind, and the job replies
+    // with the same message people and agents get (secret-scan.ts)
+    const kind = findSecret(ev.text);
+    const text = kind ? secretMarker(kind) : ev.text.slice(0, MAX_TEXT);
     const fresh = await d.db.transaction(async (tx) => {
-      const [row] = await tx.insert(slackInbound).values({ eventId: e.data.event_id, teamId: e.data.team_id, slackUserId: ev.user as string, text: (ev.text as string).slice(0, MAX_TEXT), createdAt: now })
+      const [row] = await tx.insert(slackInbound).values({ eventId: e.data.event_id, teamId: e.data.team_id, slackUserId: ev.user as string, text, createdAt: now })
         .onConflictDoNothing().returning({ id: slackInbound.eventId });
       // the inngest driver: a slack.message event for this row (a no-op with the other drivers)
       if (row) await jobEvent(tx, "slack.message", { id: row.id });
