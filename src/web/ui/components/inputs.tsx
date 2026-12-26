@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Inputs (prototype components/inputs.js): forms with inline errors, fields, password field, the designed Select.
 import { enabledFrom } from "../lib/menu-keys.ts";
+import { menuRoom } from "../lib/menu-room.ts";
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
 import { ApiErr } from "../../integration/errors.ts";
@@ -100,6 +101,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   const [open, setOpen] = useState(false);
   const [act, setAct] = useState(0);
   const [up, setUp] = useState(false);
+  const [room, setRoom] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), menu = useRef<HTMLUListElement>(null);
   const id = useId();
   useEffect(() => {
@@ -112,7 +114,8 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   const show = () => {
     const r = btn.current?.getBoundingClientRect();
     const h = Math.min(320, (options.some((o) => o.sub) ? 56 : 34) * options.length + 20 + (heading ? 28 : 0) + (footer ? 48 : 0));
-    setUp(!!r && window.innerHeight - r.bottom < h && r.top > window.innerHeight - r.bottom); // flip up near the viewport bottom
+    // 1.23.5: measure the dialog the list sits in as well as the window (lib/menu-room.ts)
+    if (r) { const m = menuRoom(r, btn.current?.closest("dialog")?.getBoundingClientRect() ?? null, window.innerHeight, h); setUp(m.up); setRoom(m.room); }
     setAct(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true);
   };
   const pick = (i: number) => { const o = options[i]; if (o?.disabled) return; if (o) onChange(o.value); setOpen(false); btn.current?.focus(); };
@@ -134,7 +137,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
         {trigger ?? <span>{cur?.label}</span>}<Icon n="chev" size={bare ? 12 : 14} />
       </button>
       {open && (
-        <div className={`xmenu${up ? " up" : ""}${rich ? " rich" : ""}`}>
+        <div className={`xmenu${up ? " up" : ""}${rich ? " rich" : ""}`} style={room ? { maxHeight: Math.min(320, room) } : undefined}>
           {heading && <div className="xhead" aria-hidden="true">{heading}</div>}
           <ul ref={menu} role="listbox" id={id} aria-label={heading ?? label}>
             {options.map((o, i) => (<Fragment key={o.value}>
