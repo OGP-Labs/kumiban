@@ -18,6 +18,7 @@ import type { TrelloApi } from "./imports/trello.ts";
 import type { WebhookSender } from "./webhooks.ts";
 import { SESSION_MS } from "./auth/session.ts";
 import { auditLog } from "./db/schema.ts";
+import { findSecretIn, scansPath, secretMessage } from "./secret-scan.ts";
 
 // trello: the Trello API client (a fake in tests; the key comes per workspace, src/server/imports/trello-key.ts); imports: wakes the import runner.
 // slack: the Slack Web API when the Slack app is configured (a fake in tests). slackKick: reply to stored Slack DMs now
@@ -47,6 +48,7 @@ export async function body<T extends z.ZodType>(c: C, schema: T): Promise<z.infe
     const issue = r.error.issues[0];
     return fail(400, "invalid", issue?.message || "Check the form.", issue?.path.map(String).join(".") || undefined);
   }
+  if (scansPath(c.req.path)) { const s = findSecretIn(r.data); if (s) return fail(400, "secret_detected", secretMessage(s.kind), s.field); } // 1.23.6
   return r.data;
 }
 

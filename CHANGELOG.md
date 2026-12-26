@@ -8,6 +8,14 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.6 — 2026-12-26
+
+Secrets are never saved. Text that looks like an API key, token or private key is refused when a person or an agent writes it.
+
+- `Code` One check, two gates: people's writes to cards, checklists, comments, decisions, lists, labels, proposals, boards, chat and memory (`body()` in `src/server/http.ts`), and every agent tool input over MCP and REST (`parseInput` in `src/server/agents/core.ts`). A match saves nothing and answers 400 `secret_detected` with the field and a message naming the kind of secret and what to write instead ("Name where the secret lives instead"). (`src/server/secret-scan.ts`)
+- `Code` Patterns: private-key blocks, Stripe secret and restricted keys and webhook secrets, GitHub tokens, AWS access keys, Slack tokens, Anthropic and OpenAI API keys, Google API keys and Kumiban agent tokens. Prefixes on their own ("sk_live_", "ghp_ tokens expire") and ordinary text are not matched. File data (`base64`) and settings that hold real keys on purpose (sign-in, imports, webhooks, Slack, billing, agent setup) are not scanned.
+- `Code` Tests for every pattern, ordinary text, every scanned people route, MCP and REST agent tools, and that a blocked save stores nothing. (`test/release-1-23-6-secrets.test.ts`)
+
 ## 1.23.5 — 2026-12-26
 
 Dropdowns inside dialogs are no longer cut off.

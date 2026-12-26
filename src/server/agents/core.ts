@@ -113,6 +113,7 @@ export async function touch(ag: Omit<Ag, "session">) {
 /* ---------- sessions (SPEC "Sessions, repositories and boards") ---------- */
 import { normRepo } from "../../shared/repo.ts";
 import { labelChange } from "../activity-names.ts";
+import { findSecretIn, secretMessage } from "../secret-scan.ts";
 export { normRepo };
 
 export async function openSession(d: Deps, a: Agent, key: string, client: string | null, stamp: { listened: boolean; worked: boolean; calls?: number } = { listened: false, worked: false }): Promise<Session> {
@@ -1225,6 +1226,8 @@ export const INPUT: Record<string, z.ZodType<Json>> = {
 export function parseInput(name: string, x: unknown): Json {
   const r = (INPUT[name] ?? z.object({}).passthrough()).safeParse(x ?? {});
   if (!r.success) { const i = r.error.issues[0]; throw new AgentError(400, `${i?.path.join(".") || "input"}: ${i?.message ?? "invalid"}`); }
+  const s = findSecretIn(r.data); // 1.23.6: never save a secret an agent pasted
+  if (s) throw new AgentError(400, `${s.field}: ${secretMessage(s.kind)}`);
   return r.data;
 }
 export const TOOLS: Tool[] = [
