@@ -8,6 +8,13 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.8 — 2026-12-26
+
+Settings › Account: Name and Job title line up.
+
+- `Design` The Name and Job title fields sat at different heights, because the row aligned its fields to the bottom and Job title has a note under it. The row now aligns to the top, as the prototype draws it (a grid with the default stretch). The New email and password row uses the same grid and is unchanged. (`src/web/ui/settings.css`)
+- `Code` Test. (`test/release-1-23-8-settings-row.test.ts`)
+
 ## 1.23.7 — 2026-12-26
 
 Secrets in Slack DMs, the chat panel flashing inside dialogs, and clearer Claude Code connect docs.
