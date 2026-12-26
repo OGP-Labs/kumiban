@@ -8,6 +8,12 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.23.4 — 2026-12-26
+
+Memory form alignment.
+
+- `Code` Add to memory / Edit memory entry (`src/web/ui/proposal.css`, `.memformrow`): Type and For line up at the top. The hint under Type pushed For down to the middle of the row. The prototype has the same row (`prototype/screens/memory.js`); sent to the next design build.
+
 ## 1.23.3 — 2026-12-24
 
 Fewer and smaller database queries per request. Nothing people or agents see changes.
