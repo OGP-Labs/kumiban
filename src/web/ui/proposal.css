@@ -66,7 +66,7 @@ dialog.dlg.tiny:has(.repolist){overflow:visible}
 .memtxt{white-space:pre-wrap;overflow-wrap:anywhere}
 .memsender{margin-top:calc(-1 * var(--s-xs))}
 .memform .dlgb{padding:var(--s-xl) var(--s-2xl) var(--s-2xl);gap:var(--s-lg)}
-.memformrow{gap:var(--s-lg)}
+.memformrow{gap:var(--s-lg);align-items:flex-start}
 .memformrow .f{min-width:160px}
 .memformfoot{justify-content:flex-end;gap:var(--s-sm)}
 /* 1.8.2: the sender line above a proposal (prototype design/shared.css .propsender): picture, name and time in a row */
