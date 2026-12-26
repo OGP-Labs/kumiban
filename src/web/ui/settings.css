@@ -22,7 +22,7 @@ dialog.dlg.setdlg>.dlgh{flex:none}
 .set p{margin:0}
 .set .sample{font-size:var(--fs-xs);color:var(--mut)}
 .set .flabel{font-size:var(--fs-12-5);font-weight:500;color:var(--sub)}
-.set .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-lg) var(--s-xl);align-items:end}
+.set .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-lg) var(--s-xl);align-items:start}
 .set .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-lg);max-width:560px}
 .set .grid2 .full{grid-column:1/-1}
 .set .inl{display:flex;gap:var(--s-sm);align-items:flex-end}.set .inl>.grow{min-width:0}
