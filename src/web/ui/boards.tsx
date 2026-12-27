@@ -99,7 +99,8 @@ export function BoardsProvider({ ws, children }: { ws: WorkspaceRef; children: R
       .then((r) => { freshTiles.current = true; setBoards(r.boards); setTiles({ stats: r.stats ?? {}, ids: idsOf(r.boards) }); }, () => setFailed(true));
   }, [ws.id, reload]);
   // a board made elsewhere (another tab, a person approving a board proposal, a move): sidebar and All boards refresh
-  useLive((e) => e.type === "boards" || e.type === "agents", () => { void reload(); if (wantTiles.current) loadTiles(); }, 300);
+  // 1.24.1: an agent event (presence once a minute, sessions, cards held) changes only Home's tiles, not the board list
+  useLive((e) => e.type === "boards" || e.type === "agents", (es) => { if (es.some((e) => e.type !== "agents")) void reload(); if (wantTiles.current) loadTiles(); }, 300);
   const update = useCallback((id: string, p: Partial<BoardRef>) => setBoards((l) => l && l.map((b) => (b.id === id ? { ...b, ...p } : b)).filter((b) => !b.archivedAt).sort(byPos)), []);
   const remove = useCallback((id: string) => setBoards((l) => l && l.filter((b) => b.id !== id)), []);
   return (

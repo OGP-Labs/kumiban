@@ -8,6 +8,17 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+## 1.24.1 — 2026-12-27
+
+Two fixes: dropdowns inside dialogs show their whole list, and the chat panel reads much less from the database.
+
+- `Code` **A dropdown's list is drawn in the top layer.** `Select` shows its list as a manual popover (`popover="manual"`), placed from its button's position and kept there while the page or a dialog scrolls or the window resizes, so no dialog or scrolling box cuts it off. It flips and caps against the window only (`menuRoom` no longer takes the dialog; 1.23.5 capped the list to the dialog, so in Agents › Memory › Add an entry the Type list scrolled and hid Preference). The list stays inside the Select in the page, so the keys, focus, click outside, Escape (closes the list, not the dialog) and the scoped styles (the To picker opens upward, 6 px above) are unchanged. CSS: `.xmenu` is `position:fixed` from the button's `--xl`/`--xb`/`--xu`/`--xw`, with the popover's default border and colour undone; `.xmenu.up`, `.xsel.bare .xmenu` and `.tosel .xmenu` use the same variables. No visual change. (`src/web/ui/components/inputs.tsx`, `src/web/ui/lib/menu-room.ts`, `src/web/ui/styles/base.css`, `src/web/ui/chat.css`)
+- `Code` **The chat panel refreshes only what changed.** An agent writes its last seen once a minute, and each write sent an `agents` event that reloaded the whole open conversation: the proposal sweep, the newest 100 messages and everything about them, the agent, its sessions and the To targets. `GET /api/workspaces/{id}/chat/{agentId}?part=agent` is the same answer without the thread (no messages, no sweep); the panel uses it when only `agents` events arrived, and keeps the thread on screen. A message, a receipt, a proposal (`dm`) or a reconnect still loads it all. Session chats are unchanged. (`src/server/routes/chat.ts`, `src/web/ui/chat.tsx`, `src/web/integration/chat.ts`)
+- `Code` The boards both a person and an agent see (the chat's context and the To menu) are one read of the boards and their members instead of two, and the agent owner's role is the person's own when they own it: 3 queries fewer on every conversation load. (`src/server/routes/chat.ts`)
+- `Code` The board list (sidebar, All boards) no longer reloads on `agents` events; they only refresh Home's tiles, which show agents. `useLive` hands its callback the events that matched, so a screen can tell. (`src/web/ui/boards.tsx`, `src/web/integration/live.ts`)
+- `Code` Tests meter the in-memory database like production, so the request log's `queries` and `rows` can be asserted on. In a test conversation (12 messages, one session) a load went from 29 queries / 36 rows to 26 / 33, and the presence refresh is 18 / 17. (`src/server/db/index.ts`)
+- `Code` Tests. (`test/release-1-24-1-select-popover.test.ts` replaces `test/release-1-23-5-select-in-dialog.test.ts`, `test/release-1-24-1-chat-queries.test.ts`, `e2e/memory.spec.ts`)
+
 ## 1.24.0 — 2026-12-27
 
 Agent usage and cost per card: the engine, without a screen. Hosted Pro only.
