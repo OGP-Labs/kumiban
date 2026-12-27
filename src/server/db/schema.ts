@@ -11,7 +11,7 @@
 // Close-out: outgoing webhooks per workspace and their deliveries; agent pictures.
 import { sql } from "drizzle-orm";
 import type { Workflow } from "../../shared/workflow.ts";
-import { pgTable, uuid, text, timestamp, integer, bigint, bigserial, boolean, jsonb, pgEnum, primaryKey, uniqueIndex, index, date, check } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, integer, bigint, bigserial, boolean, doublePrecision, jsonb, pgEnum, primaryKey, uniqueIndex, index, date, check } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { MEMORY_TYPES } from "../../shared/memory.ts";
 import type { MemoryType } from "../../shared/memory.ts";
@@ -530,7 +530,36 @@ export const sessionCards = pgTable("session_cards", {
   workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
   note: text("note"),
   since: timestamp("since", { withTimezone: true }).notNull().defaultNow(),
+  // 1.24.0: the session's last set_working on it (since stays when it says the same card again): usage reports count
+  // for the card it named last
+  setAt: timestamp("set_at", { withTimezone: true }),
 }, (t) => [index("session_cards_session_idx").on(t.sessionId), index("session_cards_ws_idx").on(t.workspaceId)]);
+
+// 1.24.0 (SPEC §6.2g): agent usage, hosted Pro only. One row per model per usage report, holding the change since the
+// conversation's last report (clients send running totals per conversation, `run`, kept per agent so a conversation
+// that moves to a new session isn't counted again; "session:<id>" when the client names none): summing never counts twice. The
+// card and board are the ones the session was working on (set_working) when the report came. cost_usd is an estimate
+// (tokens x list price, src/server/usage-prices.ts); null for a model without a list price.
+export const agentUsage = pgTable("agent_usage", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  agentId: uuid("agent_id").notNull().references(() => agents.id, { onDelete: "cascade" }),
+  sessionId: uuid("session_id").references(() => agentSessions.id, { onDelete: "set null" }),
+  run: text("run").notNull(),
+  cardId: uuid("card_id").references(() => cards.id, { onDelete: "set null" }),
+  boardId: uuid("board_id").references(() => boards.id, { onDelete: "set null" }),
+  model: text("model").notNull(),
+  effort: text("effort"),
+  inputTokens: bigint("input_tokens", { mode: "number" }).notNull().default(0),
+  outputTokens: bigint("output_tokens", { mode: "number" }).notNull().default(0),
+  cacheWriteTokens: bigint("cache_write_tokens", { mode: "number" }).notNull().default(0),
+  cacheWrite1hTokens: bigint("cache_write_1h_tokens", { mode: "number" }).notNull().default(0),
+  cacheReadTokens: bigint("cache_read_tokens", { mode: "number" }).notNull().default(0),
+  toolCalls: integer("tool_calls").notNull().default(0),
+  subagents: integer("subagents").notNull().default(0),
+  costUsd: doublePrecision("cost_usd"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("agent_usage_run_idx").on(t.agentId, t.run, t.model), index("agent_usage_ws_idx").on(t.workspaceId, t.createdAt), index("agent_usage_card_idx").on(t.cardId), index("agent_usage_agent_idx").on(t.agentId, t.createdAt)]);
 
 // Shared agent memory (v1.3.0; SPEC §6.2d): what every agent here is told when it starts (hello). Workspace or
 // board scope only; the agent level stays its owner's instructions. Written only by people (editMemory, §3.1) or by a

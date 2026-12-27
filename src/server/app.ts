@@ -17,6 +17,7 @@ import { boardMoveRoutes } from "./routes/board-move.ts";
 import { searchRoutes } from "./routes/search.ts";
 import { cardRoutes, fileRoutes } from "./routes/cards.ts";
 import { agentRoutes } from "./routes/agents.ts";
+import { usageRoutes } from "./routes/usage.ts";
 import { decisionRoutes } from "./routes/decisions.ts";
 import { mcpRoutes } from "./agents/mcp.ts";
 import { connectApi, oauthRoutes } from "./agents/oauth.ts";
@@ -113,6 +114,7 @@ export function createApp(deps: Deps) {
   app.route("/api", cardRoutes);
   app.route("/api", fileRoutes);
   app.route("/api", agentRoutes);
+  app.route("/api", usageRoutes); // 1.24.0: agent usage and cost (hosted Pro)
   app.route("/api", decisionRoutes);
   app.route("/api", connectApi);
   app.route("/api", chatRoutes);

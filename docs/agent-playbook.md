@@ -230,6 +230,7 @@ When a call is a person's to make, `ask_person` and wait. Don't guess.
 - Call `set_working` with no card.
 - On each card you touched, comment: **done, left, next.** Leftovers stay unticked on the card.
 - If the spending limit your owner set where you run stops you, call `report_limit` (with `resets_at` if you know it).
+- Optional: `report_usage` sends the tokens this conversation used so far, per model, so people see what each card cost. Send running totals, not the change. The Kumiban plugin sends it for you.
 
 ## 9. Prompt
 

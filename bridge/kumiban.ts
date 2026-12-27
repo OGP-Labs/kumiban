@@ -6,6 +6,8 @@
 //   node kumiban.ts logout     signs this machine out of KUMIBAN_URL
 //   node kumiban.ts session-start   the plugin's SessionStart hook: notes which conversation this Claude Code process is in
 //   node kumiban.ts prompt-check    the plugin's UserPromptSubmit hook: shows the user, once, that wakes aren't arriving
+//   node kumiban.ts usage-report    the plugin's Stop and SessionEnd hooks: hands the conversation's transcript to the bridge,
+//                                   which sends its token usage to Kumiban (lib/usage.ts); prints nothing, never fails
 //   node kumiban.ts inbox --brief [--as <shape>] [--repo <owner/name>]   one line of what's new (KUMIBAN_TOKEN), for
 //                                   other agents' hooks; prints nothing when nothing is new
 // KUMIBAN_URL (default https://kumiban.com) picks the Kumiban; KUMIBAN_PUSH=channel|monitor overrides how wakes are
@@ -20,6 +22,7 @@ import { Broadcaster, claudePid, printMode, ps, pushMode, watch } from "./lib/ha
 import { Proxy } from "./lib/proxy.ts";
 import { Remote, type Json } from "./lib/remote.ts";
 import { Coalescer, wakeMeta, wakeText } from "./lib/wake.ts";
+import { UsageReporter, handToBridge, hookNote, readHookInput, usageSocketPath } from "./lib/usage.ts";
 
 const log = (line: string) => process.stderr.write(line + "\n");
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -62,6 +65,9 @@ async function serve() {
   });
   const started = processStart(owner);
   const proxy = new Proxy({ remote, mode, send, onWake: (w) => wakes.add(w), onToolCall: () => check?.toolCall(), log, sleep, conversation: () => readConversation(dir, owner, started), hellos: new HelloStore(dir, b) });
+  // 1.24.0: token usage from the Stop and SessionEnd hooks, sent on this session (lib/usage.ts)
+  const usage = new UsageReporter({ send: (args) => proxy.reportUsage(args), now: () => Date.now(), log });
+  try { await usage.listen(dir, owner); } catch (e) { log(`Kumiban: usage reports off (${e instanceof Error ? e.message : "error"}).`); }
 
   let ending = false;
   const end = async () => {
@@ -71,6 +77,8 @@ async function serve() {
     check?.stop();
     if (check?.stuck) removeNote(dir, owner);
     broadcaster?.close();
+    await Promise.race([usage.flushAll(), sleep(2e3)]);
+    usage.close();
     await Promise.race([proxy.close(), sleep(3e3)]);
     process.exit(0);
   };
@@ -128,6 +136,14 @@ async function main() {
     try { const out = takeNote(dir, claudePid(process.ppid)); if (out) process.stdout.write(out + "\n"); } catch { /* never fail a prompt */ }
     return;
   }
+  // prints nothing and always exits 0: hands the hook's input to the bridge and returns within about a second
+  if (cmd === "usage-report") {
+    try {
+      const n = hookNote(await readHookInput(process.stdin));
+      if (n) await handToBridge(usageSocketPath(dir, claudePid(process.ppid)), n);
+    } catch { /* never slow or fail the session */ }
+    return;
+  }
   if (cmd === "inbox") return inbox(process.argv.slice(3));
   if (cmd === "logout") {
     const b = base();
@@ -135,7 +151,7 @@ async function main() {
     log(had ? `Signed out of ${b} on this machine.` : `Not signed in to ${b} on this machine.`);
     return;
   }
-  log("Usage: kumiban.ts [serve | watch | logout | session-start | prompt-check | inbox --brief [--as <shape>] [--repo <owner/name>]]");
+  log("Usage: kumiban.ts [serve | watch | logout | session-start | prompt-check | usage-report | inbox --brief [--as <shape>] [--repo <owner/name>]]");
   process.exit(2);
 }
 

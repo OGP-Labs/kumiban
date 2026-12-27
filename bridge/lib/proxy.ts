@@ -210,5 +210,16 @@ export class Proxy {
     }
   }
 
+  // 1.24.0 (usage.ts): report_usage on this Kumiban session, only once it is up (never starts a sign-in). True when
+  // Kumiban answered without an error.
+  async reportUsage(args: Json): Promise<boolean> {
+    if (!this.remoteUp || this.closed) return false;
+    const id = `kumiban-bridge-usage-${++this.helloSeq}`;
+    const replies = await this.d.remote.post({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "report_usage", arguments: args } });
+    for (const r of replies) if (r.id !== id && typeof r.method === "string") this.fromRemote(r);
+    const r = replies.find((x) => x.id === id)?.result as { isError?: unknown } | undefined;
+    return !!r && !r.isError;
+  }
+
   async close() { this.closed = true; await this.d.remote.stop(); }
 }
