@@ -34,16 +34,18 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 export function disconnectLive() { es?.close(); es = null; cur = ""; }
 const fire = (e: LiveEvent) => { for (const f of subs) f(e); };
 
-// run fn (debounced) when an event matches; "reset" always matches
-export function useLive(match: (e: LiveEvent) => boolean, fn: () => void, ms = 150) {
+// run fn (debounced) when an event matches; "reset" always matches. 1.24.1: fn gets the events that matched since its
+// last run, so a screen can refresh only what they say changed
+export function useLive(match: (e: LiveEvent) => boolean, fn: (events: LiveEvent[]) => void, ms = 150) {
   const m = useRef(match), f = useRef(fn);
   m.current = match; f.current = fn;
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | null = null;
+    let t: ReturnType<typeof setTimeout> | null = null, got: LiveEvent[] = [];
     const on = (e: LiveEvent) => {
       if (e.type !== "reset" && !m.current(e)) return;
+      got.push(e);
       if (t) clearTimeout(t);
-      t = setTimeout(() => { t = null; f.current(); }, ms);
+      t = setTimeout(() => { t = null; const es = got; got = []; f.current(es); }, ms);
     };
     subs.add(on);
     return () => { subs.delete(on); if (t) clearTimeout(t); };

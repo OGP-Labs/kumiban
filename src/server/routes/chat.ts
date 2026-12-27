@@ -8,8 +8,8 @@ import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { AppEnv, C } from "../http.ts";
 import { audit, body, fail, limit, pictureUrl } from "../http.ts";
 import type { ChatRef, Role } from "../db/schema.ts";
-import { agentSessions, agents, attachments, boards, cards, decisions, dmMessages, dmRecipients, users, workspaceMembers, workspaces } from "../db/schema.ts";
-import { canSee, can } from "../access.ts";
+import { agentSessions, agents, attachments, boardMembers, boards, cards, decisions, dmMessages, dmRecipients, users, workspaceMembers, workspaces } from "../db/schema.ts";
+import { agentSees, canSee, can } from "../access.ts";
 import { membership } from "./workspaces.ts";
 import { visibleBoards } from "./boards.ts";
 import { agentsOut, listFor } from "./agents.ts";
@@ -54,13 +54,20 @@ async function agentBoards(c: C, to: Agent) {
   const [o] = await d.db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, to.workspaceId), eq(workspaceMembers.userId, to.ownerId)));
   return new Set(o ? (await boardsFor({ d, agent: to, owner: { userId: to.ownerId, role: o.role as Role, name: "", title: null } })).map((b) => b.id) : []);
 }
-// boards both the person and the agent can see (what the agent may be told about)
+// boards both the person and the agent can see (what the agent may be told about): agentSees with its owner's role and
+// canSee for the person. 1.24.1: one read of the boards and their members serves both sides (was two of each), and
+// the owner's role is the person's own when they own the agent
 async function sharedBoards(c: C, m: Viewer, a: Agent) {
   const db = c.get("deps").db;
-  const [o] = await db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, a.workspaceId), eq(workspaceMembers.userId, a.ownerId)));
-  const agentSide = o ? await boardsFor({ d: c.get("deps"), agent: a, owner: { userId: a.ownerId, role: o.role as Role, name: "", title: null } }) : [];
-  const mine = new Set((await visibleBoards(db, m.workspaceId, { userId: m.user.id, role: m.role })).map((b) => b.id));
-  return agentSide.filter((b) => mine.has(b.id));
+  const role = a.ownerId === m.user.id ? m.role : (await db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, a.workspaceId), eq(workspaceMembers.userId, a.ownerId))))[0]?.role as Role | undefined;
+  if (!role) return [];
+  // the order boardsFor gives the agent
+  const rows = await db.select().from(boards).where(and(eq(boards.workspaceId, a.workspaceId), isNull(boards.deletedAt), isNull(boards.archivedAt))).orderBy(sql`${boards.position} collate "C", ${boards.id}`);
+  const mem = rows.length ? await db.select({ boardId: boardMembers.boardId, userId: boardMembers.userId }).from(boardMembers).where(inArray(boardMembers.boardId, rows.map((b) => b.id))) : [];
+  return rows.filter((b) => {
+    const acc = { visibility: b.visibility, memberIds: mem.filter((x) => x.boardId === b.id).map((x) => x.userId) };
+    return agentSees(acc, { userId: a.ownerId, role }, a.boardScope, b.id) && canSee(acc, { userId: m.user.id, role: m.role });
+  });
 }
 // a reference as the person sees it: only items on boards they can see
 async function personRef(c: C, m: Viewer, r: ChatRef | null, cache: Map<string, Resolved | null>, seen: Map<string, boolean>) {
@@ -257,27 +264,30 @@ export const chatRoutes = new Hono<AppEnv>()
     return c.json({ agents: out, unread: out.reduce((n, a) => n + a.unread + a.threads.reduce((k, t) => k + t.unread, 0), 0) });
   })
 
-  // one conversation (newest 100, older pages with ?before=<message id>)
+  // one conversation (newest 100, older pages with ?before=<message id>). 1.24.1: ?part=agent is the same answer without
+  // the thread (no messages, no proposal sweep), for the panel's refresh when only the agent changed: its presence
+  // (written once a minute), its sessions or the cards they hold
   .get("/workspaces/:id/chat/:agentId", async (c) => {
     const { m, a } = await agentFor(c, c.req.param("id"), c.req.param("agentId"));
     const db = c.get("deps").db;
-    if (a.ownerId === m.user.id) await sweepProposals(c.get("deps"), c.get("deps").now(), { agentId: a.id, userId: m.user.id }); // expired or closed before this read
+    const thread = c.req.query("part") !== "agent";
+    if (thread && a.ownerId === m.user.id) await sweepProposals(c.get("deps"), c.get("deps").now(), { agentId: a.id, userId: m.user.id }); // expired or closed before this read
     const before = c.req.query("before");
     let cursor: string | null = null;
-    if (before) {
+    if (before && thread) {
       const [b] = z.string().uuid().safeParse(before).success ? await db.select({ id: dmMessages.id }).from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.id, before), eq(dmMessages.agentId, a.id), eq(dmMessages.userId, m.user.id))) : [];
       cursor = b?.id ?? null;
     }
     // the main chat: session chats' messages are in their own thread (GET …/sessions/:sid). Ordered by (created_at, seq)
     // and paged by that pair (1.10.1), so a page boundary inside a same-millisecond tie loses nothing
-    const rows = await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.userId, m.user.id), isNull(dmMessages.threadSessionId), cursor ? beforeMessage(m.workspaceId, cursor) : undefined)).orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(100);
+    const rows = thread ? await db.select().from(dmMessages).where(and(eq(dmMessages.workspaceId, m.workspaceId), eq(dmMessages.agentId, a.id), eq(dmMessages.userId, m.user.id), isNull(dmMessages.threadSessionId), cursor ? beforeMessage(m.workspaceId, cursor) : undefined)).orderBy(desc(dmMessages.createdAt), desc(dmMessages.seq)).limit(100) : null;
     const [info] = await agentsOut(c, m, [a]);
     const shared = await sharedBoards(c, m, a);
     const targets = (await targetsFor(c, a, shared)).map((t) => ({ ...t, cards: info?.sessions.find((x) => x.id === t.sessionId)?.cards ?? [] }));
     const last = await lastChatted(db, m.workspaceId, a.id, m.user.id);
     return c.json({
       agent: { id: a.id, name: a.name, initials: a.initials, picture: pictureUrl(a), clientLabel: info?.clientLabel ?? a.client, owner: info?.owner?.name ?? null, ownerId: a.ownerId, lastSeenAt: a.lastSeenAt, state: agentState({ status: a.status, paused: a.paused, online: !!info?.online, presence: info?.presence, capped: info?.capped }, !!info?.checks), listen: info?.listen ?? null, mine: info?.mine ?? false, slug: info?.slug ?? null, working: info?.working ?? null, capped: info?.capped ?? null, sessions: info?.sessions ?? [] },
-      messages: await messagesFor(c, m, rows.reverse()), more: rows.length === 100,
+      ...(rows ? { messages: await messagesFor(c, m, rows.reverse()), more: rows.length === 100 } : {}),
       // the typing bubble and the slow-reply lines: server time, so the page only ticks the counter
       busy: await (async () => { const b = (await busyFor(db, m.workspaceId, a, [m.user.id], c.get("deps").now())).get(m.user.id); return b ? { since: b.since.toISOString(), note: b.note } : null; })(),
       serverNow: c.get("deps").now().toISOString(),

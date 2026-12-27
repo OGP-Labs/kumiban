@@ -150,14 +150,17 @@ export async function memory(): Promise<{ db: DB; close: () => Promise<void>; li
   const client = idle.pop() ?? await PGlite.create({ loadDataDir: await (template ??= migratedTemplate()) });
   let released = false;
   const unlisten: (() => Promise<void>)[] = [];
-  // the lease's view of the instance: every method call fails once the lease is closed
+  // the lease's view of the instance: every method call fails once the lease is closed. 1.24.1: queries count toward
+  // the request's meter like a pooled connection's (meterClient), inside a transaction too, so tests can assert on
+  // the request log's queries and rows
   const leased = new Proxy(client, {
     get(target, p) {
       const v: unknown = Reflect.get(target, p, target);
       if (typeof v !== "function" || p === "constructor") return v;
       return (...args: unknown[]) => {
         if (released) throw new Error("this in-memory database was closed");
-        return (v as (...a: unknown[]) => unknown).apply(target, args);
+        if (p === "transaction" && typeof args[0] === "function") { const fn = args[0] as (tx: unknown) => unknown; args[0] = (tx: object) => fn(meterClient(tx)); }
+        return p === "query" ? meterClient({ query: (...a: unknown[]) => (v as (...a: unknown[]) => unknown).apply(target, a) }).query(...args) : (v as (...a: unknown[]) => unknown).apply(target, args);
       };
     },
   });

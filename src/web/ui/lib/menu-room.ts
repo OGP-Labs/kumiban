@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// 1.23.5: where a Select's list opens and how tall it may be. A dialog scrolls its own content, so a list inside one is
-// cut off at the dialog's edge, not the window's: measure both, open on the side with more room when the list doesn't
-// fit below, and cap its height to that room so it scrolls instead of being cut off.
+// Where a Select's list opens and how tall it may be: down when it fits below the button, otherwise on the side with
+// more room, capped to that room so it scrolls instead of running off the window. 1.24.1: the list is drawn in the top
+// layer, so no dialog or scrolling box clips it and only the window counts (1.23.5 measured the dialog too).
 export interface Edge { top: number; bottom: number }
 
-export function menuRoom(button: Edge, clip: Edge | null, viewport: number, want: number): { up: boolean; room: number } {
-  const top = Math.max(0, clip?.top ?? 0), bottom = Math.min(viewport, clip?.bottom ?? viewport);
-  const below = bottom - button.bottom - 8, above = button.top - top - 8;
+export function menuRoom(button: Edge, viewport: number, want: number): { up: boolean; room: number } {
+  const below = viewport - button.bottom - 8, above = button.top - 8;
   const up = below < want && above > below;
   return { up, room: Math.max(120, Math.floor(up ? above : below)) };
 }

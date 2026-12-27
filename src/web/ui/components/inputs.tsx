@@ -2,7 +2,7 @@
 // Inputs (prototype components/inputs.js): forms with inline errors, fields, password field, the designed Select.
 import { enabledFrom } from "../lib/menu-keys.ts";
 import { menuRoom } from "../lib/menu-room.ts";
-import { Fragment, createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
 import { ApiErr } from "../../integration/errors.ts";
 import { Icon } from "./icons.tsx";
@@ -102,7 +102,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   const [act, setAct] = useState(0);
   const [up, setUp] = useState(false);
   const [room, setRoom] = useState<number | null>(null);
-  const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), menu = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), menu = useRef<HTMLUListElement>(null), pop = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
     if (!open) return;
@@ -110,12 +110,28 @@ export function Select<T extends string>({ value, options, onChange, label, disa
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
+  // 1.24.1: the list is a manual popover (top layer), placed from the button's rect and kept there while anything scrolls
+  // or the window resizes; it stays inside the Select in the DOM, so click-outside, Escape and the scoped styles still apply.
+  useLayoutEffect(() => {
+    const el = pop.current;
+    if (!open || !el) return;
+    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover(); // StrictMode runs this twice on one element
+    const at = () => {
+      const r = btn.current?.getBoundingClientRect(), doc = document.documentElement;
+      if (!r) return;
+      el.style.setProperty("--xw", `${r.width}px`); el.style.setProperty("--xb", `${r.bottom}px`); el.style.setProperty("--xu", `${doc.clientHeight - r.top}px`);
+      el.style.setProperty("--xl", `${Math.min(r.left, Math.max(0, doc.clientWidth - el.offsetWidth - 16))}px`);
+    };
+    at();
+    window.addEventListener("scroll", at, true); window.addEventListener("resize", at);
+    return () => { window.removeEventListener("scroll", at, true); window.removeEventListener("resize", at); };
+  }, [open]);
   useEffect(() => { if (open) menu.current?.querySelector(`[data-i="${act}"]`)?.scrollIntoView({ block: "nearest" }); }, [open, act]);
   const show = () => {
     const r = btn.current?.getBoundingClientRect();
     const h = Math.min(320, (options.some((o) => o.sub) ? 56 : 34) * options.length + 20 + (heading ? 28 : 0) + (footer ? 48 : 0));
-    // 1.23.5: measure the dialog the list sits in as well as the window (lib/menu-room.ts)
-    if (r) { const m = menuRoom(r, btn.current?.closest("dialog")?.getBoundingClientRect() ?? null, window.innerHeight, h); setUp(m.up); setRoom(m.room); }
+    // 1.24.1: the list is drawn in the top layer, so only the window limits it (lib/menu-room.ts)
+    if (r) { const m = menuRoom(r, window.innerHeight, h); setUp(m.up); setRoom(m.room); }
     setAct(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true);
   };
   const pick = (i: number) => { const o = options[i]; if (o?.disabled) return; if (o) onChange(o.value); setOpen(false); btn.current?.focus(); };
@@ -137,7 +153,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
         {trigger ?? <span>{cur?.label}</span>}<Icon n="chev" size={bare ? 12 : 14} />
       </button>
       {open && (
-        <div className={`xmenu${up ? " up" : ""}${rich ? " rich" : ""}`} style={room ? { maxHeight: Math.min(320, room) } : undefined}>
+        <div ref={pop} popover="manual" className={`xmenu${up ? " up" : ""}${rich ? " rich" : ""}`} style={room ? { maxHeight: Math.min(320, room) } : undefined}>
           {heading && <div className="xhead" aria-hidden="true">{heading}</div>}
           <ul ref={menu} role="listbox" id={id} aria-label={heading ?? label}>
             {options.map((o, i) => (<Fragment key={o.value}>

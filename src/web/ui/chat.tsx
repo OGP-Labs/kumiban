@@ -39,7 +39,7 @@ import { ago } from "./lib/activity-text.ts";
 import { splitSessions, toLabel, toSub } from "./lib/session-rows.ts";
 import { wsBase } from "../integration/ws-path.ts";
 import { FtMini, FtTile } from "./components/files.tsx";
-import { handOffChat, loadChats, loadConversation, loadOlderMessages, loadSessionConversation, markChatRead, sendChatMessage, sendSessionMessage, uploadChatFile } from "../integration/chat.ts";
+import { handOffChat, loadChats, loadConversation, loadConversationAgent, loadOlderMessages, loadSessionConversation, markChatRead, sendChatMessage, sendSessionMessage, uploadChatFile } from "../integration/chat.ts";
 import { loadFileUrl } from "../integration/cards.ts";
 import { loadDecisionRefs } from "../integration/decisions.ts";
 import { searchWorkspace } from "../integration/workspace.ts";
@@ -359,12 +359,19 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
     if (c.messages.some((m) => m.sender !== "user")) void markChatRead(ws.id, agentId).catch(() => {});
     setFailed(false);
   }, (e) => { if (has.current) toast(e instanceof ApiErr ? e.message : "Couldn't load the chat."); else setFailed(true); }), [ws.id, agentId, sessionId, toast]);
+  // 1.24.1: only the agent changed (its presence, written once a minute, its sessions or their cards): refresh the header,
+  // the To picker and typing, and keep the thread on screen. Before the first load, or in a session chat, load it all.
+  const loadAgent = useCallback(() => {
+    if (sessionId || !has.current) return load();
+    return loadConversationAgent<Omit<Conv, "messages" | "more">>(ws.id, agentId).then((c) => { setConv((prev) => (prev ? { ...prev, ...c } : prev)); }, () => {});
+  }, [ws.id, agentId, sessionId, load]);
   const phase = useDelayedLoading(!conv && !failed);
   useEffect(() => { void load(); }, [load]);
   // the spending limit clears at resets_at: reload then so the header and note go
   const capUntil = conv?.agent.capped?.until;
   useEffect(() => { if (!capUntil) return; const ms = Date.parse(capUntil) - Date.now(); if (ms <= 0 || ms > 7 * 86400e3) return; const t = setTimeout(() => { void load(); }, ms + 1000); return () => clearTimeout(t); }, [capUntil, load]);
-  useLive((e) => (e.type === "dm" && (!e.agent || e.agent === agentId)) || (e.type === "agents" && e.agent === agentId), () => { void load(); });
+  // a message, a receipt or a proposal (dm), or a reconnect, reads the thread; an agent event alone doesn't (1.24.1)
+  useLive((e) => (e.type === "dm" && (!e.agent || e.agent === agentId)) || (e.type === "agents" && e.agent === agentId), (es) => { void (es.every((e) => e.type === "agents") ? loadAgent() : load()); });
   useEffect(() => { const a = chat.takeAttach(); if (a) setRefs((r) => (r.some((x) => x.id === a.id) ? r : [...r, a])); }, [chat.attach]); // eslint-disable-line react-hooks/exhaustive-deps
   // jump to the bottom on open; follow new messages only when already at the bottom.
   // 1.8.2: keyed on the newest message and on the list being shown, not the count: the messages can arrive while the
