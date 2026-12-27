@@ -115,7 +115,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   useLayoutEffect(() => {
     const el = pop.current;
     if (!open || !el) return;
-    if ("showPopover" in el) el.showPopover();
+    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover(); // StrictMode runs this twice on one element
     const at = () => {
       const r = btn.current?.getBoundingClientRect(), doc = document.documentElement;
       if (!r) return;

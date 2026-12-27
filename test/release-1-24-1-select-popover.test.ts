@@ -35,7 +35,7 @@ test("short on both sides: the side with more room, capped so the list scrolls i
 test("Select draws the list as a manual popover placed from the button, and measures only the window", () => {
   const src = read("src/web/ui/components/inputs.tsx");
   assert.match(src, /<div ref=\{pop\} popover="manual" className=\{`xmenu/);
-  assert.match(src, /el\.showPopover\(\)/);
+  assert.match(src, /!el\.matches\(":popover-open"\)\) el\.showPopover\(\)/, "shown once, even when an effect runs twice");
   assert.match(src, /menuRoom\(r, window\.innerHeight, h\)/);
   assert.doesNotMatch(src, /closest\("dialog"\)/, "the dialog no longer limits the list");
   assert.match(src, /addEventListener\("scroll", at, true\)/, "it follows its button when a dialog or the page scrolls");
