@@ -206,7 +206,7 @@ a.mref:hover{border-color:var(--line-strong)}
 .xsel.tosel>button.in .mono{font-size:var(--fs-11-5);min-width:0;flex:0 1000 auto}
 .xsel.tosel>button.in .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xsel.tosel>button.in svg{flex:none;width:12px;height:12px;color:var(--mut)}
-.tosel .xmenu{top:auto;bottom:calc(100% + 6px)}
+.tosel .xmenu{top:auto;bottom:calc(var(--xu,0px) + 6px)}
 /* prototype .topop .it{align-items:flex-start} and .topop .livedot{margin-top:6px}: the status dot sits on the row's title line (the app's dot is .stdot) */
 .tosel .xmenu li{align-items:flex-start}
 /* 1.21.11: while sharing, sessions on another board are listed but not pickable: the prototype's .it[disabled] */

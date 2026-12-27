@@ -74,7 +74,9 @@ label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-
 /* 1.8.2: the dropdown is a text-box control like the prototype's .in.xsel (design/shared.css .xsel), the same height as the text boxes beside it */
 .xsel>button.in{display:flex;align-items:center;gap:var(--s-sm);cursor:pointer;text-align:left;font:inherit;font-size:var(--fs-md);color:var(--ink)}.xsel>button.in>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xsel>button.in.sm{height:32px;font-size:13px;padding:4px 8px 4px 10px}.xsel>button.in:disabled{opacity:.6;cursor:default}
-.xmenu{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;z-index:50;margin:0;padding:var(--s-2xs);background:var(--card);border-radius:var(--r-pop);box-shadow:var(--sh2);transform-origin:top left;animation:pop var(--fast) var(--ease);max-height:min(320px,60vh);overflow-y:auto;max-width:calc(100vw - 32px)}
+/* 1.24.1: the list is a manual popover in the top layer, so no dialog or scrolling box clips it. Select sets --xl/--xb/--xu/--xw
+   from its button (left, bottom, distance from the window bottom to the button top, width); border and colour undo the popover defaults */
+.xmenu{position:fixed;inset:auto;left:var(--xl,0px);top:calc(var(--xb,0px) + 4px);min-width:var(--xw,0px);border:0;color:inherit;z-index:50;margin:0;padding:var(--s-2xs);background:var(--card);border-radius:var(--r-pop);box-shadow:var(--sh2);transform-origin:top left;animation:pop var(--fast) var(--ease);max-height:min(320px,60vh);overflow-y:auto;max-width:calc(100vw - 32px)}
 .xmenu ul{list-style:none;margin:0;padding:0}
 .xmenu.rich{width:320px}.xmenu.rich li{align-items:flex-start;white-space:normal;padding:8px 10px}
 .xtx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}.xtx b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xtx>span{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
@@ -82,10 +84,10 @@ label.f,.f{display:flex;flex-direction:column;gap:var(--s-5);font-size:var(--fs-
 /* a group heading inside the list (SelectOption.group), like the native optgroup label */
 .xmenu .xgrp{min-height:0;padding:10px 10px 4px;font-size:var(--fs-2xs);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;cursor:default}.xmenu .xgrp:first-child{padding-top:6px}
 .xfoot{padding:6px 10px 4px;font-size:12px;color:var(--mut);line-height:1.4}
-.xsel.bare{display:inline-block}.xsel.bare>button{min-width:0;width:auto}.xsel.bare .xmenu{min-width:200px}
+.xsel.bare{display:inline-block}.xsel.bare>button{min-width:0;width:auto}.xsel.bare .xmenu{min-width:max(200px,var(--xw,0px))}
 .xbare{display:inline-flex;align-items:center;gap:3px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0 2px;border-radius:4px}
 .xbare:hover{background:var(--hov)}.xbare:focus-visible{outline:none;box-shadow:var(--ring)}.xbare svg{color:var(--mut)}
-.xmenu.up{top:auto;bottom:calc(100% + 4px)}
+.xmenu.up{top:auto;bottom:calc(var(--xu,0px) + 4px)}
 .xmenu li{min-height:32px;padding:var(--s-xs) var(--s-md);border-radius:var(--r-ctl);cursor:pointer;display:flex;gap:var(--s-md);align-items:center;white-space:nowrap;font-size:var(--fs-sm);color:var(--ink)}
 .xmenu li[aria-selected=true]{background:var(--hov2);color:var(--ink);font-weight:500}.xmenu li.act{background:var(--hov2)}
 

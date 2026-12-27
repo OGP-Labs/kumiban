@@ -29,6 +29,14 @@ test("memory: add an entry, turn it off, filter by board from the board menu", a
   dlg = page.getByRole("dialog", { name: "Add to memory" });
   await dlg.getByLabel("Title").fill("Prices stay unset until sales says");
   await dlg.getByRole("button", { name: "Type" }).click();
+  // 1.24.1: the list sits in the top layer, so the dialog's edge doesn't cut it: all six types show without scrolling
+  const types = page.getByRole("listbox", { name: "Type" });
+  await expect(page.getByRole("option", { name: "Preference" })).toBeInViewport({ ratio: 1 });
+  expect(await types.evaluate((ul) => { const m = ul.parentElement!; return { open: m.matches(":popover-open"), scrolls: m.scrollHeight > m.clientHeight }; })).toEqual({ open: true, scrolls: false });
+  await page.keyboard.press("Escape");
+  await expect(types).toBeHidden();
+  await expect(dlg).toBeVisible(); // Escape closed the list, not the dialog
+  await dlg.getByRole("button", { name: "Type" }).click();
   await page.getByRole("option", { name: "Fact" }).click();
   await dlg.getByRole("button", { name: "For" }).click();
   await page.getByRole("option", { name: "Payments" }).click();
