@@ -6,7 +6,7 @@
 import { writable } from "./core.ts";
 import { uploadLimitMb } from "../billing.ts";
 import { publish } from "../events.ts";
-import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { DB } from "../db/index.ts";
 import type { Ag, Session } from "./core.ts";
 import { AgentError, boardRef, boardsFor, cardRef, normRepo, notPaused, perm } from "./core.ts";
@@ -14,7 +14,7 @@ import type { Decision } from "../decisions.ts";
 import { decisionCode, nextDecisionNumber, lastEventBy, logDecision, optionLabel, peopleLine, peopleWhoSee, findPerson, names, readDecisionNotifications, unblockItems, sleepUntilWoken, threadOf, decisionKeys, sendWake, wakeDecision } from "../decisions.ts";
 import { checkImageAttachments, cleanImageItem } from "../decision-images.ts";
 import { githubPr } from "../../shared/card-links.ts";
-import { agentEvents, agentSessions, attachments, users, checklistItems, checklists, comments, decisionMessages, decisions, cards, boards, removals, sessionCards } from "../db/schema.ts";
+import { agentEvents, agentSessions, attachments, users, checklistItems, checklists, comments, decisionMessages, decisions, cards, boards, removals, sessionCards, cardAgents } from "../db/schema.ts";
 import type { AgentEventType, DecisionOption, SessionRef } from "../db/schema.ts";
 import { decisionLink } from "../addresses.ts";
 import { wsSlugOf } from "../ws-slugs.ts";
@@ -404,6 +404,48 @@ export async function sessionInbox(ag: Ag, o: { take: boolean }) {
     .orderBy(desc(decisionMessages.createdAt)).limit(5)).filter((m) => mayTake(ag, m)).reverse();
   return { messages: taken, answered, mentions, comments, count: taken.length + answered.length + mentions.length + comments.length };
 }
+// 1.24.2 (SPEC §6.3 "Real-time delivery"): of these agent events (by seq), the ones this session's read_messages shows,
+// each with the kind its wake names. sessionInbox decides chat, answers, comments and mentions (push.ts CHECKED_KINDS);
+// this decides the rest, so a stream is woken only for what read_messages (or get_decision, for a proposal's outcome)
+// will show it. Left out: anything written before the session's last read_messages or its start (a reconnect's replay
+// carries events aimed at sessions that have ended since, however old), a decision with no board the agent sees (a
+// proposal handed on a resume), a reopen on another board than the session's, a change on a card it is no longer on.
+export async function shownEvents(ag: Ag, seqs: number[]): Promise<{ seq: number; kind: string; decision: string | null; card: string | null }[]> {
+  const a = ag.agent, db = ag.d.db, sess = ag.session;
+  if (!sess || a.paused || !seqs.length) return [];
+  const since = new Date(Math.max(sess.listenedAt?.getTime() ?? 0, sess.startedAt.getTime()));
+  const rows = await db.select({ seq: agentEvents.seq, type: agentEvents.type, decisionId: agentEvents.decisionId, cardId: agentEvents.cardId }).from(agentEvents)
+    .where(and(eq(agentEvents.workspaceId, a.workspaceId), eq(agentEvents.agentId, a.id), inArray(agentEvents.seq, seqs.slice(0, 100)), gte(agentEvents.createdAt, since))).orderBy(agentEvents.seq);
+  if (!rows.length) return [];
+  const all = new Set((await boardsFor(ag)).map((b) => b.id));
+  const vis = sess.boardId && all.has(sess.boardId) ? new Set([sess.boardId]) : all;
+  const decIds = [...new Set(rows.map((r) => r.decisionId).filter((v): v is string => !!v))];
+  const ds = decIds.length ? await db.select({ id: decisions.id, boardId: decisions.boardId, status: decisions.status }).from(decisions).where(and(eq(decisions.workspaceId, a.workspaceId), inArray(decisions.id, decIds))) : [];
+  // inboxNews drops a decision event on a deleted card too
+  const allCards = [...new Set(rows.map((r) => r.cardId).filter((v): v is string => !!v))];
+  const cardIds = [...new Set(rows.filter((r) => r.type === "card.changed").map((r) => r.cardId).filter((v): v is string => !!v))];
+  const ks = allCards.length ? await db.select({ id: cards.id, boardId: cards.boardId, deletedAt: cards.deletedAt }).from(cards).where(and(eq(cards.workspaceId, a.workspaceId), inArray(cards.id, allCards))) : [];
+  // card_events reads the cards the agent is on or a session of its holds (pickup.ts cardEvents)
+  const on = new Set(cardIds.length ? [
+    ...(await db.select({ c: cardAgents.cardId }).from(cardAgents).where(and(eq(cardAgents.workspaceId, a.workspaceId), eq(cardAgents.agentId, a.id), inArray(cardAgents.cardId, cardIds)))).map((x) => x.c),
+    ...(await db.select({ c: sessionCards.cardId }).from(sessionCards).where(and(eq(sessionCards.workspaceId, a.workspaceId), eq(sessionCards.agentId, a.id), inArray(sessionCards.cardId, cardIds)))).map((x) => x.c),
+  ] : []);
+  const out: { seq: number; kind: string; decision: string | null; card: string | null }[] = [];
+  for (const r of rows) {
+    const dec = ds.find((d) => d.id === r.decisionId), k = ks.find((x) => x.id === r.cardId);
+    const shown =
+      r.type === "memory_updated" ? true // memory_updated
+      : r.type !== "proposal.resolved" && k?.deletedAt ? false
+      : r.type === "decision.reopened" ? !!dec?.boardId && vis.has(dec.boardId) // decisions_reopened
+      : r.type === "decision.reassigned" || r.type === "decision.withdrawn" || r.type === "decision.handed" ? !!dec?.boardId && all.has(dec.boardId) // decision_updates
+      : r.type === "proposal.resolved" ? !!dec && dec.status !== "open" // board_proposals and get_decision
+      : r.type === "card.changed" ? !!k && !k.deletedAt && all.has(k.boardId) && on.has(k.id) // card_events
+      : false;
+    if (shown) out.push({ seq: r.seq, kind: r.type === "proposal.resolved" ? "decision.resolved" : r.type, decision: r.decisionId, card: r.cardId });
+  }
+  return out;
+}
+
 export async function toolInbox(ag: Ag) {
   const db = ag.d.db;
   if (!ag.session || ag.agent.paused) return null;

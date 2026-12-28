@@ -115,26 +115,52 @@ export class Broadcaster {
   }
 }
 
-// the watcher: find the socket of the Claude Code process above us, print each line, look again when it goes away
-export async function watch(o: { configDir: string; ppid: number; out: (line: string) => void; look?: Ps; sleep?: (ms: number) => Promise<void>; connect?: (p: string) => net.Socket; exists?: (p: string) => boolean; stopped?: () => boolean }) {
+// 1.8.1: one watcher per Claude Code process. <config dir>/run/<Claude Code pid>.watch holds the pid of the watcher that
+// serves it; a newer watcher for the same process writes its own pid there, and the older one, seeing that, exits.
+export const watcherPath = (configDir: string, pid: number) => path.join(runDir(configDir), `${pid}.watch`);
+export function claimWatcher(configDir: string, owner: number, self: number) {
+  ensureRunDir(configDir);
+  fs.writeFileSync(watcherPath(configDir, owner), String(self), { mode: 0o600 });
+}
+export function ownsWatcher(configDir: string, owner: number, self: number): boolean {
+  try { return Number(fs.readFileSync(watcherPath(configDir, owner), "utf8").trim()) === self; } catch { return false; }
+}
+export function releaseWatcher(configDir: string, owner: number, self: number) {
+  try { if (ownsWatcher(configDir, owner, self)) fs.unlinkSync(watcherPath(configDir, owner)); } catch { /* already gone */ }
+}
+// 1.8.1: the watcher lives only as long as its session: its parent is the same process it started under (a dead parent
+// re-parents it), the Claude Code process is alive, and no newer watcher took over
+export function watcherAlive(o: { startPpid: number; ppid: () => number; owner: number; alive: (pid: number) => boolean; owns: () => boolean }): boolean {
+  return o.ppid() === o.startPpid && o.alive(o.owner) && o.owns();
+}
+
+export const WATCH_CHECK_MS = 5e3;
+// the watcher: find the socket of the Claude Code process above us, print each line, look again when it goes away.
+// 1.8.1: it returns once alive() says its session is over (checked every 5 s, also while connected)
+export async function watch(o: { configDir: string; ppid: number; out: (line: string) => void; look?: Ps; sleep?: (ms: number) => Promise<void>; connect?: (p: string) => net.Socket; exists?: (p: string) => boolean; stopped?: () => boolean; alive?: () => boolean; every?: (fn: () => void, ms: number) => () => void }) {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const connect = o.connect ?? ((p: string) => net.createConnection(p));
   const exists = o.exists ?? ((p: string) => fs.existsSync(p));
+  const alive = o.alive ?? (() => true);
+  const every = o.every ?? ((fn: () => void, ms: number) => { const t = setInterval(fn, ms); t.unref?.(); return () => clearInterval(t); });
   const chain = ancestors(o.ppid, o.look ?? ps);
-  while (!o.stopped?.()) {
+  while (!o.stopped?.() && alive()) {
     const p = chain.map((pid) => socketPath(o.configDir, pid)).find(exists);
     if (p) await new Promise<void>((resolve) => {
       let buf = "";
       const s = connect(p);
+      const stop = every(() => { if (!alive()) s.destroy(); }, WATCH_CHECK_MS);
+      const done = () => { stop(); resolve(); };
       s.setEncoding("utf8");
       s.on("data", (chunk: string) => {
         buf += chunk;
         let i: number;
         while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) o.out(line); }
       });
-      s.on("error", () => resolve());
-      s.on("close", () => resolve());
+      s.on("error", done);
+      s.on("close", done);
     });
-    await sleep(5e3);
+    if (o.stopped?.() || !alive()) break;
+    await sleep(WATCH_CHECK_MS);
   }
 }
