@@ -6,6 +6,18 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.25.3 — 2026-12-28
+
+Push notifications say where and what in a fixed shape (KB-148, approved 28 Dec): the title names the workspace and board, line 1 what happened and who with the card id, line 2 the item. iOS shows "from Kumiban" under every home-screen web app's title, so a "Kumiban" title said nothing.
+
+- `Spec` §6.4 "Push", "What a push contains": title `{Workspace} · {Board}` or `{Workspace}` (60 characters, the board cut first); a two-line body (160 characters) with one row per type (ask, answer, mention or reply, comment, chat reply, assign, moved, due or overdue, spending limit, unpicked, reminder, summary, test push); minimal content (title the workspace, line 1 without names of things, no line 2); tag unchanged. The 1.25.2 test-push bullet names the new payload. Delivery rules, the tap link and the privacy rule are unchanged. (`SPEC.md` §6.4)
+- `Code` **One pure formatter** `pushFormat(facts) -> {title, body}` with the per-type phrases, the 60/160-character cuts (an ellipsis; names cut at 40 characters so a card id is never cut; excerpts at 120) and minimal content. (`src/server/notify/push-format.ts`)
+- `Code` The engine builds each push from what the row is about (`pushFacts`): the asker, answerer or actor, the card id, the board, the question or card title, the option picked; the list a card moved to and due or overdue come from the bell row's own text. The summary push gets the counts as line 2, the reminder push the oldest question; the old minimal bodies and the "Kumiban or workspace" title helper are gone. The payload keeps the body's two lines. (`src/server/notify/deliver.ts`, `src/server/notify/push.ts`)
+- `Code` `POST /api/me/push/test`: title the workspace the person joined first, body "Test push" / "Push works on this device.". (`src/server/routes/notifications.ts`)
+- `Docs` Decisions: the moved list and due wording from the bell text, the reminder and test-push titles, the cut rules, board proposals as questions, the summary's count words. (`DECISIONS.md`)
+- `Code` Tests: one per table row, titles with and without a board, the 60 and 160 cuts, card ids whole, minimal, and the engine's ask, moved, due, summary, reminder and test pushes; the 1.25.0 and 1.25.2 push tests expect the new payloads. (`test/release-1-25-3-push-format.test.ts`, `test/release-1-25-0-push.test.ts`, `test/release-1-25-2-push-test.test.ts`)
+- `Code` Version 1.25.3. (`package.json`, `package-lock.json`)
+
 ## 1.25.2 — 2026-12-28
 
 A temporary way to turn push on, so push can be tried on real devices before the design lands (KB-147). The design replaces the whole control (KB-141 item 1).
