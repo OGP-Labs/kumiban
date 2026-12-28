@@ -22,6 +22,8 @@ COPY drizzle ./drizzle
 COPY design ./design
 # the agent playbook, served as the MCP resource kumiban://playbook (src/server/agents/playbook.ts)
 COPY docs/agent-playbook.md ./docs/agent-playbook.md
+# the bundled plugin's version: hello names a newer one to sessions running an older plugin (src/server/agents/core.ts)
+COPY bridge/.claude-plugin/plugin.json ./bridge/.claude-plugin/plugin.json
 COPY LICENSE.md THIRD_PARTY_NOTICES.md ./
 # DATA_DIR holds attachments when STORAGE=local; mount a volume there (docker run -v kumiban-data:/data).
 # No VOLUME instruction: hosts such as Railway refuse it and attach their own volumes.

@@ -2,6 +2,7 @@
 // What an agent can do (SPEC §3.3, §6.2), shared by the MCP server and the REST API. Every read and write goes
 // through boardsFor/boardRef/cardRef, which apply agentSees with the owner's current role: an agent never sees
 // more than its owner, and loses access the moment the owner does.
+import { readFileSync } from "node:fs";
 import { boardReadOnly, uploadLimitMb } from "../billing.ts";
 import { READ_ONLY_MESSAGE } from "../../shared/billing.ts";
 import { peopleWhoSee, rerouteCard } from "../decisions.ts";
@@ -380,7 +381,29 @@ export const pushDocsUrl = (sourceUrl: string) => `${sourceUrl.replace(/\/+$/, "
 // 1.5.3: the plugin is the real-time option next to the recurring check, with its cost: one more install step
 export const pushHint = (sourceUrl: string) => `For real-time updates instead of the recurring check, install the Kumiban plugin for Claude Code (one more install step): ${pushDocsUrl(sourceUrl)}`;
 const CLAUDE_CODE_RE = /claude[\s_-]?code/i;
-export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?: unknown; task?: unknown; board_id?: unknown; resume_session?: unknown; parent_session?: unknown; push?: "channel" | "monitor" }) {
+// 1.25.1 (SPEC §6.2 hello plugin_version): the newest plugin is the one bundled with this server's release, read once at
+// start, so a self-hosted server never asks for a newer plugin than it supports. Missing or unreadable: no notices.
+export const BUNDLED_PLUGIN_VERSION: string | null = (() => {
+  try { const v = (JSON.parse(readFileSync(new URL("../../../bridge/.claude-plugin/plugin.json", import.meta.url), "utf8")) as { version?: unknown }).version; return typeof v === "string" && semver(v) ? v : null; } catch { return null; }
+})();
+// major.minor.patch, anything after (a pre-release or build tag) ignored; null when it isn't one
+export function semver(v: string): [number, number, number] | null {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(v.trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+export function olderVersion(a: string, b: string): boolean {
+  const x = semver(a), y = semver(b);
+  if (!x || !y) return false;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i]! < y[i]!;
+  return false;
+}
+// a plugin session (push) whose version is lower than the bundled one, or unknown (plugins before 1.9.0 send none)
+export function pluginUpdate(push: string | null, current: string | null, latest: string | null = BUNDLED_PLUGIN_VERSION) {
+  if (!push || !latest) return null;
+  if (current && (!semver(current) || !olderVersion(current, latest))) return null;
+  return { current, latest, note: `The Kumiban plugin ${latest} is out; this session runs ${current ?? "an older version"}. To update: /plugin, Installed, kumiban, Update, then restart Claude Code (a running session keeps the old version).` };
+}
+export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?: unknown; task?: unknown; board_id?: unknown; resume_session?: unknown; parent_session?: unknown; push?: "channel" | "monitor"; plugin_version?: string }) {
   const asked = normRepo(x.repo);
   need(asked, 400, "repo is required: your git remote (git remote get-url origin) or owner/name.");
   need(ag.session, 400, "This call has no session.");
@@ -401,8 +424,10 @@ export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?:
   else if (x.board_id && b) need(String(x.board_id).toLowerCase() === b.prefix.toLowerCase() || String(x.board_id).toLowerCase() === b.id, 400, `${repo} is linked to ${b.name}. A person can change that in its board settings.`);
   // push: this hello's, else the resumed session's, else what this session said before
   const firstHello = !hasHello(sess), push = keep ? sess.push ?? null : x.push ?? old?.push ?? sess.push ?? null;
+  // 1.25.1: the plugin's version, kept like push
+  const pluginVersion = keep ? sess.pluginVersion ?? null : x.plugin_version ?? old?.pluginVersion ?? sess.pluginVersion ?? null;
   if (!keep) {
-    const set = { repo, branch: s(x.branch, 120) || null, task: s(x.task, 200) || null, cwd: s(x.cwd, 300) || null, boardId: b?.id ?? null, boardFrom: from, endedAt: null, push, listenEvery: ag.agent.listenEvery ?? null, ...(parent && "id" in parent ? { parentSessionId: parent.id } : {}) };
+    const set = { repo, branch: s(x.branch, 120) || null, task: s(x.task, 200) || null, cwd: s(x.cwd, 300) || null, boardId: b?.id ?? null, boardFrom: from, endedAt: null, push, pluginVersion, listenEvery: ag.agent.listenEvery ?? null, ...(parent && "id" in parent ? { parentSessionId: parent.id } : {}) };
     await db.update(agentSessions).set(set).where(and(eq(agentSessions.id, sess.id), eq(agentSessions.workspaceId, a.workspaceId)));
     Object.assign(sess, set);
   }
@@ -457,6 +482,9 @@ export async function hello(ag: Ag, x: { repo?: unknown; branch?: unknown; cwd?:
   const l = listenOf(a), say = listenInstruction(l, !!push);
   out.listen = { mode: l.mode, every_minutes: l.every, prompt: "listen", ...(push ? { push } : {}), ...(say ? { instruction: say } : {}) };
   if (firstHello && !push && !old && l.mode === "automatic" && CLAUDE_CODE_RE.test(sess.client ?? "")) out.push_hint = pushHint(ag.d.env.sourceUrl);
+  // 1.25.1: an out-of-date plugin is named once per session, on its first hello
+  const update = firstHello ? pluginUpdate(push, pluginVersion) : null;
+  if (update) out.plugin_update = update;
   // v1.3.0: the playbook's prompts and where the full playbook is
   out.prompts = promptsFor(a).map((p) => ({ name: p.name, description: p.description }));
   out.how_to = HOW_TO;
@@ -1182,7 +1210,7 @@ const LINKS = z.array(z.object({ title: text(200), url: text(2000).refine((u) =>
 // 1.3.3: the card fields people set (priority, labels, due date, owner)
 const CARD_FIELDS = { priority: z.enum(PRIORITIES).optional(), labels: z.array(text(100)).max(50).optional(), due: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullable().optional(), owner: text(200).optional() };
 export const INPUT: Record<string, z.ZodType<Json>> = {
-  hello: z.object({ repo: text(300), branch: text(200).optional(), cwd: text(500).optional(), task: text(500).optional(), board_id: id.optional(), resume_session: text(100).optional(), parent_session: text(100).optional(), push: z.enum(["channel", "monitor"]).optional() }),
+  hello: z.object({ repo: text(300), branch: text(200).optional(), cwd: text(500).optional(), task: text(500).optional(), board_id: id.optional(), resume_session: text(100).optional(), parent_session: text(100).optional(), push: z.enum(["channel", "monitor"]).optional(), plugin_version: text(40).optional() }),
   list_my_cards: z.object({ board_id: id.optional(), include_done: z.boolean().optional() }),
   list_cards: z.object({ board_id: id.optional(), list: id.optional(), include_done: z.boolean().optional(), labels: z.array(text(100)).max(20).optional() }),
   get_card: z.object({ card_id: id }),
@@ -1236,7 +1264,7 @@ export function parseInput(name: string, x: unknown): Json {
 }
 export const TOOLS: Tool[] = [
   { name: "hello", description: "Call this first in every session: your repository (git remote or owner/name), branch, working directory, a few words on your task and your time zone. Kumiban puts the session on the board linked to that repository and tells you who you can ask there, with each person's time zone, and the time now (UTC).",
-    inputSchema: obj({ repo: str("git remote URL or owner/name"), branch: str(), cwd: str("working directory, shown to people"), task: str("a few words on what you are doing"), board_id: str("board id or prefix to work on when no board is linked to the repository"), resume_session: str("the session id from this conversation's earlier hello reply, after a restart: that session's cards, decisions and session chat move here and it ends"), parent_session: str("when you are a subagent: the session id your parent session gave you; you are listed under it"), push: { type: "string", enum: ["channel", "monitor"], description: "Set by the Kumiban bridge; leave it out otherwise." } }, ["repo"]), run: hello },
+    inputSchema: obj({ repo: str("git remote URL or owner/name"), branch: str(), cwd: str("working directory, shown to people"), task: str("a few words on what you are doing"), board_id: str("board id or prefix to work on when no board is linked to the repository"), resume_session: str("the session id from this conversation's earlier hello reply, after a restart: that session's cards, decisions and session chat move here and it ends"), parent_session: str("when you are a subagent: the session id your parent session gave you; you are listed under it"), push: { type: "string", enum: ["channel", "monitor"], description: "Set by the Kumiban bridge; leave it out otherwise." }, plugin_version: { type: "string", description: "Set by the Kumiban bridge; leave it out otherwise." } }, ["repo"]), run: hello },
   { name: "list_my_cards", description: "Cards this agent is on: list, due date, checklist progress.", inputSchema: obj({ board_id: str("board id or prefix"), include_done: { type: "boolean" } }), run: listMyCards },
   { name: "list_cards", description: `Every card on a board you can see (default: this session's board), in board order: list, labels, owner, checklist progress, links, who created it. Filter by list (id or name) and labels (all must match). Done cards only with include_done; archived never. At most ${LIST_CARDS_MAX}; truncated says when there are more.`,
     inputSchema: obj({ board_id: str("board id or prefix"), list: str("list id or name"), labels: { type: "array", description: "label ids or names; a card must have all of them", items: str() }, include_done: { type: "boolean" } }), run: listCards },

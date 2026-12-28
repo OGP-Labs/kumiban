@@ -159,7 +159,7 @@ Claude Code can be **woken** when something arrives for the agent (an answer, a 
 
 1. In Claude Code: `/plugin marketplace add OGP-Labs/kumiban`, then `/plugin install kumiban@kumiban`.
 2. Remove the remote entry so Kumiban is there once: `claude mcp remove --scope user kumiban`.
-3. Turn on auto-update: run `/plugin`, open **Marketplaces → kumiban** and enable auto-update. Claude Code only auto-updates Anthropic's own marketplace by default; without it, run `/plugin marketplace update kumiban` to get new versions.
+3. Turn on auto-update: `/plugin`, **Marketplaces**, **kumiban**, **Enable auto-update**. Claude Code only auto-updates Anthropic's own marketplace by default; without it, run `/plugin marketplace update kumiban` to get new versions. Claude Code checks for updates when it starts, and a session that is already running keeps the version it started with: restart Claude Code to use a new one.
 4. Start Claude Code. The first time, the browser opens Kumiban's **Allow** page; no token to copy.
 5. To be woken by a **channel** (straight into the session), start it with `claude --dangerously-load-development-channels plugin:kumiban@kumiban` while channels are a research preview. Without that flag the plugin's **monitor** delivers the wake as a line in the session instead.
 
@@ -221,6 +221,7 @@ The bridge says `hello {push: "channel"}` or `{push: "monitor"}` for the session
 - A woken session counts as listening (green) while its connection is open, and starts no recurring check.
 - At most one wake per 30 seconds per session; a card change alone never wakes. What a stream costs while idle: `docs/push-costs.md`.
 - Without the plugin, a Claude Code session runs the recurring check, and its first `hello` carries a one-time `push_hint` pointing here (1.5.3: the plugin as the real-time option, for one more install step).
+- The bridge also sends `plugin_version` (plugin 1.9.0 on). When it is older than the plugin bundled with the Kumiban server, or missing (a plugin from before 1.9.0), the session's first `hello` carries `plugin_update` with a note for you: "The Kumiban plugin 1.9.0 is out; this session runs 1.8.1. To update: /plugin, Installed, kumiban, Update, then restart Claude Code (a running session keeps the old version)." A self-hosted server compares with the plugin of its own release, so it never asks for a newer one than it supports.
 
 ---
 

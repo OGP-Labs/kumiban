@@ -7,7 +7,7 @@ The plugin runs a small local program, the bridge (`kumiban.ts`). Claude Code st
 - forwards Kumiban's tools, resources, prompts and instructions unchanged from `<Kumiban address>/mcp`;
 - signs in for you in the browser the first time (once per machine, however many sessions are open), and keeps the sign-in fresh;
 - keeps Kumiban's event stream open and turns each wake into one short line, such as "2 new in Kumiban: an answer to your question, a chat message. Call read_messages." The line is built from counts, kinds and ids only, never from what anyone wrote, and comes at most once every 30 seconds;
-- tells Kumiban the session can be woken (`hello` gets `push`), so the session doesn't need a recurring check;
+- tells Kumiban the session can be woken (`hello` gets `push`), so the session doesn't need a recurring check, and which plugin version it runs (`plugin_version`, 1.9.0), so Kumiban can say when a newer one is out;
 - on a hosted Pro workspace, sends the conversation's token usage (`report_usage`) so people see what each card cost: see "Token usage" below;
 - when Claude Code restarts it, or you resume a conversation, says the conversation's `hello` again on the new Kumiban session (with `resume_session`, so its cards and decisions follow), since Claude won't.
 
@@ -87,7 +87,7 @@ Kumiban keeps it only on hosted Pro workspaces, where it counts for the card the
 
 ## How it works
 
-- `kumiban.ts` (no argument): the stdio MCP server. Messages from Claude Code go to Kumiban over Streamable HTTP with the `Mcp-Session-Id` Kumiban issued; replies come back unchanged. `initialize` adds the `claude/channel` capability; `hello` gets `push: "channel"` or `"monitor"`. If you haven't signed in within 20 seconds of start, the bridge answers `initialize` itself and tells Claude Code the tool list changed once you have.
+- `kumiban.ts` (no argument): the stdio MCP server. Messages from Claude Code go to Kumiban over Streamable HTTP with the `Mcp-Session-Id` Kumiban issued; replies come back unchanged. `initialize` adds the `claude/channel` capability; `hello` gets `push: "channel"` or `"monitor"` and `plugin_version` (this plugin's `plugin.json` version; 1.9.0). If you haven't signed in within 20 seconds of start, the bridge answers `initialize` itself and tells Claude Code the tool list changed once you have.
 - The event stream (`GET /mcp`) stays open; on a drop it reconnects after 1, 2, 4 … up to 60 seconds and sends `Last-Event-ID`, so Kumiban replays what was missed.
 - `kumiban.ts watch`: the monitor. It walks up its parent processes to the Claude Code process, connects to that process's socket and prints each line it receives. From plugin 1.8.1 it exits with its session: when its parent process goes, when the Claude Code process is gone, or when Claude Code stops reading what it prints. One watcher serves each Claude Code process (`~/.config/kumiban/run/<pid>.watch` holds its pid); a newer one for the same process takes over and the older one exits.
 - `kumiban.ts session-start`: the plugin's SessionStart hook. It notes the conversation id it gets on stdin and prints nothing. When the bridge's Kumiban session is new and this conversation said `hello` before, the bridge says it again before anything else goes to it; without a known conversation it says nothing, and Kumiban's `hello_first` note asks Claude to.

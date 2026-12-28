@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import type net from "node:net";
-import { Proxy, SIGN_IN_INSTRUCTIONS, withChannel, withPush } from "../bridge/lib/proxy.ts";
+import { PLUGIN_VERSION, Proxy, SIGN_IN_INSTRUCTIONS, withChannel, withPush } from "../bridge/lib/proxy.ts";
 import { BACKOFF_MS, Remote, sseEvents, type Json } from "../bridge/lib/remote.ts";
 import { Coalescer, merge, wakeMeta, wakeOf, wakeText, type Clock, type Wake } from "../bridge/lib/wake.ts";
 import { ancestors, claudePid, pushMode, socketPath, watch, type Ps } from "../bridge/lib/handoff.ts";
@@ -65,8 +65,8 @@ const tick = () => new Promise((r) => setImmediate(r));
 
 test("hello gets push; other calls are forwarded untouched", () => {
   const hello = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "hello", arguments: { repo: "a/b" } } };
-  assert.deepEqual((withPush(hello, "channel").params as Json).arguments, { repo: "a/b", push: "channel" });
-  assert.deepEqual((withPush({ ...hello, params: { name: "start_session" } }, "monitor").params as Json).arguments, { push: "monitor" });
+  assert.deepEqual((withPush(hello, "channel").params as Json).arguments, { repo: "a/b", push: "channel", plugin_version: PLUGIN_VERSION });
+  assert.deepEqual((withPush({ ...hello, params: { name: "start_session" } }, "monitor").params as Json).arguments, { push: "monitor", plugin_version: PLUGIN_VERSION });
   const other = { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_card", arguments: { card_id: "x" } } };
   assert.equal(withPush(other, "channel"), other);
   assert.deepEqual(withChannel({ capabilities: { tools: {} } }), { capabilities: { tools: {}, experimental: { "claude/channel": {} } } });
@@ -87,7 +87,7 @@ test("the proxy forwards initialize and tools with the session id, declares the 
   await proxy.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.deepEqual(out.shift(), { jsonrpc: "2.0", id: 2, result: { tools: [{ name: "hello", inputSchema: { type: "object" } }] } });
   await proxy.handle({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "hello", arguments: { repo: "o/r" } } });
-  assert.deepEqual(out.shift(), { jsonrpc: "2.0", id: 3, result: { echo: { repo: "o/r", push: "channel" } } });
+  assert.deepEqual(out.shift(), { jsonrpc: "2.0", id: 3, result: { echo: { repo: "o/r", push: "channel", plugin_version: PLUGIN_VERSION } } });
   const later = k.posts.slice(1);
   assert.equal(later[0]!.body.method, "notifications/initialized");
   for (const p of later) { assert.equal(p.headers.get("mcp-session-id"), "s_remote"); assert.equal(p.headers.get("mcp-protocol-version"), "2025-06-18"); }

@@ -531,6 +531,8 @@ export const agentSessions = pgTable("agent_sessions", {
   // session counts as checking while its MCP stream is open (stream_seen_at: stream opened or pinged; null once closed)
   push: text("push").$type<"channel" | "monitor">(),
   streamSeenAt: timestamp("stream_seen_at", { withTimezone: true }),
+  // 1.25.1 (SPEC §6.2 hello): the Kumiban plugin's version, sent by the bridge (1.9.0 on); null for other clients and older plugins
+  pluginVersion: text("plugin_version"),
   // 1.6.0: the agent's check interval when this session said hello; its Listening status and "checks every N
   // min" use it. Null for sessions from before 1.6.0: they use the agent's current setting.
   listenEvery: integer("listen_every"),

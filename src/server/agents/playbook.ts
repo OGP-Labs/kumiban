@@ -52,6 +52,9 @@ export function listenLine(l: ListenSetting): string {
   return `Ask your user once, after hello, whether to start the listen prompt (a recurring check) every ${l.every} minutes; only on a yes. Not in subagents or one-off runs.`;
 }
 
+// 1.25.1 (SPEC §6.2 hello plugin_update): a session on an old Kumiban plugin is told once, by its first hello
+export const PLUGIN_UPDATE_LINE = "Tell your user hello's plugin_update note once.";
+
 // the full playbook: a resource, the same text for every workspace; memory and the owner's instructions layer on top
 export const PLAYBOOK_URI = "kumiban://playbook";
 export const PLAYBOOK = { uri: PLAYBOOK_URI, name: "playbook", title: "Agent playbook", description: "How to work with cards, decisions and chat in Kumiban: the full default playbook, with examples.", mimeType: "text/markdown" };
@@ -115,6 +118,7 @@ export function instructionsText(v: InstructionsInput) {
     LISTEN_LINE,
     RECONNECT_LINE,
     listenLine(v.listen ?? LISTEN_DEFAULT),
+    PLUGIN_UPDATE_LINE,
     TIME_LINE,
     "In chat, be brief: say what you'll do, do it, and report with links. Ask before big work.",
     "When you stop, call set_working with no card and comment on each card you touched: done, left, next.",
