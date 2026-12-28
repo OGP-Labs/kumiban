@@ -421,8 +421,10 @@ export async function shownEvents(ag: Ag, seqs: number[]): Promise<{ seq: number
   const vis = sess.boardId && all.has(sess.boardId) ? new Set([sess.boardId]) : all;
   const decIds = [...new Set(rows.map((r) => r.decisionId).filter((v): v is string => !!v))];
   const ds = decIds.length ? await db.select({ id: decisions.id, boardId: decisions.boardId, status: decisions.status }).from(decisions).where(and(eq(decisions.workspaceId, a.workspaceId), inArray(decisions.id, decIds))) : [];
+  // inboxNews drops a decision event on a deleted card too
+  const allCards = [...new Set(rows.map((r) => r.cardId).filter((v): v is string => !!v))];
   const cardIds = [...new Set(rows.filter((r) => r.type === "card.changed").map((r) => r.cardId).filter((v): v is string => !!v))];
-  const ks = cardIds.length ? await db.select({ id: cards.id, boardId: cards.boardId, deletedAt: cards.deletedAt }).from(cards).where(and(eq(cards.workspaceId, a.workspaceId), inArray(cards.id, cardIds))) : [];
+  const ks = allCards.length ? await db.select({ id: cards.id, boardId: cards.boardId, deletedAt: cards.deletedAt }).from(cards).where(and(eq(cards.workspaceId, a.workspaceId), inArray(cards.id, allCards))) : [];
   // card_events reads the cards the agent is on or a session of its holds (pickup.ts cardEvents)
   const on = new Set(cardIds.length ? [
     ...(await db.select({ c: cardAgents.cardId }).from(cardAgents).where(and(eq(cardAgents.workspaceId, a.workspaceId), eq(cardAgents.agentId, a.id), inArray(cardAgents.cardId, cardIds)))).map((x) => x.c),
@@ -433,6 +435,7 @@ export async function shownEvents(ag: Ag, seqs: number[]): Promise<{ seq: number
     const dec = ds.find((d) => d.id === r.decisionId), k = ks.find((x) => x.id === r.cardId);
     const shown =
       r.type === "memory_updated" ? true // memory_updated
+      : r.type !== "proposal.resolved" && k?.deletedAt ? false
       : r.type === "decision.reopened" ? !!dec?.boardId && vis.has(dec.boardId) // decisions_reopened
       : r.type === "decision.reassigned" || r.type === "decision.withdrawn" || r.type === "decision.handed" ? !!dec?.boardId && all.has(dec.boardId) // decision_updates
       : r.type === "proposal.resolved" ? !!dec && dec.status !== "open" // board_proposals and get_decision

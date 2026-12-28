@@ -122,11 +122,13 @@ async function inbox(argv: string[]) {
 // process is gone, when Claude Code stops reading its output, or when a newer watcher for the same process takes over
 async function watchSession() {
   const startPpid = process.ppid, owner = claudePid(startPpid), self = process.pid;
-  claimWatcher(dir, owner, self);
-  const quit = () => { releaseWatcher(dir, owner, self); process.exit(0); };
+  // no lock (the config folder can't be written): run without the takeover rather than not at all
+  let locked = true;
+  try { claimWatcher(dir, owner, self); } catch { locked = false; }
+  const quit = () => { if (locked) releaseWatcher(dir, owner, self); process.exit(0); };
   process.stdout.on("error", quit);
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.on(sig, quit);
-  const alive = () => watcherAlive({ startPpid, ppid: () => process.ppid, owner, alive: pidAlive, owns: () => ownsWatcher(dir, owner, self) });
+  const alive = () => watcherAlive({ startPpid, ppid: () => process.ppid, owner, alive: pidAlive, owns: () => !locked || ownsWatcher(dir, owner, self) });
   await watch({ configDir: dir, ppid: startPpid, out: (line) => process.stdout.write(line + "\n"), alive });
   quit();
 }
