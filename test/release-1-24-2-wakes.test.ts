@@ -86,6 +86,7 @@ test("wakes 1.24.2: memory_updated wakes while read_messages has it; replayed af
   const [ev] = await evs(w, "memory_updated");
   assert.ok(ev);
   assert.deepEqual(await replayKinds(w, s.sid, ev.seq - 1), ["memory_updated"]);
+  w.h.clock.advance(1000);
   const r = await ok(s.call("read_messages", {}));
   assert.equal(r.memory_updated?.[0]?.memory_id, ev.memoryId, "read_messages shows it");
   // the stream's last id moves only with the events it was woken for: the same replay later must not wake it again
