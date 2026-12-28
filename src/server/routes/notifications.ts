@@ -10,12 +10,13 @@ import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AppEnv, C, Deps } from "../http.ts";
 import { audit, body, fail, limit, requireUser } from "../http.ts";
-import { pushSubscriptions, sessions, slackInstallations, slackLinks, slackWorkspaces, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers } from "../db/schema.ts";
+import { pushSubscriptions, sessions, slackInstallations, slackLinks, slackWorkspaces, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers, workspaces } from "../db/schema.ts";
 import type { NotifyEvent } from "../db/schema.ts";
 import { hashToken, newToken } from "../auth/tokens.ts";
 import { prefsInput, prefsOf, withSaved } from "../notify/prefs.ts";
 import { open, seal, testPost, verifySlack } from "../notify/slack.ts";
 import { ENDPOINT_MAX, PRESENT_WRITE_MS, enabledSubs, pushEndpointOk, pushTo } from "../notify/push.ts";
+import { pushFormat } from "../notify/push-format.ts";
 import { safeError } from "../observe.ts";
 import { verifySlackState } from "../slack-channels.ts";
 import { workspaceCallback } from "./slack.ts";
@@ -102,7 +103,9 @@ export const notificationRoutes = new Hono<AppEnv>()
     const u = requireUser(c), d = c.get("deps"), vapid = needPush(d);
     await limit(c, `pushtest:${u.id}`, 10, 3600e3);
     const subs = await enabledSubs(d.db, u.id);
-    const r = await pushTo({ db: d.db, push: d.push!, vapid }, subs, { title: "Kumiban", body: "Test push: push works on this device.", url: `${d.env.appUrl}/settings/notifications`, tag: "kumiban-test" }, d.now());
+    // 1.25.3: the title is the workspace the person joined first (this route isn't tied to a workspace)
+    const [w] = await d.db.select({ name: workspaces.name }).from(workspaceMembers).innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId)).where(eq(workspaceMembers.userId, u.id)).orderBy(workspaceMembers.createdAt, workspaces.id).limit(1);
+    const r = await pushTo({ db: d.db, push: d.push!, vapid }, subs, { ...pushFormat({ kind: "test", workspace: w?.name ?? "Kumiban", minimal: false }), url: `${d.env.appUrl}/settings/notifications`, tag: "kumiban-test" }, d.now());
     return c.json({ sent: r.sent, failed: subs.length - r.sent });
   })
   // The page is visible (src/web/integration/presence.ts, every 60 s while visible). Written at most every 30 s per

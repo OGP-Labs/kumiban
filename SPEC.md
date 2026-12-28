@@ -469,9 +469,31 @@ Acceptance:
 - **Push (1.25.0, needs a design):** browser push to the devices where the person turned it on: the installed app on iPhone and iPad (iOS 16.4 or later, added to the home screen), Android, and desktop Chrome, Edge, Firefox and Safari.
   - Turned on per device with **Turn on push on this device** in Settings › Notifications. The browser asks for permission only after that tap, never on page load.
   - Settings lists the person's devices (browser and system, when added, last used), each with **Turn off**.
-  - 1.25.2, temporary until the design: a plain version of this control (Turn on, the device list, **Send a test push**). `POST /api/me/push/test` sends "Test push: push works on this device." to the person's own turned-on devices at once, skipping active hours and "not while open"; 10 an hour per person; `{sent, failed}`; 404 while push is off.
+  - 1.25.2, temporary until the design: a plain version of this control (Turn on, the device list, **Send a test push**). `POST /api/me/push/test` sends a test push (1.25.3: title the workspace the person joined first, body "Test push" / "Push works on this device.") to the person's own turned-on devices at once, skipping active hours and "not while open"; 10 an hour per person; `{sent, failed}`; 404 while push is off.
   - On iPhone or iPad in Safari (not opened from the home screen), the button is replaced by a note to add Kumiban to the home screen first.
-  - **What a push contains:** the bell row's text only (for example "{agent} is waiting on you: {question}", cut to 120 characters), the workspace name when the person is in more than one, and a link. Never card descriptions, full comment text or attachments. Each push is encrypted to the device (Web Push), so the browser's push service can't read it. Private boards and guests follow §3 like every other notification (`canSee`). Tapping a push opens the decision, card or chat it is about, in the installed app if there is one, else a new tab.
+  - **What a push contains (1.25.3, approved on KB-148):** a title, a body of two lines, and a link.
+    - **Title:** `{Workspace} · {Board}` when the item is on a board, else `{Workspace}`. At most 60 characters; the board is cut first (and left out when fewer than 4 of its characters would fit).
+    - **Body:** line 1, what happened and who: a fixed phrase per type, with the card id when there is one. Line 2, the item itself: the decision's question, the card title or the bell row's excerpt. The whole body stays within 160 characters; line 2 is cut with an ellipsis, and a card id is never cut.
+
+      | Type | Line 1 | Line 2 |
+      |---|---|---|
+      | Decision waiting on you (ask) | `{Agent or person} asks you · {CARD}` | the question |
+      | Your question answered (answer) | `{Person} answered · {CARD}` | the question, then ` → {option}` |
+      | Mention or reply | `{Who} mentioned you · {CARD}` / `{Who} replied · {CARD}` | the bell excerpt (at most 120 characters) |
+      | Comment on something you own | `{Who} commented · {CARD}` | the card title or question |
+      | Agent chat reply | `{Agent} replied in chat` | the bell excerpt (at most 120 characters) |
+      | Card made yours (assign) | `{Who} assigned you · {CARD}` | the card title |
+      | Card you're on moved | `{CARD} moved to {List}` | the card title |
+      | Due tomorrow or overdue | `{CARD} is due tomorrow` / `{CARD} is overdue` | the card title |
+      | Agent hit its spending limit | `{Agent} stopped: spending limit` | `Raise the limit to let it continue` |
+      | Agent hasn't picked up your answer or message (unpicked) | `{Agent} hasn't picked this up · {CARD}` | the question, or `Your chat message` |
+      | Decision reminder | `Waiting on you {N h}` (one decision) / `{N} decisions waiting on you` | the oldest question |
+      | Summary after active hours | `{N} things waited for you` | the counts, e.g. `2 decisions, 1 answer, 3 comments` |
+      | Test push | `Test push` | `Push works on this device.` |
+
+    - **Minimal content** (workspace or person setting): title `{Workspace}` only, line 1 as above without names of things (who and the card id stay, e.g. `Claude Code asks you · KB-147`; a move says `{CARD} moved`), no line 2.
+    - **Grouping:** `tag` = the decision or card id, so a later push about the same thing replaces the earlier one.
+    - Never card descriptions, full comment text or attachments. Each push is encrypted to the device (Web Push), so the browser's push service can't read it. Private boards and guests follow §3 like every other notification (`canSee`). Tapping a push opens the decision, card or chat it is about, in the installed app if there is one, else a new tab.
   - **Data:** `push_subscriptions(id, user_id, endpoint unique, p256dh, auth, label, created_at, last_used_at, failures, disabled_at)`, per person across workspaces. A subscription the push service reports as gone (404 or 410) is deleted; five failures in a row turn that device off, and its row says so.
   - **Server config:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (an https URL or mailto). Without them push is hidden everywhere and nothing errors. The same hosted and self-hosted, on every plan; no paid service (each browser's own push service).
   - **Not in this change:** push to agents (MCP wakes them), answer buttons inside a push (tapping opens the decision), and push for workspace channels.

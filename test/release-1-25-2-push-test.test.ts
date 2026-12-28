@@ -43,7 +43,7 @@ test("test push: own turned-on devices only, right away, ignoring active hours a
   assert.deepEqual(r.json, { sent: 1, failed: 0 });
   assert.equal(w.fake.sent.length, 1);
   assert.equal(w.fake.sent[0]!.to.endpoint, "https://fcm.googleapis.com/fcm/send/mine");
-  assert.deepEqual(w.fake.sent[0]!.payload, { title: "Kumiban", body: "Test push: push works on this device.", url: `${w.h.env.appUrl}/settings/notifications`, tag: "kumiban-test" });
+  assert.deepEqual(w.fake.sent[0]!.payload, { title: "Northwind", body: "Test push\nPush works on this device.", url: `${w.h.env.appUrl}/settings/notifications`, tag: "kumiban-test" });
   assert.ok((await w.h.db.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, "https://fcm.googleapis.com/fcm/send/mine")))[0]!.lastUsedAt, "last used set");
   await w.h.close();
 });

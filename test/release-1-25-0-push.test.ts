@@ -96,7 +96,7 @@ test("subscribe: only https browser push services, checked keys; upsert by endpo
   await w.h.close();
 });
 
-test("delivery: a question goes out as the bell row, cut to 120 characters, with its decision link and tag", async () => {
+test("delivery: a question goes out in the 1.25.3 format, cut to 160 characters, with its decision link and tag", async () => {
   const w = await world();
   await w.subscribe();
   const q = `Which retry policy should the webhook worker use when the partner endpoint keeps timing out for longer than ${"an hour ".repeat(6)}?`;
@@ -106,9 +106,11 @@ test("delivery: a question goes out as the bell row, cut to 120 characters, with
   const p = w.fake.sent[0]!.payload;
   const [row] = (await rowsOf(w.h, w.user.id)).filter((r) => r.type === "ask");
   const [dec] = await w.h.db.select().from(decisions);
-  assert.equal(p.title, "Kumiban", "one workspace: no workspace name");
-  assert.equal(p.body, cut(row!.text));
-  assert.ok([...p.body].length <= 120 && p.body.endsWith("…"));
+  assert.ok(row);
+  const line1 = "Claude Code · Ana asks you · PAY-1";
+  assert.equal(p.title, "Northwind · Payments v2", "1.25.3: the workspace and the board");
+  assert.equal(p.body, `${line1}\n${cut(q, 160 - [...line1].length - 1)}`);
+  assert.ok([...p.body].length <= 160 && p.body.endsWith("…"));
   assert.ok(p.url.startsWith(`${APP_URL}/w/`) && p.url.endsWith(`/decisions/D-${dec!.number}`), p.url);
   assert.equal(p.tag, dec!.id);
   assert.equal(w.fake.sent[0]!.to.endpoint, FCM);
@@ -117,11 +119,11 @@ test("delivery: a question goes out as the bell row, cut to 120 characters, with
   assert.equal(sub!.lastUsedAt?.getTime(), w.h.clock.now().getTime());
   await w.sweep();
   assert.equal(w.fake.sent.length, 1, "once");
-  // in a second workspace too: the title names the workspace
+  // in a second workspace too: the same title (1.25.3: always the workspace)
   await ok(w.ana.post("/api/workspaces", { name: "Second" }));
   await w.ask("Another one?");
   await w.sweep();
-  assert.equal(w.fake.sent[1]!.payload.title, "Northwind");
+  assert.equal(w.fake.sent[1]!.payload.title, "Northwind · Payments v2");
   await w.h.close();
 });
 
@@ -158,7 +160,7 @@ test("active hours: held outside them, then one summary push per workspace when 
   w.h.clock.advance(HOUR);
   await w.sweep();
   assert.equal(w.fake.sent.length, 1, "one summary, not one each");
-  assert.equal(w.fake.sent[0]!.payload.body, "2 things waited for you");
+  assert.equal(w.fake.sent[0]!.payload.body, "2 things waited for you\n2 decisions");
   assert.ok(w.fake.sent[0]!.payload.url.endsWith("/decisions"));
   assert.ok((await rowsOf(w.h, w.user.id)).every((r) => r.pushAt));
   await w.h.close();
@@ -197,14 +199,15 @@ test("read rows, the Push setting off, and boards the person can't see send noth
   await w.h.close();
 });
 
-test("minimal content: who and a link, nothing from the decision", async () => {
+test("minimal content: the workspace, who and the card id, nothing from the decision", async () => {
   const w = await world();
   await w.subscribe();
   await w.h.db.update(workspaces).set({ minimalEmail: true }).where(eq(workspaces.id, w.ws));
   await w.ask("Secret project codename question?");
   await w.sweep();
   assert.equal(w.fake.sent.length, 1);
-  assert.equal(w.fake.sent[0]!.payload.body, "Claude Code · Ana is waiting on you");
+  assert.equal(w.fake.sent[0]!.payload.body, "Claude Code · Ana asks you · PAY-1");
+  assert.equal(w.fake.sent[0]!.payload.title, "Northwind");
   assert.ok(!JSON.stringify(w.fake.sent[0]!.payload).includes("codename"));
   await w.h.close();
 });
@@ -252,7 +255,8 @@ test("reminders: push follows the reminder setting and backoff, one push per run
   assert.equal(w.fake.sent.length, 2);
   const p = w.fake.sent[1]!.payload;
   assert.equal(p.tag, "reminder");
-  assert.equal(p.body, "Still waiting on you: Still open?");
+  assert.equal(p.body, "Waiting on you 1 h\nStill open?");
+  assert.equal(p.title, "Northwind · Payments v2");
   assert.ok(p.url.includes("/decisions/D-"));
   w.h.clock.advance(MIN);
   await sendReminders(w.deps, w.h.clock.now());
@@ -276,6 +280,6 @@ test("service worker: shows the push and opens its link on tap, same origin only
   assert.match(SERVICE_WORKER, /x\.origin === self\.location\.origin/);
   assert.match(SERVICE_WORKER, /c\.match\("\/offline"\)/);
   assert.doesNotThrow(() => new Function(SERVICE_WORKER));
-  assert.equal(cut("a".repeat(130)).length, 120);
+  assert.equal(cut("a".repeat(130), 120).length, 120);
   assert.equal(cut("short"), "short");
 });

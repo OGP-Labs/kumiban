@@ -2,12 +2,13 @@
 // Browser push (SPEC §6.4 "Push", 1.25.0): the sender (web-push: VAPID signing and Web Push encryption, so the push
 // service can't read the payload), the endpoint allowlist, the payload, "not while open" and sending to a person's
 // devices with the result rules. The engine (deliver.ts) decides what goes out; this file only sends.
-import { and, eq, isNull, max, sql } from "drizzle-orm";
+import { and, eq, isNull, max } from "drizzle-orm";
 import { sendNotification, WebPushError } from "web-push";
 import type { DB } from "../db/index.ts";
 import type { PushEnv } from "../env.ts";
-import { pushSubscriptions, sessions, workspaceMembers } from "../db/schema.ts";
+import { pushSubscriptions, sessions } from "../db/schema.ts";
 import { safeError } from "../observe.ts";
+import { TITLE_MAX, cut, cutBody } from "./push-format.ts";
 
 type Q = DB | Parameters<Parameters<DB["transaction"]>[0]>[0]; // the database or a transaction
 export interface PushTarget { endpoint: string; p256dh: string; auth: string }
@@ -19,7 +20,6 @@ export const PUSH_TTL_S = 24 * 3600; // a push the device can't take within a da
 export const PRESENT_MS = 2 * 60e3; // "not while open": present on any session within the last 2 minutes
 export const PRESENT_WRITE_MS = 30e3; // sessions.present_at is written at most every 30 s
 export const MAX_FAILURES = 5; // failures in a row that turn a device off
-export const BODY_MAX = 120;
 
 export function httpPush(): PushSender {
   return {
@@ -62,18 +62,11 @@ export function pushEndpointOk(v: string): boolean {
 
 /* ---------- the payload ---------- */
 // {title, body, url, tag}: the service worker shows title and body, opens url on tap, and a later push with the same tag
-// replaces the earlier one. Only the bell row's text, never descriptions, full comments or attachments.
+// replaces the earlier one. Never descriptions, full comments or attachments.
 export interface PushPayload { title: string; body: string; url: string; tag: string }
-export const cut = (s: string, n = BODY_MAX) => {
-  const cs = [...s.replace(/\s+/g, " ").trim()];
-  return cs.length > n ? `${cs.slice(0, n - 1).join("").trimEnd()}…` : cs.join("");
-};
-export const pushPayload = (p: PushPayload) => JSON.stringify({ title: cut(p.title, 60), body: cut(p.body), url: p.url, tag: p.tag.slice(0, 100) });
-// "Kumiban", or the workspace's name when the person is in more than one
-export async function titleFor(db: Q, userId: string) {
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(workspaceMembers).where(eq(workspaceMembers.userId, userId));
-  return (ws: string) => (Number(r?.n ?? 0) > 1 ? ws : "Kumiban");
-}
+// 1.25.3: the words come from push-format.ts; here only the limits are enforced again, keeping the body's two lines
+export { cut };
+export const pushPayload = (p: PushPayload) => JSON.stringify({ title: cut(p.title, TITLE_MAX), body: cutBody(p.body), url: p.url, tag: p.tag.slice(0, 100) });
 
 /* ---------- who gets one ---------- */
 // has Kumiban visible on any session within the last 2 minutes

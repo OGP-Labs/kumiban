@@ -34,7 +34,9 @@ import type { AskItem, SlackMessage } from "./slack.ts";
 import { answerPost, boardProposalPost, chatReplyPost, commentPost, mentionPost, minimalAnswer, minimalChatReply, minimalComment, minimalMention, minimalQuestionOne, minimalQuestionSeveral, minimalReminder, minimalNoticePost, minimalUnpicked, limitPost, noticePost, open, questionOne, questionSeveral, reminderPost, takeoverPost, unpickedPost } from "./slack.ts";
 import { safeError } from "../observe.ts";
 import type { PushPayload } from "./push.ts";
-import { enabledSubs, presentNow, pushTo, titleFor } from "./push.ts";
+import { enabledSubs, presentNow, pushTo } from "./push.ts";
+import type { PushFacts } from "./push-format.ts";
+import { pushFormat, summaryLine } from "./push-format.ts";
 import { NOTICE_EMAIL, isNotice, noticeGroups, staleNotices } from "./notices.ts";
 
 type D = Pick<Deps, "db" | "env" | "mailer" | "slack" | "push">;
@@ -544,7 +546,7 @@ async function deliverFor(d: D, userId: string, now: Date) {
 
     /* push (1.25.0): one per row; what arrived before these active hours started goes as one summary per workspace */
     if (pu.length && vapid && d.push) {
-      const pd = { db: tx, push: d.push, vapid }, title = await titleFor(tx, userId), sent: string[] = [];
+      const pd = { db: tx, push: d.push, vapid }, sent: string[] = [];
       // a row is done once a device took it, or when nothing is worth retrying (pushTo: retry only while unreachable)
       const go = async (ids: string[], p: PushPayload) => { const r = await pushTo(pd, subs, p, now); if (r.sent || !r.retry) sent.push(...ids); };
       const win = activeSince(prefs, now);
@@ -553,11 +555,12 @@ async function deliverFor(d: D, userId: string, now: Date) {
       for (const e of held) byWs.set(e.r.workspaceId, [...(byWs.get(e.r.workspaceId) ?? []), e]);
       for (const g of byWs.values()) {
         const x0 = (g[0] as (typeof g)[number]).x, n = g.length;
-        await go(g.map((e) => e.r.id), { title: title(x0.workspace), body: `${n} ${n === 1 ? "thing" : "things"} waited for you`, url: wsLink(d.env.appUrl, x0.ws, g.some((e) => e.ev === "ask") ? "decisions" : ""), tag: `summary:${(g[0] as (typeof g)[number]).r.workspaceId}` });
+        const f = pushFormat({ kind: "summary", workspace: x0.workspace, count: n, item: summaryLine(g.map((e) => e.ev)), minimal: g.some((e) => e.x.minimal) });
+        await go(g.map((e) => e.r.id), { ...f, url: wsLink(d.env.appUrl, x0.ws, g.some((e) => e.ev === "ask") ? "decisions" : ""), tag: `summary:${(g[0] as (typeof g)[number]).r.workspaceId}` });
       }
       const heldRows = new Set(held.map((e) => e.r.id));
       for (const e of pu.filter((e) => !heldRows.has(e.r.id))) {
-        await go([e.r.id], { title: title(e.x.workspace), body: e.x.minimal ? minimalPush(e.r, e.x, e.ev) : e.r.text, url: pushUrl(d.env.appUrl, e.r, e.x), tag: e.x.dec?.id ?? e.x.card?.id ?? e.r.id });
+        await go([e.r.id], { ...pushFormat(pushFacts(e.r, e.x, e.ev)), url: pushUrl(d.env.appUrl, e.r, e.x), tag: e.x.dec?.id ?? e.x.card?.id ?? e.r.id });
       }
       await mark(sent, "push");
     }
@@ -568,13 +571,24 @@ async function deliverFor(d: D, userId: string, now: Date) {
 // where tapping a push goes: the board proposal's chat, the decision, the card, the agent's chat, else the workspace
 const pushUrl = (appUrl: string, r: Row, x: Ctx) =>
   isProposal(x) ? chatLink(appUrl, x.ws, x.asker?.slug ?? "") : x.dec ? decisionUrl(appUrl, x.dec) : x.card ? x.card.url : r.agentId && x.actor.slug ? chatLink(appUrl, x.ws, x.actor.slug) : wsLink(appUrl, x.ws);
-// minimal content: who and a link, nothing from the card, decision or message (like the minimal Slack DMs)
-function minimalPush(r: Row, x: Ctx, ev: NotifyEvent) {
-  const who = x.actor.name;
-  if (r.type === "unpicked") return `${who} hasn’t picked up your reply yet`;
-  if (isProposal(x)) return `${x.asker?.name ?? who} proposed a board`;
-  const m: Record<NotifyEvent, string> = { ask: `${x.asker?.name ?? who} is waiting on you`, answer: `${x.answerer?.name ?? who} answered`, mention: r.type === "reply" ? `${who} replied to you` : `${who} mentioned you`, reminder: "Decisions are waiting on you", comment: `${who} commented`, chat: `${who} replied in chat`, assign: `${who} gave you a card`, moved: "A card you’re on moved", due: "A card you’re on is due", limit: "Your agent hit its spending limit" };
-  return m[ev];
+// 1.25.3: what the push says (push-format.ts), from the row and what it is about. The list a card moved to and whether
+// it is due or overdue come from the bell row's own text (written when it happened; the card may have moved again since).
+export function pushFacts(r: Pick<Row, "type" | "text" | "excerpt">, x: Pick<Ctx, "dec" | "card" | "board" | "workspace" | "minimal" | "actor" | "asker" | "answerer">, ev: NotifyEvent): PushFacts {
+  const base = { workspace: x.workspace, board: x.board || null, card: x.card?.ref ?? null, who: x.actor.name, minimal: x.minimal };
+  const title = x.card?.title ?? null;
+  if (r.type === "unpicked") return { ...base, kind: "unpicked", item: x.dec?.title ?? null };
+  switch (ev) {
+    case "ask": return { ...base, kind: "ask", who: x.asker?.name ?? x.actor.name, item: x.dec?.title ?? r.text };
+    case "answer": return { ...base, kind: "answer", who: x.answerer?.name ?? x.actor.name, item: x.dec?.title ?? r.text, option: x.dec ? optionLabel(x.dec) : null };
+    case "mention": return { ...base, kind: r.type === "reply" ? "reply" : "mention", item: r.excerpt ?? r.text };
+    case "comment": return { ...base, kind: "comment", item: x.dec?.title ?? title ?? r.excerpt ?? r.text };
+    case "chat": return { ...base, kind: "chat", board: null, card: null, item: r.excerpt ?? r.text };
+    case "assign": return { ...base, kind: "assign", item: title };
+    case "moved": return { ...base, kind: "moved", list: / moved \S+ to (.+)$/s.exec(r.text)?.[1] ?? null, item: title };
+    case "due": { const m = /^\S+ is (overdue|due (\S+)):/.exec(r.text); return { ...base, kind: m?.[1] === "overdue" ? "overdue" : "due", when: m?.[2] ?? "tomorrow", item: title }; }
+    case "limit": return { ...base, kind: "limit", board: null, card: null };
+    case "reminder": return { ...base, kind: "reminder", item: x.dec?.title ?? null };
+  }
 }
 
 /* ---------- decision reminders ---------- */
@@ -644,9 +658,9 @@ export async function sendReminders(d: D, now: Date) {
       }
       if (subs.length && vapid && d.push) {
         const first = (sorted[0] as (typeof sorted)[number]).dec.workspaceId, one = items.length === 1 ? (items[0] as (typeof items)[number]) : null;
-        const title = await titleFor(d.db, userId);
-        const body = one && !minimal ? `Still waiting on you: ${one.title}` : `${items.length} ${items.length === 1 ? "decision is" : "decisions are"} still waiting on you`;
-        const r = await pushTo({ db: d.db, push: d.push, vapid }, subs, { title: title(w?.name ?? "Kumiban"), body, url: one ? one.url : wsLink(d.env.appUrl, slugs.get(first) ?? first, "decisions"), tag: "reminder" }, now);
+        const oldest = items[0] as (typeof items)[number];
+        const f = pushFormat({ kind: "reminder", workspace: w?.name ?? "Kumiban", board: one ? one.board : null, count: items.length, when: oldest.waiting, item: oldest.title, minimal });
+        const r = await pushTo({ db: d.db, push: d.push, vapid }, subs, { ...f, url: one ? one.url : wsLink(d.env.appUrl, slugs.get(first) ?? first, "decisions"), tag: "reminder" }, now);
         if (r.sent) await advance();
       }
     } catch (e) { console.error(JSON.stringify({ level: "error", msg: "reminder failed", user: userId, error: safeError(e) })); }
