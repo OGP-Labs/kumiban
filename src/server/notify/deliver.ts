@@ -581,7 +581,7 @@ export function pushFacts(r: Pick<Row, "type" | "text" | "excerpt">, x: Pick<Ctx
     case "ask": return { ...base, kind: "ask", who: x.asker?.name ?? x.actor.name, item: x.dec?.title ?? r.text };
     case "answer": return { ...base, kind: "answer", who: x.answerer?.name ?? x.actor.name, item: x.dec?.title ?? r.text, option: x.dec ? optionLabel(x.dec) : null };
     case "mention": return { ...base, kind: r.type === "reply" ? "reply" : "mention", item: r.excerpt ?? r.text };
-    case "comment": return { ...base, kind: "comment", item: x.dec?.title ?? title ?? r.excerpt ?? r.text };
+    case "comment": return { ...base, kind: "comment", item: x.dec?.title ?? title ?? r.text };
     case "chat": return { ...base, kind: "chat", board: null, card: null, item: r.excerpt ?? r.text };
     case "assign": return { ...base, kind: "assign", item: title };
     case "moved": return { ...base, kind: "moved", list: / moved \S+ to (.+)$/s.exec(r.text)?.[1] ?? null, item: title };
