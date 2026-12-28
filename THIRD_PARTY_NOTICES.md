@@ -19,6 +19,7 @@ All permissive; installed from npm, not copied into this repository.
 | [sharp](https://sharp.pixelplumbing.com) | Image thumbnails for attachments | Apache-2.0; its prebuilt libvips binaries (`@img/sharp-libvips-*`) are LGPL-3.0-or-later, used unmodified as separate dynamically linked libraries |
 | [stripe](https://github.com/stripe/stripe-node) 23.x | Billing with `BILLING_ENABLED=true` only: Checkout, Customer Portal, subscriptions, webhook signatures | MIT |
 | [inngest](https://github.com/inngest/inngest-js) 4.x | Background jobs with `JOBS_DRIVER=inngest` only (loaded lazily; never by the worker or inline driver) | Apache-2.0 |
+| [web-push](https://github.com/web-push-libs/web-push) 4.x, @types/web-push (dev) | Push notifications (1.25.0): VAPID signing and Web Push encryption, only when the VAPID keys are set. Its dependencies (jws, asn1.js, http_ece, https-proxy-agent) are MIT | MPL-2.0, used unmodified as an npm dependency (no files copied or changed); @types/web-push MIT |
 | [@electric-sql/pglite](https://pglite.dev) (dev) | In-memory Postgres for tests | Apache-2.0 |
 | typescript (dev) | Type checking | Apache-2.0 |
 

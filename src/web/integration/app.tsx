@@ -21,6 +21,7 @@ import { Maintenance, NotFound, Oops, Loading, SlackAppPage } from "../ui/system
 import { loadSlackInstallUrl } from "./settings.ts";
 import { isStaff } from "../../shared/access.ts";
 import { Legal } from "../ui/legal.tsx";
+import { startPresence } from "./presence.ts";
 
 // the page's boot block (src/server/web.ts) stands in for the first GET /config and GET /me; without it, Boot fetches both.
 // Read once, when the app loads (not in a render, which StrictMode may repeat).
@@ -65,6 +66,9 @@ function Boot() {
     if (stored && last === z) return;
     patch("/me", { timeZone: z }).then(() => { try { localStorage.setItem("kb-tz-sent", z); } catch { /* private mode */ } setMe((m) => (m && m.user.id === uid ? { ...m, user: { ...m.user, timeZone: z } } : m)); }, () => { /* tried again on the next load */ });
   }, [uid, stored]);
+  // 1.25.0: "not while open" for push (src/web/integration/presence.ts), only on servers with push
+  const pushOn = !!config?.push;
+  useEffect(() => (uid && pushOn ? startPresence() : undefined), [uid, pushOn]);
 
   // first run: every page goes to Set up Kumiban
   useEffect(() => { if (config?.setupNeeded && loc.pathname !== "/setup") nav("/setup", { replace: true }); }, [config, loc.pathname, nav]);

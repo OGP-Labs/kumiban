@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-// Each person's email and Slack settings (SPEC §6.4): the event × channel matrix and active hours.
+// Each person's email, Slack and push settings (SPEC §6.4): the event × channel matrix and active hours.
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "../db/index.ts";
@@ -8,28 +8,30 @@ import { userNotificationPrefs, users } from "../db/schema.ts";
 
 export const EVENTS: NotifyEvent[] = ["ask", "answer", "mention", "reminder", "comment", "chat", "assign", "moved", "due", "limit"];
 // SPEC §6.4 defaults
-export const DEFAULT_MATRIX: NotifyMatrix = {
-  ask: { email: true, slack: true },
-  answer: { email: false, slack: true },
-  mention: { email: true, slack: true },
-  reminder: { email: false, slack: true },
+export const DEFAULT_MATRIX: Record<NotifyEvent, { email: boolean; slack: boolean; push: boolean }> = {
+  ask: { email: true, slack: true, push: true },
+  answer: { email: false, slack: true, push: true },
+  mention: { email: true, slack: true, push: true },
+  reminder: { email: false, slack: true, push: true },
   // emails: comments on cards and decisions you own, and agents' chat replies while you're away
-  comment: { email: true, slack: false },
-  chat: { email: true, slack: true },
+  comment: { email: true, slack: false, push: false },
+  chat: { email: true, slack: true, push: true },
   // 1.12.0 (DECISIONS.md): a card made yours is direct work, on like questions; cards you are on moving list stay
   // in the bell unless you turn them on; due dates arrive like reminders (Slack only). 1.13.0:
   // your agent's spending limit is on for email and Slack (the agent has stopped; its owner should hear it)
-  assign: { email: true, slack: true },
-  moved: { email: false, slack: false },
-  due: { email: false, slack: true },
-  limit: { email: true, slack: true },
+  // 1.25.0: push copies the Slack column (SPEC §6.4)
+  assign: { email: true, slack: true, push: true },
+  moved: { email: false, slack: false, push: false },
+  due: { email: false, slack: true, push: true },
+  limit: { email: true, slack: true, push: true },
 };
 // timeZone is the person's zone (users.time_zone, set in Settings › Account; null = UTC): read here, never saved with the prefs
 export interface Prefs { events: NotifyMatrix; activeFrom: number; activeTo: number; timeZone: string; weekdaysOnly: boolean }
 export type PrefsRow = typeof userNotificationPrefs.$inferSelect;
 
 const flag = z.boolean();
-const pair = z.object({ email: flag, slack: flag });
+// 1.25.0: push is optional, so a client that doesn't send it keeps what the person saved (withSaved)
+const pair = z.object({ email: flag, slack: flag, push: flag.optional() });
 export const prefsInput = z.object({
   events: z.object({
     ask: pair, answer: pair, mention: pair, reminder: pair, comment: pair.default(DEFAULT_MATRIX.comment), chat: pair.default(DEFAULT_MATRIX.chat),
@@ -44,16 +46,21 @@ export const prefsInput = z.object({
 // a saved settings write: rows the client left out keep the person's current value
 export function withSaved(v: z.infer<typeof prefsInput>, cur: Prefs): Omit<Prefs, "timeZone"> {
   const ev = v.events;
-  return { ...v, events: { ...ev, assign: ev.assign ?? cur.events.assign, moved: ev.moved ?? cur.events.moved, due: ev.due ?? cur.events.due, limit: ev.limit ?? cur.events.limit } };
+  const events = { ...ev, assign: ev.assign ?? cur.events.assign, moved: ev.moved ?? cur.events.moved, due: ev.due ?? cur.events.due, limit: ev.limit ?? cur.events.limit };
+  // a row without push keeps the saved push value (or the default)
+  const out = Object.fromEntries(EVENTS.map((k) => { const x = events[k]; return [k, { email: x.email, slack: x.slack, push: x.push ?? cur.events[k].push ?? DEFAULT_MATRIX[k].push }]; })) as NotifyMatrix;
+  return { ...v, events: out };
 }
+// rows saved before 1.25.0 have no push value (and a missing event takes the defaults): fill each from DEFAULT_MATRIX
+const filled = (m: Partial<NotifyMatrix>): NotifyMatrix => Object.fromEntries(EVENTS.map((k) => [k, { ...DEFAULT_MATRIX[k], ...m[k] }])) as NotifyMatrix;
 
 export async function prefsOf(db: DB, userId: string): Promise<{ row: PrefsRow | null; prefs: Prefs }> {
   const [r] = await db.select({ row: userNotificationPrefs, tz: users.timeZone }).from(users).leftJoin(userNotificationPrefs, eq(userNotificationPrefs.userId, users.id)).where(eq(users.id, userId));
   const row = r?.row ?? null, tz = r?.tz || "UTC";
-  return { row, prefs: row ? { events: { ...DEFAULT_MATRIX, ...row.events }, activeFrom: row.activeFrom, activeTo: row.activeTo, timeZone: tz, weekdaysOnly: row.weekdaysOnly } : defaults(tz) };
+  return { row, prefs: row ? { events: filled(row.events), activeFrom: row.activeFrom, activeTo: row.activeTo, timeZone: tz, weekdaysOnly: row.weekdaysOnly } : defaults(tz) };
 }
 export const defaults = (timeZone = "UTC"): Prefs => ({ events: structuredClone(DEFAULT_MATRIX), activeFrom: 9, activeTo: 18, timeZone, weekdaysOnly: false });
-export const wants = (p: Prefs, ev: NotifyEvent, ch: NotifyChannel) => !!p.events[ev]?.[ch];
+export const wants = (p: Prefs, ev: NotifyEvent, ch: NotifyChannel) => !!(p.events[ev]?.[ch] ?? (ch === "push" ? DEFAULT_MATRIX[ev]?.push : false));
 
 // the local hour, minute and weekday in a time zone
 const fmts = new Map<string, Intl.DateTimeFormat>(); // one formatter per zone: activeSince asks hundreds of times

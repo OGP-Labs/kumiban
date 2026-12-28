@@ -40,6 +40,7 @@ export interface JobDeps {
   mailer?: Mailer;
   storage?: Storage;
   slack?: Deps["slack"];
+  push?: Deps["push"];
   trello?: Deps["trello"];
   hub?: Deps["hub"];
   webhooks?: { sender: WebhookSender; appUrl: string; key?: SealKey | null };
@@ -76,8 +77,8 @@ export const handlers: Record<JobName, Handler> = {
   // a payload names one queued row (its id); without one, everything due
   "storage-deletions": (d, now, p) => removeQueued(d.db, d.storage, now, p ? [p.id] : undefined),
   // notifications and webhooks
-  notifications: async (d, now) => { await deliverPending({ db: d.db, slack: d.slack ?? null, ...mail(d) }, now); },
-  reminders: async (d, now) => { await sendReminders({ db: d.db, slack: d.slack ?? null, ...mail(d) }, now); },
+  notifications: async (d, now) => { await deliverPending({ db: d.db, slack: d.slack ?? null, push: d.push ?? null, ...mail(d) }, now); },
+  reminders: async (d, now) => { await sendReminders({ db: d.db, slack: d.slack ?? null, push: d.push ?? null, ...mail(d) }, now); },
   // 1.12.0: replies to Slack DMs; a payload names one stored DM (its event id)
   "slack-inbound": (d, now, p) => runSlackInbound({ db: d.db, env: need(d.env, "the environment"), slack: d.slack }, now, p?.id),
   webhooks: async (d, now) => { const h = need(d.webhooks, "a webhook sender"); return deliverWebhooks(d.db, h.sender, h.appUrl, now, h.key ?? null, d.mailer) as Promise<JobResult>; },

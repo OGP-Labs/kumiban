@@ -7,6 +7,8 @@
 //   Email: one per question and per answer; mentions and replies grouped (the first goes out, later ones within 5 min
 //   wait and go together); only after 10 min away from the app. Slack: questions within 2 min of the last question DM
 //   become one numbered message; answers and mentions one by one. Reminders: hourly, see sendReminders.
+//   Push (1.25.0, src/server/notify/push.ts): push_at, the same rules as Slack; one push per row, what was held outside
+//   active hours as one summary push per workspace, nothing while the person has Kumiban in front of them.
 import { cardLink, chatLink, decisionLink, wsLink } from "../addresses.ts";
 import { uniqueSlugs } from "../../shared/slug.ts";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, max, or, sql } from "drizzle-orm";
@@ -31,9 +33,11 @@ import { activeSince, isActive, prefsOf, wants } from "./prefs.ts";
 import type { AskItem, SlackMessage } from "./slack.ts";
 import { answerPost, boardProposalPost, chatReplyPost, commentPost, mentionPost, minimalAnswer, minimalChatReply, minimalComment, minimalMention, minimalQuestionOne, minimalQuestionSeveral, minimalReminder, minimalNoticePost, minimalUnpicked, limitPost, noticePost, open, questionOne, questionSeveral, reminderPost, takeoverPost, unpickedPost } from "./slack.ts";
 import { safeError } from "../observe.ts";
+import type { PushPayload } from "./push.ts";
+import { enabledSubs, presentNow, pushTo, titleFor } from "./push.ts";
 import { NOTICE_EMAIL, isNotice, noticeGroups, staleNotices } from "./notices.ts";
 
-type D = Pick<Deps, "db" | "env" | "mailer" | "slack">;
+type D = Pick<Deps, "db" | "env" | "mailer" | "slack" | "push">;
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 type Row = typeof notifications.$inferSelect;
 const MIN = 60e3, HOUR = 60 * MIN;
@@ -240,7 +244,7 @@ export async function deliverPending(d: D, now: Date, page = DELIVER_PAGE) {
   let emails = 0, dms = 0;
   // people with pending rows in pages of 500 in id order, each after the last: people outside their active hours keep
   // their rows pending, so a plain capped read could keep returning only them
-  const pending = or(isNull(notifications.emailAt), isNull(notifications.slackAt));
+  const pending = or(isNull(notifications.emailAt), isNull(notifications.slackAt), isNull(notifications.pushAt));
   for (let after: string | null = null, who: { u: string }[] = []; after === null || who.length === page;) {
     who = await d.db.selectDistinct({ u: notifications.userId }).from(notifications).where(after ? and(pending, gt(notifications.userId, after)) : pending).orderBy(asc(notifications.userId)).limit(page);
     if (!who.length) break;
@@ -268,19 +272,24 @@ async function deliverFor(d: D, userId: string, now: Date) {
   if (active) held.delete(userId);
   else {
     const was = held.get(userId);
-    if (was && (await d.db.select({ id: notifications.id }).from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.emailAt), isNull(notifications.slackAt))))).every((r) => was.has(r.id))) return { emails: 0, dms: 0 };
+    if (was && (await d.db.select({ id: notifications.id }).from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.emailAt), isNull(notifications.slackAt), isNull(notifications.pushAt))))).every((r) => was.has(r.id))) return { emails: 0, dms: 0 };
   }
   const seen = await lastSeen(d.db, userId);
   const slack = await slackTarget(d, userId);
+  // 1.25.0: push needs the keys, a sender and at least one device turned on; never while Kumiban is in front of them
+  const vapid = d.push && d.env.push ? d.env.push : null;
+  const subs = vapid ? await enabledSubs(d.db, userId) : [];
+  const present = subs.length ? await presentNow(d.db, userId, now) : false;
   let emails = 0, dms = 0;
   await d.db.transaction(async (tx) => {
-    const rows = await tx.select().from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.emailAt), isNull(notifications.slackAt)))).orderBy(asc(notifications.createdAt)).for("update", { skipLocked: true });
+    const rows = await tx.select().from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.emailAt), isNull(notifications.slackAt), isNull(notifications.pushAt)))).orderBy(asc(notifications.createdAt)).for("update", { skipLocked: true });
     if (!rows.length) return;
     if (!active) held.set(userId, new Set(rows.map((r) => r.id)));
     const ctx = await context(tx, d.env.appUrl, rows, userId);
-    const mark = async (ids: string[], ch: "email" | "slack") => { if (ids.length) await tx.update(notifications).set(ch === "email" ? { emailAt: now } : { slackAt: now }).where(and(inArray(notifications.id, ids), eq(notifications.userId, userId))); };
-    const email: { r: Row; x: Ctx; ev: NotifyEvent }[] = [], dm: { r: Row; x: Ctx; ev: NotifyEvent }[] = [];
-    const skipE: string[] = [], skipS: string[] = [];
+    const mark = async (ids: string[], ch: "email" | "slack" | "push") => { if (ids.length) await tx.update(notifications).set(ch === "email" ? { emailAt: now } : ch === "slack" ? { slackAt: now } : { pushAt: now }).where(and(inArray(notifications.id, ids), eq(notifications.userId, userId))); };
+    const email: { r: Row; x: Ctx; ev: NotifyEvent }[] = [], dm: { r: Row; x: Ctx; ev: NotifyEvent }[] = [], pu: { r: Row; x: Ctx; ev: NotifyEvent }[] = [];
+    const skipE: string[] = [], skipS: string[] = [], skipP: string[] = [];
+    const noPush = !subs.length || present;
     const unpE: Unp[] = [], unpS: Unp[] = [];
     const sees = visibility(tx, userId);
     for (const r of rows) {
@@ -291,6 +300,7 @@ async function deliverFor(d: D, userId: string, now: Date) {
         const u = ev && !r.readAt && (await sees(r.workspaceId, boardId)) ? await stillUnpicked(tx, d.env.appUrl, r, x, userId, now) : null;
         if (r.emailAt === null) { if (!u || !user.verified || !wants(prefs, ev as NotifyEvent, "email")) skipE.push(r.id); else unpE.push({ r, x, ev: ev as NotifyEvent, u }); }
         if (r.slackAt === null) { if (!u || !slack || !wants(prefs, ev as NotifyEvent, "slack")) skipS.push(r.id); else unpS.push({ r, x, ev: ev as NotifyEvent, u }); }
+        if (r.pushAt === null) { if (!u || noPush || !wants(prefs, ev as NotifyEvent, "push")) skipP.push(r.id); else pu.push({ r, x, ev: ev as NotifyEvent }); }
         continue;
       }
       // nothing to send: not an email/Slack event, already read in the app, a memory proposal (bell and chat only, v1.3.0),
@@ -306,13 +316,14 @@ async function deliverFor(d: D, userId: string, now: Date) {
       const stale = !ev || !!r.readAt || x.dec?.kind === "memory" || ownAgent || (r.type === "ask" && (!x.dec || x.dec.status !== "open" || x.dec.toId !== userId)) || ((r.type === "answer") && !x.dec) || !(await sees(r.workspaceId, boardId));
       if (r.emailAt === null) { if (stale || !user.verified || !wants(prefs, ev as NotifyEvent, "email")) skipE.push(r.id); else email.push({ r, x, ev: ev as NotifyEvent }); }
       if (r.slackAt === null) { if (stale || !slack || !wants(prefs, ev as NotifyEvent, "slack")) skipS.push(r.id); else dm.push({ r, x, ev: ev as NotifyEvent }); }
+      if (r.pushAt === null) { if (stale || noPush || !wants(prefs, ev as NotifyEvent, "push")) skipP.push(r.id); else pu.push({ r, x, ev: ev as NotifyEvent }); }
     }
     // 1.12.0: a due date on a card done, archived or deleted since goes nowhere
-    const staleN = await staleNotices(tx, [...email, ...dm]);
+    const staleN = await staleNotices(tx, [...email, ...dm, ...pu]);
     if (staleN.size) {
-      for (const [list, skip] of [[email, skipE], [dm, skipS]] as const) for (let i = list.length - 1; i >= 0; i--) if (staleN.has((list[i] as (typeof list)[number]).r.id)) { skip.push((list[i] as (typeof list)[number]).r.id); list.splice(i, 1); }
+      for (const [list, skip] of [[email, skipE], [dm, skipS], [pu, skipP]] as const) for (let i = list.length - 1; i >= 0; i--) if (staleN.has((list[i] as (typeof list)[number]).r.id)) { skip.push((list[i] as (typeof list)[number]).r.id); list.splice(i, 1); }
     }
-    await mark(skipE, "email"); await mark(skipS, "slack");
+    await mark(skipE, "email"); await mark(skipS, "slack"); await mark(skipP, "push");
     if (!active) return; // held: sent together when the active hours start
     const common = async (ev: NotifyEvent, ws: string, minimal: boolean) => ({ appUrl: d.env.appUrl, to: user.email, workspace: ws, minimal, unsubscribeUrl: await unsubscribeUrl(tx, d.env.appUrl, userId, ev, now) });
 
@@ -530,15 +541,47 @@ async function deliverFor(d: D, userId: string, now: Date) {
       }
       await mark(sent, "slack");
     }
+
+    /* push (1.25.0): one per row; what arrived before these active hours started goes as one summary per workspace */
+    if (pu.length && vapid && d.push) {
+      const pd = { db: tx, push: d.push, vapid }, title = await titleFor(tx, userId), sent: string[] = [];
+      // a row is done once a device took it, or when nothing is worth retrying (pushTo: retry only while unreachable)
+      const go = async (ids: string[], p: PushPayload) => { const r = await pushTo(pd, subs, p, now); if (r.sent || !r.retry) sent.push(...ids); };
+      const win = activeSince(prefs, now);
+      const held = win ? pu.filter((e) => e.r.createdAt < win.start) : [];
+      const byWs = new Map<string, typeof held>();
+      for (const e of held) byWs.set(e.r.workspaceId, [...(byWs.get(e.r.workspaceId) ?? []), e]);
+      for (const g of byWs.values()) {
+        const x0 = (g[0] as (typeof g)[number]).x, n = g.length;
+        await go(g.map((e) => e.r.id), { title: title(x0.workspace), body: `${n} ${n === 1 ? "thing" : "things"} waited for you`, url: wsLink(d.env.appUrl, x0.ws, g.some((e) => e.ev === "ask") ? "decisions" : ""), tag: `summary:${(g[0] as (typeof g)[number]).r.workspaceId}` });
+      }
+      const heldRows = new Set(held.map((e) => e.r.id));
+      for (const e of pu.filter((e) => !heldRows.has(e.r.id))) {
+        await go([e.r.id], { title: title(e.x.workspace), body: e.x.minimal ? minimalPush(e.r, e.x, e.ev) : e.r.text, url: pushUrl(d.env.appUrl, e.r, e.x), tag: e.x.dec?.id ?? e.x.card?.id ?? e.r.id });
+      }
+      await mark(sent, "push");
+    }
   });
   return { emails, dms };
+}
+
+// where tapping a push goes: the board proposal's chat, the decision, the card, the agent's chat, else the workspace
+const pushUrl = (appUrl: string, r: Row, x: Ctx) =>
+  isProposal(x) ? chatLink(appUrl, x.ws, x.asker?.slug ?? "") : x.dec ? decisionUrl(appUrl, x.dec) : x.card ? x.card.url : r.agentId && x.actor.slug ? chatLink(appUrl, x.ws, x.actor.slug) : wsLink(appUrl, x.ws);
+// minimal content: who and a link, nothing from the card, decision or message (like the minimal Slack DMs)
+function minimalPush(r: Row, x: Ctx, ev: NotifyEvent) {
+  const who = x.actor.name;
+  if (r.type === "unpicked") return `${who} hasn’t picked up your reply yet`;
+  if (isProposal(x)) return `${x.asker?.name ?? who} proposed a board`;
+  const m: Record<NotifyEvent, string> = { ask: `${x.asker?.name ?? who} is waiting on you`, answer: `${x.answerer?.name ?? who} answered`, mention: r.type === "reply" ? `${who} replied to you` : `${who} mentioned you`, reminder: "Decisions are waiting on you", comment: `${who} commented`, chat: `${who} replied in chat`, assign: `${who} gave you a card`, moved: "A card you’re on moved", due: "A card you’re on is due", limit: "Your agent hit its spending limit" };
+  return m[ev];
 }
 
 /* ---------- decision reminders ---------- */
 // Open decisions waiting on a person, where the person hasn't acted last and hasn't opened Kumiban in the last hour,
 // inside their active hours. Each decision and person backs off on its own (decision_reminders): the first reminder
 // after 1 h waiting, the second 3 h after the first, then one a day. One held outside active hours goes out when they
-// start and keeps its step. The decisions due in one run go in one message per channel.
+// start and keeps its step. The decisions due in one run go in one message per channel (1.25.0: push too).
 export function reminderDue(waitFrom: Date, row: { waitFrom: Date; sent: number; lastAt: Date } | undefined) {
   if (!row || row.waitFrom.getTime() !== waitFrom.getTime() || row.sent < 1) return { at: new Date(waitFrom.getTime() + REMIND_AFTER_MS), sent: 0 };
   return { at: new Date(row.lastAt.getTime() + (row.sent === 1 ? REMIND_SECOND_MS : REMIND_DAILY_MS)), sent: row.sent };
@@ -569,7 +612,10 @@ export async function sendReminders(d: D, now: Date) {
       if (!user) continue;
       const doEmail = !!user.verified && wants(prefs, "reminder", "email");
       const slack = wants(prefs, "reminder", "slack") ? await slackTarget(d, userId) : null;
-      if (!doEmail && !(slack && d.slack)) continue;
+      // 1.25.0: push, the same backoff; one push per run covering the decisions due
+      const vapid = d.push && d.env.push && wants(prefs, "reminder", "push") ? d.env.push : null;
+      const subs = vapid ? await enabledSubs(d.db, userId) : [];
+      if (!doEmail && !(slack && d.slack) && !subs.length) continue;
       const sees = visibility(d.db, userId);
       const visibleDue = [];
       for (const x of dueNow) if (await sees(x.o.dec.workspaceId, x.o.dec.boardId)) visibleDue.push(x);
@@ -595,6 +641,13 @@ export async function sendReminders(d: D, now: Date) {
         const first = (sorted[0] as (typeof sorted)[number]).dec.workspaceId, decisionsUrl = wsLink(d.env.appUrl, slugs.get(first) ?? first, "decisions");
         await d.slack.postDm(slack.token, slack.slackUserId, minimal ? minimalReminder({ count: items.length, oldest: (items[0] as (typeof items)[number]).waiting, url: decisionsUrl, workspace: w?.name ?? "Kumiban" }) : reminderPost(items, d.env.appUrl, decisionsUrl));
         await advance(); dms++;
+      }
+      if (subs.length && vapid && d.push) {
+        const first = (sorted[0] as (typeof sorted)[number]).dec.workspaceId, one = items.length === 1 ? (items[0] as (typeof items)[number]) : null;
+        const title = await titleFor(d.db, userId);
+        const body = one && !minimal ? `Still waiting on you: ${one.title}` : `${items.length} ${items.length === 1 ? "decision is" : "decisions are"} still waiting on you`;
+        const r = await pushTo({ db: d.db, push: d.push, vapid }, subs, { title: title(w?.name ?? "Kumiban"), body, url: one ? one.url : wsLink(d.env.appUrl, slugs.get(first) ?? first, "decisions"), tag: "reminder" }, now);
+        if (r.sent) await advance();
       }
     } catch (e) { console.error(JSON.stringify({ level: "error", msg: "reminder failed", user: userId, error: safeError(e) })); }
   }

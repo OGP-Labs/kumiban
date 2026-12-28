@@ -57,9 +57,28 @@ export const sessions = pgTable("sessions", {
   createdAt: created(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  // 1.25.0: the last time this session had Kumiban visible (POST /api/me/present, at most every 30 s); no push while
+  // the person was present on any session within the last 2 minutes (SPEC §6.4 "Push")
+  presentAt: timestamp("present_at", { withTimezone: true }),
   ip: text("ip"),
   userAgent: text("user_agent"),
 }, (t) => [index("sessions_user_idx").on(t.userId)]);
+
+// 1.25.0: browser push subscriptions (SPEC §6.4 "Push"), per person across workspaces. endpoint is the push service
+// address the browser gave (an allowlisted push service host only); p256dh and auth are the browser's public key and
+// secret for encrypting to it. failures: in a row; at 5 the device is turned off (disabled_at).
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  label: text("label").notNull().default(""),
+  createdAt: created(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  failures: integer("failures").notNull().default(0),
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint), index("push_subscriptions_user_idx").on(t.userId)]);
 
 export const emailTokens = pgTable("email_tokens", {
   id: id(),
@@ -715,17 +734,19 @@ export const notifications = pgTable("notifications", {
   // email and Slack delivery: null = still to decide; set when sent or skipped (settings, not connected, already read)
   emailAt: timestamp("email_at", { withTimezone: true }),
   slackAt: timestamp("slack_at", { withTimezone: true }),
+  pushAt: timestamp("push_at", { withTimezone: true }), // 1.25.0: browser push, the same meaning as slack_at
   createdAt: created(),
-}, (t) => [index("notifications_user_idx").on(t.userId, t.workspaceId, t.createdAt), index("notifications_out_idx").on(t.createdAt).where(sql`${t.emailAt} is null or ${t.slackAt} is null`)]);
+}, (t) => [index("notifications_user_idx").on(t.userId, t.workspaceId, t.createdAt), index("notifications_out_idx").on(t.createdAt).where(sql`${t.emailAt} is null or ${t.slackAt} is null or ${t.pushAt} is null`)]);
 
 // Email and Slack (SPEC §6.4, "Emails", "Slack"). One row per person; no row = the defaults (src/server/notify/prefs.ts).
 // events: per type, which of email and Slack are on. Active hours: hours 0-23 in the person's zone (users.time_zone);
 // from == to means all day.
-export type NotifyChannel = "email" | "slack";
+// 1.25.0: push (browser push). Rows saved before 1.25.0 have no push value; prefsOf fills it from the defaults.
+export type NotifyChannel = "email" | "slack" | "push";
 // 1.12.0: assign (cards made yours), moved (cards you are on change list), due (due tomorrow or overdue), limit
 // (your agent hit its spending limit)
 export type NotifyEvent = "ask" | "answer" | "mention" | "reminder" | "comment" | "chat" | "assign" | "moved" | "due" | "limit";
-export type NotifyMatrix = Record<NotifyEvent, Record<NotifyChannel, boolean>>;
+export type NotifyMatrix = Record<NotifyEvent, { email: boolean; slack: boolean; push?: boolean }>;
 export const userNotificationPrefs = pgTable("user_notification_prefs", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   events: jsonb("events").$type<NotifyMatrix>().notNull(),

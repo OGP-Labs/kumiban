@@ -13,6 +13,7 @@ import { cheapPasswordsForTests } from "../src/server/auth/password.ts";
 import { memoryBlobs, signedStorage } from "../src/server/storage.ts";
 import { Hub } from "../src/server/realtime.ts";
 import type { SlackApi } from "../src/server/notify/slack.ts";
+import type { PushSender } from "../src/server/notify/push.ts";
 import type { GitHubApi } from "../src/server/github.ts";
 import type { TrelloApi } from "../src/server/imports/trello.ts";
 import type { GoogleOAuth } from "../src/server/auth/google.ts";
@@ -31,7 +32,7 @@ after(() => closeMemoryDatabases());
 export const APP_URL = "http://kumiban.test";
 export const TEST_WEBHOOK_KEY = Buffer.alloc(32, 7).toString("base64"); // test-only
 
-export async function harness(over: Partial<Env> = {}, fetchImpl?: typeof fetch, slack?: SlackApi, trello?: TrelloApi, google?: GoogleOAuth, github?: GitHubApi, stripe?: StripeApi) {
+export async function harness(over: Partial<Env> = {}, fetchImpl?: typeof fetch, slack?: SlackApi, trello?: TrelloApi, google?: GoogleOAuth, github?: GitHubApi, stripe?: StripeApi, push?: PushSender) {
   const { db, close, listen } = await memory();
   const hub = new Hub();
   await listen(hub.receive);
@@ -41,7 +42,7 @@ export async function harness(over: Partial<Env> = {}, fetchImpl?: typeof fetch,
   // quiet logs; per-IP budgets high (every test browser shares one IP); test/hardening.test.ts sets its own
   const env = { ...readEnv({ APP_URL, ALLOW_SIGNUP: "true", WEBHOOK_SECRET_KEY: TEST_WEBHOOK_KEY, LOG_REQUESTS: "false", RATE_LIMIT_API_PER_MIN: "1000000", RATE_LIMIT_AGENT_IP_PER_MIN: "1000000" }), ...over };
   const storage = signedStorage("memory", memoryBlobs(), Buffer.alloc(32, 7), () => t);
-  const deps = { db, env, mailer, limiter: new PgRateLimiter(db, () => t), storage, now: clock.now, hub, ...(fetchImpl ? { fetchImpl } : {}), ...(slack ? { slack } : {}), ...(trello ? { trello } : {}), ...(google ? { google } : {}), ...(github ? { github } : {}), ...(stripe ? { stripe } : {}) };
+  const deps = { db, env, mailer, limiter: new PgRateLimiter(db, () => t), storage, now: clock.now, hub, ...(fetchImpl ? { fetchImpl } : {}), ...(slack ? { slack } : {}), ...(trello ? { trello } : {}), ...(google ? { google } : {}), ...(github ? { github } : {}), ...(stripe ? { stripe } : {}), ...(push ? { push } : {}) };
   const app = createApp(deps);
   // a second app server on the same database, like another replica: its own Hub (events and long-poll waiters) and its
   // own LISTEN subscription, so anything it hears from the first one came through Postgres NOTIFY

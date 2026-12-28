@@ -7,7 +7,7 @@ export type Role = "owner" | "admin" | "member" | "guest";
 export interface User { id: string; email: string; name: string; initials: string; avatarColor: string; theme: Theme; timeZone?: string | null; tipsDismissed: string[]; verified: boolean; hasPassword: boolean; hasGoogle?: boolean }
 export interface WorkspaceRef { id: string; name: string; slug: string; color: string; role: Role; title: string | null; decisionsOnly: boolean; startPage?: "home" | "decisions"; minimalEmail?: boolean; minimalMe?: boolean; plan?: "free" | "pro" | "exempt"; planBoards?: number } // plan, planBoards: billing on only (1.20.2)
 export interface Me { user: User; tipsUsed: string[]; workspaces: WorkspaceRef[]; config: { billing: boolean; sourceUrl: string } }
-export interface Config { setupNeeded: boolean; allowSignup: boolean; google: boolean; billing: boolean; sourceUrl: string; chatKeepDays: number; activityKeepDays: number; contactEmail: string; inviteRequests?: boolean }
+export interface Config { setupNeeded: boolean; allowSignup: boolean; google: boolean; billing: boolean; sourceUrl: string; chatKeepDays: number; activityKeepDays: number; contactEmail: string; inviteRequests?: boolean; push?: boolean } // push (1.25.0): browser push is set up on this server
 export interface Member { id: string; name: string; email?: string; initials: string; avatarColor: string; role: Role; title: string | null }
 export interface Invitation { id: string; email: string; role: Role; expiresAt: string }
 // The boot block the server puts in the app's page (src/server/web.ts): what GET /config and GET /me answered for this

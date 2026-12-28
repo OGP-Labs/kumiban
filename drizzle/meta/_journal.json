@@ -400,6 +400,13 @@
       "when": 1797970000000,
       "tag": "0056_release_1_24_0_agent_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798060000000,
+      "tag": "0057_release_1_25_0_push",
+      "breakpoints": true
     }
   ]
 }
