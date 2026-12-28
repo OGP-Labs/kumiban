@@ -59,7 +59,7 @@ export const setupOpen = async (c: C) => c.get("deps").env.firstRunSetup && !(aw
 
 // GET /api/config and GET /api/me, as functions: the app's HTML carries both for the first paint (src/server/web.ts)
 export async function publicConfig(d: Deps) {
-  return { setupNeeded: d.env.firstRunSetup && !(await anyAccount(d)), allowSignup: d.env.allowSignup, google: !!d.google, billing: d.env.billingEnabled, sourceUrl: d.env.sourceUrl, chatKeepDays: d.env.chatKeepDays, activityKeepDays: d.env.activityKeepDays, contactEmail: d.env.contactEmail, inviteRequests: inviteRequestsOn(d.env) };
+  return { setupNeeded: d.env.firstRunSetup && !(await anyAccount(d)), allowSignup: d.env.allowSignup, google: !!d.google, billing: d.env.billingEnabled, sourceUrl: d.env.sourceUrl, chatKeepDays: d.env.chatKeepDays, activityKeepDays: d.env.activityKeepDays, contactEmail: d.env.contactEmail, inviteRequests: inviteRequestsOn(d.env), ...(d.env.push && d.push ? { push: true } : {}) }; // 1.25.0: push only when on
 }
 export async function meFor(d: Deps, u: User) {
   const ws = await d.db.select({ id: workspaces.id, name: workspaces.name, slug: workspaces.slug, color: workspaces.color, role: workspaceMembers.role, title: workspaceMembers.title, decisionsOnly: workspaces.decisionsOnly, startPage: workspaces.startPage, minimalEmail: workspaces.minimalEmail, minimalMe: workspaceMembers.minimalEmail })

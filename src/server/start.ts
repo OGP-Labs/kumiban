@@ -25,6 +25,7 @@ import { dsnReporter, noReporter, safeError } from "./observe.ts";
 import { storageFromEnv } from "./storage.ts";
 import { Hub } from "./realtime.ts";
 import { httpSlack } from "./notify/slack.ts";
+import { httpPush } from "./notify/push.ts";
 import { httpGitHub } from "./github.ts";
 import { httpTrello } from "./imports/trello.ts";
 import { tokens } from "./imports/run.ts";
@@ -57,11 +58,13 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
   const storage = storageFromEnv(env.storage, crypto.randomBytes(32));
   if (env.storage.driver === "s3" && !env.storage.s3.bucket) { console.error("STORAGE=s3 needs S3_BUCKET (see .env.example)"); process.exit(1); }
   const slack = env.slack ? httpSlack() : null;
+  const push = env.push ? httpPush() : null; // 1.25.0
   const github = env.github ? httpGitHub() : null;
   if (!env.github && env.partial.github) console.warn("GitHub is off: set GITHUB_APP_ID, GITHUB_APP_SLUG, a PEM GITHUB_APP_PRIVATE_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and a 32-byte ENCRYPTION_KEY (or the older GITHUB_TOKEN_KEY; see .env.example)");
   if (!env.slack && env.partial.slack) console.warn("Slack is off: set SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET and a 32-byte ENCRYPTION_KEY (or the older SLACK_TOKEN_KEY; see .env.example)");
   const trello = httpTrello(); // the key comes per workspace (src/server/imports/trello-key.ts)
-  const jobDeps: RunnerDeps & { now: () => Date } = { db, env, mailer, storage, slack, trello, hub, now: () => new Date(), webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey } };
+  if (!env.push && env.partial.push) console.warn("Push is off: set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (an https:// address or mailto:); see .env.example");
+  const jobDeps: RunnerDeps & { now: () => Date } = { db, env, mailer, storage, slack, push, trello, hub, now: () => new Date(), webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey } };
   if (env.jobsDriver === "inngest" && env.inngest) inngest = await (await import("./inngest.ts")).inngestDriver(jobDeps, env.inngest);
   // the timers this process runs: all of them inline, none with the worker driver, the groups Inngest doesn't run yet
   const timerGroups = webTimerGroups(env);
@@ -72,7 +75,7 @@ export async function start(o: { db: DB; close: () => Promise<void>; listen: Lis
   const slackKick = () => (timerGroups.includes("notify") ? runners?.kickSlack() : env.jobsDriver === "worker" ? void kickSlack(db).catch((e: unknown) => console.error(JSON.stringify({ level: "error", msg: "slack kick failed", error: safeError(e) }))) : undefined);
   // error tracking only when SENTRY_DSN is set; otherwise nothing leaves the server
   const reporter = env.sentryDsn ? dsnReporter(env.sentryDsn, fetch, env.production ? "production" : "development") : noReporter;
-  const app = createApp({ db, env, mailer, limiter: new PgRateLimiter(db), storage, now: () => new Date(), google, webDir, hub, slack, github, trello, imports: importer, slackKick, reporter, stripe: env.billingEnabled && env.stripe ? realStripe(env.stripe.secretKey) : null, ...(inngest ? { inngest: inngest.handler } : {}) });
+  const app = createApp({ db, env, mailer, limiter: new PgRateLimiter(db), storage, now: () => new Date(), google, webDir, hub, slack, push, github, trello, imports: importer, slackKick, reporter, stripe: env.billingEnabled && env.stripe ? realStripe(env.stripe.secretKey) : null, ...(inngest ? { inngest: inngest.handler } : {}) });
   // 1.17.0: secrets sealed with an older per-integration key move to ENCRYPTION_KEY's keys (src/server/secrets-rekey.ts)
   inBackground("re-encrypting secrets", () => rekeyAtStartup({ db, env }));
   const port = env.port;

@@ -7,7 +7,7 @@ import type { Deps } from "../http.ts";
 import { handlers } from "../handlers.ts";
 import { safeError } from "../observe.ts";
 
-type D = Pick<Deps, "db" | "env" | "mailer" | "slack" | "now">;
+type D = Pick<Deps, "db" | "env" | "mailer" | "slack" | "push" | "now">;
 export function startNotifications(d: D, o: { everyMs?: number; remindEveryMs?: number; deliver?: boolean; prune?: boolean } = {}) {
   const deliver = o.deliver ?? true, prune = o.prune ?? true;
   let busy = false, lastRemind = 0, lastPrune = 0;

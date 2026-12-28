@@ -109,7 +109,7 @@ export function startJobs(db: DB, jobs: Job[], now: () => Date = () => new Date(
 
 // Every timer runner of one process: the inline driver (inside the web process) and the worker driver
 // (src/server/worker.ts). skip: groups another driver runs (Inngest, while it takes them over one at a time).
-export type RunnerDeps = Required<Pick<JobDeps, "db" | "env" | "mailer" | "storage">> & Pick<JobDeps, "slack" | "trello" | "hub"> & { webhooks: NonNullable<JobDeps["webhooks"]> };
+export type RunnerDeps = Required<Pick<JobDeps, "db" | "env" | "mailer" | "storage">> & Pick<JobDeps, "slack" | "push" | "trello" | "hub"> & { webhooks: NonNullable<JobDeps["webhooks"]> };
 const FAST = new Set(["webhooks", "removals", "slack-channels"]);
 export function startRunners(d: RunnerDeps, skip: ReadonlySet<JobGroup> = new Set()) {
   const runs = (name: string) => !skip.has(GROUP_OF[name as JobName]);
@@ -124,7 +124,7 @@ export function startRunners(d: RunnerDeps, skip: ReadonlySet<JobGroup> = new Se
   if (slow.length) stops.push(startJobs(d.db, slow));
   if (fast.length) stops.push(startJobs(d.db, fast, () => new Date(), 10e3));
   // email and Slack notifications: a sweep every 30 s (src/server/notify/runner.ts); the unsubscribe-token prune is a cron
-  if (runs("notifications") || runs("unsubscribe-prune")) stops.push(startNotifications({ db: d.db, env: d.env, mailer: d.mailer, slack: d.slack ?? null, now: () => new Date() }, { deliver: runs("notifications"), prune: runs("unsubscribe-prune") }));
+  if (runs("notifications") || runs("unsubscribe-prune")) stops.push(startNotifications({ db: d.db, env: d.env, mailer: d.mailer, slack: d.slack ?? null, push: d.push ?? null, now: () => new Date() }, { deliver: runs("notifications"), prune: runs("unsubscribe-prune") }));
   // Trello imports: a sweep every 5 s, and a kick when one is queued (src/server/imports/run.ts)
   const importer = runs("imports") ? startImports({ db: d.db, env: d.env, storage: d.storage, mailer: d.mailer, now: () => new Date(), trello: d.trello ?? null }) : null;
   // 1.12.0: replies to Slack DMs, a sweep every 5 s and a kick when one is stored (only with the Slack app)

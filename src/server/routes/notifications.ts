@@ -6,14 +6,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { AppEnv, C, Deps } from "../http.ts";
 import { audit, body, fail, limit, requireUser } from "../http.ts";
-import { slackInstallations, slackLinks, slackWorkspaces, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers } from "../db/schema.ts";
+import { pushSubscriptions, sessions, slackInstallations, slackLinks, slackWorkspaces, unsubscribeTokens, userNotificationPrefs, users, workspaceMembers } from "../db/schema.ts";
 import type { NotifyEvent } from "../db/schema.ts";
 import { hashToken, newToken } from "../auth/tokens.ts";
 import { prefsInput, prefsOf, withSaved } from "../notify/prefs.ts";
 import { open, seal, testPost, verifySlack } from "../notify/slack.ts";
+import { ENDPOINT_MAX, PRESENT_WRITE_MS, pushEndpointOk } from "../notify/push.ts";
 import { safeError } from "../observe.ts";
 import { verifySlackState } from "../slack-channels.ts";
 import { workspaceCallback } from "./slack.ts";
@@ -21,6 +23,19 @@ import { ICONS, cardPage, fontsFileOf } from "../card-page.ts";
 
 const STATE = "kumiban_slack_state";
 const back = (r: "connected" | "error" | "denied") => `/app?settings=notifications&slack=${r}`;
+
+/* ---------- push (1.25.0, SPEC §6.4 "Push") ---------- */
+// off (404) unless the VAPID keys are set and the server has a sender
+const pushOn = (d: Deps) => !!(d.env.push && d.push);
+const needPush = (d: Deps) => { if (!pushOn(d)) fail(404, "push_off", "Push isn't set up on this server."); return d.env.push as NonNullable<Deps["env"]["push"]>; };
+// base64url of exactly n bytes: the browser's P-256 public key (65) and auth secret (16)
+const b64 = (n: number) => z.string().max(200).regex(/^[A-Za-z0-9_-]+={0,2}$/, "Check the push keys.").refine((v) => Buffer.from(v, "base64url").length === n, "Check the push keys.");
+const subInput = z.object({
+  endpoint: z.string().max(ENDPOINT_MAX).refine(pushEndpointOk, "That push address isn't from a browser's push service."),
+  keys: z.object({ p256dh: b64(65), auth: b64(16) }),
+  label: z.string().trim().max(100).default(""), // the browser and system, e.g. "Chrome on macOS"
+});
+const PUSH_MAX = 20; // devices per person
 
 async function slackOf(d: Deps, userId: string) {
   const [r] = await d.db.select({ link: slackLinks, team: slackInstallations.teamName, enc: slackInstallations.botTokenEnc, instId: slackInstallations.id }).from(slackLinks).innerJoin(slackInstallations, eq(slackInstallations.id, slackLinks.installationId)).where(eq(slackLinks.userId, userId));
@@ -32,7 +47,7 @@ export const notificationRoutes = new Hono<AppEnv>()
     const u = requireUser(c), d = c.get("deps");
     const { prefs, row } = await prefsOf(d.db, u.id);
     const s = await slackOf(d, u.id);
-    return c.json({ prefs, saved: !!row, verified: !!u.emailVerifiedAt, slack: { available: !!(d.env.slack && d.slack), connected: s ? { team: s.team, user: s.link.slackUserName } : null } });
+    return c.json({ prefs, saved: !!row, verified: !!u.emailVerifiedAt, slack: { available: !!(d.env.slack && d.slack), connected: s ? { team: s.team, user: s.link.slackUserName } : null }, push: { available: pushOn(d) } });
   })
   .put("/me/notifications", async (c) => {
     const u = requireUser(c), d = c.get("deps");
@@ -41,6 +56,56 @@ export const notificationRoutes = new Hono<AppEnv>()
     const now = d.now();
     await d.db.insert(userNotificationPrefs).values({ userId: u.id, ...v, updatedAt: now }).onConflictDoUpdate({ target: userNotificationPrefs.userId, set: { ...v, updatedAt: now } });
     return c.json({ prefs: v });
+  })
+
+  /* ---------- push: the public key, this person's devices, "not while open" ---------- */
+  .get("/push/key", (c) => {
+    requireUser(c);
+    return c.json({ publicKey: needPush(c.get("deps")).publicKey });
+  })
+  .get("/me/push/subscriptions", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    needPush(d);
+    const rows = await d.db.select({ id: pushSubscriptions.id, label: pushSubscriptions.label, createdAt: pushSubscriptions.createdAt, lastUsedAt: pushSubscriptions.lastUsedAt, disabledAt: pushSubscriptions.disabledAt }).from(pushSubscriptions).where(eq(pushSubscriptions.userId, u.id)).orderBy(desc(pushSubscriptions.createdAt));
+    return c.json({ subscriptions: rows.map(({ disabledAt, ...r }) => ({ ...r, disabled: !!disabledAt })) });
+  })
+  // Turn on push on this device: the browser's subscription. The same endpoint again (or after another person signed in
+  // on that browser) moves it to this person and turns it back on.
+  .post("/me/push/subscriptions", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    needPush(d);
+    await limit(c, `push:${u.id}`, 30, 3600e3);
+    const v = await body(c, subInput), now = d.now();
+    const [n] = await d.db.select({ n: sql<number>`count(*)::int` }).from(pushSubscriptions).where(and(eq(pushSubscriptions.userId, u.id), sql`${pushSubscriptions.endpoint} <> ${v.endpoint}`));
+    if (Number(n?.n ?? 0) >= PUSH_MAX) return fail(409, "push_limit", `Push is on for ${PUSH_MAX} devices already. Turn one off first.`);
+    const set = { userId: u.id, p256dh: v.keys.p256dh, auth: v.keys.auth, label: v.label, failures: 0, disabledAt: null };
+    const [row] = await d.db.insert(pushSubscriptions).values({ ...set, endpoint: v.endpoint, createdAt: now }).onConflictDoUpdate({ target: pushSubscriptions.endpoint, set }).returning({ id: pushSubscriptions.id, label: pushSubscriptions.label, createdAt: pushSubscriptions.createdAt, lastUsedAt: pushSubscriptions.lastUsedAt });
+    await audit(c, "push_subscribed", { target: row!.id });
+    return c.json({ subscription: { ...row!, disabled: false } }, 201);
+  })
+  // Turn off: only this person's own devices
+  .delete("/me/push/subscriptions/:id", async (c) => {
+    const u = requireUser(c), d = c.get("deps");
+    needPush(d);
+    await limit(c, `push:${u.id}`, 30, 3600e3);
+    const id = c.req.param("id");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(404, "not_found", "That device isn't in your list.");
+    const gone = await d.db.delete(pushSubscriptions).where(and(eq(pushSubscriptions.id, id), eq(pushSubscriptions.userId, u.id))).returning({ id: pushSubscriptions.id });
+    if (!gone.length) return fail(404, "not_found", "That device isn't in your list.");
+    await audit(c, "push_unsubscribed", { target: id });
+    return c.json({ ok: true });
+  })
+  // The page is visible (src/web/integration/presence.ts, every 60 s while visible). Written at most every 30 s per
+  // session, and only for people with a device turned on (nobody else gets a push to hold back): one statement either way.
+  .post("/me/present", async (c) => {
+    const u = requireUser(c), d = c.get("deps"), sid = c.get("sessionId");
+    needPush(d);
+    if (!sid) return c.json({ ok: true });
+    const now = d.now();
+    await d.db.update(sessions).set({ presentAt: now }).where(and(eq(sessions.id, sid), eq(sessions.userId, u.id),
+      or(isNull(sessions.presentAt), lt(sessions.presentAt, new Date(now.getTime() - PRESENT_WRITE_MS))),
+      sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${u.id} and ${pushSubscriptions.disabledAt} is null)`));
+    return c.json({ ok: true });
   })
 
   /* ---------- Slack: connect (OAuth v2), test DM, disconnect ---------- */

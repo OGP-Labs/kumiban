@@ -45,6 +45,9 @@ export interface Env {
   // the Kumiban Slack app (SPEC "Slack"): off unless the three Slack values and a key are set; tokenKey seals bot tokens
   // at rest (derived from ENCRYPTION_KEY, and SLACK_TOKEN_KEY for values sealed before 1.17.0)
   slack: { clientId: string; clientSecret: string; signingSecret: string; tokenKey: SealKey } | null;
+  // 1.25.0: browser push (SPEC §6.4 "Push"): off unless VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are all set
+  // and valid (see pushFrom); off, every push route is 404 and the engine marks push as decided without sending
+  push: PushEnv | null;
   // the Kumiban GitHub App (SPEC "Sessions, repositories and boards"): off unless all six are set and the key parses;
   // tokenKey seals installation ids at rest and signs the connect state (32 bytes)
   github: GitHubEnv | null;
@@ -71,7 +74,7 @@ export interface Env {
   port: number; // PORT, default 3000
   emailTemplatesDir: string; // EMAIL_TEMPLATES_DIR: a folder whose files replace the bundled emails one by one; empty = none
   // GITHUB_APP_ID / SLACK_CLIENT_ID given although the rest is missing: start.ts warns that the integration is off
-  partial: { github: boolean; slack: boolean };
+  partial: { github: boolean; slack: boolean; push: boolean };
   // who runs background jobs (src/server/job-events.ts). Unset = inline (one process, as before 1.11.0), so an
   // upgrade never stops a job; self-hosted installs are advised to run JOBS_DRIVER=worker beside src/server/worker.ts.
   jobsDriver: JobsDriver;
@@ -122,6 +125,17 @@ export function githubFrom(e: NodeJS.ProcessEnv): GitHubEnv | null {
   if (!e.GITHUB_APP_ID || !/^\d+$/.test(e.GITHUB_APP_ID) || !e.GITHUB_APP_SLUG || !/^[a-z0-9-]{1,100}$/i.test(e.GITHUB_APP_SLUG) || !pem || !e.GITHUB_CLIENT_ID || !e.GITHUB_CLIENT_SECRET || !tokenKey) return null;
   try { crypto.createPrivateKey(pem); } catch { return null; }
   return { appId: e.GITHUB_APP_ID, slug: e.GITHUB_APP_SLUG, privateKey: pem, clientId: e.GITHUB_CLIENT_ID, clientSecret: e.GITHUB_CLIENT_SECRET, tokenKey, webhookSecret: (e.GITHUB_WEBHOOK_SECRET ?? "").trim() || null };
+}
+
+// 1.25.0: the VAPID key pair (npx web-push generate-vapid-keys): the public key is a P-256 point (65 bytes), the private
+// key 32 bytes, both base64url; the subject is an https:// address or a mailto: link. null unless all three are valid.
+export interface PushEnv { publicKey: string; privateKey: string; subject: string }
+const b64urlBytes = (v: string) => (/^[A-Za-z0-9_-]+={0,2}$/.test(v) ? Buffer.from(v, "base64url").length : 0);
+export function pushFrom(e: NodeJS.ProcessEnv): PushEnv | null {
+  const publicKey = (e.VAPID_PUBLIC_KEY ?? "").trim(), privateKey = (e.VAPID_PRIVATE_KEY ?? "").trim(), subject = (e.VAPID_SUBJECT ?? "").trim();
+  if (b64urlBytes(publicKey) !== 65 || b64urlBytes(privateKey) !== 32) return null;
+  const okSubject = /^mailto:[^\s@]+@[^\s@]+$/.test(subject) || (() => { try { return new URL(subject).protocol === "https:"; } catch { return false; } })();
+  return okSubject && subject.length <= 300 ? { publicKey, privateKey, subject } : null;
 }
 
 // ENCRYPTION_KEY, and the older SLACK_TOKEN_KEY, WEBHOOK_SECRET_KEY, GITHUB_TOKEN_KEY: 32 bytes as base64 or hex (openssl rand -base64 32)
@@ -178,11 +192,12 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
     slack: e.SLACK_CLIENT_ID && e.SLACK_CLIENT_SECRET && e.SLACK_SIGNING_SECRET && keyring(keyFrom(e.ENCRYPTION_KEY), "slack", keyFrom(e.SLACK_TOKEN_KEY))
       ? { clientId: e.SLACK_CLIENT_ID, clientSecret: e.SLACK_CLIENT_SECRET, signingSecret: e.SLACK_SIGNING_SECRET, tokenKey: keyring(keyFrom(e.ENCRYPTION_KEY), "slack", keyFrom(e.SLACK_TOKEN_KEY)) as SealKey } : null,
     github: githubFrom(e),
+    push: pushFrom(e),
     google: e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET } : null,
     database: { url: (e.DATABASE_URL ?? "").trim(), ssl: parseDbSsl(e.DB_SSL), sslCa: e.DB_SSL_CA ?? "", poolMax: intVar("DB_POOL_MAX", e.DB_POOL_MAX, 10, 1, 1000) },
     port: intVar("PORT", e.PORT, 3000, 1, 65535),
     emailTemplatesDir: (e.EMAIL_TEMPLATES_DIR ?? "").trim(),
-    partial: { github: !!e.GITHUB_APP_ID, slack: !!e.SLACK_CLIENT_ID },
+    partial: { github: !!e.GITHUB_APP_ID, slack: !!e.SLACK_CLIENT_ID, push: !!(e.VAPID_PUBLIC_KEY || e.VAPID_PRIVATE_KEY || e.VAPID_SUBJECT) },
     ...jobsFrom(e),
   };
 }

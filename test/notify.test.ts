@@ -74,7 +74,7 @@ test("active hours: ranges, wrap past midnight, weekdays only, time zones", () =
   assert.equal(isActive({ ...p, weekdaysOnly: true }, at("2026-12-12T12:00:00Z")), false); // Saturday
   assert.equal(isActive({ ...p, timeZone: "Asia/Bangkok" }, at("2026-12-08T12:00:00Z")), false); // 19:00 there
   assert.equal(isActive({ ...p, timeZone: "America/New_York" }, at("2026-12-08T15:00:00Z")), true); // 10:00 there
-  assert.deepEqual(DEFAULT_MATRIX, { ask: { email: true, slack: true }, answer: { email: false, slack: true }, mention: { email: true, slack: true }, reminder: { email: false, slack: true }, comment: { email: true, slack: false }, chat: { email: true, slack: true }, assign: { email: true, slack: true }, moved: { email: false, slack: false }, due: { email: false, slack: true }, limit: { email: true, slack: true } }); // 1.12.0: four more rows; 1.13.0: limit on
+  assert.deepEqual(DEFAULT_MATRIX, { ask: { email: true, slack: true, push: true }, answer: { email: false, slack: true, push: true }, mention: { email: true, slack: true, push: true }, reminder: { email: false, slack: true, push: true }, comment: { email: true, slack: false, push: false }, chat: { email: true, slack: true, push: true }, assign: { email: true, slack: true, push: true }, moved: { email: false, slack: false, push: false }, due: { email: false, slack: true, push: true }, limit: { email: true, slack: true, push: true } }); // 1.12.0: four more rows; 1.13.0: limit on; 1.25.0: push copies Slack
 });
 
 test("Slack payloads keep the shapes in design/slack/ and escape what people wrote", () => {

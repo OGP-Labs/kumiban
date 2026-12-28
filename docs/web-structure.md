@@ -173,7 +173,7 @@ Global styles: `ui/styles/base.css` (imports `design/tokens.css`), `ui/styles/fo
 | `integration/urls.ts` | API addresses the browser opens itself: Google and Slack starts, export downloads, audit CSV, decision images |
 | `integration/types.ts`, `errors.ts`, `session.ts` | API response types; `ApiErr` and `errMsg`; `useSession` and `here` |
 
-Internal (ui never imports them): `integration/api.ts` (`get`, `post`, `patch`, `del`, `put`, `uploadFile`) and `integration/app.tsx` (boot and routes).
+Internal (ui never imports them): `integration/api.ts` (`get`, `post`, `patch`, `del`, `put`, `uploadFile`) and `integration/app.tsx` (boot and routes). `integration/presence.ts` (1.25.0) is started by app.tsx only: the "not while open" signal for push, no screen uses it.
 
 ## Design check
 

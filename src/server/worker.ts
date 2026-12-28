@@ -11,6 +11,7 @@ import { ConsoleMailer, smtpMailer, withReplyTo } from "./email/index.ts";
 import { setTemplatesDir } from "./email/render.ts";
 import { storageFromEnv } from "./storage.ts";
 import { httpSlack } from "./notify/slack.ts";
+import { httpPush } from "./notify/push.ts";
 import { httpTrello } from "./imports/trello.ts";
 import { tokens } from "./imports/run.ts";
 import { httpWebhooks } from "./webhooks.ts";
@@ -35,6 +36,7 @@ const storage = storageFromEnv(env.storage, crypto.randomBytes(32));
 const runners = startRunners({
   db, env, mailer, storage,
   slack: env.slack ? httpSlack() : null,
+  push: env.push ? httpPush() : null,
   trello: httpTrello(), // the key comes per workspace (src/server/imports/trello-key.ts)
   webhooks: { sender: httpWebhooks(undefined, env.webhooksAllowPrivate), appUrl: env.appUrl, key: env.webhookKey },
 });

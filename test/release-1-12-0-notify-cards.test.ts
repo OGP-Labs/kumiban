@@ -19,7 +19,7 @@ async function setPref(w: W, b: W["ana"], ev: string, v: { email: boolean; slack
 
 test("defaults: assign email and Slack on; moved off; due Slack only; limit on (1.13.0); the settings show all four", async () => {
   assert.deepEqual({ assign: DEFAULT_MATRIX.assign, moved: DEFAULT_MATRIX.moved, due: DEFAULT_MATRIX.due, limit: DEFAULT_MATRIX.limit }, {
-    assign: { email: true, slack: true }, moved: { email: false, slack: false }, due: { email: false, slack: true }, limit: { email: true, slack: true },
+    assign: { email: true, slack: true, push: true }, moved: { email: false, slack: false, push: false }, due: { email: false, slack: true, push: true }, limit: { email: true, slack: true, push: true }, // 1.25.0: push copies Slack
   });
   const w = await world();
   const ev = (await prefsOf(w, w.ana)).events;
@@ -29,11 +29,11 @@ test("defaults: assign email and Slack on; moved off; due Slack only; limit on (
 test("settings: the server stores the new rows, and a client that leaves them out keeps what was saved", async () => {
   const w = await world();
   await setPref(w, w.ana, "moved", { email: true, slack: true });
-  assert.deepEqual((await prefsOf(w, w.ana)).events.moved, { email: true, slack: true });
+  assert.deepEqual((await prefsOf(w, w.ana)).events.moved, { email: true, slack: true, push: false }); // 1.25.0: push left out keeps the saved value
   const p = await prefsOf(w, w.ana) as unknown as { events: Record<string, unknown>; activeFrom: number; activeTo: number; weekdaysOnly: boolean };
   const { assign: _a, moved: _m, due: _d, limit: _l, ...older } = p.events;
   await ok(w.ana.put("/api/me/notifications", { events: older, activeFrom: p.activeFrom, activeTo: p.activeTo, weekdaysOnly: p.weekdaysOnly }));
-  assert.deepEqual((await prefsOf(w, w.ana)).events.moved, { email: true, slack: true }, "left out: kept");
+  assert.deepEqual((await prefsOf(w, w.ana)).events.moved, { email: true, slack: true, push: false }, "left out: kept");
   const bad = await w.ana.put("/api/me/notifications", { events: { ...p.events, moved: { email: "yes", slack: true } }, activeFrom: 9, activeTo: 18, weekdaysOnly: false });
   assert.equal(bad.status, 400, "zod checks the new rows too");
 });
