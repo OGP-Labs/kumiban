@@ -26,7 +26,7 @@ import { AgentError, PLAYBOOK, PLAYBOOK_URI, TOOLS, agentForToken, endSession, p
 import { log, safeError } from "../observe.ts";
 import { meterTool } from "../db/meter.ts";
 import { clearCap } from "./limit.ts";
-import { sessionInbox, toolInbox } from "./decisions.ts";
+import { sessionInbox, shownEvents, toolInbox } from "./decisions.ts";
 import { endedSessionSql } from "../agent-inbox.ts";
 
 // 1.3.3 (SPEC §6.2 "Every tool result"): a session's tool results (not read_messages, which is the inbox itself)
@@ -151,6 +151,12 @@ export function mcpRoutes(d: Deps) {
           const [row] = await d.db.select().from(agentSessions).where(and(eq(agentSessions.id, streamSession), eq(agentSessions.workspaceId, a.workspaceId)));
           return row ? inboxKinds(await sessionInbox({ ...found, session: row }, { take: false })) : [];
         };
+        // 1.24.2: of these events (the kinds sessionInbox doesn't decide), the ones this session's read_messages shows
+        const shown = async (seqs: number[]) => {
+          if (!streamSession || found.agent.paused || !seqs.length) return [];
+          const [row] = await d.db.select().from(agentSessions).where(and(eq(agentSessions.id, streamSession), eq(agentSessions.workspaceId, a.workspaceId)));
+          return row ? shownEvents({ ...found, session: row }, seqs) : [];
+        };
         // a new stream is woken once for what already waits, named by what it is
         const wakeWaiting = async () => { const ks = await checked(); for (const k of ks) wake.add({ seq: null, event: k }); return ks.length > 0; };
         // the agent's chat or one of its board proposals changed
@@ -158,7 +164,16 @@ export function mcpRoutes(d: Deps) {
           if (e.agent !== a.id || e.ws !== a.workspaceId || st.aborted || st.closed) return;
           if (e.type === "inbox") {
             if (typeof e.seq !== "number" || !e.event || !streamHears(e.session, streamSession)) return;
-            if (!streamSession || !CHECKED_KINDS.has(e.event)) { push({ seq: e.seq, event: e.event, decision: e.decision, card: e.card }); return; }
+            // 1.24.2: a proposal's outcome wakes as decision.resolved (the "decision" event below), not twice
+            if (e.event === "proposal.resolved") return;
+            if (!streamSession) { push({ seq: e.seq, event: e.event, decision: e.decision, card: e.card }); return; }
+            // 1.24.2 (SPEC §6.3): every other kind too wakes only for what this session's read_messages shows
+            if (!CHECKED_KINDS.has(e.event)) {
+              const seq = e.seq;
+              if (sent.has(seq)) return;
+              void shown([seq]).then((xs) => { for (const x of xs) push({ seq: x.seq, event: x.kind, decision: x.decision, card: x.card }); }).catch(() => {});
+              return;
+            }
             // 1.21.3: only when this session's inbox really has something, named by what it has
             const seq = e.seq;
             if (sent.has(seq)) return;
@@ -188,12 +203,17 @@ export function mcpRoutes(d: Deps) {
             // 1.22.2: like live events (1.21.3), the kinds a session's inbox decides (chat, answers, comments, mentions)
             // wake it only when its own inbox has them now. Before, an event aimed at an ended session woke every
             // reconnecting stream of the agent, a session on another board or one that never said hello included.
+            // 1.24.2: the other kinds wake it only for what its read_messages shows (shownEvents): a stream's last id moves
+            // only with the events it was woken for, so a replay can carry days-old events of sessions that have ended since
             let checkedSeq: number | null = null;
+            const others: number[] = [];
             for (const r of missed) {
               if (!(r.ended || streamHears(r.sessionId, streamSession))) continue;
               if (streamSession && CHECKED_KINDS.has(r.type)) { checkedSeq = Math.max(checkedSeq ?? 0, r.seq); continue; }
-              push({ seq: r.seq, event: r.type, decision: r.decisionId, card: r.cardId });
+              if (streamSession) { others.push(r.seq); continue; }
+              push({ seq: r.seq, event: r.type === "proposal.resolved" ? "decision.resolved" : r.type, decision: r.decisionId, card: r.cardId });
             }
+            for (const x of await shown(others)) push({ seq: x.seq, event: x.kind, decision: x.decision, card: x.card });
             if (checkedSeq !== null) (await checked()).forEach((k, i) => (i ? wake.add({ seq: null, event: k }) : push({ seq: checkedSeq!, event: k })));
             wake.flushNow();
           } else if (await wakeWaiting()) woke = true;

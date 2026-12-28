@@ -8,12 +8,17 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SAFE_KIND = /^[a-z][a-z_.]{0,39}$/;
 const MAX_IDS = 10;
 
-// event kinds the server sends (src/server/agent-inbox.ts AGENT_EVENT_TYPES, plus decision.resolved) -> words
-const WORDS: Record<string, string> = {
+// event kinds the server sends (src/server/agent-inbox.ts AGENT_EVENT_TYPES, plus decision.resolved) -> words.
+// 1.8.1: every kind has one (servers before 1.24.2 also send proposal.resolved, and the decision updates)
+export const WORDS: Record<string, string> = {
   "decision.answered": "an answer to your question",
   "decision.commented": "a comment on your question",
   "decision.reopened": "a reopened question",
+  "decision.reassigned": "a question passed to someone else",
+  "decision.withdrawn": "a withdrawn question",
+  "decision.handed": "a question handed over",
   "decision.resolved": "an outcome on a proposal",
+  "proposal.resolved": "an outcome on a proposal",
   mention: "a mention",
   chat: "a chat message",
   "card.changed": "a change on your card",

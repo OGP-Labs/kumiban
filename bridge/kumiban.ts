@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The Kumiban bridge for Claude Code. Node 24 runs this TypeScript directly (type stripping); no build, no packages.
 //   node kumiban.ts            the stdio MCP server (the plugin's MCP server entry)
-//   node kumiban.ts watch      prints one line per wake for this Claude Code process (the plugin's monitor)
+//   node kumiban.ts watch      prints one line per wake for this Claude Code process (the plugin's monitor); exits
+//                              with that process, and one watcher per process (1.8.1)
 //   node kumiban.ts logout     signs this machine out of KUMIBAN_URL
 //   node kumiban.ts session-start   the plugin's SessionStart hook: notes which conversation this Claude Code process is in
 //   node kumiban.ts prompt-check    the plugin's UserPromptSubmit hook: shows the user, once, that wakes aren't arriving
@@ -18,7 +19,7 @@ import { Auth, CredentialStore, configDir, listenLoopback, normBase, openBrowser
 import { HelloStore, processStart, readConversation, writeConversation } from "./lib/conversation.ts";
 import { DeliveryCheck, STUCK_TEXT, removeNote, takeNote, writeNote } from "./lib/delivery.ts";
 import { InboxError, SHAPES, briefLine, gitRemote, peek, shaped, stopAgain, tokenFile, type Shape } from "./lib/inbox.ts";
-import { Broadcaster, claudePid, printMode, ps, pushMode, watch } from "./lib/handoff.ts";
+import { Broadcaster, claimWatcher, claudePid, ownsWatcher, printMode, ps, pushMode, releaseWatcher, watch, watcherAlive } from "./lib/handoff.ts";
 import { Proxy } from "./lib/proxy.ts";
 import { Remote, type Json } from "./lib/remote.ts";
 import { Coalescer, wakeMeta, wakeText } from "./lib/wake.ts";
@@ -117,10 +118,23 @@ async function inbox(argv: string[]) {
   }
 }
 
+// 1.8.1: the plugin's monitor exits with its session: when its parent goes (it is re-parented), when the Claude Code
+// process is gone, when Claude Code stops reading its output, or when a newer watcher for the same process takes over
+async function watchSession() {
+  const startPpid = process.ppid, owner = claudePid(startPpid), self = process.pid;
+  claimWatcher(dir, owner, self);
+  const quit = () => { releaseWatcher(dir, owner, self); process.exit(0); };
+  process.stdout.on("error", quit);
+  for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.on(sig, quit);
+  const alive = () => watcherAlive({ startPpid, ppid: () => process.ppid, owner, alive: pidAlive, owns: () => ownsWatcher(dir, owner, self) });
+  await watch({ configDir: dir, ppid: startPpid, out: (line) => process.stdout.write(line + "\n"), alive });
+  quit();
+}
+
 async function main() {
   const cmd = process.argv[2] ?? "serve";
   if (cmd === "serve") return serve();
-  if (cmd === "watch") return watch({ configDir: dir, ppid: process.ppid, out: (line) => process.stdout.write(line + "\n") });
+  if (cmd === "watch") return watchSession();
   // prints nothing: a SessionStart hook's output would become part of the conversation
   if (cmd === "session-start") {
     let input = "";
