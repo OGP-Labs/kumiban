@@ -15,7 +15,7 @@ import type { NotifyEvent } from "../db/schema.ts";
 import { hashToken, newToken } from "../auth/tokens.ts";
 import { prefsInput, prefsOf, withSaved } from "../notify/prefs.ts";
 import { open, seal, testPost, verifySlack } from "../notify/slack.ts";
-import { ENDPOINT_MAX, PRESENT_WRITE_MS, pushEndpointOk } from "../notify/push.ts";
+import { ENDPOINT_MAX, PRESENT_WRITE_MS, enabledSubs, pushEndpointOk, pushTo } from "../notify/push.ts";
 import { safeError } from "../observe.ts";
 import { verifySlackState } from "../slack-channels.ts";
 import { workspaceCallback } from "./slack.ts";
@@ -94,6 +94,16 @@ export const notificationRoutes = new Hono<AppEnv>()
     if (!gone.length) return fail(404, "not_found", "That device isn't in your list.");
     await audit(c, "push_unsubscribed", { target: id });
     return c.json({ ok: true });
+  })
+  // 1.25.2, temporary until the design (KB-141 item 1): one test push to this person's own turned-on devices, right
+  // away. It skips active hours and "not while open" on purpose: the point is to see it arrive. Same sender and the same
+  // 404/410/failure bookkeeping as the engine. No audit row, like the Slack test DM.
+  .post("/me/push/test", async (c) => {
+    const u = requireUser(c), d = c.get("deps"), vapid = needPush(d);
+    await limit(c, `pushtest:${u.id}`, 10, 3600e3);
+    const subs = await enabledSubs(d.db, u.id);
+    const r = await pushTo({ db: d.db, push: d.push!, vapid }, subs, { title: "Kumiban", body: "Test push: push works on this device.", url: `${d.env.appUrl}/settings/notifications`, tag: "kumiban-test" }, d.now());
+    return c.json({ sent: r.sent, failed: subs.length - r.sent });
   })
   // The page is visible (src/web/integration/presence.ts, every 60 s while visible). Written at most every 30 s per
   // session, and only for people with a device turned on (nobody else gets a push to hold back): one statement either way.

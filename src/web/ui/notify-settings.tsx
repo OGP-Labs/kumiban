@@ -15,10 +15,13 @@ import { disconnectSlack, loadNotifyPrefs, saveNotifyPrefs, testSlack } from "..
 import { loadMutedBoards, unmuteBoard } from "../integration/boards.ts";
 import { colorVar } from "./components/icons.tsx";
 import { onKumibanCom, slackInstallUrl } from "../integration/urls.ts";
+import { isIosNotInstalled, isSupported, listDevices, permission, sendTest, thisDeviceId, thisDeviceOn, turnOff, turnOn } from "../integration/push.ts";
+import type { PushDevice } from "../integration/push.ts";
+import { ago } from "./activity.tsx";
 
 type Ev = "ask" | "answer" | "mention" | "reminder" | "comment" | "chat" | "assign" | "moved" | "due" | "limit";
 interface Prefs { events: Record<Ev, { email: boolean; slack: boolean }>; activeFrom: number; activeTo: number; weekdaysOnly: boolean }
-interface Data { prefs: Prefs; saved: boolean; verified: boolean; slack: { available: boolean; connected: { team: string; user: string } | null } }
+interface Data { prefs: Prefs; saved: boolean; verified: boolean; slack: { available: boolean; connected: { team: string; user: string } | null }; push?: { available: boolean } }
 // the rows in groups (prototype NP_GROUPS), with the four 1.12.0 rows
 const GROUPS: [string, [Ev, string][]][] = [
   ["Decisions", [["ask", "A decision is waiting on me"], ["answer", "Someone answers my question"], ["reminder", "Reminders for decisions waiting over 1 hour"]]],
@@ -122,6 +125,7 @@ export function NotificationSettings({ admin = false, ws, me, zone, onChanged, o
         <span className="sample">Email and Slack only go out inside your active hours. Anything that arrives outside them waits, and you get one summary when your hours start. Email also waits until you’ve been away from Kumiban for 10 minutes.</span>
       </div>
     </section>
+    {d.push?.available && <PushDevices />}
     {ws && <MutedBoards ws={ws} />}
   </>);
 }
@@ -139,6 +143,60 @@ function MutedBoards({ ws }: { ws: WorkspaceRef }) {
     <div className="box stack" style={{ gap: "var(--s-xs)" }}><b className="t2">Muted boards</b><span className="t2 muted">Nothing from these boards comes to your bell, email or Slack, except decisions waiting on you, @mentions, replies to you and agents answering you in chat. Only you are affected.</span>
       {list && (list.length ? <ul className="mutelist">{list.map((b) => <li key={b.id}><span className="bsq" style={{ background: colorVar(b.color) }} /><span className="grow t2 ell">{b.name}</span><button type="button" className="btn sm" onClick={() => void unmute(b)}>Unmute</button></li>)}</ul>
         : <span className="t1 muted">None. To mute one, open the board’s menu › Mute notifications.</span>)}
+    </div>
+  );
+}
+
+// TEMPORARY (1.25.2): a plain push control so push can be tried before the design lands. The design (KB-141 item 1)
+// replaces this whole block; it uses only existing classes on purpose (no new styles to unpick later).
+function PushDevices() {
+  const toast = useToast();
+  const [devices, setDevices] = useState<PushDevice[] | null>(null);
+  const [localSub, setLocalSub] = useState(false);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const supported = isSupported(), ios = isIosNotInstalled();
+  const reload = async () => {
+    const [list, sub] = await Promise.all([listDevices().catch(() => [] as PushDevice[]), thisDeviceOn().catch(() => false)]);
+    setDevices(list); setLocalSub(sub);
+  };
+  useEffect(() => { void reload(); }, []);
+  const mine = thisDeviceId();
+  const onHere = localSub && !!devices?.some((x) => x.id === mine && !x.disabled);
+  const blocked = supported && permission() === "denied";
+  const on = async () => {
+    setBusy(true); setStatus("");
+    try {
+      const p = await turnOn();
+      setStatus(p === "granted" ? "Push is on for this device." : p === "denied" ? "Your browser blocked notifications for Kumiban." : "Push wasn’t turned on.");
+      await reload();
+    } catch (e) { setStatus(e instanceof ApiErr ? e.message : "Couldn’t turn on push on this device. Try again."); }
+    finally { setBusy(false); }
+  };
+  const test = async () => {
+    setBusy(true); setStatus("");
+    try { const r = await sendTest(); setStatus(r.sent ? `Test push sent to ${r.sent} device${r.sent === 1 ? "" : "s"}.${r.failed ? ` ${r.failed} didn’t take it.` : ""}` : r.failed ? "No device took the test push." : "Turn on push on a device first."); await reload(); }
+    catch (e) { setStatus(e instanceof ApiErr ? e.message : "Couldn’t send the test push."); }
+    finally { setBusy(false); }
+  };
+  const off = async (x: PushDevice) => {
+    try { await turnOff(x.id); toast(`Push turned off for ${x.label || "that device"}`); await reload(); }
+    catch (e) { toast(e instanceof ApiErr ? e.message : "Couldn’t turn it off. Try again."); }
+  };
+  return (
+    <div className="box stack" style={{ gap: "var(--s-xs)" }}><b className="t2">Push notifications</b>
+      {!supported ? <span className="t2 muted">{ios ? "Add Kumiban to your Home Screen first, then open it from there to turn on push." : "This browser doesn’t support push notifications."}</span>
+        : ios ? <span className="t2 muted">Add Kumiban to your Home Screen first, then open it from there to turn on push.</span>
+        : blocked ? <span className="t2 muted">Notifications are blocked for Kumiban in this browser. Allow them in the site settings (the icon left of the address), then reload.</span>
+        : <div className="row wrap" style={{ gap: "var(--s-xs)" }}>
+          {onHere ? <span className="t2">Push is on for this device.</span> : <button type="button" className="btn pri sm" disabled={busy} onClick={() => void on()}>Turn on push on this device</button>}
+          <button type="button" className="btn ghost sm" disabled={busy || !devices?.some((x) => !x.disabled)} onClick={() => void test()}>Send a test push</button>
+        </div>}
+      <span className="t1 muted" role="status" aria-live="polite">{status}</span>
+      {devices && (devices.length ? <ul className="mutelist" aria-label="Devices with push">{devices.map((x) => <li key={x.id}>
+        <span className="grow t2 ell">{x.label || "Unknown device"}{x.id === mine ? " (this device)" : ""}<span className="t1 muted">{` · added ${ago(x.createdAt)}${x.lastUsedAt ? ` · last used ${ago(x.lastUsedAt)}` : ""}${x.disabled ? " · Turned off after repeated failures" : ""}`}</span></span>
+        <button type="button" className="btn sm" aria-label={`Turn off push for ${x.label || "this device"}`} onClick={() => void off(x)}>Turn off</button>
+      </li>)}</ul> : <span className="t1 muted">No devices yet.</span>)}
     </div>
   );
 }

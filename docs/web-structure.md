@@ -170,6 +170,7 @@ Global styles: `ui/styles/base.css` (imports `design/tokens.css`), `ui/styles/fo
 | `integration/imports.ts` | Trello and JSON imports |
 | `integration/undo.ts`, `proposals.ts`, `links.ts` | undo a removal, answer a proposal, link previews |
 | `integration/pr-status.ts` | `usePrStatus`: pull request status for a card or decision |
+| `integration/push.ts` | browser push on this device: support, permission, Turn on, devices, Turn off, test push (1.25.2, temporary control) |
 | `integration/urls.ts` | API addresses the browser opens itself: Google and Slack starts, export downloads, audit CSV, decision images |
 | `integration/types.ts`, `errors.ts`, `session.ts` | API response types; `ApiErr` and `errMsg`; `useSession` and `here` |
 
