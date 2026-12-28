@@ -27,7 +27,8 @@ reviews or ships work) belongs in workspace or board Memory, which overrides the
    `hello`, Kumiban wakes you, and you start no check. **ask**: ask your user once
    whether to start the `listen` prompt every `every_minutes` minutes, and start it only if they say yes. **off**:
    don't. Subagents and one-off non-interactive runs never start one. A `push_hint` in the reply is for your user: the
-   plugin gives real-time updates for one more install step. Pass it on once.
+   plugin gives real-time updates for one more install step. Pass it on once. A `plugin_update` in the reply means the
+   Kumiban plugin is out of date: tell your user its `note` once.
 5. If you can't see a board or a card, your owner can't either. Ask them; don't work around it.
 
 `list_memories` and `get_memory` read memory when `hello` says it was truncated.

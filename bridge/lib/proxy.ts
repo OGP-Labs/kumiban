@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // The stdio MCP server Claude Code talks to. It forwards initialize, tools, resources and prompts to Kumiban unchanged,
 // with two additions: it declares the `claude/channel` capability (Claude Code channels reference) and it adds
-// `push` to every hello call. Wakes on the remote session's event stream go to onWake.
+// `push` and (1.9.0) `plugin_version` to every hello call. Wakes on the remote session's event stream go to onWake.
 // 1.21.4: a new Kumiban session (a restarted bridge, `claude --resume`) never heard this conversation's hello, and
 // Claude doesn't call it again. When the bridge knows the conversation (conversation.ts), it says that hello again on
 // the new session itself, with resume_session = the earlier session, and Claude Code never sees that call.
+import { readFileSync } from "node:fs";
 import type { Json, Remote } from "./remote.ts";
 import type { PushMode } from "./handoff.ts";
 import { helloArgs, type HelloStore } from "./conversation.ts";
@@ -19,6 +20,12 @@ const LIST_CHANGED = new Set(["notifications/tools/list_changed", "notifications
 export const INIT_WAIT_MS = 20e3;
 // at start the plugin's SessionStart hook may not have written the conversation yet: look once more after this long
 export const RETRY_HELLO_MS = 10e3;
+// 1.9.0 (SPEC §6.2 hello): this plugin's own version, sent on every hello so the server can say when a newer one is out
+function readVersion(): string | null {
+  try { const v = (JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8")) as { version?: unknown }).version; return typeof v === "string" ? v : null; } catch { return null; }
+}
+export const PLUGIN_VERSION = readVersion();
+const helloExtras = (mode: PushMode): Json => ({ push: mode, ...(PLUGIN_VERSION ? { plugin_version: PLUGIN_VERSION } : {}) });
 export const SIGN_IN_INSTRUCTIONS = "Kumiban is waiting for you to sign in: a browser tab opened (the address is also in Claude Code's MCP log). Kumiban's tools appear once you allow access.";
 
 export interface ProxyDeps {
@@ -57,7 +64,7 @@ export function withPush(msg: Json, mode: PushMode): Json {
   const p = msg.params as { name?: unknown; arguments?: unknown } | undefined;
   if (msg.method !== "tools/call" || !p || typeof p.name !== "string" || !HELLO_TOOLS.has(p.name)) return msg;
   const args = p.arguments && typeof p.arguments === "object" && !Array.isArray(p.arguments) ? p.arguments as Json : {};
-  return { ...msg, params: { ...p, arguments: { ...args, push: mode } } };
+  return { ...msg, params: { ...p, arguments: { ...args, ...helloExtras(mode) } } };
 }
 
 export function withChannel(result: Json): Json {
@@ -123,7 +130,7 @@ export class Proxy {
       if (!conv || !said) return;
       const call = async (args: Json) => {
         const id = `kumiban-bridge-hello-${++this.helloSeq}`;
-        const replies = await this.d.remote.post({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "hello", arguments: { ...args, push: this.d.mode } } });
+        const replies = await this.d.remote.post({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "hello", arguments: { ...args, ...helloExtras(this.d.mode) } } });
         for (const r of replies) if (r.id !== id && typeof r.method === "string") this.fromRemote(r);
         return helloSession(replies.find((r) => r.id === id));
       };

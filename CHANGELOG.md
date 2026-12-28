@@ -6,6 +6,21 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.25.1 — 2026-12-28
+
+The server tells a session running an old Kumiban plugin that a newer one is out (plugin 1.9.0). Claude Code doesn't let a plugin update itself, checks for updates only when it starts and only with auto-update on, and a running session keeps its version until restarted, so the server says it instead.
+
+- `Spec` §6.2 `hello`: `plugin_version` (set by the bridge, stored as `agent_sessions.plugin_version`) and `plugin_update {current, latest, note}` on a plugin session's first `hello` when its version is lower than the plugin bundled with the server, or missing (a plugin from before 1.9.0); none for equal or newer, none without `push`. The server instructions paragraph names the plugin update line; §6.3 "The bridge" says the bridge sends its version and why the server names updates. Approved on KB-146. (`SPEC.md` §6.2, §6.3)
+- `Agents/MCP` **`hello` names an out-of-date plugin once.** The newest version is the bundled `bridge/.claude-plugin/plugin.json`, read at start, so a self-hosted server compares against its own release. Note: "The Kumiban plugin {latest} is out; this session runs {current or "an older version"}. To update: /plugin, Installed, kumiban, Update, then restart Claude Code (a running session keeps the old version)." Only on a session's first `hello`. `hello`'s schema takes `plugin_version` (text, at most 40; "Set by the Kumiban bridge; leave it out otherwise."). Semver compared without a dependency. Until plugin 1.9.0 is installed every plugin session gets the note, which is correct: they all run 1.8.1 or older. (`src/server/agents/core.ts`)
+- `Agents/MCP` One instructions line: "Tell your user hello's plugin_update note once." (7 words; the drafted 10-word line took the instructions over 650 words for an agent with every permission, see `DECISIONS.md`). The full playbook says the same. (`src/server/agents/playbook.ts`, `docs/agent-playbook.md`; `test/auto-listen.test.ts` drift bound 636 to 640)
+- `Code` **Plugin 1.9.0:** the bridge adds `plugin_version` (its own `plugin.json` version) beside `push` to every `hello` it passes on, its own re-hello included. Claude Code never sees it. (`bridge/lib/proxy.ts`, `bridge/.claude-plugin/plugin.json`, `bridge/package.json`, `bridge/README.md`)
+- `Code` Migration `0058_release_1_25_1_plugin_version`: `agent_sessions.plugin_version` (text, null). The Agents page doesn't show it yet. (`drizzle/`, `src/server/db/schema.ts`)
+- `Code` The Docker image carries `bridge/.claude-plugin/plugin.json`, so the server can read the bundled version. (`Dockerfile`)
+- `Docs` The plugin's auto-update step reads "/plugin, Marketplaces, kumiban, Enable auto-update", and says a running session needs a restart to use a new version; the Push section describes `plugin_version` and `plugin_update`. (`docs/connect-your-agent.md`)
+- `Docs` Four decisions: version comparison, how the version is kept across hellos, the shorter instructions line, the input limit. (`DECISIONS.md`)
+- `Code` Tests. (`test/release-1-25-1-plugin-update.test.ts`; `test/bridge.test.ts` and `test/release-1-21-4-rehello.test.ts` expect `plugin_version` on the bridge's hellos)
+- `Code` Version 1.25.1. (`package.json`, `package-lock.json`)
+
 ## 1.25.0 — 2026-12-28
 
 Push notifications for the installed app and browsers: the server side and the service worker. The settings screens wait for the design (KB-141 item 12); until then push is an API.

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { Proxy, helloSession } from "../bridge/lib/proxy.ts";
+import { PLUGIN_VERSION, Proxy, helloSession } from "../bridge/lib/proxy.ts";
 import { Remote, type Json } from "../bridge/lib/remote.ts";
 import { HelloStore, conversationPath, helloArgs, processStart, readConversation, writeConversation } from "../bridge/lib/conversation.ts";
 import { harness, setUp } from "./helpers.ts";
@@ -73,7 +73,7 @@ test("bridge 1.21.4: after a restart the bridge says the conversation's hello ag
   const again = k.hellos().slice(1);
   assert.equal(again.length, 1, "one hello on the new session");
   assert.equal(again[0]!.sid, "s_2");
-  assert.deepEqual((again[0]!.body.params as Json).arguments, { ...HELLO, resume_session: earlier, push: "monitor" });
+  assert.deepEqual((again[0]!.body.params as Json).arguments, { ...HELLO, resume_session: earlier, push: "monitor", plugin_version: PLUGIN_VERSION });
   assert.deepEqual(second.out.map((m) => m.id), [1], "Claude Code sees only its own initialize");
 
   // its tool calls go on without another hello; the reply is Claude's own

@@ -407,6 +407,13 @@
       "when": 1798060000000,
       "tag": "0057_release_1_25_0_push",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798150000000,
+      "tag": "0058_release_1_25_1_plugin_version",
+      "breakpoints": true
     }
   ]
 }

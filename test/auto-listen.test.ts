@@ -72,8 +72,8 @@ test("pure: the listen line and hello instruction follow the mode; the instructi
   assert.match(auto, /Hand subagents and other sessions the card id/);
   assert.match(auto, /If this conversation already called hello, pass that session id as resume_session\./);
   for (const t of [auto, ask, off, instructionsText(fake({ paused: true, perms: { create: true, move: true, edit: true, post: true, archive: true, lists: true } }))]) assert.ok(wordCount(t) <= 650, `${wordCount(t)} words`);
-  // about where 1.3.0 left it (578 words for this agent; 561 in 1.5.0; the loop line is back in 1.5.3; +41 for the reply-to-others rule in 1.17.2)
-  assert.ok(wordCount(auto) <= 636, `${wordCount(auto)} words`);
+  // about where 1.3.0 left it (578 words for this agent; 561 in 1.5.0; the loop line is back in 1.5.3; +41 for the reply-to-others rule in 1.17.2; +7 for the plugin_update line in 1.25.1)
+  assert.ok(wordCount(auto) <= 640, `${wordCount(auto)} words`);
   assert.equal(listenInstruction({ mode: "off", every: 5 }), null);
   assert.match(listenInstruction({ mode: "automatic", every: 2 })!, /^Start the listen prompt now \(a recurring check every 2 minutes\) and tell your user in one line how to stop it\. If hello has push_hint, pass it on once\. Subagents and one-off non-interactive runs don't\.$/);
   assert.match(listenInstruction({ mode: "automatic", every: 2 }, true)!, /^Kumiban wakes this session when something arrives/);
