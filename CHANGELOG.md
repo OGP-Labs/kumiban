@@ -6,6 +6,18 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## 1.25.2 — 2026-12-28
+
+A temporary way to turn push on, so push can be tried on real devices before the design lands (KB-147). The design replaces the whole control (KB-141 item 1).
+
+- `Code` **Temporary push control in Settings › Notifications**, shown only when the server has push: **Turn on push on this device** (the browser asks for permission only after the tap; the service worker subscribes with the server's public key; the device is saved with a "Chrome on macOS" style label), or "Push is on for this device"; plain-text states for blocked in the browser (allow it in the site settings), not supported, and iPhone or iPad in Safari ("Add Kumiban to your Home Screen first, then open it from there to turn on push."); **Send a test push**; the person's devices as plain rows (label, added, last used, "Turned off after repeated failures") each with **Turn off** (turning off this browser also drops its subscription). Existing classes only, no new CSS. Marked temporary in the code. (`src/web/ui/notify-settings.tsx`)
+- `Code` `integration/push.ts`: support and permission checks, turn on, this device, devices, turn off, test push, through the API client. The browser keeps the id of the device it saved to know which row is itself. Pure helpers (key decode, device label, iPhone outside the home screen) in `src/shared/push-device.ts`. (`src/web/integration/push.ts`, `src/shared/push-device.ts`, `docs/web-structure.md`)
+- `Code` **`POST /api/me/push/test`** (temporary like the control): one push ("Kumiban", "Test push: push works on this device.", the notification settings link, tag `kumiban-test`) to the person's own turned-on devices right away, skipping active hours and "not while open". Same sender and the same 404/410 and failure bookkeeping as the engine. 10 an hour per person; 404 while push is off; returns `{sent, failed}`; no audit row, like the Slack test DM. (`src/server/routes/notifications.ts`)
+- `Spec` §6.4 "Push": the temporary control and the test route. (`SPEC.md`)
+- `Docs` One decision: the temporary control and test route ahead of the design. (`DECISIONS.md`)
+- `Code` Tests. (`test/release-1-25-2-push-test.test.ts`)
+- `Code` Version 1.25.2. (`package.json`, `package-lock.json`)
+
 ## 1.25.1 — 2026-12-28
 
 The server tells a session running an old Kumiban plugin that a newer one is out (plugin 1.9.0). Claude Code doesn't let a plugin update itself, checks for updates only when it starts and only with auto-update on, and a running session keeps its version until restarted, so the server says it instead.
