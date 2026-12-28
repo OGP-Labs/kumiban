@@ -8,6 +8,8 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ## Unreleased
 
+- `Spec` Push notifications for the installed app and browsers, planned for 1.25.0: per-device opt-in from Settings › Notifications, a Push column in the per-event table (Slack defaults), the same active-hours, read and reminder rules as Slack, no push while Kumiban is open, bell-row text only, end-to-end encrypted, VAPID keys as server config, hosted and self-hosted. (`SPEC.md` §6.4, §9a, "Installable app", "Notifications (per person)")
+
 ## 1.24.1 — 2026-12-27
 
 Two fixes: dropdowns inside dialogs show their whole list, and the chat panel reads much less from the database.
