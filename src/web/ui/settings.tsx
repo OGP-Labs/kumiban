@@ -67,6 +67,7 @@ interface Confirm { title: string; body: string; action: string; run: () => Prom
 const MINE: Tab[] = ["account", "notifications"];
 export function Settings({ ws, me, tab, billBack, onBillBack, onTab, onClose, onChanged, githubRefused }: { ws: WorkspaceRef; me: Me; tab: Tab; billBack?: BillingBack; onBillBack?: (b: BillingBack) => void; onTab: (t: Tab) => void; onClose: () => void; onChanged: () => Promise<unknown>; githubRefused?: boolean }) {
   const guest = ws.role === "guest", staff = isStaff(ws.role);
+  const { config } = useSession();
   const tabs: [Tab, string][] = [["account", "Account"], ["notifications", "Notifications"], ...(guest ? [] : [["workspace", "Workspace"], ...(staff && me.config.billing ? [["billing", "Billing"]] : []), ["members", "Members and roles"], ...(staff ? [["webhooks", "Webhooks"], ["github", "GitHub"], ["slack", "Slack"], ["audit", "Audit log"]] : [])] as [Tab, string][])];
   const cur = tabs.some((t) => t[0] === tab) ? tab : "account";
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -85,7 +86,7 @@ export function Settings({ ws, me, tab, billBack, onBillBack, onTab, onClose, on
         </nav>
         <div className="pane pscroll" key={cur} role="region" id={`panel-${cur}`} aria-labelledby={`tab-${cur}`}>
           {cur === "account" && <Account ws={ws} me={me} onChanged={onChanged} ask={setConfirm} />}
-          {cur === "notifications" && <><h2>Notifications</h2><p className="t2 muted" style={{ margin: 0 }}>Yours, in every workspace you’re in. Everything shows in the bell; pick what also comes by email and Slack.</p>
+          {cur === "notifications" && <><h2>Notifications</h2><p className="t2 muted" style={{ margin: 0 }}>Yours, in every workspace you’re in. Everything shows in the bell; pick what also comes {config.push ? "as push, by email and on Slack" : "by email and Slack"}.</p>
             <NotificationSettings admin={me.workspaces.some((w) => isStaff(w.role))} ws={ws} me={me.user.id} zone={me.user.timeZone ?? browserZone() ?? "UTC"} onChanged={onChanged} onZone={toZone} onSlackTab={staff ? () => onTab("slack") : undefined} /></>}
           {cur === "workspace" && <WorkspaceTab ws={ws} me={me} onChanged={onChanged} ask={setConfirm} onClose={onClose} onBilling={() => onTab("billing")} />}
           {cur === "billing" && <BillingTab ws={ws} back={billBack} onBack={onBillBack} />}
@@ -458,9 +459,9 @@ function Members({ ws, me, ask }: { ws: WorkspaceRef; me: Me; ask: (c: Confirm) 
           <span className="t1 muted full">{newRole === "guest" ? "They get an email to join. A guest sees only the board you pick." : "They get an email to join. To bring in a guest, use Share on the board instead: guests only see the boards they’re added to."}</span>
           <Field name="email" label="Email" type="email" placeholder="name@company.com" />
           <div className="f"><span aria-hidden="true">Role</span><Select label="Role" value={newRole} onChange={setNewRole} options={[{ value: "member" as const, label: "Member" }, ...(can(ws.role, "inviteMembers", { newRole: "admin" }) ? [{ value: "admin" as const, label: "Admin" }] : []), { value: "guest" as const, label: "Guest" }]} /></div>
-          {newRole === "guest" && <div className="f"><span aria-hidden="true">Board</span><Select label="Board" value={guestBoard} onChange={setGuestBoard} options={[{ value: "", label: "Pick a board" }, ...guestBoardOpts(boards ?? [])]} />{f.errors.board && <span className="ferr" role="alert">{f.errors.board}</span>}<span className="t1 muted">Guests see only the boards they’re added to. Add more later from each board’s Share.</span></div>}
+          {newRole === "guest" && <div className="f full"><span aria-hidden="true">Board</span><Select label="Board" value={guestBoard} onChange={setGuestBoard} options={[{ value: "", label: "Pick a board" }, ...guestBoardOpts(boards ?? [])]} />{f.errors.board && <span className="ferr" role="alert">{f.errors.board}</span>}<span className="t1 muted">Guests see only the boards they’re added to. Add more later from each board’s Share.</span></div>}
           {seatNote.pro && <span className="sample full">On Pro, each new member or admin adds {seatNote.price} (prorated on the next invoice). Guests are free.</span>}
-          <button className="btn pri" disabled={f.busy}>Send invite</button>
+          <button className="btn pri invbtn" disabled={f.busy}>Send invite</button>
         </Form>
       </section>
     )}

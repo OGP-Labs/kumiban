@@ -261,3 +261,20 @@ function stepsBox(b,m){const L=stepListsOf(b,m.w);
  return '<section class="stack wfstepsbox" aria-labelledby="wfst" style="gap:var(--s-xs)"><b class="t2" id="wfst">What agents are told in each list</b><span class="t1 muted">An agent gets these when its card moves into the list. Kumiban checks what it can and tells the agent what’s missing; it only refuses moving a card into '+esc(L.find(x=>x.st==='people_only')?.c.name||'Agents stop before')+' before its pull request is merged. The steps come with the board’s template and can’t be edited yet.</span>'+body+'</section>'}
 {const _fm=flowModal;flowModal=function(){let h=_fm();const m=ui.p10m,b=board(m.b);const at=h.indexOf('<fieldset class="stack" style="border:0;border-top:1px solid var(--line)');return at<0?h:h.slice(0,at)+stepsBox(b,m)+h.slice(at)}}
 Object.assign(act,{stepOpen(v,e){e&&e.preventDefault&&e.preventDefault();ui.p10m.openStep=ui.p10m.openStep===v?null:v;render()}});
+
+/* ---------- design update 2026-12-29 · New board as a long form that fits the window ---------- */
+// Body (scrolls): name and card id prefix on one row; Start from; Lists. Section "Who sees it": Visibility and Colour side
+// by side. Section "Code": Linked repository. Footer (fixed): "⌘/Ctrl+Enter creates it" on the left, Cancel, Create board.
+{const _bm=newBoardModal;newBoardModal=function(){const h=_bm();if(!/aria-label="New board"/.test(h))return h;const d=new DOMParser().parseFromString(`<div id="r">${h}</div>`,'text/html'),m=d.querySelector('.modal'),st=m&&m.querySelector(':scope>.stack');if(!st)return h;
+ const kids=[...st.children],find=t=>kids.find(k=>(k.querySelector(':scope>span, :scope')?.textContent||'').trim().startsWith(t)),lab=t=>kids.find(k=>k.textContent.trim().startsWith(t));
+ const name=lab('Board name'),tpl=lab('Start from'),pre=lab('Card id prefix'),lists=lab('Lists'),vis=lab('Visibility'),col=lab('Colour'),repo=lab('Linked repository'),foot=kids[kids.length-1];
+ if(!name||!foot)return h;
+ const body=d.createElement('div');body.className='mbody';
+ const s1=d.createElement('div');s1.className='fsec';const r1=d.createElement('div');r1.className='frow fname';r1.append(name);if(pre){pre.querySelector('input')?.style.removeProperty('max-width');r1.append(pre)}s1.append(r1);if(tpl)s1.append(tpl);if(lists)s1.append(lists);body.append(s1);
+ if(vis||col){const s2=d.createElement('div');s2.className='fsec';s2.innerHTML='<h3>Who sees it</h3>';const r2=d.createElement('div');r2.className='frow';if(vis)r2.append(vis);if(col)r2.append(col);s2.append(r2);body.append(s2)}
+ if(repo){const s3=d.createElement('div');s3.className='fsec';s3.innerHTML='<h3>Code</h3>';s3.append(repo);body.append(s3)}
+ kids.forEach(k=>{if(![name,tpl,pre,lists,vis,col,repo,foot].includes(k))s1.append(k)});
+ const f=d.createElement('div');f.className='mfoot';const hint=foot.querySelector('.muted, .t1');if(hint){hint.classList.add('mhint');f.append(hint)}foot.querySelectorAll('button').forEach(b=>f.append(b));
+ st.replaceWith(body);m.append(f);m.classList.add('mfit');return d.getElementById('r').innerHTML}}
+// every fitting dialog marks itself when its body scrolls
+{const _r=render;render=function(){const o=_r.apply(this,arguments);document.querySelectorAll('.modal.mfit').forEach(m=>{const b=m.querySelector('.mbody');if(!b)return;const upd=()=>m.classList.toggle('mscroll',b.scrollHeight>b.clientHeight+1);upd();if(!b._mf){b._mf=1;addEventListener('resize',upd)}});return o}}

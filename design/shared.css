@@ -1326,3 +1326,34 @@ a.cref.cref-arch{color:var(--sub)}
 
 /* design update 2026-12-21: text links use --acc-text (#C62D33 on white ≈ 5.5:1, AA for small text; #FF8A8E in Dark). --acc stays for buttons, dots and unread marks, where it isn't body-size text */
 a{color:var(--acc-text)}
+
+/* design update 2026-12-29 · a dropdown list in the top layer (popover) keeps the .pop look; reset the browser's popover defaults */
+.xmenu.xtop{inset:auto;height:auto;color:var(--ink)}
+
+/* design update 2026-12-29 · dialogs fit the window. The title row and the action row stay; only the body between them scrolls.
+   Desktop: at most the window height minus 72 px (36 above and below). Phone (≤760): the bottom sheet as before (94dvh), or the
+   full screen for wide dialogs, with the same fixed title and actions. A body that scrolls shows a hairline under the title
+   and over the actions (.mscroll), never a page-wide scrollbar. Settings and the card dialog keep their own layouts. */
+.scrim>.modal.mfit,.scrim>form.modal.mfit{display:flex;flex-direction:column;max-height:calc(100dvh - 72px);overflow:hidden}
+.modal.mfit>.mh{flex:none}
+.modal.mfit>.mbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-xl) var(--s-2xl)}
+.modal.mfit>.mfoot{flex:none;display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-md) var(--s-2xl);background:var(--panel)}
+.modal.mfit>.mfoot .mhint{margin-right:auto}
+.modal.mfit.mscroll>.mh{box-shadow:0 1px 0 var(--line)}
+.modal.mfit.mscroll>.mfoot{border-top:1px solid var(--line)}
+@media (max-width:760px){.scrim>.modal.mfit,.scrim>form.modal.mfit{max-height:94dvh;overflow:hidden}
+ .scrim>.modal.mfit:not(.narrow):not(.tiny),.scrim>form.modal.mfit:not(.narrow):not(.tiny){max-height:100dvh;height:100dvh}
+ .modal.mfit>.mbody{padding:var(--s-lg)}.modal.mfit>.mfoot{padding:var(--s-sm) var(--s-lg) calc(var(--s-sm) + env(safe-area-inset-bottom))}
+ .modal.mfit>.mfoot .mhint{display:none}.modal.mfit>.mfoot .btn{flex:1}}
+/* long forms in a dialog: fields that belong together share a row (two columns from 520 px of body width), sections get a
+   small heading, nothing is wider than it needs to be */
+.fsec{display:flex;flex-direction:column;gap:var(--s-md)}
+.fsec+.fsec{margin-top:var(--s-xl);padding-top:var(--s-lg);border-top:1px solid var(--line)}
+.fsec>h3{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--s-md) var(--s-lg);align-items:start}
+.frow.fname{grid-template-columns:minmax(0,1fr) 150px}
+@media (max-width:520px){.frow.fname{grid-template-columns:minmax(0,1fr) 110px}}
+
+/* design update 2026-12-29 · a refused secret: one line by the field */
+.secerr{display:flex;align-items:flex-start;gap:var(--s-xs);margin:var(--s-2xs) 0;font-size:var(--fs-sm);line-height:1.45;color:var(--bad-ink)}
+.secerr svg{flex:none;margin-top:2px}

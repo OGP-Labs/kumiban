@@ -39,7 +39,7 @@ self.addEventListener("push", (e) => {
   let p = {};
   try { p = (e.data && e.data.json()) || {}; } catch (_) { p = {}; }
   const tag = str(p.tag).slice(0, 100);
-  e.waitUntil(self.registration.showNotification(str(p.title) || "Kumiban", { body: str(p.body), icon: "/icons/icon-192.png", data: { url: here(str(p.url)) || here("/app") }, ...(tag ? { tag, renotify: true } : {}) }));
+  e.waitUntil(self.registration.showNotification(str(p.title) || "Kumiban", { body: str(p.body), icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url: here(str(p.url)) || here("/app") }, ...(tag ? { tag, renotify: true } : {}) }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

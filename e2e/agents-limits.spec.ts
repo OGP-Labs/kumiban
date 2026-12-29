@@ -16,7 +16,10 @@ test("no Agents tab in Settings; Kumiban's address is on the Agents page", async
   const box = page.getByRole("region", { name: "Kumiban’s address" });
   await expect(box).toBeVisible();
   await expect(box.getByText("The same for every workspace")).toBeVisible();
-  await expect(box.getByText(/claude mcp add/)).toBeVisible();
+  // 1.26.0: Connect Claude Code three ways; the plugin is the default, Direct entry shows the user-scope add
+  await expect(box.getByText(/\/plugin install kumiban@kumiban/)).toBeVisible();
+  await box.getByRole("tab", { name: "Direct entry" }).click();
+  await expect(box.getByText(/claude mcp add --scope user/)).toBeVisible();
   await expect(box.getByRole("button", { name: "Connect an agent" })).toBeVisible();
 });
 

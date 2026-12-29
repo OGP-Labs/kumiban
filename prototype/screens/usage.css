@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* design update 2026-12-29 · cost per card. Neutral throughout (§10: charts stay neutral); the bar is ink at low weight. */
+.usec .hd .t2 b{font-variant-numeric:tabular-nums}
+.utblwrap{overflow-x:auto;margin-top:var(--s-xs)}
+.box.utblwrap{padding:0}
+.utbl{width:100%;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.utbl th,.utbl td{text-align:left;white-space:nowrap;padding:var(--s-xs) var(--s-sm)}
+.utbl thead th{font-weight:500;color:var(--mut)}
+.utbl tbody th{font-weight:500;text-transform:none;letter-spacing:0;font-size:var(--fs-sm);color:var(--ink)}
+.utbl .num{text-align:right}
+.utbl .uag{display:block}
+.utbl tbody th .t3{display:block;font-weight:400}
+.utbl .unone td{white-space:normal}
+.utbl .uoth th,.utbl .uoth td{border-top:1px dashed var(--line)}
+.uroll tbody th{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.ubarh{width:120px}
+.ubar{width:120px}
+.ubar span{display:block;height:6px;border-radius:var(--r-chip);background:var(--mut);opacity:.45}
+.unote{margin:var(--s-xs) 0 0}
+.ucta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2xs) var(--s-xs);margin:var(--s-2xs) 0 0}
+.ucta svg{flex:none}
+.utiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-sm);margin:var(--s-lg) 0 var(--s-md)}
+.utile{display:flex;flex-direction:column;gap:var(--s-2xs);padding:var(--s-md)}
+.utile b{font-size:var(--fs-lg);font-weight:600;font-variant-numeric:tabular-nums}
+.uempty{margin-top:var(--s-lg);padding:var(--s-lg)}
+.uempty h3{margin:0 0 var(--s-2xs)}
+@media (max-width:720px){.utiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ubarh,.ubar{display:none}}

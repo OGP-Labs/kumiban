@@ -173,3 +173,10 @@ code.addr{display:block;padding:8px 10px;background:var(--sunk);border-radius:6p
  .sessbox9 .srow .stline{white-space:normal;display:flex;flex-wrap:wrap;column-gap:4px}
  .sessbox9 .srow>.srowacts{flex-direction:column;align-items:stretch;gap:var(--s-3xs)}
  .sessbox9 .srow>.sttl,.sessbox9 .srow>span:nth-child(3){padding-left:14px}}
+
+/* design update 2026-12-29 · Connect Claude Code: three ways */
+.ccway{align-self:flex-start;flex-wrap:wrap}
+.ccguide .gsteps{margin:0}
+.ccnote{margin:0;padding:var(--s-sm) var(--s-md);border-radius:var(--r-ctl);background:var(--sunk)}
+.ccnote code{white-space:normal;word-break:break-all}
+.ccafter{margin:var(--s-sm) 0 0}

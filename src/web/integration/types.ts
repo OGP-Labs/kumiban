@@ -96,3 +96,10 @@ export interface Billing {
   invoices: { id: string; date: string; description: string; amount: number; currency: string; status: "paid" | "failed" | "credit" | "open"; pdf: string | null }[];
 }
 export interface SwitchPreview { due: number; tax: number; credit: number; yearly: number; renews: string; seats: number; card: { brand: string; last4: string } | null; currency: string; workspace: string }
+// Agent usage and estimated cost (1.24.0 API, SPEC §6.2g; screens 1.26.0, §11o item 7). Hosted Pro only: 404 while billing is
+// off, 403 not_pro on Free. Members get their own agents only; owners and admins every agent.
+export interface UsageSums { input_tokens: number; output_tokens: number; cache_write_tokens: number; cache_read_tokens: number; tool_calls: number; subagents: number; sessions: number; models: string[]; estimated_cost_usd: number | null; cost_complete: boolean }
+export interface CardUsageSession extends UsageSums { session: { id: string; repo: string | null; branch: string | null; started_at: string | null } | null; agent: { id: string; name: string }; effort: string | null; first_report_at: string; last_report_at: string }
+export interface CardUsage { card: { id: string; ref: string; title: string }; estimate: true; currency: "USD"; sessions: CardUsageSession[]; totals: UsageSums }
+export type UsageRow = UsageSums & ({ card: { id: string; ref: string; title: string; boardId: string } } | { board: { id: string; name: string; prefix: string } } | { agent: { id: string; name: string } });
+export interface WorkspaceUsage { by: "card" | "board" | "agent"; from: string; to: string; estimate: true; currency: "USD"; rows: UsageRow[] }

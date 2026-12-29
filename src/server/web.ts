@@ -28,7 +28,7 @@ const LEGAL = /^\/(privacy|terms)\/?$/;
 const ROOT_FILES: Record<string, string> = {
   "favicon.ico": "image/x-icon", "favicon.svg": "image/svg+xml", "apple-touch-icon.png": "image/png", "og-image.png": "image/png",
   "product-board.webp": "image/webp", "robots.txt": "text/plain; charset=utf-8", "sitemap.xml": "application/xml; charset=utf-8",
-  "site.webmanifest": "application/manifest+json", "icons/icon-192.png": "image/png", "icons/icon-512.png": "image/png", "icons/icon-maskable-512.png": "image/png",
+  "site.webmanifest": "application/manifest+json", "icons/icon-192.png": "image/png", "icons/icon-512.png": "image/png", "icons/icon-maskable-512.png": "image/png", "icons/badge-96.png": "image/png", // 1.26.0: the notification badge (Android)
   ...Object.fromEntries(SPLASH_FILES.map((f) => [f, "image/png"])), // iOS launch screens (1.22.3)
 };
 const TYPES: Record<string, string> = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".woff": "font/woff", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json" };

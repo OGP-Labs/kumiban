@@ -6,6 +6,56 @@ Areas: `Code` · `Spec` · `Prototype` · `Landing` · `Design` · `Agents/MCP` 
 
 ---
 
+## Unreleased
+
+## 1.26.0 — 2026-12-29
+
+The design update 2026-12-29 (Build 18, SPEC §11o) ported (KB-150). Maintainer decisions: members see only their own agents' cost (no summed "other agents" line, no change to SPEC §3, §6 or the usage API); Time in Working waits for the usage API.
+
+- `Code` Version 1.26.0. (`package.json`, `package-lock.json`)
+- `Code` **Push in Settings › Notifications** replaces the 1.25.2 temporary control (§11o item 1): a Push block between Minimal notifications and Slack with Turn on push on this device, "Waiting for your browser…" while the prompt is up, "On for this device" with Turn off on this device, the blocked note with Check again (re-reads the permission, toast), no support, and the iPhone/iPad note; Your devices with the device icon, This device, "Added {date} · last push {when}" or "no push yet", Turn off, and a device the server turned off with the Turned off chip, its line and Remove; Send a test push stays as the ghost button by the list (toast "Test push sent to N devices", ", n failed"). A **Push column** after In Kumiban, each box showing the saved push value (the server already defaults it to the Slack column, `DEFAULT_MATRIX`), disabled with "Turn push on for a device first" until a device is on; the intro and Minimal notifications line name push. Nothing drawn without push keys. The server's preferences API already took `push` per row, so no server change. (`src/web/ui/notify-settings.tsx`, `src/web/ui/settings.tsx`, `src/web/ui/settings.css`)
+- `Code` **Notification badge:** `badge-96.png` is served at `/icons/badge-96.png` (a copy in `design/landing-page/icons/`, like the app icons) and the service worker sets it as every notification's `badge`. (`src/server/web.ts`, `src/server/offline.ts`)
+- `Code` **Dialogs that fit the window** (§11o item 3): `.mfit` with a scrolling `.mbody`, a fixed `.mfoot` with the `.mhint` keyboard hint, and the `.mscroll` hairlines while the body has more (`useFitScroll`); phones get a sheet up to 94% of the height. **Long forms:** `.fsec` sections, `.frow` paired rows, `.frow.fname` for name and prefix. New board is drawn that way: name and prefix, Start from as compact rows, Lists; "Who sees it" (Visibility and Colour); "Code" (Linked repository). (`src/web/ui/styles/base.css`, `src/web/ui/components/dialogs.tsx`, `src/web/ui/board-fields.tsx`, `src/web/ui/boards.tsx`, `src/web/ui/proposal.css`)
+- `Code` **Memory wording** (§11o item 4): the Memory tab footnote, the proposal result ("…have it now; new sessions get it when they start.") and the toggle toasts ("On: connected agents have it now" / "Off: agents stop seeing it now"). (`src/web/ui/lib/memory-view.ts`, `src/web/ui/memory.tsx`)
+- `Code` **Invite row** (§11o item 5): Email wide, Role and Send invite aligned to the top so an error under Email leaves them level (`.invbtn`); one column under 560 px. (`src/web/ui/settings.tsx`, `src/web/ui/settings.css`)
+- `Code` **Connect Claude Code three ways** (§11o item 6): With the plugin (recommended; install, auto-update, restart, the direct-entry removal note) / Direct entry / Another workspace (a project-scope `kumiban-{short}` entry and the plugin off in `.claude/settings.json`), as tabs on the Agents page address box and in the connect wizard's sign-in steps, with "Each way ends the same…" under them (`.ccway`, `.ccguide`, `.ccnote`, `.ccafter`); at 390 px the tabs wrap and the code boxes scroll inside, so the page never scrolls sideways (e2e `ui.spec.ts`). (`src/web/ui/agents.tsx`, `src/web/ui/agents.css`)
+- `Code` **Refused secrets drawn by the field** (§11o item 8): the server's `secret_detected` text in one `.secerr` line (alert icon, `role="alert"`), the field keeps its text and focus and is `aria-invalid` until it changes: under the description editor (which now stays open instead of rolling back), above the comment box and the chat composer, under Why or Title in the memory form. (`src/web/ui/components/toasts.tsx`, `src/web/ui/card-detail.tsx`, `src/web/ui/chat.tsx`, `src/web/ui/memory-form.tsx`, `src/web/ui/memory.tsx`, `src/web/ui/proposal.tsx`)
+- `Code` **Cost per card** (§11o item 7) on the existing usage API: a Cost section at the end of the card dialog's left column when the card has agents (the total and "estimated" or "estimated, incomplete"; one row per agent with its models, sessions and subagents, tokens in / out / cache read, tool calls and the cost cell, "No price" and "+ ?" where a model has no list price; "No usage yet" rows; the note) and an **Agents › Cost** tab (three tiles, By board / By agent / By card, Last 30 days / This month, a neutral share bar, card ids link to the card, agents that never sent usage named). Hosted Pro: not drawn while billing is off or for guests; Free shows the lock line with See Pro (owners and admins) or "Ask the owner or an admin.". No In Working column or tile and no Cards column (DECISIONS). New screen files. (`src/web/ui/usage.tsx`, `src/web/ui/usage.css`, `src/web/ui/lib/usage-view.ts`, `src/web/integration/usage.ts`, `src/web/integration/types.ts`, `src/web/ui/memory.tsx` tabs, `src/web/ui/agents.tsx` route, `docs/web-structure.md`)
+- `Code` Dropdown lists in the top layer carry `.xtop` (the prototype's name for the 1.24.1 popover list). (`src/web/ui/components/inputs.tsx`, `src/web/ui/styles/base.css`)
+- `Code` Design drift: every new Build 18 class ported; `mfoot` leaves the baseline (now styled). (`test/design-css-baseline.json`)
+- `Landing` The landing additions (push, "Message one session, or all of them", "Secrets never saved", "Cost per card for each agent", the plugin-updates FAQ) are served as exported. (`design/landing-page/index.html`)
+- `Spec` §11o item 7: members see their own agents only (the other-agents line left out, maintainer decision 2026-12-29), and what 1.26.0 built without In Working and the Cards column. (`SPEC.md`)
+- `Docs` Decisions for the port. (`DECISIONS.md`)
+- `Code` Tests. (`test/release-1-26-0-design.test.ts`; updated: `test/release-1-3-0-memory-ui.test.ts`, `test/web-structure.test.ts`, `e2e/memory.spec.ts`, `e2e/agents-limits.spec.ts`)
+- `Prototype` The export commit splits the dev panel's three sample secrets with `+` so the repository's secret scan passes; the strings are the same at runtime. (`prototype/dev/panel.js`)
+
+### Design update 2026-12-29
+
+The Build 18 gaps, drawn against main at v1.25.3. Full write-up in SPEC §11o; demos in the prototype's dev panel → **Design update 2026-12-29**.
+
+- `Spec` New §11o "Design update (2026-12-29)" (push, confirmed items, dialogs in short windows and long forms, memory wording, Invite row errors, Connect Claude Code, cost per card, refused secrets, landing). §6.4 "Push" points to it and the temporary 1.25.2 control is marked replaced (the test push stays). §6.2g "People API" points to the screens. §11 item 11 uses the new memory wording. (`SPEC.md`)
+- `Prototype` **Push** in Settings › Notifications: Turn on, waiting for the browser, on, blocked with Check again, no support, the iPhone/iPad note, Your devices (this device, last push, Turn off; turned off after 5 failures with Remove), Send a test push kept, and a Push column in the channel table (disabled until a device is on). Hidden with no push keys. (`prototype/screens/settings.js`, `settings.css`)
+- `Prototype` Dev panel "How a push reads": all 13 push types on iPhone and Android, with and without Minimal content, using the KB-148 texts. The structure stays. (`prototype/dev/panel.js`, `panel.css`)
+- `Design` Monochrome Android notification badge: `design/brand/svg/badge-mono.svg`, `design/brand/png/badge-72.png`, `badge-96.png`.
+- `Prototype` `report_usage` added to Agents › tools under Other, after `report_limit`. (`prototype/screens/agents.js`)
+- `Prototype` Memory form row aligned to the top (`.memformrow`, as built in 1.23.4); dropdowns open in the top layer and may pass a dialog's edge (`.xmenu.xtop`, as built in 1.24.1). (`prototype/screens/memory.*`, `prototype/components/inputs.js`, `design/shared.css`)
+- `Prototype` Dialogs fit short windows (`.mfit`, `.mbody`, `.mfoot`, `.mhint`, `.mscroll`) and long forms get sections and paired rows (`.fsec`, `.frow`, `.fname`); New board drawn with both, desktop and phone. (`design/shared.css`, `prototype/screens/board-settings.*`)
+- `Prototype` Memory wording: open sessions are told at once and re-read memory; new sessions get it when they start (footnote, result, toggle toasts). (`prototype/screens/memory.js`)
+- `Prototype` Invite row: an error under Email keeps Role and Send invite level (`.invrow`, `.invbtn`); the prototype now refuses an email already in the workspace. (`prototype/screens/settings.*`)
+- `Prototype` Connect Claude Code: With the plugin (with the auto-update step and restart note, and the existing direct entry note) / Direct entry / Another workspace, on the Agents page and in the wizard (`.ccway`, `.ccguide`, `.ccnote`, `.ccafter`). (`prototype/screens/agents.*`)
+- `Prototype` Refused secrets in the card description, comment box, chat composer and memory form, with the server's exact text (`.secerr`). (`prototype/components/toasts.js`, `screens/card-detail.js`, `chat.js`, `memory.js`, `design/shared.css`)
+- `Prototype` **Cost per card**: a Cost section in the card dialog and an Agents › Cost tab (by board, agent or card; last 30 days or this month), member and admin views, Free, no usage and no list price states. New screen files. (`prototype/screens/usage.js`, `usage.css`, `prototype/index.html`, `shell.js`)
+- `Landing` Push in notifications and the app item; "Message one session, or all of them"; "Secrets never saved"; Pro line "Cost per card for each agent"; FAQ on plugin updates. Screenshot unchanged. (`design/landing-page/index.html`, `prototype/screens/landing-source.js`)
+- `Prototype` Dev panel demos for all of the above. README section. (`prototype/dev/panel.js`, `prototype/README.md`)
+- `Docs` Decisions for this update. (`DECISIONS.md`)
+
+**Not done / for code**
+- Port the new classes (the drift test lists them): `.pushblk`, `.pushnote`, `.pushdevs`, `.pushdev`, `.pdic`, `.mfit`, `.mbody`, `.mfoot`, `.mhint`, `.mscroll`, `.fsec`, `.frow`, `.fname`, `.invrow`, `.invbtn`, `.ccway`, `.ccguide`, `.ccnote`, `.ccafter`, `.secerr`, `.usec`, `.utbl`, `.utblwrap`, `.uroll`, `.ubar`, `.ubarh`, `.utiles`, `.utile`, `.uempty`, `.ucta`, `.unote`, `.uag`, `.unone`, `.uoth`. `.memformrow` and `.xtop` are already in the app.
+- Wire `badge-96.png` as the service worker's notification `badge`.
+- Time in Working isn't in the usage API; leave the column out until it is (§11o item 7).
+- Memory wording changes the strings in `src/web/ui/lib/memory-view.ts` and the memory toasts; update their tests.
+- The prototype's secret check copies the server's patterns only to draw the state; the app keeps using the server's answer.
+
 ## 1.25.3 — 2026-12-28
 
 Push notifications say where and what in a fixed shape (KB-148, approved 28 Dec): the title names the workspace and board, line 1 what happened and who with the card id, line 2 the item. iOS shows "from Kumiban" under every home-screen web app's title, so a "Kumiban" title said nothing.

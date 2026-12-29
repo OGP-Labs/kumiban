@@ -72,7 +72,7 @@ export function draftBody(d: MemoryDraft) {
 // the answered memory proposal's footer line
 export function proposalResult(p: Pick<MemoryProposalView, "status" | "edited" | "note" | "scope" | "board">, agent: string) {
   switch (p.status) {
-    case "added": return `Added to memory${p.edited ? " after editing" : ""}. Agents on ${scopeName(p)} see it from their next start.`;
+    case "added": return `Added to memory${p.edited ? " after editing" : ""}. Agents on ${scopeName(p)} have it now; new sessions get it when they start.`;
     case "declined": return `Declined${p.note ? `: “${p.note}”.` : "."} ${agent} was told.`;
     case "expired": return `No answer in 7 days, so it expired. ${agent} was told and can propose again.`;
     case "closed": return `Closed: it can’t be added any more, so ${agent} was told no.`;

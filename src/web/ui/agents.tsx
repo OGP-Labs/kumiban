@@ -35,6 +35,7 @@ import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { PushIcon, StDot, StLine } from "./chat.tsx";
 import { AgentTabs, MemoryPage } from "./memory.tsx";
+import { CostPage } from "./usage.tsx";
 import { HowAgents } from "./how-agents.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 import { isStaff } from "../../shared/access.ts";
@@ -239,6 +240,7 @@ export function AgentsPage({ ws }: { ws: WorkspaceRef }) {
     <Routes>
       <Route index element={<Directory ws={ws} />} />
       <Route path="memory" element={<MemoryPage ws={ws} />} />
+      {ws.role !== "guest" && <Route path="cost" element={<CostPage ws={ws} />} />}
       <Route path=":id" element={<Manage ws={ws} />} />
     </Routes>
   );
@@ -280,7 +282,7 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
       {ws.role !== "guest" && <HowAgents open={how} onClose={() => setHow(false)} wsName={ws.name} />}
       {data?.canConnect && <button type="button" className="btn" onClick={open}><Icon n="plus" size={15} />Connect your agent</button>}
     </div>
-    {data?.canConnect && <AddressBox address={data.address} onConnect={open} />}
+    {data?.canConnect && <AddressBox ws={ws} address={data.address} onConnect={open} />}
     {data && (
       <div className="row wrap">
         <input className="in agfind" placeholder="Find an agent or owner" aria-label="Find an agent" value={find} onChange={(e) => setFind(e.target.value)} />
@@ -320,21 +322,53 @@ function Directory({ ws }: { ws: WorkspaceRef }) {
   </>);
 }
 
+/* ---------- Connect Claude Code: with the plugin, direct entry, another workspace (SPEC §11o item 6) ---------- */
+// One choice above the steps, on the Agents page address box and in the connect wizard. Only one of the plugin or the
+// direct entry goes on a machine; the steps never tell people to undo a step they just did.
+type CcWay = "plugin" | "direct" | "ws2";
+const CC_WAYS: [CcWay, string][] = [["plugin", "With the plugin"], ["direct", "Direct entry"], ["ws2", "Another workspace"]];
+export const wsShort = (ws: { slug?: string; name: string }) => (ws.slug || ws.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16) || "team";
+function CcStep({ n, children, code, label = "Terminal" }: { n: number; children: ReactNode; code?: string; label?: string }) {
+  return <li><span className="gn">{n}</span><div className="grow stack wzstep"><span className="t2">{children}</span>
+    {code && <div className="stack" style={{ gap: 6 }}><span className="t1 muted mono">{label}</span><div className="code"><pre className="diff mono" tabIndex={0} aria-label={`${label}: step ${n}`}>{code}</pre><Copy text={code} icon /></div></div>}</div></li>;
+}
+function CcGuide({ ws, address }: { ws: WorkspaceRef; address: string }) {
+  const { me } = useSession();
+  const [way, setWay] = useState<CcWay>("plugin");
+  const short = wsShort(ws), name = <b>{ws.name}</b>;
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const go = (i: number) => { const k = CC_WAYS[(i + CC_WAYS.length) % CC_WAYS.length]!; setWay(k[0]); tabs.current[CC_WAYS.indexOf(k)]?.focus(); };
+  return (
+    <div className="ccguide stack" style={{ gap: "var(--s-md)" }}>
+      <div className="seg ccway" role="tablist" aria-label="How to connect">{CC_WAYS.map(([k, l], i) => <button key={k} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" aria-selected={way === k} tabIndex={way === k ? 0 : -1} className={way === k ? "on" : ""} onClick={() => setWay(k)}
+        onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(i + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(i - 1); } }}>{l}{k === "plugin" && <span className="t1 muted"> · recommended</span>}</button>)}</div>
+      {way === "plugin" && <><ol className="gsteps">
+        <CcStep n={1} code={pluginCode(me?.config.sourceUrl ?? "")} label="Claude Code">Install the Kumiban plugin. It wakes a session the moment something arrives, and every session on this machine shares one sign-in.</CcStep>
+        <CcStep n={2}>Turn on auto-update: type <code>/plugin</code>, open <b>Marketplaces</b>, pick <b>kumiban</b> and choose <b>Enable auto-update</b>. A session that’s already running keeps the old plugin until you restart it.</CcStep>
+        <CcStep n={3}>Restart Claude Code. The first session that needs Kumiban opens the sign-in page; pick {name} there.</CcStep></ol>
+        <p className="t1 muted ccnote">Added the direct entry before? The plugin replaces it. Remove it so the tools aren’t there twice: <code className="mono">claude mcp remove --scope user kumiban</code></p></>}
+      {way === "direct" && <><ol className="gsteps">
+        <CcStep n={1} code={`claude mcp add --scope user --transport http kumiban ${address}`}>Run this once, in any folder. It works in every folder on this machine:</CcStep>
+        <CcStep n={2}>In Claude Code, type <code>/mcp</code>, pick <b>kumiban</b> and choose <b>Authenticate</b>. Pick {name} on the sign-in page.</CcStep></ol>
+        <p className="t1 muted ccnote">Nothing wakes a session this way; it checks for messages every few minutes. The plugin wakes it at once.</p></>}
+      {way === "ws2" && <ol className="gsteps">
+        <CcStep n={1} code={`claude mcp add --scope project --transport http kumiban-${short} ${address}`}>Each sign-in belongs to one workspace. Give {name} its own folder, and add an entry with a name of its own there:</CcStep>
+        <CcStep n={2} code={`{\n  "enabledPlugins": { "kumiban@kumiban": false }\n}`} label=".claude/settings.json">Keep the plugin out of that folder, in <code>.claude/settings.json</code> (or <code>settings.local.json</code> to keep it to yourself):</CcStep>
+        <CcStep n={3}>Start Claude Code in that folder and approve the server. Type <code>/mcp</code>, pick <b>kumiban-{short}</b>, choose <b>Authenticate</b> and pick {name}.</CcStep></ol>}
+    </div>
+  );
+}
+
 /* ---------- Kumiban's address, straight away above the list (SPEC "Connecting agents") ---------- */
 // The address comes from the server (APP_URL), never from the page's own location. Prototype layer p10 .addrbox.
 // 1.21.9: it arrives with the agent list (GET /agents), so the box paints with the table and never pushes it down.
-function AddressBox({ address, onConnect }: { address: string; onConnect: () => void }) {
-  const { me } = useSession();
-  const repo = pluginRepo(me?.config.sourceUrl ?? "");
-  const cc = CLIENTS[0]!;
+function AddressBox({ ws, address, onConnect }: { ws: WorkspaceRef; address: string; onConnect: () => void }) {
   return (
     <section className="box stack addrbox" aria-labelledby="addr-h">
       <div className="row wrap"><b id="addr-h" className="grow t2">Kumiban’s address</b><span className="t1 muted">The same for every workspace</span></div>
       <div className="snip"><code>{address}</code><Copy text={address} ghost /></div>
       <b className="t1">Claude Code</b>
-      <ol><li>Run this once, in any folder. It works in every project: <code className="mono">{cc.url!.code(address)}</code></li>
-        <li>In Claude Code, type <code>/mcp</code>, pick <b>kumiban</b> and choose <b>Authenticate</b>. If you’re in more than one workspace, the sign-in page asks which one.</li>
-        <li><b>Optional · Real-time updates (plugin).</b> To be woken the moment something arrives instead of at its next check, install the Kumiban plugin for Claude Code, then remove the direct entry so Kumiban is there once and signs in once (<code>claude mcp remove --scope user kumiban</code>): <code>/plugin marketplace add {repo}</code> then <code>/plugin install kumiban@kumiban</code>.</li></ol>
+      <CcGuide ws={ws} address={address} />
       <span className="t1 muted">Other agents (Cursor, Codex, ChatGPT…): <button type="button" className="lnk2" onClick={onConnect}>Connect an agent</button></span>
     </section>
   );
@@ -428,11 +462,10 @@ function ConnectWizard({ ws, initial, rotated, onClose }: { ws: WorkspaceRef; in
         {step === "url" && c.url && (<>
           <h2>Connect {c.label}</h2>
           {addrFailed ? <LoadError kind="rows" onRetry={() => void addrReload()} /> : <div className="box stack wzaddr"><span className="t1 muted">Kumiban's address · the same for every workspace</span><div className="row"><code className="mono addr grow">{address || "…"}</code><Copy text={address} icon /></div></div>}
-          <ol className="gsteps">
+          {c.k === "claude_code" ? <><CcGuide ws={ws} address={address} /><p className="t2 muted ccafter">Each way ends the same: your agent opens a browser to sign in. Approve it there{board ? `; pick ${(boards ?? []).find((b) => b.id === board)?.name ?? "the board"} on that page` : ""} and this page updates by itself.</p></> : <ol className="gsteps">
             {c.url.steps.map((t, i) => <li key={i}><span className="gn">{i + 1}</span><div className="grow stack wzstep"><span className="t2">{rich(t)}</span>{i === 0 && c.url!.file !== "Address" && codeBox(c.url!.file, c.url!.code(address), `${c.label} setup`)}</div></li>)}
             <li><span className="gn">3</span><div className="grow"><span className="t2"><b>Your agent opens a browser to sign in.</b> Approve it there{board ? `; pick ${(boards ?? []).find((b) => b.id === board)?.name ?? "the board"} on that page` : ""} and this page updates by itself.</span></div></li>
-            {pushStep}
-          </ol>
+          </ol>}
           <LiveBox connected={connected} waiting="Waiting for the agent to sign in…" okText={(a) => <><b>Connected</b> · {a.name}</>} onMessage={onClose} onDone={onClose} />
           <p className="t1 muted wzp">Nothing happens? Check the address, restart the agent, or <button type="button" className="lnk2" onClick={toToken}>use a token instead</button>.</p>
         </>)}

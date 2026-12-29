@@ -225,3 +225,31 @@ dialog.dlg.lg{width:min(880px,calc(100vw - 32px));height:min(820px,calc(100vh - 
 /* type helpers every screen uses (moved from system.css, 1.20.2); .sample is a <p> in the app, so no margin */
 .t1{font-size:var(--fs-11-5)}.t2{font-size:var(--fs-12-5)}
 .sample{font-size:var(--fs-11-5);color:var(--mut);margin:0}.sample .mono{font-size:var(--fs-xs);color:inherit;font-weight:400;background:none;padding:0}
+
+/* 1.26.0 (design update 2026-12-29, design/shared.css) */
+/* a dropdown list in the top layer (popover) keeps the .pop look; reset the browser's popover defaults */
+.xmenu.xtop{inset:auto;height:auto;color:var(--ink)}
+/* dialogs fit the window (prototype .modal.mfit; the app's dialog is dialog.dlg and its title row .dlgh): the title row and
+   the action row stay, only the body between them scrolls; a hairline under the title and over the actions while the body
+   scrolls (.mscroll, useFitScroll in components/dialogs.tsx). Desktop height: dialog.dlg's calc(100dvh - 72px). */
+dialog.dlg.mfit[open]{display:flex;flex-direction:column;overflow:hidden}
+.dlg.mfit>.dlgh{flex:none}
+.dlg.mfit>.mbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-xl) var(--s-2xl)}
+.dlg.mfit>.mfoot{flex:none;display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-md) var(--s-2xl);background:var(--panel)}
+.dlg.mfit>.mfoot .mhint{margin-right:auto}
+.dlg.mfit.mscroll>.dlgh{box-shadow:0 1px 0 var(--line)}
+.dlg.mfit.mscroll>.mfoot{border-top:1px solid var(--line)}
+@media (max-width:760px){dialog.dlg.mfit{max-height:94dvh}
+ dialog.dlg.mfit:not(.narrow):not(.tiny){max-height:100dvh;height:100dvh}
+ .dlg.mfit>.mbody{padding:var(--s-lg)}.dlg.mfit>.mfoot{padding:var(--s-sm) var(--s-lg) calc(var(--s-sm) + env(safe-area-inset-bottom))}
+ .dlg.mfit>.mfoot .mhint{display:none}.dlg.mfit>.mfoot .btn{flex:1}}
+/* long forms in a dialog: sections with a small heading, related fields share a row */
+.fsec{display:flex;flex-direction:column;gap:var(--s-md)}
+.fsec+.fsec{margin-top:var(--s-xl);padding-top:var(--s-lg);border-top:1px solid var(--line)}
+.fsec>h3{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--s-md) var(--s-lg);align-items:start}
+.frow.fname{grid-template-columns:minmax(0,1fr) 150px}
+@media (max-width:520px){.frow.fname{grid-template-columns:minmax(0,1fr) 110px}}
+/* a refused secret: one line by the field (SPEC §11o item 8) */
+.secerr{display:flex;align-items:flex-start;gap:var(--s-xs);margin:var(--s-2xs) 0;font-size:var(--fs-sm);line-height:1.45;color:var(--bad-ink)}
+.secerr svg{flex:none;margin-top:2px}

@@ -28,8 +28,14 @@ function openXsel(b){
   const opt=o=>`<button type="button" class="it ${o.selected?'on':''}" role="option" aria-selected="${o.selected}" data-i="${o.index}" ${o.disabled?'disabled':''}><span class="grow ell">${esc(o.textContent)}</span>${o.selected?`<span class="xchk">${sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>',15)}</span>`:''}</button>`;
   if(ch.tagName==='OPTGROUP')h+=`<div class="xgrp">${esc(ch.label)}</div>`+[...ch.children].map(opt).join('');else h+=opt(ch)});
  menu.innerHTML=h;document.body.appendChild(menu);
- const r=b.getBoundingClientRect(),w=Math.max(r.width,200),vh=innerHeight,below=vh-r.bottom-8,above=r.top-8,up=below<220&&above>below;
- menu.style.cssText=`position:fixed;left:${Math.min(r.left,innerWidth-w-8)}px;width:${w}px;max-height:${Math.min(320,up?above:below)}px;overflow:auto;z-index:200;${up?`bottom:${vh-r.top+4}px;transform-origin:bottom left`:`top:${r.bottom+4}px;transform-origin:top left`}`;
+ /* design update 2026-12-29 (as built in 1.24.1): the list is drawn in the top layer (a popover), so a dialog's edge never clips it.
+    It opens down unless the whole list doesn't fit below and there's more room above; it scrolls only when the window itself is too short. */
+ const r=b.getBoundingClientRect(),w=Math.max(r.width,200),vh=innerHeight,below=vh-r.bottom-12,above=r.top-12;
+ if('popover' in menu){menu.popover='manual';menu.classList.add('xtop')}
+ menu.style.cssText=`position:fixed;left:${Math.min(r.left,innerWidth-w-8)}px;width:${w}px;margin:0;overflow:auto;z-index:200;top:0;visibility:hidden`;
+ try{menu.showPopover&&menu.showPopover()}catch(_){}
+ const need=menu.scrollHeight,up=need>below&&above>below,room=up?above:below;
+ menu.style.cssText=`position:fixed;left:${Math.min(r.left,innerWidth-w-8)}px;width:${w}px;margin:0;max-height:${Math.max(120,room)}px;overflow:auto;z-index:200;${up?`top:auto;bottom:${vh-r.top+4}px;transform-origin:bottom left`:`top:${r.bottom+4}px;transform-origin:top left`}`;
  xsel={menu,btn:b};b.setAttribute('aria-expanded','true');b.classList.add('open');
  const cur=menu.querySelector('.it.on')||menu.querySelector('.it:not([disabled])');cur?.focus({preventScroll:true});cur?.scrollIntoView({block:'nearest'});
  menu.addEventListener('click',e=>{const it=e.target.closest('.it');if(!it||it.disabled)return;const i=+it.dataset.i;closeXsel(true);if(s.selectedIndex!==i){s.selectedIndex=i;b.querySelector('.ell').textContent=xselLabel(s);s.dispatchEvent(new Event('change',{bubbles:true}))}});

@@ -303,3 +303,6 @@ P10M.cardMissing=function(){const id=ui.p10m.v,p=id.split('-')[0],b=W.boards.fin
  const re=new RegExp(`<div class="wkline">[\\s\\S]*?<b>${esc(a.name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</b> is working on this[\\s\\S]*?</div>`);
  if(re.test(h))return h.replace(re,line);if(/<div class="wkline/.test(h))return h.replace(/(<div class="wkline)/,line+'$1');return h.replace(/(<div class="(?:cfields|fields))/,line+'$1')}}
 act.releaseIdle=function(v){const c=card(v);if(!c)return;const s=snap();const nm=agent(c.idleHold.agent)?.name||'the agent';delete c.idleHold;commit();toast(`Released ${v} from ${nm}.`,s)};
+/* design update 2026-12-29 · secrets refused in the description and comments */
+{const _sd=forms.saveDesc;forms.saveDesc=function(f){const k=secretKind(f.elements.t.value);if(k){showSecretErr(f.elements.t,k,false);return}return _sd.apply(this,arguments)}}
+{const _c=forms.comment;forms.comment=function(f){const k=secretKind(f.elements.t.value);if(k){showSecretErr(f.elements.t,k,true);return}return _c.apply(this,arguments)}}

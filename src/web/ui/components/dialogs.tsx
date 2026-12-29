@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 // Dialogs (prototype components/dialogs.js): the modal dialog and the alert confirm.
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
 import { dialogsChanged } from "./toasts.tsx";
@@ -35,6 +35,27 @@ export function Dialog({ open, onClose, title, children, className = "", label, 
       </>)}
     </dialog>
   );
+}
+
+/* ---------- a dialog that fits the window (.mfit, SPEC §11o item 3) ---------- */
+// The body (.mbody) scrolls between the fixed title and action rows; `scrolls` says whether it has more than it shows,
+// for the .mscroll hairlines. Re-measured when the body or its content changes size.
+export function useFitScroll<T extends HTMLElement>(open: boolean) {
+  const ref = useRef<T>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const b = ref.current;
+    if (!open || !b || typeof ResizeObserver === "undefined") return;
+    const upd = () => setScrolls(b.scrollHeight > b.clientHeight + 1);
+    const ro = new ResizeObserver(upd);
+    ro.observe(b);
+    for (const c of Array.from(b.children)) ro.observe(c);
+    const mo = new MutationObserver(() => { for (const c of Array.from(b.children)) ro.observe(c); upd(); });
+    mo.observe(b, { childList: true, subtree: true });
+    upd();
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [open]);
+  return { ref, scrolls };
 }
 
 /* ---------- ConfirmDialog: the alert confirm (prototype confirmModal) ---------- */

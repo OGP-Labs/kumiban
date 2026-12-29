@@ -9,3 +9,7 @@
 /* Build 10 · type chips (same as the scope chips) */
 .memtypes .chipbtn{height:30px}
 .memtypes .chipbtn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+
+/* design update 2026-12-29 · Add to memory: Type and For align to the top (as built in 1.23.4), so a hint under Type doesn't push For down */
+.memformrow{gap:var(--s-lg);align-items:flex-start}
+.memformrow .f{min-width:160px}
