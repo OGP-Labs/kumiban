@@ -26,6 +26,7 @@ import { Avatar } from "./components/avatars.tsx";
 import { useMenuKeys } from "./components/menus.tsx";
 import { Select } from "./components/inputs.tsx";
 import { SecretErr, secretText, useToast } from "./components/toasts.tsx";
+import { CardCost } from "./usage.tsx";
 import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { firstName, mentionSub, peopleCopy, pickerRows } from "./lib/card-people.ts";
 import { Chk, PI, colorVar } from "./components/icons.tsx";
@@ -528,6 +529,7 @@ function Main({ d, data, ag, setCard, saveDesc, change, reload, upload, uploadin
     <Attachments d={d} setD={setD} reload={reload} uploading={uploading} onAdd={() => pick.current?.click()} />
     <CardLinks cardId={k.id} ro={ro} links={d.links ?? []} adding={linking} setAdding={setLinking} onChange={(f) => setD((x) => x && { ...x, links: f(x.links ?? []) })} />
     <Checklists d={d} data={data} change={change} reload={reload} setD={setD} addFor={addItemFor} reloadBoard={reloadBoard} />
+    <CardCost cardId={k.id} role={d.me.role} agents={(k.agentIds ?? []).map((id) => d.agents?.find((a) => a.id === id) ?? { id, name: "Agent" })} />
   </>);
 }
 

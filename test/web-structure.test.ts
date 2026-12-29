@@ -59,7 +59,7 @@ test("only main.tsx, index.html, ui/ and integration/ sit directly in src/web", 
 });
 
 test("every prototype screen and component has its ui file", () => {
-  const screens = ["shell", "home", "board", "card-detail", "decisions", "chat", "agents", "memory", "settings", "board-settings", "onboarding", "auth", "system", "legal", "import", "loading", "search", "notifications"];
+  const screens = ["shell", "home", "board", "card-detail", "decisions", "chat", "agents", "memory", "settings", "board-settings", "onboarding", "auth", "system", "legal", "import", "loading", "search", "notifications", "usage"];
   for (const s of screens) {
     assert.ok(fs.existsSync(path.join(root, "prototype", "screens", `${s}.js`)), `prototype/screens/${s}.js`);
     assert.ok(fs.existsSync(path.join(web, "ui", `${s}.tsx`)), `src/web/ui/${s}.tsx`);

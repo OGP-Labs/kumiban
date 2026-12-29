@@ -22,17 +22,24 @@ import { TYPE_HINT, filterKey, filterMemories, filterOf, scopeName, scopeValue, 
 import type { MemoryEntry, MemoryList, MemoryType } from "./lib/memory-view.ts";
 import "./memory.css";
 import { wsBase } from "../integration/ws-path.ts";
+import { useSession } from "../integration/session.ts";
 import { isStaff } from "../../shared/access.ts";
 import { createMemory, deleteMemory, loadMemory, updateMemory } from "../integration/memory.ts";
 import { dateTime } from "../../shared/dates.ts";
 
-// the Agents | Memory tabs under the page heading (prototype .seg role="tablist")
-export function AgentTabs({ on }: { on: "agents" | "memory" }) {
+// the Agents | Memory | Cost tabs under the page heading (prototype .seg role="tablist"); Cost (1.26.0, SPEC §11o item 7)
+// only where cost per card can exist: hosted (billing on), not for guests
+type AgTab = "agents" | "memory" | "cost";
+const TAB_PATH: Record<AgTab, string> = { agents: "/agents", memory: "/agents/memory", cost: "/agents/cost" };
+export function AgentTabs({ on }: { on: AgTab }) {
   const nav = useNavigate();
-  const tab = (k: "agents" | "memory", label: string) => <button type="button" role="tab" aria-selected={on === k} className={on === k ? "on" : ""} tabIndex={on === k ? 0 : -1}
-    onClick={() => { if (on !== k) nav(k === "agents" ? `${wsBase()}/agents` : `${wsBase()}/agents/memory`); }}
-    onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); nav(on === "agents" ? `${wsBase()}/agents/memory` : `${wsBase()}/agents`); } }}>{label}</button>;
-  return <div className="seg agtabs" role="tablist" aria-label="Agents and memory">{tab("agents", "Agents")}{tab("memory", "Memory")}</div>;
+  const { me } = useSession();
+  const tabs: [AgTab, string][] = [["agents", "Agents"], ["memory", "Memory"], ...(me?.config.billing ? [["cost", "Cost"] as [AgTab, string]] : [])];
+  const go = (k: AgTab) => nav(`${wsBase()}${TAB_PATH[k]}`);
+  const step = (by: number) => { const i = tabs.findIndex(([k]) => k === on); go(tabs[(i + by + tabs.length) % tabs.length]![0]); };
+  return <div className="seg agtabs" role="tablist" aria-label={tabs.length > 2 ? "Agents, memory and cost" : "Agents and memory"}>{tabs.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={on === k} className={on === k ? "on" : ""} tabIndex={on === k ? 0 : -1}
+    onClick={() => { if (on !== k) go(k); }}
+    onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); } }}>{label}</button>)}</div>;
 }
 
 type Editing = { kind: "new" } | { kind: "edit"; m: MemoryEntry };

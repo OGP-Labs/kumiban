@@ -121,7 +121,6 @@
   "lstrow": "renamed: app uses .proplist rows (src/web/ui/proposal.css)",
   "memtypes": "renamed: app uses .memchip (src/web/ui/memory.css)",
   "merged": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
-  "mfoot": "renamed: app uses .dlgf (src/web/ui/decisions.css)",
   "mine": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",
   "mlist": "renamed: app uses .memlist (src/web/ui/memory.css)",
   "mname": "prototype-only: unused rule in design/shared.css, no prototype screen renders it",

@@ -29,6 +29,7 @@ Business logic stays in `src/server`. Only `main.tsx` and `index.html` sit direc
 | `prototype/screens/chat.js` | `ui/chat.tsx` | `ui/chat.css` | ui/hand-off.tsx, ui/proposal.tsx |
 | `prototype/screens/agents.js` | `ui/agents.tsx` | `ui/agents.css` | ui/how-agents.tsx |
 | `prototype/screens/memory.js` | `ui/memory.tsx` | `ui/memory.css` | ui/memory-form.tsx, ui/proposal.tsx |
+| `prototype/screens/usage.js` | `ui/usage.tsx` (1.26.0: the card dialog's Cost section and Agents › Cost; data from `integration/usage.ts`, layout helpers in `ui/lib/usage-view.ts`) | `ui/usage.css` |  |
 | `prototype/screens/settings.js` | `ui/settings.tsx` | `ui/settings.css` | ui/notify-settings.tsx, ui/data-privacy.tsx, ui/activity.tsx |
 | `prototype/screens/board-settings.js` | `ui/board-settings.tsx` | none (in ui/board.css and ui/proposal.css) | ui/board-labels.tsx, ui/board-share.tsx, ui/board-move.tsx, ui/board-fields.tsx, ui/repo-field.tsx |
 | `prototype/screens/onboarding.js` | `ui/onboarding.tsx` | none (in ui/auth.css) | ui/tips.tsx, ui/ws-slug-field.tsx |

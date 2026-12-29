@@ -35,6 +35,7 @@ import type { ListenMode } from "../../shared/session-status.ts";
 import type { SessionClock, SessionStatus } from "../../shared/session-status.ts";
 import { PushIcon, StDot, StLine } from "./chat.tsx";
 import { AgentTabs, MemoryPage } from "./memory.tsx";
+import { CostPage } from "./usage.tsx";
 import { HowAgents } from "./how-agents.tsx";
 import { wsBase } from "../integration/ws-path.ts";
 import { isStaff } from "../../shared/access.ts";
@@ -239,6 +240,7 @@ export function AgentsPage({ ws }: { ws: WorkspaceRef }) {
     <Routes>
       <Route index element={<Directory ws={ws} />} />
       <Route path="memory" element={<MemoryPage ws={ws} />} />
+      {ws.role !== "guest" && <Route path="cost" element={<CostPage ws={ws} />} />}
       <Route path=":id" element={<Manage ws={ws} />} />
     </Routes>
   );
