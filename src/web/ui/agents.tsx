@@ -329,7 +329,7 @@ type CcWay = "plugin" | "direct" | "ws2";
 const CC_WAYS: [CcWay, string][] = [["plugin", "With the plugin"], ["direct", "Direct entry"], ["ws2", "Another workspace"]];
 export const wsShort = (ws: { slug?: string; name: string }) => (ws.slug || ws.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16) || "team";
 function CcStep({ n, children, code, label = "Terminal" }: { n: number; children: ReactNode; code?: string; label?: string }) {
-  return <li><span className="gn">{n}</span><div className="grow stack" style={{ gap: 8 }}><span className="t2">{children}</span>
+  return <li><span className="gn">{n}</span><div className="grow stack wzstep"><span className="t2">{children}</span>
     {code && <div className="stack" style={{ gap: 6 }}><span className="t1 muted mono">{label}</span><div className="code"><pre className="diff mono" tabIndex={0} aria-label={`${label}: step ${n}`}>{code}</pre><Copy text={code} icon /></div></div>}</div></li>;
 }
 function CcGuide({ ws, address }: { ws: WorkspaceRef; address: string }) {
