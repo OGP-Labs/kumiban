@@ -48,7 +48,7 @@ test("memory: add an entry, turn it off, filter by board from the board menu", a
   const sw = page.getByRole("switch", { name: /Card steps go on the checklist/ });
   await expect(sw).toBeChecked();
   await sw.click();
-  await expect(page.getByText("Off: agents stop seeing it")).toBeVisible();
+  await expect(page.getByText("Off: agents stop seeing it now")).toBeVisible();
   await expect(list.getByText(/Off: agents don’t see it/)).toBeVisible();
   const r = await owner.api.get(`/api/workspaces/${ws}/memory`);
   expect(r.json.memories.find((m: { title: string }) => m.title === "Card steps go on the checklist").on).toBe(false);
@@ -85,7 +85,7 @@ test("memory proposal: Add to memory from the agent's main chat", async ({ brows
   await expect(c.getByText("Write like a person")).toBeVisible();
   await expect(c.getByText("Convention")).toBeVisible();
   await c.getByRole("button", { name: "Add to memory" }).click();
-  await expect(c.getByText(/Added to memory\. Agents on Whole workspace see it from their next start\./)).toBeVisible();
+  await expect(c.getByText(/Added to memory\. Agents on Whole workspace have it now; new sessions get it when they start\./)).toBeVisible();
   const r = await owner.api.get(`/api/workspaces/${ws}/memory`);
   const e = r.json.memories.find((x: { title: string }) => x.title === "Write like a person");
   expect([e?.type, e?.author.type, e?.on]).toEqual(["convention", "agent", true]);

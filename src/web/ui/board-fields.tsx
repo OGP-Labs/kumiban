@@ -20,8 +20,11 @@ function Arrow({ d }: { d: string }) {
   return <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
-export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, repoErr, nameMax = 60, afterName, children }: {
+export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, repoErr, nameMax = 60, afterName, children, sections = false }: {
   ws: string; d: BoardDraft; set: (f: (d: BoardDraft) => BoardDraft) => void; onCreate: () => void; nameErr?: string | null; repo: boolean; repoHint?: string; repoErr?: string | null; nameMax?: number; afterName?: ReactNode; children?: ReactNode;
+  // 1.26.0 (SPEC §11o item 3, New board): a long form: name and prefix on one row, Start from, Lists; "Who sees it"
+  // (Visibility and Colour side by side); "Code" (Linked repository)
+  sections?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const focusList = (i: number) => requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>(`[data-list="${i}"]`)?.focus());
@@ -33,13 +36,13 @@ export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, rep
     else if (a === "addList" && d.lists.length < MAX_LISTS) { set((x) => ({ ...x, lists: addListAfter(x.lists, i) })); focusList(i + 1); }
   };
   const move = (i: number, by: -1 | 1) => { set((x) => ({ ...x, lists: moveList(x.lists, i, by) })); focusList(i + by); };
-  return (
-    <div className="stack bfields" ref={box} onKeyDown={(e) => { if (enterAction(e.nativeEvent, "other") === "create") { e.preventDefault(); onCreate(); } }}>
+  const nameEl = (<>
       <label className="f">Board name<input className="in" data-autofocus value={d.name} maxLength={nameMax} autoComplete="off" placeholder="e.g. Mobile app v3" aria-invalid={nameErr ? true : undefined}
         onKeyDown={(e) => key(e, "input")} onChange={(e) => { const name = e.target.value; set((x) => ({ ...x, name, prefix: x.prefixTouched ? x.prefix : prefixOf(name || "B") })); }} />{nameErr && <span className="ferr small" role="alert">{nameErr}</span>}</label>
-      {afterName}
+  </>), prefixEl = (<>
       <label className="f">Card id prefix<input className="in mono propprefix" value={d.prefix} maxLength={5} autoComplete="off" onKeyDown={(e) => key(e, "input")} onChange={(e) => { const prefix = cleanPrefix(e.target.value); set((x) => ({ ...x, prefix, prefixTouched: true })); }} />
         <span className="t1 muted">Cards will be {d.prefix || "…"}-1, {d.prefix || "…"}-2…</span></label>
+  </>), listsEl = (<>
       <div className="f"><span id="bf-lists">Lists</span>
         <div className="stack proplistsed" role="group" aria-labelledby="bf-lists">
           {d.lists.map((l, i) => (
@@ -56,14 +59,23 @@ export function BoardFields({ ws, d, set, onCreate, nameErr, repo, repoHint, rep
             : <span className="t1 muted">Up to {MAX_LISTS} lists. Add more on the board.</span>}
         </div>
       </div>
+  </>), visEl = (<>
       <div className="f"><span>Visibility</span>
         <div className="seg" role="radiogroup" aria-label="Visibility">
           {([["workspace", "Workspace"], ["private", "Private"]] as const).map(([v, label]) => <button key={v} type="button" role="radio" aria-checked={d.visibility === v} className={d.visibility === v ? "on" : ""} onClick={() => set((x) => ({ ...x, visibility: v }))}>{label}</button>)}
         </div>
       </div>
-      {children}
+  </>), repoEl = (<>
       {repo && <RepoField ws={ws} value={d.repo} onChange={(v) => set((x) => ({ ...x, repo: v }))} onEnter={(e) => key(e, "input")} err={repoErr}
         hint={repoHint ?? REPO_HINT} />}
+  </>);
+  return (
+    <div className={sections ? "bfields" : "stack bfields"} ref={box} onKeyDown={(e) => { if (enterAction(e.nativeEvent, "other") === "create") { e.preventDefault(); onCreate(); } }}>
+      {sections ? (<>
+        <div className="fsec"><div className="frow fname">{nameEl}{prefixEl}</div>{afterName}{listsEl}</div>
+        <div className="fsec"><h3>Who sees it</h3><div className="frow">{visEl}{children}</div></div>
+        {repo && <div className="fsec"><h3>Code</h3>{repoEl}</div>}
+      </>) : (<>{nameEl}{afterName}{prefixEl}{listsEl}{visEl}{children}{repoEl}</>)}
     </div>
   );
 }

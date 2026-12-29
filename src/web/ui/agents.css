@@ -335,3 +335,10 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 .agss .sttl{min-width:0}
 .agss .sttl>b,.agss .sttl>span{display:block}
 @media (max-width:760px){.agss>li>.sttl{padding-left:14px}}
+
+/* 1.26.0 (design update 2026-12-29): Connect Claude Code, three ways */
+.ccway{align-self:flex-start;flex-wrap:wrap}
+.ccguide .gsteps{margin:0}
+.ccnote{margin:0;padding:var(--s-sm) var(--s-md);border-radius:var(--r-ctl);background:var(--sunk)}
+.ccnote code{white-space:normal;word-break:break-all}
+.ccafter{margin:var(--s-sm) 0 0}

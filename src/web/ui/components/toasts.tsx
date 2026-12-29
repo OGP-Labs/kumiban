@@ -6,6 +6,7 @@ import { TOAST_MS, UNDO_MS } from "../lib/undo-copy.ts";
 import type { ReactNode } from "react";
 import { ApiErr } from "../../integration/errors.ts";
 import { undoRemoval } from "../../integration/undo.ts";
+import { Icon } from "./icons.tsx";
 
 /* ---------- toasts ---------- */
 // an optional action (Undo) keeps the toast up for 7 s (SPEC §7 "Empty states, confirmations and undo")
@@ -71,3 +72,13 @@ export function Toasts({ children }: { children: ReactNode }) {
   );
 }
 const portal = (node: ReactNode, host: Element | null) => (host ? createPortal(node, host) : node);
+
+/* ---------- a save refused because it looks like a secret (SPEC §11o item 8; the server's check since 1.23.6) ---------- */
+// Nothing is saved and nothing typed is lost: the field keeps its text and the focus, aria-invalid until the text changes,
+// and this one line sits by it with the server's own words (prototype showSecretErr, .secerr)
+export const secretText = (e: unknown): string | null => (e instanceof ApiErr && e.code === "secret_detected" ? e.message : null);
+// where a refused secret in the memory form is drawn: under Why, or under Title when the secret is there
+export const secretAt = (e: unknown): "title" | "why" | null => (secretText(e) ? (e instanceof ApiErr && e.field === "title" ? "title" : "why") : null);
+export function SecretErr({ text, id }: { text: string; id?: string }) {
+  return <div className="secerr" role="alert" id={id}><Icon n="warn" size={14} /><span>{text}</span></div>;
+}

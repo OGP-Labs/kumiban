@@ -72,3 +72,10 @@ dialog.dlg.tiny:has(.repolist){overflow:visible}
 /* 1.8.2: the sender line above a proposal (prototype design/shared.css .propsender): picture, name and time in a row */
 .propsender{display:flex;align-items:center;gap:var(--s-sm);margin:var(--s-md) 0 calc(-1 * var(--s-xs));font-size:var(--fs-sm)}
 .propsender b{font-weight:600}
+
+/* 1.26.0 (design update 2026-12-29): in a fitting dialog the templates are compact rows, name left and its lists after it */
+.mfit .tplpick button{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);min-height:0}
+.mfit .tplpick button .tl{margin:0}
+@media (max-width:520px){.mfit .tplpick button{grid-template-columns:1fr}}
+.frow.fname .propprefix{max-width:none} /* the prefix column is the width (prototype drops the input's max-width there) */
+.mbody>.bfields~*{margin-top:var(--s-lg)} /* the plan-limit note and the error under the form */

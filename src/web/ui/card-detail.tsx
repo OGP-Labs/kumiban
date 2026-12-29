@@ -8,7 +8,7 @@ import { useSearchParams } from "react-router";
 import { IdLink } from "./components/id-link.tsx";
 import { LoadError, Pending, Skeleton, useDelayedLoading } from "./loading.tsx";
 import { rollbackMsg } from "./lib/rollback-copy.ts";
-import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { rememberOpen } from "../integration/recent.ts";
 import { undoCopy } from "./lib/undo-copy.ts";
 import { useDragSensors } from "./lib/drag-sensors.ts";
@@ -25,7 +25,7 @@ import { Icon } from "./components/icons.tsx";
 import { Avatar } from "./components/avatars.tsx";
 import { useMenuKeys } from "./components/menus.tsx";
 import { Select } from "./components/inputs.tsx";
-import { useToast } from "./components/toasts.tsx";
+import { SecretErr, secretText, useToast } from "./components/toasts.tsx";
 import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
 import { firstName, mentionSub, peopleCopy, pickerRows } from "./lib/card-people.ts";
 import { Chk, PI, colorVar } from "./components/icons.tsx";
@@ -122,6 +122,12 @@ export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRest
     if (n.card !== prev.card) onCard(n.card);
     try { await call(); } catch (e) { setD(prev); if (n.card !== prev.card) onCard(prev.card); toast(rollbackMsg(e, what)); }
   }, [onCard, toast]);
+  // 1.26.0: the description saves without the optimistic rollback, so a refused secret keeps the editor and its text open
+  const saveDesc = async (v: string) => {
+    await updateCard<{ card: Card }>(cardId, { description: v });
+    const cur = ref.current;
+    if (cur) { const c = { ...cur.card, description: v }; setD({ ...cur, card: c }); onCard(c); }
+  };
   // a move to another list comes back with the key the server picked (SPEC "Ordering"): it replaces the provisional one
   const setCard = (p: Partial<Card>, body: Record<string, unknown> = p) => change((x) => ({ ...x, card: { ...x.card, ...p } }), () => updateCard<{ card: Card }>(cardId, body).then((r) => {
     const cur = ref.current?.card;
@@ -148,7 +154,7 @@ export function CardDetailDialog({ cardId, data, onClose, onCard, onGone, onRest
           {ro && <RoBar />}
           <Header d={d} data={data} setCard={setCard} setD={setD} onClose={onClose} onGone={onGone} onRestored={onRestored} onCopied={onCopied} />
           <Columns dropping={dragging}
-            left={<Main d={d} data={data} ag={ag} setCard={setCard} change={change} reload={load} upload={upload} uploading={uploading} setD={setD} update={update} reloadBoard={onRestored} />}
+            left={<Main d={d} data={data} ag={ag} setCard={setCard} saveDesc={saveDesc} change={change} reload={load} upload={upload} uploading={uploading} setD={setD} update={update} reloadBoard={onRestored} />}
             right={<Stream d={d} setD={setD} reload={load} picker={ag.d?.picker} />} />
         </div></RO.Provider>
       )}
@@ -393,7 +399,7 @@ function Columns({ left, right, dropping }: { left: ReactNode; right: ReactNode;
   );
 }
 
-function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, update, reloadBoard }: { d: Detail; data: BoardData; ag: ReturnType<typeof useCardAgents>; setCard: SetCard; change: Change; reload: () => Promise<void>; upload: (f: File[]) => Promise<void>; uploading: Uploads; setD: SetD; update: UpdateBoard; reloadBoard: () => void }) {
+function Main({ d, data, ag, setCard, saveDesc, change, reload, upload, uploading, setD, update, reloadBoard }: { d: Detail; data: BoardData; ag: ReturnType<typeof useCardAgents>; setCard: SetCard; saveDesc: (v: string) => Promise<void>; change: Change; reload: () => Promise<void>; upload: (f: File[]) => Promise<void>; uploading: Uploads; setD: SetD; update: UpdateBoard; reloadBoard: () => void }) {
   const k = d.card;
   const toast = useToast();
   const ro = useContext(RO);
@@ -518,7 +524,7 @@ function Main({ d, data, ag, setCard, change, reload, upload, uploading, setD, u
       </div></div>}
     </div>
     <CardDecisions cardId={k.id} me={d.me.id} ro={ro} />
-    <Description card={k} onSave={(v) => setCard({ description: v })} />
+    <Description card={k} onSave={saveDesc} />
     <Attachments d={d} setD={setD} reload={reload} uploading={uploading} onAdd={() => pick.current?.click()} />
     <CardLinks cardId={k.id} ro={ro} links={d.links ?? []} adding={linking} setAdding={setLinking} onChange={(f) => setD((x) => x && { ...x, links: f(x.links ?? []) })} />
     <Checklists d={d} data={data} change={change} reload={reload} setD={setD} addFor={addItemFor} reloadBoard={reloadBoard} />
@@ -589,8 +595,14 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
   const mdRef = useRef<HTMLDivElement>(null);
   useLinkChips(mdRef, edit ? "" : html);
   const ro = useContext(RO);
-  const open = () => { if (ro) return; setV(card.description); setPreview(false); setEdit(true); };
-  const save = () => { setEdit(false); if (v !== card.description) void onSave(v); };
+  const toast = useToast();
+  const [sec, setSec] = useState<string | null>(null);
+  const open = () => { if (ro) return; setV(card.description); setPreview(false); setSec(null); setEdit(true); };
+  const save = async () => {
+    if (v === card.description) { setEdit(false); return; }
+    try { await onSave(v); setEdit(false); setSec(null); }
+    catch (e) { const m = secretText(e); if (m) { setSec(m); setPreview(false); requestAnimationFrame(() => ta.current?.focus()); } else toast(errMsg(e, "Couldn't save the description.")); }
+  };
   // toolbar buttons and shortcuts (prototype mdApply, md-format.ts): the selection stays where the prototype puts it
   const fmt = (k: MdFormat) => {
     const t = ta.current; if (!t) return;
@@ -600,7 +612,7 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
   };
   const keys = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     const mod = e.metaKey || e.ctrlKey;
-    if (mod && e.key === "Enter") { e.preventDefault(); save(); return; }
+    if (mod && e.key === "Enter") { e.preventDefault(); void save(); return; }
     if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); fmt("bold"); return; }
     if (mod && e.key.toLowerCase() === "i") { e.preventDefault(); fmt("ital"); return; }
     if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); fmt("link"); return; }
@@ -645,9 +657,10 @@ function Description({ card, onSave }: { card: Card; onSave: (v: string) => Prom
             </div>
             {preview
               ? (v.trim() ? <div className="md mdprev mdx" onClick={refClick} dangerouslySetInnerHTML={{ __html: renderMarkdown(v, refs) }} /> : <div className="mdprev mdx"><p className="muted">Nothing to preview.</p></div>)
-              : <textarea ref={ta} className="mdta" aria-label="Description" autoFocus rows={7} maxLength={20000} value={v} placeholder="Add a more detailed description… Markdown works: **bold**, - lists, [links](https://…)" onChange={(e) => setV(e.target.value)} onKeyDown={keys} />}
+              : <textarea ref={ta} className="mdta" aria-label="Description" autoFocus rows={7} maxLength={20000} value={v} placeholder="Add a more detailed description… Markdown works: **bold**, - lists, [links](https://…)" aria-invalid={sec ? true : undefined} aria-describedby={sec ? "cd-desc-sec" : undefined} onChange={(e) => { setV(e.target.value); setSec(null); }} onKeyDown={keys} />}
           </div>
-          <div className="row mdfoot"><button type="button" className="btn pri sm" onClick={save}>Save</button><button type="button" className="btn sm ghost" onClick={() => setEdit(false)}>Cancel</button><span className="grow" /><span className="t1 muted">Markdown supported · ⌘/Ctrl+Enter to save</span></div>
+          {sec && <SecretErr text={sec} id="cd-desc-sec" />}
+          <div className="row mdfoot"><button type="button" className="btn pri sm" onClick={() => void save()}>Save</button><button type="button" className="btn sm ghost" onClick={() => setEdit(false)}>Cancel</button><span className="grow" /><span className="t1 muted">Markdown supported · ⌘/Ctrl+Enter to save</span></div>
         </>)}
     </div></section>
   );
@@ -1129,6 +1142,8 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
   const stage = async (files: File[]) => { if (cardId) await ups.add(files); };
   const waiting = ups.waiting || ups.failed;
   const [busy, setBusy] = useState(false);
+  const [sec, setSec] = useState<string | null>(null); // a refused secret: the line above the box (SPEC §11o item 8)
+  const secId = useId();
   const [q, setQ] = useState<{ start: number; text: string } | null>(null);
   const [act, setAct] = useState(0);
   const ta = useRef<HTMLTextAreaElement>(null), pick = useRef<HTMLInputElement>(null);
@@ -1150,7 +1165,8 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
     if (ups.failed) { toast("An upload failed. Retry it or remove it first."); return; }
     if (ups.waiting) { toast("Wait for the upload to finish"); return; }
     setBusy(true);
-    try { await onSend(b, staged.map((x) => x.att?.id).filter((x): x is string => !!x)); if (!initial) { setV(""); ups.clear(); } } catch (e) { toast(errMsg(e, "Couldn't send the comment.")); } finally { setBusy(false); }
+    try { await onSend(b, staged.map((x) => x.att?.id).filter((x): x is string => !!x)); setSec(null); if (!initial) { setV(""); ups.clear(); } }
+    catch (e) { const m = secretText(e); if (m) { setSec(m); requestAnimationFrame(() => ta.current?.focus()); } else toast(errMsg(e, "Couldn't send the comment.")); } finally { setBusy(false); }
   };
   const toast = useToast();
   const keys = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -1163,12 +1179,14 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); void send(); }
     if (e.key === "Escape" && onCancel) { e.stopPropagation(); onCancel(); }
   };
-  return (
+  return (<>
+    {sec && <SecretErr text={sec} id={secId} />}
     <div className={`cform${v || staged.length ? " has" : ""}`} onDragOver={(e) => { if (cardId && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.stopPropagation(); } }}
       onDrop={(e) => { if (!cardId || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); void stage([...e.dataTransfer.files]); }}>
       <textarea ref={ta} className="in" aria-label={initial ? "Edit comment" : "Comment"} placeholder="Write a comment…" rows={initial ? 3 : 2} maxLength={10000} value={v}
+        aria-invalid={sec ? true : undefined} aria-describedby={sec ? secId : undefined}
         role="combobox" aria-expanded={!!q && matches.length > 0} aria-controls="mention-list" aria-autocomplete="list" aria-activedescendant={q && matches[act] ? `mention-list-${matches[act]?.id}` : undefined}
-        onChange={(e) => { setV(e.target.value); track(e.target.value, e.target.selectionStart); }} onKeyDown={keys} onBlur={() => setTimeout(() => setQ(null), 150)} />
+        onChange={(e) => { setV(e.target.value); setSec(null); track(e.target.value, e.target.selectionStart); }} onKeyDown={keys} onBlur={() => setTimeout(() => setQ(null), 150)} />
       {q && matches.length > 0 && (
         <MentionPop id="mention-list" rows={matches} act={act} onPick={choose} />
       )}
@@ -1181,7 +1199,7 @@ function Composer({ people, onSend, initial = "", onCancel, cardId, insert }: { 
         <span className="hint">⌘Enter · @mention a person or agent</span>
       </div>
     </div>
-  );
+  </>);
 }
 
 // SPEC §7 "Card › People" (1.2.1): people on the card besides its owner, like Trello members; avatar chips

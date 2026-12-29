@@ -153,7 +153,7 @@ export function Select<T extends string>({ value, options, onChange, label, disa
         {trigger ?? <span>{cur?.label}</span>}<Icon n="chev" size={bare ? 12 : 14} />
       </button>
       {open && (
-        <div ref={pop} popover="manual" className={`xmenu${up ? " up" : ""}${rich ? " rich" : ""}`} style={room ? { maxHeight: Math.min(320, room) } : undefined}>
+        <div ref={pop} popover="manual" className={`xmenu xtop${up ? " up" : ""}${rich ? " rich" : ""}`} style={room ? { maxHeight: Math.min(320, room) } : undefined}>
           {heading && <div className="xhead" aria-hidden="true">{heading}</div>}
           <ul ref={menu} role="listbox" id={id} aria-label={heading ?? label}>
             {options.map((o, i) => (<Fragment key={o.value}>

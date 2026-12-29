@@ -64,8 +64,8 @@ test("who added it: a person, or an agent's proposal and who approved it", () =>
 
 test("an answered memory proposal's result line", () => {
   const base = { edited: false, note: null, scope: "board" as const, board: pay };
-  assert.equal(proposalResult({ ...base, status: "added" }, "Cursor"), "Added to memory. Agents on Payments see it from their next start.");
-  assert.equal(proposalResult({ ...base, status: "added", edited: true, scope: "workspace", board: null }, "Cursor"), "Added to memory after editing. Agents on Whole workspace see it from their next start.");
+  assert.equal(proposalResult({ ...base, status: "added" }, "Cursor"), "Added to memory. Agents on Payments have it now; new sessions get it when they start.");
+  assert.equal(proposalResult({ ...base, status: "added", edited: true, scope: "workspace", board: null }, "Cursor"), "Added to memory after editing. Agents on Whole workspace have it now; new sessions get it when they start.");
   assert.equal(proposalResult({ ...base, status: "declined" }, "Cursor"), "Declined. Cursor was told.");
   assert.equal(proposalResult({ ...base, status: "declined", note: "Code rule" }, "Cursor"), "Declined: “Code rule”. Cursor was told.");
   assert.match(proposalResult({ ...base, status: "expired" }, "Cursor"), /^No answer in 7 days/);

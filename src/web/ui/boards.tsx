@@ -18,7 +18,7 @@ import { ApiErr } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
 import { Avatar } from "./components/avatars.tsx";
 import { useToast } from "./components/toasts.tsx";
-import { ConfirmDialog, Dialog } from "./components/dialogs.tsx";
+import { ConfirmDialog, Dialog, useFitScroll } from "./components/dialogs.tsx";
 import { Field, Form, Select, useForm, val } from "./components/inputs.tsx";
 import { PI, StarFilled } from "./components/icons.tsx";
 import { undoCopy } from "./lib/undo-copy.ts";
@@ -336,6 +336,7 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
   // the Free board limit (billing on): the server's 409 plan_limit, shown like a board proposal's note, with Upgrade
   const [limitNote, setLimitNote] = useState<string | null>(null);
   const staff = isStaff(ws.role);
+  const fit = useFitScroll<HTMLDivElement>(open);
   useEffect(() => { if (open) { setD(draftOf()); setTpl(DEFAULT_TEMPLATE); setColor(freeColor()); setNameErr(null); setRepoErr(null); setErr(null); setLimitNote(null); } }, [open]);
   const submit = async () => {
     if (busy) return;
@@ -357,9 +358,10 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
     } finally { setBusy(false); }
   };
   return (
-    <Dialog open={open} onClose={onClose} title="New board" className="sheet narrow propedit">
-      <div className="stack dlgb">
-        <BoardFields ws={ws.id} d={d} set={setD} onCreate={() => void submit()} nameErr={nameErr} nameMax={80} repo={staff} repoErr={repoErr} afterName={<>
+    <Dialog open={open} onClose={onClose} title="New board" className={`sheet narrow propedit mfit${fit.scrolls ? " mscroll" : ""}`}>
+      {/* 1.26.0 (SPEC §11o item 3): the body scrolls between the fixed title and actions; sections and paired rows */}
+      <div className="mbody" ref={fit.ref}>
+        <BoardFields sections ws={ws.id} d={d} set={setD} onCreate={() => void submit()} nameErr={nameErr} nameMax={80} repo={staff} repoErr={repoErr} afterName={<>
         {/* "Start from" is one card per template, each showing its lists as chips; picking one replaces the lists */}
         <div className="f"><span id="nb-tpl">Start from</span>
           <div className="tplpick" role="radiogroup" aria-labelledby="nb-tpl">{(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => (
@@ -376,8 +378,8 @@ function NewBoard({ open, onClose }: { open: boolean; onClose: () => void }) {
         </BoardFields>
         {limitNote && <div className="note row" role="alert"><Icon n="info" size={15} /><span className="grow">{limitNote}</span><UpgradeButton ws={ws} /></div>}
         {err && <p className="ferr" role="alert">{err}</p>}
-        <div className="row propfoot"><span className="t1 muted grow">⌘/Ctrl+Enter creates it</span><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy} onClick={() => void submit()}>Create board</button></div>
       </div>
+      <div className="mfoot"><span className="t1 muted mhint">⌘/Ctrl+Enter creates it</span><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn pri" aria-busy={busy || undefined} disabled={busy} onClick={() => void submit()}>Create board</button></div>
     </Dialog>
   );
 }

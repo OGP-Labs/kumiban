@@ -57,6 +57,13 @@ dialog.dlg.setdlg>.dlgh{flex:none}
 .set .tbl .who b{font-weight:600}
 .set .tblwrap{overflow-x:auto}
 .set .invform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s-md);align-items:end}
+/* 1.26.0 (design update 2026-12-29, prototype .box.invrow): Email wide, Role, Send invite on one row aligned to the top, so an
+   error under Email grows downward and Role and the button stay level. The guest's Board and the seat note span the rows
+   under it. Under 560 px one column, button last. */
+.set .invform{grid-template-columns:minmax(0,2fr) minmax(140px,1fr) auto;align-items:start}
+.set .invform .invbtn{grid-column:3;grid-row:3;margin-top:calc(var(--fs-sm) * 1.5 + 6px)}
+.invbtn{white-space:nowrap}
+@media (max-width:560px){.set .invform{grid-template-columns:1fr}.set .invform .invbtn{grid-column:1;grid-row:auto;margin-top:0}}
 .set .invform>.bt,.set .invform>.full{grid-column:1/-1}
 .set .invform .xsel{width:100%}
 .invrow{display:flex;align-items:center;gap:var(--s-md);padding:var(--s-xs) 0}.invrow+.invrow{border-top:1px solid var(--line)}
@@ -261,3 +268,17 @@ dialog.dlg.shdlg{width:min(620px,calc(100vw - 32px))}
 .seg.wseg{background:var(--sunk);border-radius:var(--r-ctl);padding:2px;margin-top:4px}
 .seg.wseg button{border:0;background:none;font:inherit;font-size:var(--fs-sm);padding:5px 14px;border-radius:var(--r-chip);color:var(--sub);cursor:pointer}
 .seg.wseg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh1)}
+
+/* 1.26.0 (design update 2026-12-29): Push block and devices in Settings › Notifications */
+.pushblk{padding-bottom:var(--s-md);border-bottom:1px solid var(--line)}
+.pushnote{display:flex;align-items:flex-start;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);border-radius:var(--r-ctl);background:var(--sunk);font-size:var(--fs-sm);color:var(--sub);line-height:1.45;flex:1 1 100%}
+.pushnote svg{flex:none;margin-top:2px;color:var(--mut)}
+.pushnote.bad{background:var(--bad-bg);color:var(--bad-ink)}.pushnote.bad svg{color:var(--bad-ink)}
+.pushnote .btn{flex:none;margin-left:auto}
+.pushdevs{padding-left:42px;display:flex;flex-direction:column;gap:var(--s-2xs)}
+.pushdevs ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-ctl)}
+.pushdev{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-xs) var(--s-sm)}
+.pushdev+.pushdev{border-top:1px solid var(--line)}
+.pushdev .pdic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--sunk);color:var(--sub);flex:none}
+.pushdev.off b{color:var(--sub)}
+@media (max-width:760px){.pushdevs,.pushblk>.row.wrap{padding-left:0!important}}

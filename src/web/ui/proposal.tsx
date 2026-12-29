@@ -13,6 +13,7 @@ import { BoardFields, draftOf, draftOut } from "./board-fields.tsx";
 import type { BoardDraft } from "./board-fields.tsx";
 import { repoProblem } from "./repo-field.tsx";
 import { useBoards } from "./boards.tsx";
+import { secretAt } from "./components/toasts.tsx";
 import { MemoryForm } from "./memory-form.tsx";
 import type { MemoryBody } from "./memory-form.tsx";
 import { proposalResult, scopeName, scopeValue, typeLabel } from "./lib/memory-view.ts";
@@ -134,12 +135,13 @@ export function MemoryProposalCard({ p, onChanged, sender = true, avatar }: { p:
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [errAt, setErrAt] = useState<"title" | "why" | null>(null);
   const agent = p.agent?.name ?? "The agent";
   const pending = p.status === "pending";
   const run = async (path: "add-memory" | "decline", body: unknown) => {
     setBusy(true); setErr(null);
     try { await answerProposal(p.id, path, body); setDeclining(false); setEditing(false); onChanged(); }
-    catch (e) { setErr(e instanceof ApiErr ? e.message : "Couldn't do that. Try again."); if (e instanceof ApiErr && (e.status === 409 || e.status === 404)) onChanged(); }
+    catch (e) { setErr(e instanceof ApiErr ? e.message : "Couldn't do that. Try again."); setErrAt(secretAt(e)); if (e instanceof ApiErr && (e.status === 409 || e.status === 404)) onChanged(); }
     finally { setBusy(false); }
   };
   const where = scopeName(p);
@@ -179,7 +181,7 @@ export function MemoryProposalCard({ p, onChanged, sender = true, avatar }: { p:
       </div>
       {foot}
       {editing && <MemoryForm title="Edit, then add to memory" save="Add to memory" initial={{ title: p.title, type: p.type, why: p.why, scope: scopeValue(p) }}
-        boards={(boards ?? []).filter((b) => !b.archivedAt)} workspaceOk={staff} busy={busy} err={err} onClose={() => { setEditing(false); setErr(null); }} onSave={save} />}
+        boards={(boards ?? []).filter((b) => !b.archivedAt)} workspaceOk={staff} busy={busy} err={err} errAt={errAt} onClose={() => { setEditing(false); setErr(null); setErrAt(null); }} onSave={save} />}
     </div>
   </>);
 }
@@ -192,11 +194,12 @@ export function MemoryProposalRow({ p, onChanged, ago }: { p: MemoryProposalView
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [errAt, setErrAt] = useState<"title" | "why" | null>(null);
   const agent = p.agent?.name ?? "an agent";
   const run = async (path: "add-memory" | "decline", body: unknown) => {
     setBusy(true); setErr(null);
     try { await answerProposal(p.id, path, body); setEditing(false); onChanged(); }
-    catch (e) { setErr(e instanceof ApiErr ? e.message : "Couldn't do that. Try again."); if (e instanceof ApiErr && (e.status === 409 || e.status === 404)) onChanged(); }
+    catch (e) { setErr(e instanceof ApiErr ? e.message : "Couldn't do that. Try again."); setErrAt(secretAt(e)); if (e instanceof ApiErr && (e.status === 409 || e.status === 404)) onChanged(); }
     finally { setBusy(false); }
   };
   return (
@@ -214,7 +217,7 @@ export function MemoryProposalRow({ p, onChanged, ago }: { p: MemoryProposalView
         {p.canDecline && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void run("decline", {})}>Decline</button>}
       </span>
       {editing && <MemoryForm title="Edit, then add to memory" save="Add to memory" initial={{ title: p.title, type: p.type, why: p.why, scope: scopeValue(p) }}
-        boards={(boards ?? []).filter((b) => !b.archivedAt)} workspaceOk={staff} busy={busy} err={err} onClose={() => { setEditing(false); setErr(null); }} onSave={(b: MemoryBody) => void run("add-memory", b)} />}
+        boards={(boards ?? []).filter((b) => !b.archivedAt)} workspaceOk={staff} busy={busy} err={err} errAt={errAt} onClose={() => { setEditing(false); setErr(null); setErrAt(null); }} onSave={(b: MemoryBody) => void run("add-memory", b)} />}
     </li>
   );
 }

@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import type { Attachment, SearchData, WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
-import { useToast } from "./components/toasts.tsx";
+import { SecretErr, secretText, useToast } from "./components/toasts.tsx";
 import { Select } from "./components/inputs.tsx";
 import { TipCard } from "./tips.tsx";
 import { useLive, useViewing } from "../integration/live.ts";
@@ -297,6 +297,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
   const now = useNow(convRaw?.serverNow);
   const conv = useMemo(() => convRaw && { ...convRaw, targets: convRaw.targets.map((t) => restatus(t, now)), ...(convRaw.session ? { session: restatus(convRaw.session, now) } : {}) }, [convRaw, now]);
   const [text, setText] = useState("");
+  const [sec, setSec] = useState<string | null>(null); // a refused secret (SPEC §11o item 8)
   const [refs, setRefs] = useState<Pick[]>([]);
   const [files, setFiles] = useState<{ key: string; name: string; att: Attachment | null; file?: File }[]>([]);
   const [fileBoard, setFileBoard] = useState<string | null>(null);
@@ -455,6 +456,7 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
   const note = a.state === "paused" ? `${firstName} is paused. It reads your messages when it’s resumed.` : a.state === "not_connected" ? `${firstName} isn’t connected yet. Messages wait until it connects.` : a.state === "offline" ? `${firstName} ${lastCall(a.lastSeenAt, conv.serverNow)}. It reads your messages the next time it runs.` : null;
 
   const send = async () => {
+    setSec(null);
     const body = text.trim();
     if (!body && !refs.length && !files.length) return;
     // sending waits for uploads, and files with no board wait for one
@@ -473,7 +475,9 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
     } catch (e) {
       setConv((c) => c && { ...c, messages: c.messages.filter((m) => m.id !== tmp.id) });
       setText(keep.text); setRefs(keep.refs); setFiles(keep.files);
-      toast(e instanceof ApiErr ? e.message : "Couldn't send. Try again.");
+      const m = secretText(e);
+      if (m) { setSec(m); requestAnimationFrame(() => ta.current?.focus()); } // the draft stays; the line sits above the box
+      else toast(e instanceof ApiErr ? e.message : "Couldn't send. Try again.");
       if (e instanceof ApiErr && e.status === 409) void load(); // the session ended meanwhile: show the read-only bar
     }
   };
@@ -643,12 +647,14 @@ function Conversation({ ws, agentId, sessionId, onBack, onMain, backToMain, solo
         <Select small label="Board for these files" value="" onChange={pickFileBoard} options={[{ value: "", label: "Pick a board" }, ...conv.boards.map((b) => ({ value: b.id, label: b.name }))]} /></div>}
       <div className="rel cwrap">
         {picker && <RefPicker ws={ws} onPick={(p) => { setPicker(false); setRefs((x) => (x.some((y) => y.id === p.id) ? x : [...x, p])); ta.current?.focus(); }} onClose={() => { setPicker(false); ta.current?.focus(); }} />}
+        {sec && <SecretErr text={sec} id="chat-sec" />}
         <div className="cbox">
           <button type="button" className="attach" title="Attach files" aria-label="Attach files" onClick={() => fileIn.current?.click()}><Icon n="clip" size={16} /></button>
           <button type="button" className="attach" title="Add a card or board ( # )" aria-label="Add a card or board" aria-expanded={picker} onClick={() => setPicker((v) => !v)}><Icon n="hash" size={16} /></button>
           <input ref={fileIn} type="file" multiple hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
           <textarea ref={ta} rows={1} aria-label={`Message ${a.name}`} placeholder={sess ? "Message this session only" : `Message ${a.name}`} value={text} maxLength={10000}
-            onChange={(e) => { const v = e.target.value; if (v.endsWith("#") && (v.length === 1 || /\s#$/.test(v))) { setText(v.slice(0, -1)); setPicker(true); return; } setText(v); }}
+            aria-invalid={sec ? true : undefined} aria-describedby={sec ? "chat-sec" : undefined}
+            onChange={(e) => { const v = e.target.value; setSec(null); if (v.endsWith("#") && (v.length === 1 || /\s#$/.test(v))) { setText(v.slice(0, -1)); setPicker(true); return; } setText(v); }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
           <button type="button" className="send" aria-label="Send" data-empty={hasSomething ? undefined : ""} disabled={!hasSomething} aria-disabled={!canSend || undefined} onClick={() => void send()}><Icon n="send" size={16} /></button>
         </div>

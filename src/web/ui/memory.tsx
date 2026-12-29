@@ -8,7 +8,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import type { WorkspaceRef } from "../integration/types.ts";
 import { ApiErr } from "../integration/errors.ts";
 import { Icon } from "./components/icons.tsx";
-import { useToast } from "./components/toasts.tsx";
+import { secretAt, useToast } from "./components/toasts.tsx";
 import { ConfirmDialog } from "./components/dialogs.tsx";
 import { useBoards } from "./boards.tsx";
 import { useTitle } from "./system.tsx";
@@ -53,6 +53,7 @@ export function MemoryPage({ ws }: { ws: WorkspaceRef }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [errAt, setErrAt] = useState<"title" | "why" | null>(null);
   const [dropping, setDropping] = useState<MemoryEntry | null>(null);
   const live = (boards ?? []).filter((b) => !b.archivedAt);
   const staff = isStaff(ws.role);
@@ -60,17 +61,17 @@ export function MemoryPage({ ws }: { ws: WorkspaceRef }) {
 
   const save = async (b: MemoryBody) => {
     if (!editing) return;
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setErrAt(null);
     try {
       if (editing.kind === "new") await createMemory(ws.id, b);
       else await updateMemory(ws.id, editing.m.id, b);
       setEditing(null); toast("Saved to memory"); await load();
-    } catch (e) { setErr(fail(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(fail(e)); setErrAt(secretAt(e)); } finally { setBusy(false); }
   };
   const flip = async (m: MemoryEntry) => {
     const on = !m.on;
     setData((d) => d && { ...d, memories: d.memories.map((x) => (x.id === m.id ? { ...x, on } : x)) });
-    try { await updateMemory(ws.id, m.id, { on }); toast(on ? "On: agents see it from their next start" : "Off: agents stop seeing it"); }
+    try { await updateMemory(ws.id, m.id, { on }); toast(on ? "On: connected agents have it now" : "Off: agents stop seeing it now"); }
     catch (e) { toast(fail(e, "Couldn't change that.")); }
     await load();
   };
@@ -141,11 +142,11 @@ export function MemoryPage({ ws }: { ws: WorkspaceRef }) {
           </div>
         )}
       </div>
-      <p className="t1 muted">Agents get the entries that are on for their board and the whole workspace, in their instructions when they start. Turning one off keeps it here but stops agents seeing it.</p>
+      <p className="t1 muted">Agents get the entries that are on for their board and the whole workspace. Agents with an open session are told the moment one is added, changed or turned off, and re-read memory; new sessions get it when they start. Turning one off keeps it here but stops agents seeing it.</p>
     </>)}
     {editing && <MemoryForm key={editing.kind === "edit" ? editing.m.id : "new"} title={editing.kind === "edit" ? "Edit memory entry" : "Add to memory"} save="Save"
       initial={editing.kind === "edit" ? { title: editing.m.title, type: editing.m.type, why: editing.m.why, scope: scopeValue(editing.m) } : { title: "", type: "rule", why: "", scope: typeof f !== "string" && live.some((b) => b.id === f.board) ? f.board : "workspace" }}
-      boards={live} workspaceOk={staff} busy={busy} err={err} onClose={() => { setEditing(null); setErr(null); }} onSave={(b) => void save(b)} />}
+      boards={live} workspaceOk={staff} busy={busy} err={err} errAt={errAt} onClose={() => { setEditing(null); setErr(null); setErrAt(null); }} onSave={(b) => void save(b)} />}
     <ConfirmDialog open={!!dropping} onCancel={() => setDropping(null)} title="Delete this entry?" okLabel="Delete entry" busy={busy} onOk={() => dropping && void drop(dropping)}
       body={<>Deleting <b className="memtxt">{dropping?.title}</b> removes it for every agent, for good. Turn it off instead if you might want it back.</>} />
   </>);
