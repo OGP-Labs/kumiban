@@ -771,3 +771,12 @@ Small calls made where `SPEC.md` and the prototype were silent, one line each, d
 - 2026-12-28 (1.25.3) The test push's title is the workspace the person joined first: the route isn't tied to a workspace and the request carries none.
 - 2026-12-28 (1.25.3) A board or memory proposal (an ask row without a card) uses the ask row: "{Agent} asks you" and its title as line 2.
 - 2026-12-28 (1.25.3) The summary's line 2 counts each kind in a fixed order with plain words (decisions, answers, mentions, comments, chat replies, cards assigned, cards moved, due dates, spending limits); a reply counts as a mention, as in the settings.
+- 2026-12-29 (design update) Push keeps the KB-148 lock-screen structure; Send a test push stays as a ghost button by the device list.
+- 2026-12-29 (design update) The Push column defaults to each row's Slack value and is disabled until a device has push on.
+- 2026-12-29 (design update) A device turned off after failures stays listed with Remove, so people see why pushes stopped.
+- 2026-12-29 (design update) Dialogs taller than the window keep header and footer and scroll the body; on phones they become sheets.
+- 2026-12-29 (design update) Cost per card lives in the card dialog and in a Cost tab on the Agents page, not its own page.
+- 2026-12-29 (design update) Members see other people's agents on a card as one summed line with no breakdown.
+- 2026-12-29 (design update) Cost per card isn't drawn on self-hosted Kumiban, where the usage API is 404.
+- 2026-12-29 (design update) Cost views default to the last 30 days, matching the usage API.
+- 2026-12-29 (design update) The landing screenshot stays; the new features don't change the board it shows.

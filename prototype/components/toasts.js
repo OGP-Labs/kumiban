@@ -52,3 +52,15 @@ const UNDO_COPY=[
  ['Archive a list','List “Done” archived'],
  ['Archive a board','Payments v2 archived'],
  ['Archive all cards in a list','12 cards in “Done” archived']];
+
+/* ---------- design update 2026-12-29 · a save refused because it looks like a secret (as built in 1.23.6, confirmed) ---------- */
+// Nothing is saved and nothing is lost: the text stays where it was typed, focus goes back to it, and one line appears right
+// under the field (alert icon, --bad-ink, role=alert): "This looks like a Stripe secret key. Remove it and save again. Name
+// where the secret lives instead (for example “STRIPE_SECRET_KEY in Railway”)." The field gets aria-invalid until the text
+// changes. Card description: under the editor, above Save. Comment box and chat composer: above the box (the composer's
+// bottom edge stays where the thumb is). Memory form: under Why. Same words everywhere; the kind names what matched.
+const SECRET_PAT=[['a private key',/-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY/],['a Stripe secret key',/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}/],['a Stripe webhook secret',/\bwhsec_[A-Za-z0-9]{10,}/],['a GitHub token',/\bgh[pousr]_[A-Za-z0-9]{20,}/],['an AWS access key',/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],['a Slack token',/\bxox[abprs]-[A-Za-z0-9-]{10,}/],['an Anthropic API key',/\bsk-ant-[A-Za-z0-9_-]{20,}/],['an OpenAI API key',/\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{32,}/],['a Google API key',/\bAIza[0-9A-Za-z_-]{35}\b/],['a Kumiban agent token',/\bkbn_[0-9A-Za-z]{32}\b/]];
+const secretKind=t=>{for(const [k,re] of SECRET_PAT)if(re.test(t||''))return k;return null};
+const secretMsg=k=>`This looks like ${k}. Remove it and save again. Name where the secret lives instead (for example “STRIPE_SECRET_KEY in Railway”).`;
+function showSecretErr(field,kind,above){if(!field)return;const host=field.closest('form,.memform')||field.parentElement;host.querySelectorAll('.secerr').forEach(e=>e.remove());const el=document.createElement('div');el.className='secerr';el.setAttribute('role','alert');el.innerHTML=`${I.warn}<span>${esc(secretMsg(kind))}</span>`;
+ const anchor=field.closest('.mded,.cbox,.cform,.f')||field;above?anchor.before(el):anchor.after(el);field.setAttribute('aria-invalid','true');field.focus();field.addEventListener('input',()=>{field.removeAttribute('aria-invalid');el.remove()},{once:true})}

@@ -65,3 +65,8 @@
 /* design update 2026-12-20 · an invite that hasn't been accepted shows a mail mark and the address, not initials */
 .avmail{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sunk);color:var(--sub);flex:none}
 .avmail svg{width:13px;height:13px}
+
+/* design update 2026-12-29 · templates as compact rows: name on the left, its lists after it, so three choices take the height of one */
+.mfit .tplpick button{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:var(--s-sm);padding:var(--s-sm) var(--s-md);min-height:0}
+.mfit .tplpick button .tl{margin:0}
+@media (max-width:520px){.mfit .tplpick button{grid-template-columns:1fr}}

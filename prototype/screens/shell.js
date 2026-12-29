@@ -124,7 +124,7 @@ const _render31=render;render=function(){const r=_render31.apply(this,arguments)
  return r};
 const _mainHTML8=mainHTML;
 mainHTML=function(){if(ui.view==='agentpage'&&agent(ui.editAgent)){ui.conn=null;return `<div class="agpage">${setAgents().replace('data-a="connBack">‹ Agents</button>','data-a="go8" data-v="agents">‹ Agents</button>')}</div>`}
- if(ui.view==='memory')return memoryView();return _mainHTML8()};
+ if(ui.view==='memory')return memoryView();if(ui.view==='usage'&&typeof usageView==='function'&&usageOn())return usageView();return _mainHTML8()};
 {const _r=render;render=function(){const r=_r.apply(this,arguments);
  const ob=document.querySelector('form[data-f="obWs"] label.f');if(ob&&!document.getElementById('slugOb-line')&&!document.getElementById('slugOb')){const n=ob.querySelector('input[name=wname]');if(n&&!ui.slug.slugObTouched)ui.slug.slugOb=slugify(n.value);ob.insertAdjacentHTML('afterend',slugUnder('slugOb'))}
  const su=document.querySelector('input[name="ws"]');if(su&&su.closest('label')&&!document.getElementById('slugSu-line')&&!document.getElementById('slugSu')){if(!ui.slug.slugSuTouched)ui.slug.slugSu=slugify(su.value);su.closest('label').insertAdjacentHTML('afterend',slugUnder('slugSu'))}

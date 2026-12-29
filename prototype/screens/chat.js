@@ -398,3 +398,5 @@ Object.assign(act,{chatToAll(v){const [aid,b]=v.split(':');ui.toAll=ui.toAll||{}
    const pk=m.toAll.picked||0;row=row.replace(/<div class="mtime mstat[^"]*">[\s\S]*?<\/div>/,'').replace(/(<div class="mmeta">)/,`<div class="pickst bcpick">${sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>',12)}<span>${pk?`Picked up by ${pk} of ${m.toAll.n}`:'Sent to '+m.toAll.n+' sessions'}</span></div>$1`)}
   if(m.re&&m.re.all){const x=m.fromSess&&(a.sessions||[]).find(s=>s.id===m.fromSess);row=row.replace(/(<div class="mcol">)/,`$1<div class="bcquote"><span class="bcqi" aria-hidden="true">↩</span><span class="ell">To all sessions: ${esc(m.re.text)}</span></div>${x?`<div class="bcfrom">${stDot(sessStatus(x))}<span class="ell">${esc(sessTitle(x)||sessProject(x))}</span></div>`:''}`)}
   return '<div tabindex="-1" class="mrow'+row}).join('')}}
+/* design update 2026-12-29 · secrets refused in the chat composer (the draft stays) */
+{const _ds=forms.dmSend;forms.dmSend=function(f){const k=secretKind(f.elements.m.value);if(k){showSecretErr(f.elements.m,k,true);return}return _ds.apply(this,arguments)}}

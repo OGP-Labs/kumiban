@@ -42,6 +42,7 @@ Many screens grew in layers, one per design update. A later layer wraps an earli
 | `screens/chat.js` | Chat panel and chat page: messages, references, context, mentions, proposals. |
 | `screens/agents.js` | Agents page, Manage agent, sessions, connect wizard and guides, workspace and board access. |
 | `screens/memory.js` | Memory tab: entries, proposals, edit dialog. |
+| `screens/usage.js` | Cost per card: the card dialog's Cost section and Agents › Cost (hosted Pro). |
 | `screens/settings.js` | Settings, each tab (Workspace, Members, Account, Notifications, Appearance, Billing, Audit), plans and limits. |
 | `screens/board-settings.js` | Board settings: labels, background, sharing, repository, move board, agent workflow. |
 | `screens/onboarding.js` | Onboarding steps and one-time tips. |
@@ -80,6 +81,17 @@ Real data never waits in the prototype, so the dev panel (wrench) shows each sta
 | Notifications (`notifications.js`) | "You’re all caught up" | Instant (local) | — |
 | Import (`import.js`) | No imports yet | Import progress, failed import | Admins only |
 | Auth, onboarding, system, legal | — | Busy buttons, rate limit, offline, maintenance pages | — |
+
+## Additions for the 2026-12-29 design update
+
+Dev panel → **Design update 2026-12-29**: push states, how each push reads, New board in a short window, a dropdown past a dialog's edge, the Invite error, memory wording, Connect Claude Code, refused secrets, and cost per card (admin, member, card, no list price, no usage, Free).
+- `screens/settings.js`: `pushSt`, `pushKeys`, `pushBlock`, the Push column, push acts; the Invite row layout and its error.
+- `screens/usage.js` + `usage.css` (new): cost per card: `cardUsage` (made-up, deterministic numbers), the card dialog's Cost section, `usageView` (Agents › Cost).
+- `screens/agents.js`: `ccGuide` (three ways to connect Claude Code), `report_usage` in the tools list.
+- `components/toasts.js`: `secretKind`, `showSecretErr`; used by `card-detail.js`, `chat.js` and `memory.js`.
+- `components/inputs.js`: dropdowns as popovers (top layer). `design/shared.css`: `.mfit` dialogs, `.fsec`/`.frow` forms, `.secerr`.
+- `screens/board-settings.js`: New board as a long form in a fitted dialog.
+- `dev/panel.js`: "How a push reads" (`P10M.pushPreview`) and the `dev1229` demos.
 
 ## Additions for the 2026-12-21 design update
 
