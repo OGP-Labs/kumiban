@@ -338,7 +338,7 @@ dialog.dlg.howag{width:min(760px,calc(100vw - 32px))}
 
 /* 1.26.0 (design update 2026-12-29): Connect Claude Code, three ways */
 .ccway{align-self:flex-start;flex-wrap:wrap}
-.ccguide{min-width:0}.ccway{max-width:100%} /* 390 px: the three ways wrap and the code scrolls inside its box, never the page */
+.ccguide{min-width:0}.ccway{max-width:100%}.ccguide .gsteps{grid-template-columns:minmax(0,1fr)}.ccguide .gsteps li{min-width:0} /* 390 px: the three ways wrap and the code scrolls inside its box, never the page */
 .ccguide .gsteps{margin:0}
 .ccnote{margin:0;padding:var(--s-sm) var(--s-md);border-radius:var(--r-ctl);background:var(--sunk)}
 .ccnote code{white-space:normal;word-break:break-all}
